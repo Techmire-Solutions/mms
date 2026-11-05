@@ -5,6 +5,9 @@ import { ModuleTrashToggle } from "@/components/app/ModuleTrashToggle";
 import { WorkViewModeToggle } from "@/components/app/WorkViewModeToggle";
 import { ModuleColumnCustomizer } from "@/components/app/ModuleColumnCustomizer";
 import { WORK_SURFACE } from "@/components/ui/formStyles";
+import { useNestedSurface } from "@/components/app/NestedSurfaceContext";
+import { useRovingToolbar } from "@/hooks/useRovingToolbar";
+import { useTranslation } from "@/hooks/useTranslation";
 import { cn } from "@/lib/utils";
 import type { ModuleWorkToolbarProps } from "@/components/app/moduleWorkToolbarTypes";
 
@@ -28,10 +31,14 @@ export const ModuleWorkToolbar = function ModuleWorkToolbar({
   trashToggle,
   viewModeToggle,
   columnCustomizer,
-  surface = "card",
+  surface,
   children,
   showExportInTrash = true,
 }: ModuleWorkToolbarProps): JSX.Element {
+  const { t } = useTranslation();
+  const inheritedSurface = useNestedSurface();
+  const resolvedSurface = surface ?? inheritedSurface;
+  const layoutToolbarRef = useRovingToolbar<HTMLDivElement>({ selector: "button" });
   const showChildren = Boolean(
     children && (!trashToggle?.viewingDeleted || showExportInTrash !== false),
   );
@@ -62,13 +69,13 @@ export const ModuleWorkToolbar = function ModuleWorkToolbar({
         role="region"
         aria-label={regionLabel}
         className={cn(
-          surface === "card" && WORK_SURFACE,
+          resolvedSurface === "card" && WORK_SURFACE,
           // Below `xl` the toolbar stacks: the search field must stay usable (the
           // 1024–1279 single-row layout crushed it to ~118 px and clipped the
           // placeholder). At `xl` the 28 px neighbour gap replaces the scaled base gap
           // so WCAG 2.2 `target-size` (2.5.8) still measures 24 px+ of clear space.
           "flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2.5 xl:gap-7",
-          surface === "card" && "p-2.5 sm:p-3",
+          resolvedSurface === "card" && "p-2.5 sm:p-3",
         )}
       >
         <div className="relative min-w-0 w-full flex-1 xl:min-w-80 xl:max-w-lg">
@@ -127,7 +134,12 @@ export const ModuleWorkToolbar = function ModuleWorkToolbar({
           )}
 
           {hasLayoutControls && (
-            <div className="inline-flex items-center gap-2">
+            <div
+              ref={layoutToolbarRef}
+              role="toolbar"
+              aria-label={t("common.layoutTools")}
+              className="inline-flex items-center gap-2"
+            >
               {viewModeToggle && (
                 <WorkViewModeToggle
                   viewMode={viewModeToggle.viewMode}

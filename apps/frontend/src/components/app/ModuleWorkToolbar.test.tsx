@@ -2,6 +2,7 @@ import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ModuleWorkToolbar } from "./ModuleWorkToolbar";
+import { NestedSurfaceProvider } from "./NestedSurfaceContext";
 
 vi.mock("@/hooks/useTranslation", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -100,6 +101,22 @@ describe("ModuleWorkToolbar", () => {
     expect([...order].sort((left, right) => left - right)).toEqual(order);
   });
 
+  it("exposes the layout controls as a labelled roving toolbar", () => {
+    const html = renderToStaticMarkup(
+      <ModuleWorkToolbar
+        {...baseProps}
+        viewModeToggle={{ viewMode: "table", onViewModeChange: vi.fn() }}
+        columnCustomizer={{
+          registry: [{ key: "name", label: "Name", enabled: true, order: 0, fixed: true }],
+          onUpdate: vi.fn(),
+        }}
+      />,
+    );
+
+    expect(html).toContain('role="toolbar"');
+    expect(html).toContain('aria-label="common.layoutTools"');
+  });
+
   it("renders the divider only when both the filter and layout groups exist", () => {
     const layoutOnly = renderToStaticMarkup(
       <ModuleWorkToolbar
@@ -160,6 +177,22 @@ describe("ModuleWorkToolbar", () => {
       </ModuleWorkToolbar>,
     );
     expect(hidden).not.toContain('data-testid="export-cta"');
+  });
+
+  it("inherits a plain surface inside an already-surfaced mobile body", () => {
+    const inherited = renderToStaticMarkup(
+      <NestedSurfaceProvider value="plain">
+        <ModuleWorkToolbar {...baseProps} />
+      </NestedSurfaceProvider>,
+    );
+    expect(inherited).not.toContain("rounded-2xl");
+
+    const explicit = renderToStaticMarkup(
+      <NestedSurfaceProvider value="plain">
+        <ModuleWorkToolbar {...baseProps} surface="card" />
+      </NestedSurfaceProvider>,
+    );
+    expect(explicit).toContain("rounded-2xl");
   });
 
   it("renders the card surface by default and a chrome-less surface when nested", () => {

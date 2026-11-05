@@ -301,6 +301,57 @@ one-time hint; at minimum verify the icons are distinguishable at 16 px in both 
 - Grades and recommendations are a design opinion; several need product/design sign-off before
   implementation.
 
+## 9. Token, RTL & toolbar-role audit (2026-11-05)
+
+### Semantic tokens & brand
+- The audited toolbar/dock/export/scaffold files contain **zero** arbitrary colour values
+  (`bg-[#…]`, `text-[#…]`) and zero raw palette families (`slate-*`, `gray-*`, `blue-*`, …); every
+  colour resolves through `primary`, `primary-foreground`, `foreground`, `muted`,
+  `muted-foreground`, `card`, `border` or `ring`, so tenant brand overrides (`--primary`,
+  `--primary-foreground`, `--ring`) flow through automatically.
+- Export format state previously misused `success`/`destructive` as file-type colours; the compact
+  selected state and the format icons now use `primary`/neutral tokens. The design-token contrast
+  test and the branding contrast matrix remain the evidence for light/dark and custom brand palettes.
+- Branding-preview `text-white`/`border-white/20` overlays sit on computed brand swatches and were
+  intentionally left unchanged.
+
+### RTL
+- `no-physical-directional-classes` (ESLint) and the BiDi scan report **0 violations**; the new
+  radius/pseudo-element classes use `rounded-s-*`/`rounded-e-*`, `after:start-1/2`,
+  `rtl:after:translate-x-1/2`.
+
+### Toolbar roles & keyboard
+- `role="toolbar"` now covers the homogeneous clusters only: the Work layout controls (view toggle +
+  Columns), both export toolbars, and the bulk-dock action cluster. Each gets an `aria-label`, a
+  single roving tab stop, arrow-key/Home/End navigation and RTL arrow inversion via
+  `useRovingToolbar`.
+- The main Work bar stays a labelled `role="region"`: it contains a search field, menu/popover
+  triggers, arbitrary slots and (in platform/DataTable uses) nested tablists. Applying a toolbar
+  role there would either promise an unimplemented roving model or break the nested tablists; the
+  repo’s TemplateEditor test pins that decision.
+
+### Interaction & visual fixes
+- Focus rings: all toolbar/dock/export actions now use
+  `focus-visible:ring-2 ring-ring ring-offset-2 ring-offset-background` (no white halo in dark mode).
+- Export segmented groups: removed `overflow-x-auto`, square child corners replaced with logical
+  `rounded-s-lg`/`rounded-e-lg`, so the rounded group border is no longer overpainted.
+- Nested surfaces: `DataTable` already passes `surface="plain"`; the mobile accordion body now
+  provides `NestedSurfaceProvider value="plain"` so the toolbar does not draw a card inside the
+  tier card. An explicit `surface` prop still wins for standalone bars.
+- Export settings: `aria-expanded`/`aria-controls` on the trigger; the inline panel is an `id`ed
+  `role="group"` with the localized “PDF Export Settings” label.
+- Bulk dock: Escape no longer clears the selection while an overlay or portalled menu owns the
+  keyboard (`overlayLayerCount`/`isAnotherLayerFocused`); the select-all control gains a 44×44
+  pseudo hit area without changing its compact visual.
+
+### Verification
+Targeted tests cover the roving hook, export roles/state/radius/settings, bulk dock role/Escape/
+target, layout-toolbar role and focus tokens. **30 focused tests** pass across those suites; the
+full frontend suite is **4,314 passed / 2 skipped** (1,160 files); frontend + root typecheck, lint
+(including `no-physical-directional-classes`), build, BiDi (0 violations), i18n, `check:docs` and the
+repo ratchets all pass. Browser/axe verification of the rendered roving feel, focus-ring offsets and
+the export segmented corners remains required.
+
 ## Appendix A — Contrast spot checks
 
 | Pair | Light | Dark |

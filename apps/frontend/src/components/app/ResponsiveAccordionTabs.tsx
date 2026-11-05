@@ -6,6 +6,7 @@ import { useScrollSurfaceOnChange } from "@/lib/routing/useScrollSurfaceOnChange
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { TabTrigger } from "@/components/app/ResponsiveAccordionTabTrigger";
 import { ResponsiveAccordionTabsDesktop } from "@/components/app/ResponsiveAccordionTabsDesktop";
+import { NestedSurfaceProvider } from "@/components/app/NestedSurfaceContext";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useSafeViewTransition } from "@/hooks/useSafeViewTransition";
 import { MEDIA_LG_UP } from "@/lib/breakpoints";
@@ -122,7 +123,7 @@ export const ResponsiveAccordionTabs = function ResponsiveAccordionTabs({
                       className="overflow-hidden"
                     >
                       <div className="space-y-4 border-t border-border/70 px-3 py-4 sm:px-4">
-                        {children}
+                        <NestedSurfaceProvider value="plain">{children}</NestedSurfaceProvider>
                       </div>
                     </motion.div>
                   ) : null}
