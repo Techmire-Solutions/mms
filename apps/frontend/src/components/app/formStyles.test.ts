@@ -17,10 +17,9 @@ import {
   WORK_STICKY_HEAD,
   WORK_SURFACE,
   WORK_SURFACE_INNER,
+  WORK_TOOLBAR_COUNT,
   WORK_TOOLBAR_TRIGGER,
   WORK_TOOLBAR_TRIGGER_ACTIVE,
-  WORK_TOOLBAR_TRIGGER_FILTER_ACTIVE,
-  WORK_TOOLBAR_TRIGGER_FILTER_IDLE,
   WORK_TOOLBAR_TRIGGER_IDLE,
 } from "../ui/formStyles";
 
@@ -97,10 +96,11 @@ describe("formStyles Design Token Contract", () => {
     expect(FORM_CARD).toContain("rounded-2xl");
 
     expect(WORK_TOOLBAR_TRIGGER).toContain("rounded-xl");
-    expect(WORK_TOOLBAR_TRIGGER_ACTIVE).toContain("border-primary");
+    expect(WORK_TOOLBAR_TRIGGER).toContain("active:bg-muted/80");
+    expect(WORK_TOOLBAR_TRIGGER_ACTIVE).toContain("bg-primary/10");
     expect(WORK_TOOLBAR_TRIGGER_IDLE).toContain("border-border");
-    expect(WORK_TOOLBAR_TRIGGER_FILTER_ACTIVE).toContain("bg-primary/5");
-    expect(WORK_TOOLBAR_TRIGGER_FILTER_IDLE).toContain("text-foreground");
+    expect(WORK_TOOLBAR_TRIGGER_IDLE).toContain("text-foreground");
+    expect(WORK_TOOLBAR_COUNT).toContain("bg-primary");
     expect(FORM_LABEL).toContain("uppercase");
     expect(DETAIL_SECTION_TITLE).toContain("uppercase");
   });

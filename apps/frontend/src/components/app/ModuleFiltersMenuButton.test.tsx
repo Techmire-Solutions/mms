@@ -43,6 +43,8 @@ describe("ModuleFiltersMenuButton Primitives", () => {
     expect(html).toContain("Filters");
     expect(html).toContain(">5<");
     expect(html).toContain("font-bold");
+    // The count is a span: a div inside the button would be invalid content.
+    expect(html).not.toContain("<div");
     // Ensure hardcoded rounded-full pill is not present
     expect(html).not.toContain("rounded-full");
   });
@@ -91,6 +93,12 @@ describe("ModuleFiltersMenuButton Primitives", () => {
       trigger?.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true }));
     });
 
+    // Radix owns aria-expanded; the trigger must keep its active tint while open.
+    expect(trigger?.getAttribute("aria-expanded")).toBe("true");
+    expect(trigger?.getAttribute("data-state")).toBe("open");
+    expect(trigger?.className).toContain("data-[state=open]:text-primary");
+    expect(trigger?.className).toContain("data-[state=open]:opacity-100");
+
     const bodyHtml = document.body.innerHTML;
     expect(bodyHtml).toContain("Reset all filters");
     expect(bodyHtml).toContain("View Preset");
@@ -105,5 +113,33 @@ describe("ModuleFiltersMenuButton Primitives", () => {
     });
 
     expect(onClear).toHaveBeenCalled();
+  });
+
+  it("keeps the idle filter trigger legible while its menu is open", async () => {
+    await act(async () => {
+      root.render(
+        <ModuleFilterDropdown label="Filters" activeCount={0}>
+          <ModuleFilterRadioGroup
+            label="View Preset"
+            value="all"
+            onValueChange={vi.fn()}
+            options={[{ value: "all", label: "All" }]}
+          />
+        </ModuleFilterDropdown>,
+      );
+    });
+
+    const trigger = container.querySelector("button");
+    expect(trigger).not.toBeNull();
+
+    await act(async () => {
+      trigger?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      trigger?.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true }));
+    });
+
+    expect(trigger?.getAttribute("aria-expanded")).toBe("true");
+    expect(trigger?.getAttribute("data-state")).toBe("open");
+    expect(trigger?.className).toContain("data-[state=open]:text-foreground");
+    expect(trigger?.className).toContain("data-[state=open]:opacity-100");
   });
 });

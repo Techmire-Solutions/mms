@@ -2,9 +2,9 @@
 
 Design review of the one toolbar chain every tenant directory and the shared `DataTable` mount:
 `ModuleWorkToolbar` → `WorkTaskToolbar` / `WorkListFiltersScaffold`, plus its search, Filters
-trigger, trash toggle, view toggle and Columns control. This is a **review**, not a change set:
-no product code, API, schema or data-flow change is made here. The functional/architecture pass
-lives in [shared-work-toolbar-review-2026-11-05.md](./shared-work-toolbar-review-2026-11-05.md).
+trigger, trash toggle, view toggle and Columns control. The review was followed by the
+2026-11-05 implementation pass recorded in §9; the functional/architecture pass lives in
+[shared-work-toolbar-review-2026-11-05.md](./shared-work-toolbar-review-2026-11-05.md).
 
 ## 0. Provenance & evidence limits
 
@@ -300,6 +300,41 @@ one-time hint; at minimum verify the icons are distinguishable at 16 px in both 
 - axe was not re-run; the open-trigger contrast comes from the 2026-11-04 manifest.
 - Grades and recommendations are a design opinion; several need product/design sign-off before
   implementation.
+
+## 9. Implementation resolution (2026-11-05)
+
+| Finding | Status | Change |
+| --- | --- | --- |
+| UX-01 open Filters trigger | **Fixed** | Explicit open-state bg/text/opacity classes on Filters and Columns triggers; `aria-expanded` pinned |
+| UX-02 four active languages | **Fixed** | One `primary/10` tint for Filters/Trash/clear; tonal selected view segment; one solid count badge |
+| UX-03 filter surfaces multiply | Open | Module/architecture decision |
+| UX-04 trash-mode cue | Open | Needs approved copy/design |
+| UX-05 `Columns 6/38` opaque | **Fixed** | Shared `Badge as="span"` + localized `title` (“N of M visible”); one count style |
+| UX-06 clear target 32 px | **Fixed** | 44×44 pseudo hit area; native `title` |
+| UX-07 mobile nested card | **Partial** | Accordion body provides `NestedSurfaceProvider`; the bar renders flat. 375 keeps three rows by design |
+| UX-08 sticky bar | Open | Browser/perf decision |
+| UX-09 idle text drift | **Fixed** | All triggers use `text-foreground` at rest |
+| UX-10 Deleted/Archived copy | Open | Product vocabulary |
+| UX-11 mobile placeholder | Open | Module copy |
+| UX-12 icon-only toggle | Open | Native titles retained |
+
+Additional audit findings fixed in the same pass:
+
+- **Focus indicator:** the toolbar search now overrides the input’s `ring-primary/20`
+  (**1.33:1** light / 1.52:1 dark) with a solid `ring-primary` (**6.08:1** / 8.72:1).
+- **Markup validity:** the Filters count renders as `Badge as="span"` and the selected view pill
+  as `motion.span` with `aria-hidden`; no `div` sits inside a `<button>`.
+- **Alignment:** filter chips and the secondary status/date row now share the toolbar card’s
+  `px-2.5 sm:px-3` inset, and drop the inset when the bar is already surfaced (`plain`).
+- **Loading:** the region carries `aria-busy` while `isSearching`.
+- **State tokens:** `active:bg-muted/80` on triggers; the FILTER-specific token pair was removed
+  in favour of one active/idle recipe.
+
+Verification: **48 targeted tests across 8 suites**; full frontend suite **4,312 passed, 2
+skipped** (1,157 files); frontend + root typecheck, lint and build; `check:code-norms`,
+`check:shared-ui`, `check:frontend-structure`, `check:work-directory`, `check:i18n`,
+`check:i18n-unused`, BiDi scan and `check:docs` all pass. **Browser/axe recheck remains required**
+for the open-trigger contrast, the tonal segment appearance and the 375 layout.
 
 ## Appendix A — Contrast spot checks
 

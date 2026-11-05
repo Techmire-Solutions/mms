@@ -20,6 +20,7 @@ const mockLabels: ModuleColumnCustomizerLabels = {
   hideColumn: (label: string) => `Hide ${label} column`,
   reset: "Reset layout",
   searchPlaceholder: "Search columns...",
+  visibleCount: (visible: number, total: number) => `${visible} of ${total} visible`,
 };
 
 const mockColumns: ModuleColumnRegistryEntry[] = [
@@ -197,9 +198,11 @@ describe("ModuleColumnCustomizer Component", () => {
       <ModuleColumnCustomizer
         columnRegistry={mockColumns} // has 1 disabled email column
         updateUserColumnLayout={vi.fn()}
+        labels={mockLabels}
       />,
     );
 
     expect(html).toContain("2/3");
+    expect(html).toContain('title="2 of 3 visible"');
   });
 });

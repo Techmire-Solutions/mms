@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ResponsiveAccordionTabs } from "./ResponsiveAccordionTabs";
+import { useNestedSurface } from "./NestedSurfaceContext";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
@@ -119,6 +120,29 @@ describe("ResponsiveAccordionTabs", () => {
 
     expect(onTabChange).toHaveBeenCalledWith("");
   });
+  it("marks the mobile accordion body as an already-surfaced region", async () => {
+    vi.mocked(useMediaQuery).mockReturnValue(false);
+
+    function SurfaceProbe(): React.JSX.Element {
+      const surface = useNestedSurface();
+      return <span data-surface={surface} />;
+    }
+
+    await act(async () => {
+      root.render(
+        <ResponsiveAccordionTabs
+          tabs={sampleTabs}
+          activeTab="overview"
+          onTabChange={vi.fn()}
+        >
+          <SurfaceProbe />
+        </ResponsiveAccordionTabs>,
+      );
+    });
+
+    expect(container.querySelector('[data-surface="plain"]')).not.toBeNull();
+  });
+
   it("handles document.startViewTransition when available", async () => {
     const transitionSpy = vi.fn((cb: () => void) => cb());
     const doc = document as unknown as { startViewTransition?: (fn: () => void) => void };

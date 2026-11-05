@@ -67,22 +67,22 @@ export const WORK_STICKY_HEAD = "bg-card/95 border-b border-border/80";
 
 /** Work toolbar filter / trash / clear trigger base. */
 export const WORK_TOOLBAR_TRIGGER =
-  "flex items-center gap-1.5 px-3 min-h-11 rounded-xl border text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none touch-manipulation cursor-pointer";
+  "flex items-center gap-1.5 px-3 min-h-11 rounded-xl border text-sm font-medium transition-colors hover:bg-muted active:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none touch-manipulation cursor-pointer";
 
-/** Active state for Work toolbar triggers (filters with count, trash on). */
+/** Active state shared by every Work toolbar trigger (filters with count, trash on). */
 export const WORK_TOOLBAR_TRIGGER_ACTIVE =
   "border-primary/40 bg-primary/10 text-primary hover:text-primary hover:bg-primary/10";
 
 /** Idle state for Work toolbar triggers. */
 export const WORK_TOOLBAR_TRIGGER_IDLE =
-  "border-border bg-card text-muted-foreground hover:text-foreground";
+  "border-border bg-card text-foreground hover:bg-muted";
 
-/** Filter-menu active (slightly softer than trash active). */
-export const WORK_TOOLBAR_TRIGGER_FILTER_ACTIVE =
-  "border-primary/30 bg-primary/5 text-primary hover:text-primary hover:bg-primary/5";
-
-/** Filter-menu idle (foreground text, not muted). */
-export const WORK_TOOLBAR_TRIGGER_FILTER_IDLE = "border-border bg-card text-foreground";
+/**
+ * Shared count badge inside a toolbar trigger. Rendered through `Badge as="span"` so the
+ * button keeps a valid content model and every count reads the same way.
+ */
+export const WORK_TOOLBAR_COUNT =
+  "ms-0.5 h-5 min-w-5 px-1.5 text-2xs font-bold leading-none hover:bg-primary";
 
 /** Detail drawer / profile section headings. */
 export const DETAIL_SECTION_TITLE =

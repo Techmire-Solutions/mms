@@ -3,6 +3,7 @@ import { ModuleWorkToolbar } from "@/components/app/ModuleWorkToolbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/app/DatePicker";
+import { useNestedSurface } from "@/components/app/NestedSurfaceContext";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { WorkTaskStatusOption, WorkTaskToolbarProps } from "./workTaskToolbarTypes";
@@ -39,6 +40,9 @@ export function WorkTaskToolbar({
   children,
 }: WorkTaskToolbarProps): JSX.Element {
   const { t } = useTranslation();
+  const inheritedSurface = useNestedSurface();
+  const resolvedSurface = surface ?? inheritedSurface;
+  const secondaryInset = resolvedSurface === "card" ? "px-2.5 sm:px-3" : undefined;
   const hasMiddleContent = Boolean(statusFilter || dateRange || children);
 
   return (
@@ -68,7 +72,7 @@ export function WorkTaskToolbar({
       </ModuleWorkToolbar>
 
       {hasMiddleContent && (statusFilter || dateRange) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className={cn("flex flex-wrap items-center justify-between gap-2", secondaryInset)}>
           {statusFilter && statusFilter.options.length > 0 && (
             <div
               role="group"

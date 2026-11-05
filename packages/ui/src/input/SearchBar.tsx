@@ -122,7 +122,8 @@ export function SearchBar({
           size="icon"
           onClick={handleClear}
           aria-label={clearLabel}
-          className="absolute end-1 top-1/2 -translate-y-1/2 h-8 w-8 touch-target-coarse rounded-lg text-muted-foreground hover:text-foreground"
+          title={clearLabel}
+          className="absolute end-1 top-1/2 -translate-y-1/2 h-8 w-8 touch-target-coarse rounded-lg text-muted-foreground hover:text-foreground after:absolute after:start-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 rtl:after:translate-x-1/2 after:-translate-y-1/2 after:content-['']"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />
         </Button>

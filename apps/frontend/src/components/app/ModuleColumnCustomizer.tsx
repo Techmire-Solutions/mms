@@ -3,8 +3,13 @@ import { Columns3, Search, RotateCcw, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { ModuleColumnCustomizerList } from "@/components/app/ModuleColumnCustomizerList";
-import { WORK_TOOLBAR_TRIGGER, WORK_TOOLBAR_TRIGGER_IDLE } from "@/components/ui/formStyles";
+import {
+  WORK_TOOLBAR_COUNT,
+  WORK_TOOLBAR_TRIGGER,
+  WORK_TOOLBAR_TRIGGER_IDLE,
+} from "@/components/ui/formStyles";
 import { cn } from "@/lib/utils";
 import type {
   ModuleColumnCustomizerLabels,
@@ -56,6 +61,10 @@ export const ModuleColumnCustomizer = function ModuleColumnCustomizer({
     moveColumn,
   } = model;
 
+  const visibleCountText = resolvedLabels.visibleCount
+    ? resolvedLabels.visibleCount(registry.length - hiddenCount, registry.length)
+    : `${registry.length - hiddenCount}/${registry.length}`;
+
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -63,7 +72,12 @@ export const ModuleColumnCustomizer = function ModuleColumnCustomizer({
           type="button"
           variant="outline"
           disabled={disabled}
-          className={cn(WORK_TOOLBAR_TRIGGER, WORK_TOOLBAR_TRIGGER_IDLE, className)}
+          className={cn(
+            WORK_TOOLBAR_TRIGGER,
+            WORK_TOOLBAR_TRIGGER_IDLE,
+            "data-[state=open]:bg-muted data-[state=open]:text-foreground data-[state=open]:opacity-100",
+            className,
+          )}
         >
           <Columns3 className="w-3.5 h-3.5" aria-hidden="true" />
           {/* WCAG 2.5.3 label-in-name: accessible name must contain the full
@@ -71,9 +85,9 @@ export const ModuleColumnCustomizer = function ModuleColumnCustomizer({
               and never overridden with aria-label. */}
           <span>{resolvedLabels.trigger}</span>
           {hiddenCount > 0 && (
-            <span className="ms-0.5 px-1.5 py-0.2 rounded-full text-2xs font-semibold bg-primary/10 text-primary border border-primary/20">
+            <Badge as="span" title={visibleCountText} className={WORK_TOOLBAR_COUNT}>
               {registry.length - hiddenCount}/{registry.length}
-            </span>
+            </Badge>
           )}
         </Button>
       </PopoverTrigger>
@@ -88,9 +102,7 @@ export const ModuleColumnCustomizer = function ModuleColumnCustomizer({
             </h4>
             <span className="text-3xs text-foreground font-medium">
               (
-              {resolvedLabels.visibleCount
-                ? resolvedLabels.visibleCount(registry.length - hiddenCount, registry.length)
-                : `${registry.length - hiddenCount}/${registry.length}`}
+              {visibleCountText}
               )
             </span>
           </div>

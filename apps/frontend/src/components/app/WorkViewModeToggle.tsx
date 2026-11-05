@@ -64,14 +64,15 @@ export const WorkViewModeToggle = function WorkViewModeToggle({
             className={cn(
               "relative h-9 px-2.5 rounded-lg text-xs font-semibold transition-colors touch-manipulation z-elevated cursor-pointer",
               isSelected
-                ? "text-primary-foreground"
+                ? "text-primary hover:bg-primary/5"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
             )}
           >
             {isSelected && (
-              <motion.div
+              <motion.span
+                aria-hidden="true"
                 layoutId={reducedMotion ? undefined : activePillLayoutId}
-                className="absolute inset-0 rounded-lg bg-primary shadow-xs -z-elevated"
+                className="absolute inset-0 rounded-lg bg-primary/10 -z-elevated"
                 transition={
                   reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 35 }
                 }

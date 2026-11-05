@@ -2,6 +2,7 @@ import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ModuleWorkToolbar } from "./ModuleWorkToolbar";
+import { NestedSurfaceProvider } from "./NestedSurfaceContext";
 
 vi.mock("@/hooks/useTranslation", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -160,6 +161,43 @@ describe("ModuleWorkToolbar", () => {
       </ModuleWorkToolbar>,
     );
     expect(hidden).not.toContain('data-testid="export-cta"');
+  });
+
+  it("marks the region busy while searching and strengthens the search focus ring", () => {
+    const html = renderToStaticMarkup(<ModuleWorkToolbar {...baseProps} isSearching />);
+
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain("focus-visible:ring-primary");
+    expect(html).not.toContain("focus-visible:ring-primary/20");
+  });
+
+  it("aligns filter chips with the card content and drops the inset when flat", () => {
+    const chips = <span data-testid="chips">Active chip</span>;
+    const card = renderToStaticMarkup(<ModuleWorkToolbar {...baseProps} filterChips={chips} />);
+    expect(card).toContain('data-testid="chips"');
+    expect(card).toContain("px-2.5 sm:px-3");
+
+    const plain = renderToStaticMarkup(
+      <ModuleWorkToolbar {...baseProps} surface="plain" filterChips={chips} />,
+    );
+    expect(plain).toContain('data-testid="chips"');
+    expect(plain).not.toContain("px-2.5");
+  });
+
+  it("inherits a plain surface from the nested context and lets an explicit prop win", () => {
+    const inherited = renderToStaticMarkup(
+      <NestedSurfaceProvider value="plain">
+        <ModuleWorkToolbar {...baseProps} />
+      </NestedSurfaceProvider>,
+    );
+    expect(inherited).not.toContain("rounded-2xl");
+
+    const explicit = renderToStaticMarkup(
+      <NestedSurfaceProvider value="plain">
+        <ModuleWorkToolbar {...baseProps} surface="card" />
+      </NestedSurfaceProvider>,
+    );
+    expect(explicit).toContain("rounded-2xl");
   });
 
   it("renders the card surface by default and a chrome-less surface when nested", () => {

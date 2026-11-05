@@ -12,18 +12,20 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("framer-motion", () => ({
   motion: {
-    div: ({
+    span: ({
       layoutId,
       className,
       children,
+      "aria-hidden": ariaHidden,
     }: {
       layoutId?: string;
       className?: string;
       children?: React.ReactNode;
+      "aria-hidden"?: boolean;
     }) => (
-      <div data-layout-id={layoutId} className={className}>
+      <span data-layout-id={layoutId} aria-hidden={ariaHidden} className={className}>
         {children}
-      </div>
+      </span>
     ),
   },
 }));
@@ -103,6 +105,17 @@ describe("WorkViewModeToggle Component", () => {
       tableButton?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     expect(onViewModeChange).toHaveBeenCalledWith("table");
+  });
+
+  it("renders the selected segment as a tonal span, never a solid fill or a div", () => {
+    const html = renderToStaticMarkup(
+      <WorkViewModeToggle viewMode="table" onViewModeChange={vi.fn()} />,
+    );
+
+    expect(html).toContain("bg-primary/10");
+    expect(html).toContain("text-primary");
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain("<div data-layout-id");
   });
 
   it("gives every mounted toggle its own layout id", () => {

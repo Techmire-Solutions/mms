@@ -89,6 +89,41 @@ describe("WorkTaskToolbar", () => {
     expect(html).toContain('placeholder="To"');
   });
 
+  it("insets the secondary row for a card surface and drops the inset when flat", () => {
+    const statusFilter = {
+      activeIds: [],
+      options: [{ id: "open", label: "Open" }],
+      onToggle: vi.fn(),
+    };
+
+    const card = renderToStaticMarkup(
+      <TestWrapper>
+        <WorkTaskToolbar
+          regionLabel="Records toolbar"
+          search=""
+          onSearchChange={vi.fn()}
+          searchPlaceholder="Search..."
+          statusFilter={statusFilter}
+        />
+      </TestWrapper>,
+    );
+    expect(card).toContain("px-2.5 sm:px-3");
+
+    const plain = renderToStaticMarkup(
+      <TestWrapper>
+        <WorkTaskToolbar
+          regionLabel="Records toolbar"
+          search=""
+          onSearchChange={vi.fn()}
+          searchPlaceholder="Search..."
+          statusFilter={statusFilter}
+          surface="plain"
+        />
+      </TestWrapper>,
+    );
+    expect(plain).not.toContain("px-2.5 sm:px-3");
+  });
+
   it("forwards the base toolbar contract (plain surface and shortcut opt-out)", () => {
     const html = renderToStaticMarkup(
       <TestWrapper>

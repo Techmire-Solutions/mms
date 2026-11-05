@@ -9,9 +9,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  WORK_TOOLBAR_COUNT,
   WORK_TOOLBAR_TRIGGER,
-  WORK_TOOLBAR_TRIGGER_FILTER_ACTIVE,
-  WORK_TOOLBAR_TRIGGER_FILTER_IDLE,
+  WORK_TOOLBAR_TRIGGER_ACTIVE,
+  WORK_TOOLBAR_TRIGGER_IDLE,
 } from "@/components/ui/formStyles";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,11 @@ export function ModuleFiltersMenuTrigger({
   ...rest
 }: ModuleFiltersMenuTriggerProps): React.JSX.Element {
   const isActive = activeCount > 0;
+  // The captured open state washed the trigger out; make it explicit instead of
+  // inheriting an unknown hover/disabled tone. Active triggers keep their primary tint.
+  const openStateClasses = isActive
+    ? "data-[state=open]:bg-primary/10 data-[state=open]:text-primary data-[state=open]:opacity-100"
+    : "data-[state=open]:bg-muted data-[state=open]:text-foreground data-[state=open]:opacity-100";
 
   return (
     <Button
@@ -58,7 +64,8 @@ export function ModuleFiltersMenuTrigger({
       variant="ghost"
       className={cn(
         WORK_TOOLBAR_TRIGGER,
-        isActive ? WORK_TOOLBAR_TRIGGER_FILTER_ACTIVE : WORK_TOOLBAR_TRIGGER_FILTER_IDLE,
+        isActive ? WORK_TOOLBAR_TRIGGER_ACTIVE : WORK_TOOLBAR_TRIGGER_IDLE,
+        openStateClasses,
         className,
       )}
       {...rest}
@@ -66,7 +73,7 @@ export function ModuleFiltersMenuTrigger({
       <Icon className="w-3.5 h-3.5" aria-hidden="true" />
       <span>{label}</span>
       {isActive ? (
-        <Badge className="min-w-4 h-4 px-1 text-2xs font-bold inline-flex items-center justify-center">
+        <Badge as="span" className={WORK_TOOLBAR_COUNT}>
           {activeCount}
         </Badge>
       ) : null}
