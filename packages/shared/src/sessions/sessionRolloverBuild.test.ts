@@ -84,6 +84,43 @@ describe("buildRolloverSession", () => {
     expect(cls?.timetables).toEqual([]);
   });
 
+  it("given a deterministic id factory, should produce stable ids for a retried run", () => {
+    // Arrange
+    const idFor = (kind: string, sourceId: string) => `${kind}-${sourceId}`;
+    const call = () =>
+      buildRolloverSession(
+        source,
+        {
+          target,
+          copy: {
+            fees: true,
+            discounts: true,
+            scholarships: true,
+            workingDays: true,
+            staff: true,
+            calendar: false,
+            schedules: true,
+          },
+        },
+        sequentialIds(),
+        idFor,
+      );
+
+    // Act
+    const first = call();
+    const second = call();
+
+    // Assert
+    expect(first.session.id).toBe("session-s1");
+    expect(first.session.classes[0]?.id).toBe("class-c1");
+    expect(first.session.classes[0]?.sections?.map((section) => section.id)).toEqual([
+      "section-a",
+      "section-b",
+    ]);
+    expect(second.session.id).toBe(first.session.id);
+    expect(second.session.classes[0]?.fees[0]?.id).toBe(first.session.classes[0]?.fees[0]?.id);
+  });
+
   it("given copy flags off, should leave fees, discounts, scholarships and working days out", () => {
     // Act
     const { session } = buildRolloverSession(
