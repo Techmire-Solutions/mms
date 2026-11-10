@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Package } from "lucide-react";
 import { type Denomination, type StockBatch } from "@/lib/data/hasanatData";
 import { DatePicker } from "@/components/app/DatePicker";
@@ -43,7 +43,6 @@ export function StockAddBatchModal({
     note: "",
   });
   const [previousOpen, setPreviousOpen] = useState(open);
-  const [previousDenoms, setPreviousDenoms] = useState(denoms);
 
   const updateField = <K extends keyof StockBatch>(field: K, value: StockBatch[K]) => {
     setData((previousData: Partial<StockBatch>) => ({ ...previousData, [field]: value }));
@@ -60,10 +59,9 @@ export function StockAddBatchModal({
     (denomination) => denomination.id === data.denominationId,
   );
 
-  // Re-seed the draft during render when the modal is (re)opened or the catalog changes.
-  if (previousOpen !== open || previousDenoms !== denoms) {
+  // Seed only on the closed → open transition; a catalog refetch must not wipe the draft.
+  if (previousOpen !== open) {
     setPreviousOpen(open);
-    setPreviousDenoms(denoms);
     if (open) {
       setData({
         denominationId: denoms[0]?.id || "",
@@ -76,6 +74,24 @@ export function StockAddBatchModal({
       setSubmitError(null);
     }
   }
+
+  // A catalog that arrives after open fills the empty default only; it never touches other fields.
+  useEffect(() => {
+    if (!open) return;
+    setData((previousData) => {
+      const hasDenoms = denoms.length > 0;
+      if (!previousData.denominationId) {
+        return hasDenoms ? { ...previousData, denominationId: denoms[0]?.id ?? "" } : previousData;
+      }
+      if (
+        hasDenoms &&
+        !denoms.some((denomination) => denomination.id === previousData.denominationId)
+      ) {
+        return { ...previousData, denominationId: denoms[0]?.id ?? "" };
+      }
+      return previousData;
+    });
+  }, [denoms, open]);
 
   const handleSave = async () => {
     if (submittingRef.current) return;
@@ -116,6 +132,8 @@ export function StockAddBatchModal({
     setSubmitting(true);
     try {
       await onSave(payload);
+    } catch (error: unknown) {
+      setSubmitError(error instanceof Error ? error.message : t("common.formPleaseFixErrors"));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);

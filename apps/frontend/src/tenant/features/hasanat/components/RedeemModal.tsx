@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Gift } from "lucide-react";
 import { type Redemption, type Distribution } from "@/lib/data/hasanatData";
 import { DatePicker } from "@/components/app/DatePicker";
@@ -41,7 +41,6 @@ export function RedeemModal({ open, distributions, onClose, onSave }: RedeemModa
     approvedByUserId: "",
   });
   const [previousOpen, setPreviousOpen] = useState(open);
-  const [previousDistributions, setPreviousDistributions] = useState(distributions);
 
   const updateField = <K extends keyof Redemption>(field: K, value: Redemption[K]) => {
     setData((previousData: Partial<Redemption>) => ({ ...previousData, [field]: value }));
@@ -58,10 +57,9 @@ export function RedeemModal({ open, distributions, onClose, onSave }: RedeemModa
     (distribution) => distribution.id === data.distributionId,
   );
 
-  // Re-seed the draft during render when the modal is (re)opened or the source list changes.
-  if (previousOpen !== open || previousDistributions !== distributions) {
+  // Seed only on the closed → open transition; a ledger refetch must not wipe the draft.
+  if (previousOpen !== open) {
     setPreviousOpen(open);
-    setPreviousDistributions(distributions);
     if (open) {
       const active = distributions.filter((distribution) => distribution.status === "active");
       setData({
@@ -79,6 +77,23 @@ export function RedeemModal({ open, distributions, onClose, onSave }: RedeemModa
       setRequestId(generateClientEntityId("redreq"));
     }
   }
+
+  // If the selected card leaves the active ledger, clear only the card-derived fields.
+  useEffect(() => {
+    if (!open) return;
+    const active = distributions.filter((distribution) => distribution.status === "active");
+    setData((previousData) => {
+      if (active.some((distribution) => distribution.id === previousData.distributionId)) {
+        return previousData;
+      }
+      const first = active[0];
+      return {
+        ...previousData,
+        distributionId: first?.id || "",
+        pointsUsed: first?.pointsSnapshot ?? 0,
+      };
+    });
+  }, [distributions, open]);
 
   const handleSave = async () => {
     if (submittingRef.current) return;

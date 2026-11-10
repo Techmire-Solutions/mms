@@ -7,9 +7,12 @@ import { type Session } from "@/lib/data/sessionsData";
 import { WIZARD_SELECTION_DOT } from "@/lib/ui/semanticTone";
 import { useStudentsByIds, useStudentsContractList } from "@/tenant/hooks/collections/students";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useDebounce } from "@/hooks/useDebounce";
+import { handleRadioGroupKeyDown } from "@/lib/ui/radioGroupKeyboard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/app/EmptyState";
+import { ErrorState } from "@/components/app/ErrorState";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { studentStatusBadgeConfig } from "@/lib/students/studentStatusUi";
 import { genderStatusBadgeConfig } from "@/lib/ui/genderStatusBadge";
@@ -30,13 +33,19 @@ export function Step1SelectStudent({
 }: Step1SelectStudentProps): React.JSX.Element {
   const { t } = useTranslation();
   const [search, setSearch] = useState<string>("");
+  const debouncedSearch = useDebounce(search, 300);
   const statusBadgeConfig = (() => studentStatusBadgeConfig(t))();
   const genderConfig = (() => genderStatusBadgeConfig(t))();
 
-  const { data: studentPage, isFetching } = useStudentsContractList({
+  const {
+    data: studentPage,
+    isFetching,
+    isError,
+    refetch,
+  } = useStudentsContractList({
     page: 1,
     limit: STUDENTS_MODULE_MANIFEST.maxPageSize,
-    search,
+    search: debouncedSearch,
     status: "active",
   });
 
@@ -89,11 +98,19 @@ export function Step1SelectStudent({
         className="space-y-2 max-h-80 overflow-y-auto pe-1"
         role="radiogroup"
         aria-label={t("enrollments.wizard.step1StudentsAria")}
+        onKeyDown={(event) =>
+          handleRadioGroupKeyDown(event, students, value ?? undefined, onChange)
+        }
       >
-        {!isFetching && students.length === 0 && (
+        {isError ? (
+          <ErrorState
+            title={t("enrollments.wizard.studentsLoadFailed")}
+            onRetry={() => void refetch()}
+          />
+        ) : !isFetching && students.length === 0 ? (
           <EmptyState title={t("enrollments.wizard.noStudents")} compact icon={null} />
-        )}
-        {students.map((student) => {
+        ) : null}
+        {!isError && students.map((student) => {
           const age = calcAge(student.dob);
           const selected = value?.id === student.id;
           return (
@@ -102,6 +119,7 @@ export function Step1SelectStudent({
               type="button"
               role="radio"
               aria-checked={selected}
+              tabIndex={selected || (!value && students[0]?.id === student.id) ? 0 : -1}
               onClick={() => onChange(student)}
               variant="outline"
               className={`w-full text-start flex items-start gap-3 p-4 rounded-xl border-2 transition-all h-auto justify-start hover:bg-transparent ${

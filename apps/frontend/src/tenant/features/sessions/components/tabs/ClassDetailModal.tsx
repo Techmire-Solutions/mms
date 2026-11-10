@@ -1,11 +1,16 @@
 /** Orchestrator FormModal for configuring Class General Rules, Fees, Schedules, Budgets, Scholarships. */
-import React, { useState, useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { GraduationCap } from "lucide-react";
 import { FormModal } from "@/components/app/FormModal";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useFacultyContractList, useFacultyByIds } from "@/tenant/hooks/collections/faculty";
 import { useFinanceCurrency } from "@/hooks/useCurrency";
-import { FACULTY_MODULE_MANIFEST, formatFacultyDisplayName, type FacultyMember } from "@mms/shared";
+import {
+  FACULTY_MODULE_MANIFEST,
+  formatFacultyDisplayName,
+  isValidIsoDate,
+  type FacultyMember,
+} from "@mms/shared";
 import type { Class } from "@/lib/data/sessionsData";
 import {
   CLASS_DETAIL_TABS,
@@ -15,6 +20,8 @@ import {
 } from "./class-detail";
 import { useAcademicTerms } from "@/hooks/useAcademicTerms";
 import { ClassDetailTabBody } from "./ClassDetailTabBody";
+import { useDirtySnapshot } from "@/lib/forms/useDirtySnapshot";
+import { mapApiFormError } from "@/lib/forms/serverFormErrors";
 
 interface ClassDetailModalProps {
   open: boolean;
@@ -37,6 +44,7 @@ export function ClassDetailModal({
   const currencySymbol = activeCurrency?.symbol || "";
   const [activeTab, setActiveTab] = useState<ClassDetailTabId>("general");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const { data: facultyData } = useFacultyContractList(
     { page: 1, limit: FACULTY_MODULE_MANIFEST.maxPageSize, status: "active" },
@@ -73,6 +81,7 @@ export function ClassDetailModal({
     updateScholarship,
     updateEligibility,
   } = useClassDetailDraft({ open, sessionClass, allFaculty: facultyList });
+  const { isDirty } = useDirtySnapshot(classDraft, `${open}|${sessionClass?.id ?? "new"}`);
 
   // Ensure a faculty member assigned outside the active page is still resolved by id.
   const activeFacultyId = classDraft.facultyId;
@@ -115,23 +124,101 @@ export function ClassDetailModal({
     if (open) {
       setActiveTab("general");
       setErrors({});
+      setServerError(null);
     }
   }
 
+  const validate = (
+    draft: typeof classDraft,
+  ): { errors: Record<string, string>; tab: ClassDetailTabId } => {
+    const next: Record<string, string> = {};
+    let tab: ClassDetailTabId = "general";
+    if (!draft.name?.trim()) {
+      next.name = t("common.formPleaseFixErrors");
+      tab = "general";
+    }
+    if (draft.minAge > 0 && draft.maxAge > 0 && draft.minAge > draft.maxAge) {
+      next.maxAge = t("common.formPleaseFixErrors");
+      tab = "general";
+    }
+    if ((draft.maxStudents ?? 0) < (draft.enrolled ?? 0)) {
+      next.maxStudents = t("common.formPleaseFixErrors");
+      tab = "general";
+    }
+    for (const schedule of draft.schedules ?? []) {
+      if (schedule.startDate && !isValidIsoDate(schedule.startDate)) {
+        next[`schedule.${schedule.id}.startDate`] = t("common.formPleaseFixErrors");
+        tab = "schedule";
+      }
+      if (schedule.endDate && !isValidIsoDate(schedule.endDate)) {
+        next[`schedule.${schedule.id}.endDate`] = t("common.formPleaseFixErrors");
+        tab = "schedule";
+      }
+      if (schedule.startDate && schedule.endDate && schedule.endDate < schedule.startDate) {
+        next[`schedule.${schedule.id}.endDate`] = t("common.formPleaseFixErrors");
+        tab = "schedule";
+      }
+    }
+    for (const timetable of draft.timetables ?? []) {
+      for (const period of timetable.periods ?? []) {
+        if (
+          !/^([01]\d|2[0-3]):[0-5]\d$/.test(period.startTime) ||
+          !/^([01]\d|2[0-3]):[0-5]\d$/.test(period.endTime) ||
+          period.startTime >= period.endTime
+        ) {
+          next[`period.${period.id}.time`] = t("common.formPleaseFixErrors");
+          tab = "schedule";
+        }
+        if (!period.subject?.trim()) {
+          next[`period.${period.id}.subject`] = t("common.formPleaseFixErrors");
+          tab = "schedule";
+        }
+      }
+    }
+    for (const fee of draft.fees ?? []) {
+      if (!(Number(fee.amount) > 0)) {
+        next[`fee.${fee.id}.amount`] = t("common.formPleaseFixErrors");
+        tab = "fees";
+      }
+    }
+    for (const discount of draft.discounts ?? []) {
+      if (Number(discount.percentage) < 0 || Number(discount.percentage) > 100) {
+        next[`discount.${discount.id}.percentage`] = t("common.formPleaseFixErrors");
+        tab = "fees";
+      }
+    }
+    for (const budget of draft.budgets ?? []) {
+      if (!(Number(budget.amount) > 0)) {
+        next[`budget.${budget.id}.amount`] = t("common.formPleaseFixErrors");
+        tab = "budget";
+      }
+    }
+    for (const refreshment of draft.refreshments ?? []) {
+      if (Number(refreshment.quantity) < 0 || Number(refreshment.pricePerUnit) < 0) {
+        next[`refreshment.${refreshment.id}.amount`] = t("common.formPleaseFixErrors");
+        tab = "budget";
+      }
+    }
+    const scholarship = draft.scholarships?.[0];
+    if (
+      scholarship &&
+      (Number(scholarship.percentage) < 0 || Number(scholarship.percentage) > 100)
+    ) {
+      next.scholarshipPercentage = t("common.formPleaseFixErrors");
+      tab = "scholarship";
+    }
+    return { errors: next, tab };
+  };
+
   const handleSave = async () => {
-    const newErrors: Record<string, string> = {};
-    if (!classDraft.name?.trim()) {
-      newErrors.name = t("common.formPleaseFixErrors");
-      setActiveTab("general");
-    }
-    if (classDraft.minAge > 0 && classDraft.maxAge > 0 && classDraft.minAge > classDraft.maxAge) {
-      newErrors.maxAge = t("common.formPleaseFixErrors");
-      setActiveTab("general");
-    }
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
+    setServerError(null);
+    const validation = validate(classDraft);
+    if (Object.keys(validation.errors).length > 0) {
+      setErrors(validation.errors);
+      setActiveTab(validation.tab);
       return false;
     }
+    setErrors({});
 
     const activeFacultyId = classDraft.facultyId;
     let resolvedFacultyName = classDraft.facultyName;
@@ -151,8 +238,10 @@ export function ClassDetailModal({
         facultyName: resolvedFacultyName,
       });
       return saved !== false;
-    } catch {
-      // The session update handler already surfaced the failure; leave the modal open.
+    } catch (error) {
+      const mapped = mapApiFormError(error);
+      if (mapped.fieldErrors) setErrors(mapped.fieldErrors);
+      setServerError(mapped.message ?? t("settings.serverSaveFailed"));
       return false;
     }
   };
@@ -178,7 +267,12 @@ export function ClassDetailModal({
       saveOnTabChange={false}
       saving={saving}
       saveDisabled={saving || !classDraft.name?.trim()}
-      error={Object.values(errors)[0]}
+      isDirty={isDirty}
+      discardUnsavedTitle={t("settings.unsavedChanges")}
+      discardUnsavedDescription={t("enrollments.ops.discardDescription")}
+      discardConfirmLabel={t("common.yes")}
+      discardCancelLabel={t("common.cancel")}
+      error={[Object.values(errors)[0], serverError].filter(Boolean).join(" · ") || undefined}
       formId="class-detail-modal-form"
     >
       <form

@@ -1,6 +1,7 @@
 import React from "react";
 import type { Class } from "@/lib/data/sessionsData";
 import { Field, FormSelect } from "@/components/app/FormPrimitives";
+import { Alert } from "@/components/app/Alert";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useAcademicTerms } from "@/hooks/useAcademicTerms";
@@ -21,7 +22,8 @@ export interface Step4SectionPlacementProps {
 export function defaultSectionId(sessionClass: Class | null | undefined): string {
   const sections = (sessionClass?.sections ?? []).filter((section) => section.status !== "closed");
   const open = sections.find((section) => !isCapacityFull(section.enrolled, section.capacity));
-  return (open ?? sections[0])?.id ?? "";
+  // No open section = no default; the wizard blocks instead of pre-selecting a full one.
+  return open?.id ?? "";
 }
 
 /** Section + roll number within the chosen class (sections with no seats left are disabled). */
@@ -34,13 +36,19 @@ export function Step4SectionPlacement({
   const terms = useAcademicTerms();
   const sections = (sessionClass.sections ?? []).filter((section) => section.status !== "closed");
   if (sections.length === 0) return null;
+  const allFull = sections.every((section) =>
+    isCapacityFull(section.enrolled, section.capacity),
+  );
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="space-y-3">
+      {allFull ? <Alert tone="destructive" description={t("enrollments.wizard.noSectionSeats")} /> : null}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field id="enrollment-section" label={terms.section.singular} required>
         <FormSelect
           id="enrollment-section"
           value={value.sectionId}
+          required
           onChange={(sectionId) => onChange({ ...value, sectionId })}
           options={sections.map((section) => {
             const enrolled = section.enrolled ?? 0;
@@ -61,6 +69,7 @@ export function Step4SectionPlacement({
           onChange={(event) => onChange({ ...value, rollNo: event.target.value })}
         />
       </Field>
+    </div>
     </div>
   );
 }
