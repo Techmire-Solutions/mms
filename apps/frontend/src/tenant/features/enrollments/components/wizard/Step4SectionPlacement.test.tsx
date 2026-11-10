@@ -50,6 +50,21 @@ describe("Step4SectionPlacement", () => {
         ...sessionClass,
         sections: [{ id: "sec-only", name: "A", status: "active", enrolled: 20, capacity: 20 }],
       } as never),
-    ).toBe("sec-only");
+    ).toBe("");
+    const allFullHtml = renderToStaticMarkup(
+      <Step4SectionPlacement
+        sessionClass={
+          {
+            ...sessionClass,
+            sections: [
+              { id: "sec-only", name: "A", status: "active", enrolled: 20, capacity: 20 },
+            ],
+          } as never
+        }
+        value={{ sectionId: "", rollNo: "" }}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(allFullHtml).toContain("enrollments.wizard.noSectionSeats");
   });
 });
