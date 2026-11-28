@@ -62,7 +62,7 @@ export const buttonVariants = cva(
         destructive: SOLID_DESTRUCTIVE,
         danger: SOLID_DESTRUCTIVE,
         outline:
-          "border border-input bg-background text-foreground shadow-xs hover:bg-muted dark:bg-input/30 dark:border-input hover:text-foreground active:bg-muted/80 disabled:bg-background dark:disabled:bg-input/30",
+          "border border-input bg-transparent text-foreground shadow-xs hover:bg-muted hover:text-foreground active:bg-muted/80 disabled:bg-transparent",
         secondary: SOLID_SECONDARY,
         ghost:
           "text-foreground shadow-none hover:bg-muted hover:text-foreground active:bg-muted/80 disabled:bg-transparent",
