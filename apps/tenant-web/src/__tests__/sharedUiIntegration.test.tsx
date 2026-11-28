@@ -93,13 +93,14 @@ describe("@mms/ui Core UI Library Integration", () => {
       );
     });
 
-    expect(container.textContent).toContain("Workspace Settings");
-    expect(container.textContent).toContain("Configure tenant");
-    expect(container.textContent).toContain("Modal Content Body");
+    // The dialog portals to <body> (shadcn Dialog on Radix).
+    expect(document.body.textContent).toContain("Workspace Settings");
+    expect(document.body.textContent).toContain("Configure tenant");
+    expect(document.body.textContent).toContain("Modal Content Body");
 
-    const closeBtn = container.querySelector("button[aria-label='Close']") as HTMLButtonElement;
+    const closeBtn = document.querySelector("button[aria-label='Close']") as HTMLButtonElement;
     expect(closeBtn).toBeTruthy();
-    closeBtn.click();
+    await act(async () => closeBtn.click());
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
 
