@@ -133,7 +133,7 @@ describe("QuestionForm draft lifecycle", () => {
 
     await typeIntoText("What is 2 + 2? (edited)");
     await act(async () => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
 
     expect(mounted.onClose).not.toHaveBeenCalled();
@@ -153,7 +153,7 @@ describe("QuestionForm draft lifecycle", () => {
     mounted = mount(vi.fn().mockResolvedValue(undefined));
 
     await act(async () => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
 
     expect(mounted.onClose).toHaveBeenCalledTimes(1);
