@@ -1,14 +1,14 @@
 ---
 description: Consolidated UI component primitives, design tokens, navigation tabs, notifications, accessibility (RTL / WCAG), and mobile-first responsiveness (§4)
 paths:
-  - "apps/frontend/src/components/**/*.tsx"
-  - "apps/frontend/src/tenant/features/**/*.tsx"
-  - "apps/frontend/src/platform/**/*.tsx"
-  - "apps/frontend/src/tenant/pages/**/*.tsx"
-  - "apps/frontend/src/tenant/components/**/*.tsx"
-  - "apps/frontend/src/index.css"
-  - "apps/frontend/src/tenant/hooks/useBranding.ts"
-  - "apps/frontend/src/lib/notify.ts"
+  - "apps/tenant-web/src/components/**/*.tsx"
+  - "apps/tenant-web/src/tenant/features/**/*.tsx"
+  - "apps/platform-web/src/platform/**/*.tsx"
+  - "apps/tenant-web/src/tenant/pages/**/*.tsx"
+  - "apps/tenant-web/src/tenant/components/**/*.tsx"
+  - "apps/tenant-web/src/index.css"
+  - "apps/tenant-web/src/tenant/hooks/useBranding.ts"
+  - "apps/platform-web/src/lib/notify.ts"
 ---
 
 # MMS UI, UX & Design System
@@ -17,9 +17,9 @@ paths:
 
 ## 1. Central Primitives Enforcement
 - **Modern Web Standards:** All UI primitives, dialogs, drawers, popovers, and layout elements adhere to `modern-web-guidance` (`pnpx modern-web-guidance@latest search "<query>"`). Implement top layer popovers (`declarative-dialog-popover-control`), backdrop light-dismiss (`light-dismiss-a-dialog`), body scroll locking (`prevent-page-scroll-under-modal-dialog`), entry/exit transitions (`@starting-style`), and motion scaling (`respect-os-text-scale`, `prefers-reduced-motion`).
-- **Shared UI SSOT (`@shared/ui`):** All foundational design-system primitives (`Button`, `Badge`, `Input`, `Select`, `Switch`, `Checkbox`, `Textarea`, `Slider`, `Label`, `Card`, `Table`, `Modal`, `DropdownMenu`, `Popover`, `Tooltip`, `Skeleton`, `Avatar`) live in `@shared/ui` (`packages/ui`). Platform Console imports directly from `@shared/ui`. Tenant Console imports either directly or via `@/components/ui/*` facades. Hand-rolled or duplicate UI component implementations across consoles are strictly banned.
+- **Shared UI SSOT (`@mms/ui`):** All foundational design-system primitives (`Button`, `Badge`, `Input`, `Select`, `Switch`, `Checkbox`, `Textarea`, `Slider`, `Label`, `Card`, `Table`, `Modal`, `DropdownMenu`, `Popover`, `Tooltip`, `Skeleton`, `Avatar`) live in `@mms/ui` (`packages/ui`). Platform Console imports directly from `@mms/ui`. Tenant Console imports either directly or via `@/components/ui/*` facades. Hand-rolled or duplicate UI component implementations across consoles are strictly banned.
 - **Banned Raw Controls:** Never emit raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>`, `<dialog>`, or native checkboxes/switches where design system primitives exist. The sanctioned `Table` primitive renders the real `<table>` required by §5; the ban targets hand-rolled markup, not the semantic element.
-- **Sanctioned Primitives (`@shared/ui` primitives, `@/components/ui/*` facades, `@/components/app/*` composites, `@/components/common/*` engines):**
+- **Sanctioned Primitives (`@mms/ui` primitives, `@/components/ui/*` facades, `@/components/app/*` composites, `@/components/common/*` engines):**
   - **Inputs & Controls:** `Button` (min 44×44px), `Input`, `LeadingIconInput`, `FormSelect`, `EditableSelect`, `Textarea`, `Checkbox`, `Switch`.
   - **Overlays & Drawers:** `FormModal` (portal shell), `DetailSheet` / `DetailDrawerShell` (drawer with archive banner and `WarningCallout`), `Popover`, `Tooltip`, `DropdownMenu`.
   - **Layout & Shells:** `AppShell` (universal frame), `ModulePageShell` / `ModuleScaffold` (page shell), `Table` (mandate `@tanstack/react-virtual` when rows > 30).
@@ -39,6 +39,7 @@ paths:
 - **Inputs & Forms:** `useId()` for `id`/`htmlFor`, `aria-label` on icon buttons, never block paste on inputs (`onPaste` prevention banned). Provide single-pointer buttons for draggable interactions.
 - **BiDi Logical Properties Only:** Physical direction classes are strictly banned. Use logical equivalents: `ms-*`/`me-*`, `ps-*`/`pe-*`, `start-*`/`end-*`, `text-start`/`text-end`, `border-s-*`/`border-e-*`, `rounded-s-*`/`rounded-e-*`, and `rtl:rotate-180` for directional icons.
 - **Typography:** `text-wrap: balance` on headings, `text-wrap: pretty` on copy. Urdu (`lang="ur"`) requires `line-height: 2.2` and `dir="auto"`.
+- **System-Managed Values:** Render server-owned chips with a lock icon, the visible value in the accessible label (value + “managed automatically”), and a non-color cue for archived state. No remove control; do not put them in editable multi-selects. Permission-hidden fields must hide the chip and its metadata.
 
 ## 4. Mobile-First Responsiveness & Breakpoints
 - **Layout Bounds:** Zero horizontal overflow (`max-w-full`, `100vw` limit). No fixed pixel widths (`w-[1200px]`); use relative units. Wrap wide tables in `overflow-x-auto max-w-full`.

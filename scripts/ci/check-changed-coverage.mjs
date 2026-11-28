@@ -15,9 +15,9 @@
  *
  * Usage:
  *   node scripts/ci/check-changed-coverage.mjs \
- *     --coverage apps/frontend/coverage-changed \
+ *     --coverage apps/tenant-web/coverage-changed \
  *     --base "$GITHUB_BASE_SHA" \
- *     --root apps/frontend/src
+ *     --root apps/tenant-web/src
  *
  * Exits 0 only when there are no changed source files (e.g. a docs-only diff).
  * Changed source with missing coverage data now FAILS — the previous skip made
@@ -77,6 +77,13 @@ const args = parseArgs(process.argv.slice(2));
 if (!args.coverage) {
   console.error("check-changed-coverage: --coverage <dir> is required");
   process.exit(2);
+}
+
+// Fail closed: a stale `--root` would make `changed` empty and exit 0 ("nothing to
+// enforce") while silently enforcing nothing (docs/monorepo-migration-plan.md §2.7).
+if (args.root && !fs.existsSync(path.resolve(process.cwd(), args.root))) {
+  console.error(`::error::changed-coverage --root does not exist: ${args.root}`);
+  process.exit(1);
 }
 
 function git(...command) {

@@ -5,7 +5,7 @@ set +e
 
 ROOT_DIR="${MMS_DEPLOY_ROOT:-/var/www/mmsv2}"
 TARBALL="${MMS_DEPLOY_TARBALL:-/tmp/mms-dist.tar.gz}"
-ENV_FILE="${MMS_DEPLOY_ENV:-apps/backend/.env}"
+ENV_FILE="${MMS_DEPLOY_ENV:-apps/api/.env}"
 LOCK_HASH_FILE="${ROOT_DIR}/.deploy-lock-hash"
 APACHE_FP_FILE="${ROOT_DIR}/.deploy-apache-fingerprint"
 RELEASES_DIR="${ROOT_DIR}/.deploy-releases"
@@ -91,6 +91,37 @@ if [ "${NODE_MAJOR}" -lt "${MMS_NODE_MAJOR_MIN}" ] 2>/dev/null; then
   echo "WARNING: Node $(node -v 2>/dev/null || echo unknown) — MMS requires Node >= ${MMS_NODE_MAJOR_MIN} (engines >=24.14)"
 fi
 
+if [ ! -f "$ENV_FILE" ] && [ "$ENV_FILE" = "apps/api/.env" ] && [ -f "apps/backend/.env" ]; then
+  mkdir -p "$(dirname "$ENV_FILE")"
+  if cp -p "apps/backend/.env" "$ENV_FILE"; then
+    chmod 600 "$ENV_FILE" 2>/dev/null || true
+    echo "Migrated legacy apps/backend/.env → apps/api/.env (original kept as backup)."
+  else
+    echo "FATAL: failed to migrate apps/backend/.env to ${ENV_FILE}."
+    fail_preflight
+  fi
+fi
+
+# Migrate legacy apps/backend/uploads → apps/api/uploads (non-destructive: only copy missing
+# files so any newer uploads in apps/api/uploads win and apps/backend/uploads stays for rollback).
+if [ -d "${ROOT_DIR}/apps/backend/uploads" ]; then
+  mkdir -p "${ROOT_DIR}/apps/api/uploads"
+  if command -v rsync >/dev/null 2>&1; then
+    rsync -a --ignore-existing "${ROOT_DIR}/apps/backend/uploads/" "${ROOT_DIR}/apps/api/uploads/" \
+      && echo "Synced legacy apps/backend/uploads → apps/api/uploads." \
+      || echo "WARNING: failed to sync legacy apps/backend/uploads → apps/api/uploads."
+  else
+    cp -rn "${ROOT_DIR}/apps/backend/uploads/." "${ROOT_DIR}/apps/api/uploads/" 2>/dev/null \
+      && echo "Copied legacy apps/backend/uploads → apps/api/uploads." \
+      || echo "WARNING: failed to copy legacy apps/backend/uploads → apps/api/uploads."
+  fi
+fi
+
+if [ -f scripts/merge-backend-env.sh ] && [ ! -f "$ENV_FILE" ]; then
+  echo "FATAL: ${ENV_FILE} is missing — cannot snapshot it before merging."
+  fail_preflight
+fi
+
 if [ -f "$TARBALL" ]; then
   if [ -f "${TARBALL}.sha256" ]; then
     echo "Verifying tarball checksum..."
@@ -119,8 +150,27 @@ if [ -f "$TARBALL" ]; then
     done
   fi
 
+  # Check available disk space before extraction
+  if command -v df >/dev/null 2>&1; then
+    AVAIL_KB="$(df -k "$ROOT_DIR" 2>/dev/null | awk 'NR==2 {print $4}' || echo 9999999)"
+    if [ -n "$AVAIL_KB" ] && [ "$AVAIL_KB" -lt 2097152 ] 2>/dev/null; then
+      echo "Notice: low disk space (${AVAIL_KB}KB free on ${ROOT_DIR}) — pruning older releases and caches..."
+      ls -1t "$RELEASES_DIR"/*.tar.gz 2>/dev/null | tail -n "+3" | while read -r old; do
+        rm -f "$old" "${old}.sha256" "${old%.tar.gz}.env" 2>/dev/null || true
+      done
+      rm -rf /tmp/mms-* /tmp/*.sql* 2>/dev/null || true
+    fi
+  fi
+
   echo "Extracting production dist..."
-  rm -rf "${ROOT_DIR}/apps/frontend/dist" "${ROOT_DIR}/apps/backend/dist"
+  rm -rf \
+    "${ROOT_DIR}/apps/tenant-web/dist" \
+    "${ROOT_DIR}/apps/platform-web/dist" \
+    "${ROOT_DIR}/apps/api/dist" \
+    "${ROOT_DIR}/packages/contracts/dist" \
+    "${ROOT_DIR}/packages/db/dist" \
+    "${ROOT_DIR}/packages/be-core/dist" \
+    "${ROOT_DIR}"/packages/modules/*/dist
   tar xzf "$TARBALL" -C "$ROOT_DIR"
   if [ $? -ne 0 ]; then
     echo "FATAL: tar extract failed"
@@ -129,8 +179,26 @@ if [ -f "$TARBALL" ]; then
   rm -f "$TARBALL" "${TARBALL}.sha256"
 else
   echo "No tarball found at ${TARBALL} — checking pre-extracted dist folders..."
-  if [ ! -d "${ROOT_DIR}/apps/backend/dist" ] || [ ! -d "${ROOT_DIR}/apps/frontend/dist" ]; then
-    echo "FATAL: missing pre-built dist directories (apps/backend/dist, apps/frontend/dist) and no tarball at ${TARBALL}"
+  MISSING_DIST=()
+  for req_dir in \
+    "${ROOT_DIR}/apps/api/dist" \
+    "${ROOT_DIR}/apps/tenant-web/dist" \
+    "${ROOT_DIR}/apps/platform-web/dist" \
+    "${ROOT_DIR}/packages/contracts/dist" \
+    "${ROOT_DIR}/packages/db/dist" \
+    "${ROOT_DIR}/packages/be-core/dist"; do
+    if [ ! -d "$req_dir" ]; then
+      MISSING_DIST+=("${req_dir#${ROOT_DIR}/}")
+    fi
+  done
+  for mod_dir in "${ROOT_DIR}"/packages/modules/*/; do
+    [ -f "${mod_dir}package.json" ] || continue
+    if [ ! -d "${mod_dir}dist" ]; then
+      MISSING_DIST+=("${mod_dir#${ROOT_DIR}/}dist")
+    fi
+  done
+  if [ "${#MISSING_DIST[@]}" -gt 0 ]; then
+    echo "FATAL: missing pre-built dist directories (${MISSING_DIST[*]}) and no tarball at ${TARBALL}"
     exit 1
   fi
 fi
@@ -204,25 +272,34 @@ if [ -z "$DATABASE_URL" ]; then
   echo "FATAL: DATABASE_URL is missing from ${ENV_FILE} — cannot verify RLS."
   fail_preflight
 fi
-if [ -f "$ROOT_DIR/apps/backend/dist/scripts/checkRlsRole.js" ]; then
+if command -v pg_isready >/dev/null 2>&1; then
+  for i in $(seq 1 15); do
+    if pg_isready -d "$DATABASE_URL" >/dev/null 2>&1; then
+      break
+    fi
+    echo "Waiting for database to accept connections (attempt ${i}/15)..."
+    sleep 2
+  done
+fi
+if [ -f "$ROOT_DIR/packages/db/dist/scripts/checkRlsRole.js" ]; then
   echo "Checking database role for RLS enforcement (mode=${MMS_DB_ROLE_ENFORCEMENT})..."
-  if ! (cd "$ROOT_DIR/apps/backend" && node dist/scripts/checkRlsRole.js); then
-    echo "ERROR: RLS preflight failed — the database role bypasses row-level security."
-    echo "       Provision mms_app and point DATABASE_URL at it (docs/rls-operations.md),"
+  if ! (cd "$ROOT_DIR/packages/db" && node dist/scripts/checkRlsRole.js); then
+    echo "ERROR: RLS preflight failed — database role check exited with error."
+    echo "       Ensure PostgreSQL is running, provision mms_app and point DATABASE_URL at it (docs/rls-operations.md),"
     echo "       then redeploy. The running release has NOT been replaced."
     fail_preflight
   fi
-elif [ -f "$ROOT_DIR/apps/backend/src/scripts/checkRlsRole.ts" ]; then
+elif [ -f "$ROOT_DIR/packages/db/src/scripts/checkRlsRole.ts" ]; then
   echo "Checking database role for RLS enforcement (tsx fallback)..."
-  if ! (cd "$ROOT_DIR/apps/backend" && node --experimental-strip-types src/scripts/checkRlsRole.ts); then
-    echo "ERROR: RLS preflight failed — the database role bypasses row-level security."
-    echo "       Provision mms_app and point DATABASE_URL at it (docs/rls-operations.md),"
+  if ! (cd "$ROOT_DIR/packages/db" && node --experimental-strip-types src/scripts/checkRlsRole.ts); then
+    echo "ERROR: RLS preflight failed — database role check exited with error."
+    echo "       Ensure PostgreSQL is running, provision mms_app and point DATABASE_URL at it (docs/rls-operations.md),"
     echo "       then redeploy. The running release has NOT been replaced."
     fail_preflight
   fi
 else
   echo "ERROR: checkRlsRole script not found — cannot verify RLS. Refusing to deploy."
-  echo "       The running release has NOT been replaced; restore the backend build and redeploy."
+  echo "       The running release has NOT been replaced; restore the @mms/db build and redeploy."
   fail_preflight
 fi
 if ! node "$ROOT_DIR/scripts/ci/rls-deploy-policy.mjs" \
@@ -236,7 +313,7 @@ if ! node "$ROOT_DIR/scripts/ci/rls-deploy-policy.mjs" \
 fi
 
 mkdir -p "$ROOT_DIR/.logs"
-# Legacy vite-preview PM2 app — SPA is served by Fastify from apps/frontend/dist.
+# Legacy vite-preview PM2 app — SPA is served by Fastify from apps/tenant-web/dist apps/platform-web/dist.
 pm2 delete mmsv2-frontend 2>/dev/null || true
 
 # Apply schema DDL + data migrations BEFORE swapping the backend over.
@@ -246,15 +323,43 @@ pm2 delete mmsv2-frontend 2>/dev/null || true
 # serving, instead of taking the API down mid-restart. The runner is idempotent
 # (Drizzle tracks applied DDL; data migrations are guarded by an advisory lock
 # and a `data_migrations` ledger), so re-running it on boot is harmless.
-if [ -f "$ROOT_DIR/apps/backend/dist/scripts/migrateDb.js" ]; then
+if [ -f "$ROOT_DIR/apps/api/dist/scripts/migrateDb.js" ]; then
   echo "Applying database migrations (pre-restart)..."
-  if ! (cd "$ROOT_DIR/apps/backend" && node dist/scripts/migrateDb.js); then
+  if ! (cd "$ROOT_DIR/apps/api" && node dist/scripts/migrateDb.js); then
     echo "ERROR: database migration failed — leaving the running release in place"
     exit 1
   fi
   echo "Migrations applied."
 else
   echo "Notice: dist/scripts/migrateDb.js not found — migrations will run on backend startup."
+fi
+
+if command -v pm2 >/dev/null 2>&1; then
+  STALE_PM2_APPS="$(pm2 jlist 2>/dev/null | node -e '
+    const fs = require("node:fs");
+    const root = process.argv[1];
+    const expected = {
+      "mmsv2-backend": `${root}/apps/api/dist/index.js`,
+      "mmsv2-worker": `${root}/apps/api/dist/worker/index.js`,
+    };
+    try {
+      const raw = fs.readFileSync(0, "utf8").trim();
+      const idx = raw.indexOf("[");
+      if (idx < 0) process.exit(0);
+      const list = JSON.parse(raw.slice(idx));
+      for (const proc of list) {
+        const exp = expected[proc?.name];
+        const cur = proc?.pm2_env?.pm_exec_path;
+        if (exp && cur && cur !== exp) {
+          console.log(proc.name);
+        }
+      }
+    } catch {}
+  ' "$ROOT_DIR" 2>/dev/null || true)"
+  for app_name in $STALE_PM2_APPS; do
+    echo "Recreating PM2 process ${app_name} with updated script path..."
+    pm2 delete "$app_name" 2>/dev/null || true
+  done
 fi
 
 if [ -f "$ROOT_DIR/ecosystem.config.cjs" ]; then
@@ -342,6 +447,13 @@ if [ "$RUN_APACHE" = true ]; then
     # Recompute after install (conf hash may have changed intentionally).
     CURRENT_APACHE_FP="$(compute_apache_fingerprint "$APP_DOMAIN_FOR_FP" "$PORT")"
     printf '%s\n' "$CURRENT_APACHE_FP" > "$APACHE_FP_FILE"
+  fi
+else
+  # Config fingerprint unchanged, but gracefully reload Apache to recycle reverse-proxy worker connections
+  if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet apache2 2>/dev/null; then
+    sudo systemctl reload apache2 2>/dev/null || true
+  elif command -v apache2ctl >/dev/null 2>&1; then
+    sudo apache2ctl graceful 2>/dev/null || true
   fi
 fi
 

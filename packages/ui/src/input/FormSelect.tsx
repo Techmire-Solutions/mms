@@ -9,12 +9,15 @@ import { FORM_SELECT_SEARCH_MIN_OPTIONS, useFormSelectSearch } from "./useFormSe
 export interface FormSelectOption {
   value: string;
   label: string;
+  /** Shown but not selectable (e.g. a full section). */
+  disabled?: boolean;
 }
 
 export interface FormSelectSearchLabels {
   search?: string;
   searchPlaceholder?: string;
   noMatchingOptions?: string;
+  searching?: string;
 }
 
 export interface FormSelectProps {
@@ -32,6 +35,18 @@ export interface FormSelectProps {
    * on when there are at least `FORM_SELECT_SEARCH_MIN_OPTIONS` choices.
    */
   searchable?: boolean;
+  /**
+   * Reports typed search text to the caller — use it to refetch a remote list.
+   * Filtering stays inside the dropdown; there is no separate search field.
+   */
+  onSearchChange?: (query: string) => void;
+  /**
+   * Keep the loaded options while a remote search is in flight (`false`) instead
+   * of filtering them locally. Defaults to true for fully client-side lists.
+   */
+  filterSearchLocally?: boolean;
+  /** True while a remote search requested through `onSearchChange` is loading. */
+  isSearching?: boolean;
   "aria-label"?: string;
   "aria-invalid"?: boolean | "true" | "false";
   "aria-describedby"?: string;
@@ -56,6 +71,9 @@ export function FormSelect({
   name,
   required,
   searchable,
+  onSearchChange,
+  filterSearchLocally,
+  isSearching = false,
   "aria-label": ariaLabel,
   "aria-invalid": ariaInvalid,
   "aria-describedby": ariaDescribedBy,
@@ -79,7 +97,19 @@ export function FormSelect({
   );
   const isSearchable =
     !disabled && (searchable ?? normalized.length >= FORM_SELECT_SEARCH_MIN_OPTIONS);
-  const search = useFormSelectSearch({ options: listOptions, value, onPick: onChange });
+  // The searchable popover must not offer disabled choices; the native select keeps them
+  // visible but unselectable.
+  const searchOptions = React.useMemo(
+    () => listOptions.filter((option) => !option.disabled),
+    [listOptions],
+  );
+  const search = useFormSelectSearch({
+    options: searchOptions,
+    value,
+    onPick: onChange,
+    onQueryChange: onSearchChange,
+    filterLocally: filterSearchLocally,
+  });
 
   const handleSelectKeyDown = (event: React.KeyboardEvent<HTMLSelectElement>): void => {
     if (event.ctrlKey || event.metaKey) return;
@@ -114,13 +144,18 @@ export function FormSelect({
             onKeyDown={isSearchable ? handleSelectKeyDown : undefined}
             className={cn(
               FORM_SELECT,
-              "appearance-none pe-10 disabled:cursor-not-allowed disabled:opacity-50",
+              "appearance-none bg-none pe-10 disabled:cursor-not-allowed disabled:opacity-50",
               !disabled && !isSearchable && "cursor-pointer",
               isSearchable && "pointer-events-none",
             )}
+            style={{ WebkitAppearance: "none", MozAppearance: "none", appearance: "none" }}
           >
             {listOptions.map((option, index) => (
-              <option key={`${option.value}-${index}`} value={option.value}>
+              <option
+                key={`${option.value}-${index}`}
+                value={option.value}
+                disabled={option.disabled}
+              >
                 {option.label}
               </option>
             ))}
@@ -157,6 +192,8 @@ export function FormSelect({
           searchLabel={searchLabels?.search}
           searchPlaceholder={searchLabels?.searchPlaceholder}
           noMatchingOptionsLabel={searchLabels?.noMatchingOptions}
+          isSearching={isSearching}
+          searchingLabel={searchLabels?.searching}
         />
       ) : null}
     </Popover>

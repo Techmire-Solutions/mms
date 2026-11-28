@@ -1,0 +1,1945 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1704067200000,
+      "tag": "0000_init",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1704153600000,
+      "tag": "0001_platform_session_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1704240000000,
+      "tag": "0002_platform_admin_disabled",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1704326400000,
+      "tag": "0003_platform_db_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1704412800000,
+      "tag": "0004_contacts_soft_delete_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1704499200000,
+      "tag": "0005_contacts_active_partial_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1704585600000,
+      "tag": "0006_auth_artifacts_messaging_idempotency",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1704672000000,
+      "tag": "0007_message_logs_active_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1704758400000,
+      "tag": "0008_message_logs_deleted_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1704844800000,
+      "tag": "0009_contact_lookups",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1704931200000,
+      "tag": "0010_contact_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1705017600000,
+      "tag": "0011_students_soft_delete_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1705104000000,
+      "tag": "0012_students_contact_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1705190400000,
+      "tag": "0013_student_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1705276800000,
+      "tag": "0014_students_hot_path_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1705363200000,
+      "tag": "0015_students_gr_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1705449600000,
+      "tag": "0016_students_gender_active_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1705536000000,
+      "tag": "0017_students_status_gr_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1705622400000,
+      "tag": "0018_student_lookups",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1705708800000,
+      "tag": "0019_students_contact_fk",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1705795200000,
+      "tag": "0020_drop_students_gender_active_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1705881600000,
+      "tag": "0021_teacher_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1705968000000,
+      "tag": "0022_session_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1706054400000,
+      "tag": "0023_user_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1706140800000,
+      "tag": "0024_teachers_contact_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1706227200000,
+      "tag": "0025_teacher_lookups",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1706313600000,
+      "tag": "0026_teachers_soft_delete_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1706400000000,
+      "tag": "0027_sessions_soft_delete_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1706486400000,
+      "tag": "0028_enrollments_soft_delete_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1706572800000,
+      "tag": "0029_enrollment_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1706659200000,
+      "tag": "0030_schema_performance_and_audit_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1706745600000,
+      "tag": "0031_updated_at_triggers_finance_attendance",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1786575600000,
+      "tag": "0032_finance_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1786579200000,
+      "tag": "0033_hasanat_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1786582800000,
+      "tag": "0034_attendance_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1786586400000,
+      "tag": "0035_accounting_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1786590000000,
+      "tag": "0036_examinations_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1786593600000,
+      "tag": "0037_question_bank_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1786597200000,
+      "tag": "0038_session_lookups",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1786600800000,
+      "tag": "0039_attendance_lookups",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1786604400000,
+      "tag": "0040_setup_config_force_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1786608000000,
+      "tag": "0041_column_prefs_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1786611600000,
+      "tag": "0042_platform_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1786615200000,
+      "tag": "0043_drop_custom_fields_and_tabs",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1786618800000,
+      "tag": "0044_platform_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1786622400000,
+      "tag": "0045_attendance_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1786626000000,
+      "tag": "0046_enrollments_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1786629600000,
+      "tag": "0047_hasanat_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1786633200000,
+      "tag": "0048_examinations_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1786636800000,
+      "tag": "0049_finance_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1786640400000,
+      "tag": "0050_accounting_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1786644000000,
+      "tag": "0051_question_bank_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1786647600000,
+      "tag": "0052_obligations_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1786651200000,
+      "tag": "0053_messaging_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1786654800000,
+      "tag": "0054_sessions_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1786658400000,
+      "tag": "0055_activity_and_audit_logs_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1786662000000,
+      "tag": "0056_contacts_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1786665600000,
+      "tag": "0057_students_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1786669200000,
+      "tag": "0058_teachers_3nf_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1786672800000,
+      "tag": "0059_contacts_child_tables_schema_alignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1786676400000,
+      "tag": "0060_contact_emails_is_verified",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1786680000000,
+      "tag": "0061_obligations_messaging_column_prefs_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1786683600000,
+      "tag": "0062_dashboard_preferences_widgets",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1786687200000,
+      "tag": "0063_contact_educations",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1786690800000,
+      "tag": "0064_contact_experiences",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1786694400000,
+      "tag": "0065_contact_skills",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1786698000000,
+      "tag": "0066_contacts_unique_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1786701600000,
+      "tag": "0067_contacts_tag_column",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1786705200000,
+      "tag": "0068_schema_hardening_foreign_keys_and_timestamptz",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1786708800000,
+      "tag": "0069_contacts_composite_foreign_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1786712400000,
+      "tag": "0070_tenant_user_composite_foreign_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1786716000000,
+      "tag": "0071_workspaces_branding_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1786719600000,
+      "tag": "0072_workspaces_global_settings_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1786723200000,
+      "tag": "0073_email_integrations_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1786726800000,
+      "tag": "0074_contact_tags_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1786730400000,
+      "tag": "0075_contacts_normalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1786734000000,
+      "tag": "0076_force_rls_all_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1786737600000,
+      "tag": "0077_user_ui_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1786741200000,
+      "tag": "0078_consolidate_column_prefs",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1786744800000,
+      "tag": "0079_workspaces_madrasa_name_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1786748400000,
+      "tag": "0080_dashboard_widgets_sort_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1786752000000,
+      "tag": "0081_drop_retired_contact_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1786755600000,
+      "tag": "0082_new_modules",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1786759200000,
+      "tag": "0083_dedupe_session_classes",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1786762800000,
+      "tag": "0084_hydrate_enrollment_relation_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1786766400000,
+      "tag": "0085_repair_enrollment_session_classes",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1786770000000,
+      "tag": "0086_contact_bank_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1786773600000,
+      "tag": "0087_performance_audit_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1786777200000,
+      "tag": "0088_performance_audit_indexes_and_fks",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1786780800000,
+      "tag": "0089_performance_audit_indexes_and_ordering",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1786784400000,
+      "tag": "0090_performance_audit_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1786788000000,
+      "tag": "0091_perf_list_order_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1786791600000,
+      "tag": "0092_accounting_ledger_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1786795200000,
+      "tag": "0093_finance_accounting_complete",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1786798800000,
+      "tag": "0094_finance_invoice_generation",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1786802400000,
+      "tag": "0095_finance_collect_corrections",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1786806000000,
+      "tag": "0096_remove_contact_bank_details_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1786809600000,
+      "tag": "0097_contact_bank_details_account_title",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1786813200000,
+      "tag": "0098_directory_compound_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1786816800000,
+      "tag": "0099_directory_cursor_compound_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1786820400000,
+      "tag": "0100_directory_expression_compound_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1786824000000,
+      "tag": "0101_contacts_schema_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1786827600000,
+      "tag": "0102_modern_audit_trail",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1786831200000,
+      "tag": "0103_drop_legacy_audit_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1786834800000,
+      "tag": "0104_soft_delete_system_complete",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1786838400000,
+      "tag": "0105_sessions_restore_attribution",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1786924800000,
+      "tag": "0106_restore_attribution_varchar_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1787011200000,
+      "tag": "0107_autovacuum_high_churn_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1787097600000,
+      "tag": "0108_soft_delete_schema_rls_and_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1787184000000,
+      "tag": "0109_outbox_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1787270400000,
+      "tag": "0110_academic_sessions_model6",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1787356800000,
+      "tag": "0111_outbox_events_rls_bypass_and_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1787443200000,
+      "tag": "0112_rename_teachers_to_faculty",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1787529600000,
+      "tag": "0113_faculty_department_designation",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1789587124579,
+      "tag": "0114_auth_artifacts_tenant_user_invite",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1789587124580,
+      "tag": "0115_auth_artifacts_tenant_password_otp",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1789674192983,
+      "tag": "0116_force_rls_missing_tenant_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1789760592000,
+      "tag": "0117_attendance_composite_active_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1789800000000,
+      "tag": "0118_faculty_employee_id_setup_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1789900000000,
+      "tag": "0119_faculty_domain_migration_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1790000000000,
+      "tag": "0120_session_classes_faculty_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1790100000000,
+      "tag": "0121_faculty_hierarchy_and_task_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1790200000000,
+      "tag": "0122_drop_teachers_compatibility_view",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1790300000000,
+      "tag": "0123_faculty_temporal_designations",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1790400000000,
+      "tag": "0124_faculty_schema_improvements",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1790500000000,
+      "tag": "0125_accounting_posting_periods",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1790600000000,
+      "tag": "0126_faculty_custom_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1790700000000,
+      "tag": "0127_accounting_entries_ref_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1790800000000,
+      "tag": "0128_accounting_voucher_counters",
+      "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1790900000000,
+      "tag": "0129_sms_integrations_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1791000000000,
+      "tag": "0130_faculty_residual_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1791100000000,
+      "tag": "0131_faculty_departments",
+      "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1791100100000,
+      "tag": "0132_faculty_assignments",
+      "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1791100200000,
+      "tag": "0133_faculty_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1791100300000,
+      "tag": "0134_organization_positions_and_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1791100300001,
+      "tag": "0135_organization_task_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1791100300002,
+      "tag": "0136_organization_task_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1791100300003,
+      "tag": "0137_organization_task_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1791100400000,
+      "tag": "0138_drop_faculty_department_head",
+      "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1791100500000,
+      "tag": "0139_faculty_department_is_active",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1791100600000,
+      "tag": "0140_faculty_assignment_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1791100700000,
+      "tag": "0141_faculty_assignment_dept_designation_uidx",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1791100800000,
+      "tag": "0142_drop_faculty_assignment_dept_designation_uidx",
+      "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1791100900000,
+      "tag": "0143_drop_faculty_designation_assignments",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1791101000000,
+      "tag": "0144_faculty_child_soft_delete_and_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1791101100000,
+      "tag": "0145_session_faculty_composite_fk",
+      "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1791101200000,
+      "tag": "0146_drop_faculty_denormalized_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1791101300000,
+      "tag": "0147_drop_faculty_legacy_hierarchy",
+      "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1791101400000,
+      "tag": "0148_faculty_assignments_primary_covering_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1791101500000,
+      "tag": "0149_org_positions_session_scale",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1791101600000,
+      "tag": "0150_platform_permission_key_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1791101700000,
+      "tag": "0151_platform_settings_global_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1791101800000,
+      "tag": "0152_platform_notification_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1791101900000,
+      "tag": "0153_faculty_management_model",
+      "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1791102000000,
+      "tag": "0154_faculty_employments",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1791102100000,
+      "tag": "0155_faculty_employ_designations",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1791102200000,
+      "tag": "0156_faculty_employ_desig_concurrent",
+      "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1791102300000,
+      "tag": "0157_faculty_index_prune",
+      "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1791102400000,
+      "tag": "0158_faculty_employment_id_not_null",
+      "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1791102500000,
+      "tag": "0159_faculty_drop_join_date",
+      "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1791102600000,
+      "tag": "0160_faculty_drop_employment_mirrors",
+      "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1791102700000,
+      "tag": "0161_drop_organization_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1791103000000,
+      "tag": "0162_students_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1791103100000,
+      "tag": "0163_students_constraints_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 164,
+      "version": "7",
+      "when": 1791103200000,
+      "tag": "0164_students_optimizations",
+      "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1791103300000,
+      "tag": "0165_students_db_improvements",
+      "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1791103400000,
+      "tag": "0166_academic_catalogs",
+      "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1791103500000,
+      "tag": "0167_class_sections",
+      "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1791103600000,
+      "tag": "0168_enrollment_ssot_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1791103700000,
+      "tag": "0169_session_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1791103800000,
+      "tag": "0170_academic_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1791103900000,
+      "tag": "0171_session_class_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1791104000000,
+      "tag": "0172_academic_date_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1791104100000,
+      "tag": "0173_large_table_date_expand",
+      "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1791104200000,
+      "tag": "0174_registration",
+      "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1791104300000,
+      "tag": "0175_enrollment_placements",
+      "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1791104400000,
+      "tag": "0176_section_close",
+      "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1791104500000,
+      "tag": "0177_session_promotion",
+      "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1791104600000,
+      "tag": "0178_short_courses_workshops",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1791104700000,
+      "tag": "0179_obligation_module_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1791104800000,
+      "tag": "0180_document_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1791190000000,
+      "tag": "0181_academic_contract",
+      "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1791276400000,
+      "tag": "0182_academic_contract_drop",
+      "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1791276500000,
+      "tag": "0183_whatsapp_integrations_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1792836000000,
+      "tag": "0184_finance_date_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1792840000000,
+      "tag": "0185_workshops_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1792860000000,
+      "tag": "0186_workshop_certificates",
+      "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1792920000000,
+      "tag": "0187_message_logs_restore_attribution",
+      "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1792920100000,
+      "tag": "0188_accounting_fx_reference_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1792920200000,
+      "tag": "0189_accounting_fx_ledger_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1792920300000,
+      "tag": "0190_finance_document_currency",
+      "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1792920400000,
+      "tag": "0191_accounting_fx_revaluation",
+      "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1792920500000,
+      "tag": "0192_platform_consolidation_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1792920600000,
+      "tag": "0193_accounting_currency_exchangeability",
+      "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1792920700000,
+      "tag": "0194_accounting_ias29_hyperinflation",
+      "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1792920800000,
+      "tag": "0195_accounting_hedge_accounting",
+      "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1792921800000,
+      "tag": "0196_tenant_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1792922800000,
+      "tag": "0197_backend_review_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1792923800000,
+      "tag": "0198_obligation_distributions_account_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1792924800000,
+      "tag": "0199_posting_rules_bank_account",
+      "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1793644331338,
+      "tag": "0200_contacts_relationship_fields_index_and_soft_delete_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1793647769629,
+      "tag": "0201_contact_system_tags",
+      "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1793649458755,
+      "tag": "0202_backfill_relationship_role_tags",
+      "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1793653058755,
+      "tag": "0203_contacts_merge_reference_repair",
+      "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1793658000000,
+      "tag": "0204_contact_attachments_legacy_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1793952000000,
+      "tag": "0205_dashboard_schema_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1794038400000,
+      "tag": "0206_sessions_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1794211200000,
+      "tag": "0207_session_delivery_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1794211200000,
+      "tag": "0208_background_job_dead_letters",
+      "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1794214800000,
+      "tag": "0209_report_indexes_and_job_errors",
+      "breakpoints": true
+    },
+    {
+      "idx": 210,
+      "version": "7",
+      "when": 1794301200000,
+      "tag": "0210_enrollments_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1794304800000,
+      "tag": "0211_drop_session_classes_enrolled",
+      "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1794387600000,
+      "tag": "0212_session_class_drop_deadline",
+      "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1794474000000,
+      "tag": "0213_enrollment_membership_archive_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 214,
+      "version": "7",
+      "when": 1794560400000,
+      "tag": "0214_finance_invoice_enrollment_fk",
+      "breakpoints": true
+    },
+    {
+      "idx": 215,
+      "version": "7",
+      "when": 1794646800000,
+      "tag": "0215_waitlist_offer_window",
+      "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1794733200000,
+      "tag": "0216_enrollment_name_snapshot_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 217,
+      "version": "7",
+      "when": 1762617600000,
+      "tag": "0217_enrollment_payment_status_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1794819600000,
+      "tag": "0218_attendance_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1794906000000,
+      "tag": "0219_attendance_day_submissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1794992400000,
+      "tag": "0220_attendance_leave_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1795078800000,
+      "tag": "0221_attendance_absence_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1795165200000,
+      "tag": "0222_exam_attendance_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1795168800000,
+      "tag": "0223_attendance_notification_idempotency",
+      "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1795172400000,
+      "tag": "0224_attendance_half_day",
+      "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1795258800000,
+      "tag": "0225_hasanat_stock_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1795345200000,
+      "tag": "0226_hasanat_ledger_and_person_fks",
+      "breakpoints": true
+    },
+    {
+      "idx": 227,
+      "version": "7",
+      "when": 1795431600000,
+      "tag": "0227_hasanat_session_attribution",
+      "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1795518000000,
+      "tag": "0228_hasanat_query_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 229,
+      "version": "7",
+      "when": 1795604400000,
+      "tag": "0229_hasanat_rls_and_timestamps",
+      "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "7",
+      "when": 1795690800000,
+      "tag": "0230_hasanat_card_value_and_idempotency",
+      "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1795777200000,
+      "tag": "0231_hasanat_denom_bounds",
+      "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1795863600000,
+      "tag": "0232_hasanat_ledger_immutability",
+      "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1795950000000,
+      "tag": "0233_hasanat_tier_awards",
+      "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1796036400000,
+      "tag": "0234_hasanat_ledger_list_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1796122800000,
+      "tag": "0235_audit_trail_immutability",
+      "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1796209200000,
+      "tag": "0236_exams_results_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1796295600000,
+      "tag": "0237_exam_scoring_moderation",
+      "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1796382000000,
+      "tag": "0238_exams_persistence_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1796468400000,
+      "tag": "0239_exam_total_guard_effective_score",
+      "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1796554800000,
+      "tag": "0240_question_bank_schema_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1796641200000,
+      "tag": "0241_question_bank_lifecycle_and_marks",
+      "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1796727600000,
+      "tag": "0242_question_bank_subsystems",
+      "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1796814000000,
+      "tag": "0243_question_bank_taxonomy_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1796900400000,
+      "tag": "0244_workshops_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1796986800000,
+      "tag": "0245_workshops_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 246,
+      "version": "7",
+      "when": 1797073200000,
+      "tag": "0246_workshop_waitlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1797159600000,
+      "tag": "0247_workshop_analytics_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1797246000000,
+      "tag": "0248_finance_accounting_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1797332400000,
+      "tag": "0249_finance_ledger_invariants",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1797418800000,
+      "tag": "0250_audit_partition_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1797505200000,
+      "tag": "0251_fiscal_year_no_overlap",
+      "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1797591600000,
+      "tag": "0252_finance_enum_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1797678000000,
+      "tag": "0253_accounting_schema_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1797764400000,
+      "tag": "0254_accounting_ledger_control_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1797850800000,
+      "tag": "0255_hedge_discontinuation_and_currency_lock",
+      "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "7",
+      "when": 1797850800060,
+      "tag": "0256_accounting_rls_gap",
+      "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1797850800120,
+      "tag": "0257_notification_kinds_finance_accounting",
+      "breakpoints": true
+    },
+    {
+      "idx": 258,
+      "version": "7",
+      "when": 1797850800180,
+      "tag": "0258_obligations_schema_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1797850800240,
+      "tag": "0259_obligations_rls_policy_dedup",
+      "breakpoints": true
+    },
+    {
+      "idx": 260,
+      "version": "7",
+      "when": 1797850800300,
+      "tag": "0260_migration_journal_drift_repair",
+      "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1797850800301,
+      "tag": "0261_accounting_cash_flow_section",
+      "breakpoints": true
+    },
+    {
+      "idx": 262,
+      "version": "7",
+      "when": 1797850801301,
+      "tag": "0262_easy_leech",
+      "breakpoints": true
+    },
+    {
+      "idx": 263,
+      "version": "7",
+      "when": 1797850801400,
+      "tag": "0263_workspaces_whatsapp_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 264,
+      "version": "7",
+      "when": 1797850801401,
+      "tag": "0264_loving_crystal",
+      "breakpoints": true
+    },
+    {
+      "idx": 265,
+      "version": "7",
+      "when": 1797850801402,
+      "tag": "0265_tense_magneto",
+      "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1797850801403,
+      "tag": "0266_magical_grey_gargoyle",
+      "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1797850801404,
+      "tag": "0267_calm_talon",
+      "breakpoints": true
+    },
+    {
+      "idx": 268,
+      "version": "7",
+      "when": 1797850801405,
+      "tag": "0268_robust_mikhail_rasputin",
+      "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "7",
+      "when": 1797850801406,
+      "tag": "0269_romantic_squirrel_girl",
+      "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1797850801407,
+      "tag": "0270_cool_menace",
+      "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "7",
+      "when": 1797850801408,
+      "tag": "0271_loud_xavin",
+      "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1797850801409,
+      "tag": "0272_platform_settings_branding",
+      "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1797850801410,
+      "tag": "0273_brave_gladiator",
+      "breakpoints": true
+    },
+    {
+      "idx": 274,
+      "version": "7",
+      "when": 1797850801411,
+      "tag": "0274_pale_energizer",
+      "breakpoints": true
+    },
+    {
+      "idx": 275,
+      "version": "7",
+      "when": 1797850801412,
+      "tag": "0275_stormy_lifeguard",
+      "breakpoints": true
+    },
+    {
+      "idx": 276,
+      "version": "7",
+      "when": 1797850801413,
+      "tag": "0276_platform_soft_delete_triggers",
+      "breakpoints": true
+    }
+  ]
+}

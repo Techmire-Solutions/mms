@@ -17,13 +17,24 @@
  * initial commit) the check reports "skipped" instead of a false "no domain files".
  */
 import { execFileSync } from "node:child_process";
+import { assertScanDirs, fromRoot } from "./lib/repo-paths.mjs";
 
 const argv = process.argv.slice(2);
 const baseFlag = argv.indexOf("--base");
 const explicitBase = baseFlag >= 0 ? argv[baseFlag + 1] : process.env.MMS_CI_BASE;
 const STRICT = argv.includes("--strict");
+/**
+ * Blocking for `use-cases/` only: a use-case is where business rules live, so a changed one
+ * without a changed spec must fail the build. Repositories stay advisory because a DB-integration
+ * spec elsewhere often owns their behaviour.
+ */
+const STRICT_USE_CASES = argv.includes("--strict-use-cases");
 
-const DOMAIN_RE = /^apps\/backend\/src\/.+\/(?:use-cases|services|repositories|repository)\//;
+const DOMAIN_RE =
+  /^(?:apps\/api\/src\/.+\/(?:use-cases|services|repositories|repository)|packages\/modules\/[^/]+\/src\/backend\/(?:use-cases|services|repository))\//;
+
+// Fail closed: "no domain files" must mean nothing changed, never "the root moved".
+assertScanDirs({ "backend source": fromRoot("apps/api/src") }, "TDD pairing");
 const TEST_RE = /\.(?:integration\.)?test\.(?:ts|tsx)$/;
 
 const git = (args) => {
@@ -59,7 +70,7 @@ if (!base) {
 
 const changed = new Set([
   ...git(["diff", "--name-only", "--diff-filter=ACMR", base]),
-  ...git(["diff", "--name-only", "HEAD"]),
+  ...git(["diff", "--name-only", "--diff-filter=ACMR", "HEAD"]),
   ...git(["ls-files", "--others", "--exclude-standard"]),
 ]);
 
@@ -69,8 +80,57 @@ const domainFiles = [...changed].filter(
   (file) => DOMAIN_RE.test(file) && file.endsWith(".ts") && !isTest(file),
 );
 
-/** First four path segments: `apps/backend/src/<module>`. */
-const moduleOf = (file) => file.split("/").slice(0, 4).join("/");
+const KNOWN_MODULES = [
+  "accounting",
+  "attendance",
+  "audit",
+  "contacts",
+  "documents",
+  "enrollments",
+  "examinations",
+  "faculty",
+  "finance",
+  "hasanat",
+  "integrations",
+  "messaging",
+  "notifications",
+  "obligations",
+  "platform",
+  "plugins",
+  "questionBank",
+  "savedReports",
+  "sessions",
+  "students",
+  "tasks",
+  "users",
+  "worker",
+  "workshops",
+];
+
+/** Map backend domain files and specs (`apps/api/src` & `packages/modules/*`) to a canonical module id. */
+const moduleOf = (file) => {
+  const modPkg = file.match(/^packages\/modules\/([^/]+)\//);
+  if (modPkg) {
+    const camel = modPkg[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+    return `apps/api/src/${camel}`;
+  }
+  if (file.startsWith("apps/api/src/__tests__/")) {
+    const rel = file.slice("apps/api/src/__tests__/".length).toLowerCase();
+    const found = KNOWN_MODULES.find((mod) => {
+      const lower = mod.toLowerCase();
+      return (
+        rel.startsWith(lower) ||
+        rel.includes(`/${lower}`) ||
+        rel.includes(`_${lower}`) ||
+        rel.includes(lower)
+      );
+    });
+    if (found) {
+      return `apps/api/src/${found}`;
+    }
+  }
+  return file.split("/").slice(0, 4).join("/");
+};
 const basenameOf = (file) =>
   file
     .split("/")
@@ -109,4 +169,11 @@ for (const file of unpaired) console.warn(`   - ${file}`);
 console.warn(
   "   Write the failing spec first and record the Red evidence in the PR body (rule mms-tdd §1).",
 );
+const unpairedUseCases = unpaired.filter((file) => file.includes("/use-cases/"));
+if (STRICT_USE_CASES && unpairedUseCases.length > 0) {
+  console.error(
+    `💥 TDD pairing: ${unpairedUseCases.length} changed use-case file(s) without a changed spec.`,
+  );
+  process.exit(1);
+}
 process.exit(STRICT ? 1 : 0);

@@ -11,15 +11,33 @@
  *    reviewed allowlist — directories and catalogs use DataTable / WorkBatchTable.
  * 6. Zero outer `<EntityCard` shells in Work-directory card composites — use DirectoryCard
  *    (EntityCard remains the primitive under DirectoryCard / *CardHeader slots).
+ * 7. Zero imports of the retired ModuleEntityIoToolbar per-tab IO row — PageHeader owns
+ *    Create/Import/Export (single owner; no duplicate tab-level IO chrome).
+ * 8. Zero unsized table columns: every `DataTableColumn` / `WorkBatchTableColumn` literal
+ *    (`{ id: "…", …, render }`) declares a `kind` (preferred) or a `width`, so no column
+ *    collapses to an equal share of the table. Registry-built columns are covered by
+ *    `packages/contracts/src/__tests__/moduleColumnRegistryKinds.test.ts`.
  *
  * Spec: docs/superpowers/specs/2026-09-24-work-directory-convergence-design.md §5
  * Norms: mms-module-architecture.mdc §3/§7, mms-dry.mdc §1.
  */
 import fs from "node:fs";
 import path from "node:path";
+import { assertScanDirs } from "./lib/repo-paths.mjs";
 
 const ROOT = process.cwd();
-const FE_SRC = path.join(ROOT, "apps/frontend/src");
+// Live console trees only. `apps/platform-web/src/tenant/**` was removed on 2026-11-27, so policing it
+// would just encode dead paths.
+const FE_SRC_ROOTS = [
+  { label: "tenant-web src", dir: path.join(ROOT, "apps/tenant-web/src") },
+  { label: "platform-web src/platform", dir: path.join(ROOT, "apps/platform-web/src/platform") },
+];
+
+// Fail closed: never report a clean work-directory convergence on an empty scan.
+assertScanDirs(
+  Object.fromEntries(FE_SRC_ROOTS.map((root) => [root.label, root.dir])),
+  "work directory",
+);
 
 const IGNORED = /(^|\/)(node_modules|dist|coverage|\.turbo)\//;
 const SOURCE_EXT = /\.(ts|tsx)$/;
@@ -42,39 +60,72 @@ function walk(dir, out = []) {
   return out;
 }
 
-const files = walk(FE_SRC);
+const files = FE_SRC_ROOTS.flatMap((root) => walk(root.dir));
 
 const retiredBulkBarImports = [];
 const retiredShellImports = [];
+const retiredIoToolbarImports = [];
 const cssDualRenderSites = [];
 const stubShortcutSites = [];
 const rawTableSites = [];
 const entityCardOuterSites = [];
+const unsizedColumnSites = [];
+
+const COLUMN_TYPE = /\b(DataTableColumn|WorkBatchTableColumn)\b/;
+const COLUMN_LITERAL_OPEN = /\{\s*id:\s*["'`]([^"'`]+)["'`]/g;
+
+/** Index of the `}` closing the object literal opened at `start`, or -1. */
+function objectLiteralEnd(source, start) {
+  let depth = 0;
+  for (let i = start; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+/** Column literal ids (objects with `id` + `render`) that declare neither `kind` nor `width`. */
+function findUnsizedColumns(source) {
+  const unsized = [];
+  for (const match of source.matchAll(COLUMN_LITERAL_OPEN)) {
+    const end = objectLiteralEnd(source, match.index);
+    if (end < 0) continue;
+    const body = source.slice(match.index, end);
+    if (!/\brender\s*[:(]/.test(body)) continue;
+    if (/\b(kind|width)\s*:/.test(body)) continue;
+    unsized.push(match[1]);
+  }
+  return unsized;
+}
 
 /**
  * Structured report, ledger, editor, matrix, and print tables: rows are not a filterable
  * directory, so search / card view / column toggles do not apply. Review before adding.
  */
 const RAW_TABLE_ALLOWLIST = new Set([
-  "apps/frontend/src/platform/components/design-system/DesignSystemGallery.tsx",
-  "apps/frontend/src/tenant/features/accounting/components/AccountingDashboardCharts.tsx",
-  "apps/frontend/src/tenant/features/accounting/components/CashFlowStatementPanel.tsx",
-  "apps/frontend/src/tenant/features/accounting/components/FinancialReportSection.tsx",
-  "apps/frontend/src/tenant/features/accounting/components/JournalEntryDetailLines.tsx",
-  "apps/frontend/src/tenant/features/accounting/components/JournalEntryLinesEditor.tsx",
-  "apps/frontend/src/tenant/features/accounting/components/TrialBalance.tsx",
-  "apps/frontend/src/tenant/features/accounting/components/TrialBalanceTypeGroup.tsx",
-  "apps/frontend/src/tenant/features/attendance/components/MarkAttendanceTableView.tsx",
-  "apps/frontend/src/tenant/features/contacts/components/ContactsSyncConflictDiffBody.tsx",
-  "apps/frontend/src/tenant/features/enrollments/components/EnrollmentReports.tsx",
-  "apps/frontend/src/tenant/features/hasanat/components/RedemptionTable.tsx",
-  "apps/frontend/src/tenant/features/obligations/components/ObligationsRepDuesSection.tsx",
-  "apps/frontend/src/tenant/features/obligations/components/ObligationsWakalaSummarySection.tsx",
-  "apps/frontend/src/tenant/features/obligations/components/detail/ObligationCollectionDistributionsSection.tsx",
-  "apps/frontend/src/tenant/features/question-bank/components/PrintablePaper.tsx",
-  "apps/frontend/src/tenant/features/reports/components/ContactReport.tsx",
-  "apps/frontend/src/tenant/features/reports/components/QuestionBankSummaryDataGrid.tsx",
-  "apps/frontend/src/tenant/features/users/components/PermissionMatrixDesktopTable.tsx",
+  "apps/tenant-web/src/platform/features/design-system/components/DesignSystemGallery.tsx",
+  "apps/tenant-web/src/tenant/features/accounting/components/AccountingDashboardCharts.tsx",
+  "apps/tenant-web/src/tenant/features/accounting/components/CashFlowStatementPanel.tsx",
+  "apps/tenant-web/src/tenant/features/accounting/components/FinancialReportSection.tsx",
+  "apps/tenant-web/src/tenant/features/accounting/components/JournalEntryDetailLines.tsx",
+  "apps/tenant-web/src/tenant/features/accounting/components/JournalEntryLinesEditor.tsx",
+  "apps/tenant-web/src/tenant/features/accounting/components/TrialBalance.tsx",
+  "apps/tenant-web/src/tenant/features/accounting/components/TrialBalanceTypeGroup.tsx",
+  "apps/tenant-web/src/tenant/features/attendance/components/MarkAttendanceTableView.tsx",
+  "apps/tenant-web/src/tenant/features/contacts/components/ContactsSyncConflictDiffBody.tsx",
+  "apps/tenant-web/src/tenant/features/enrollments/components/EnrollmentReports.tsx",
+  "apps/tenant-web/src/tenant/features/hasanat/components/RedemptionTable.tsx",
+  "packages/modules/obligations/src/frontend/tenant/components/ObligationsRepDuesSection.tsx",
+  "packages/modules/obligations/src/frontend/tenant/components/ObligationsWakalaSummarySection.tsx",
+  "apps/tenant-web/src/tenant/features/obligations/components/detail/ObligationCollectionDistributionsSection.tsx",
+  "apps/tenant-web/src/tenant/features/question-bank/components/PrintablePaper.tsx",
+  "apps/tenant-web/src/tenant/features/reports/components/ContactReport.tsx",
+  "apps/tenant-web/src/tenant/features/reports/components/QuestionBankSummaryDataGrid.tsx",
+  "apps/tenant-web/src/tenant/features/users/components/PermissionMatrixDesktopTable.tsx",
 ]);
 
 /**
@@ -88,7 +139,7 @@ const RAW_TABLE_ALLOWLIST = new Set([
  * New Work/setup *Card* composites must use DirectoryCard.
  */
 const ENTITY_CARD_OUTER_ALLOWLIST = new Set([
-  "apps/frontend/src/tenant/features/attendance/components/MarkAttendanceStudentCard.tsx",
+  "apps/tenant-web/src/tenant/features/attendance/components/MarkAttendanceStudentCard.tsx",
 ]);
 
 const WORK_CARD_COMPOSITE = /(CardItem\.tsx|Card\.tsx|ListCards\.tsx|CardsView\.tsx|Cards\.tsx)$/;
@@ -124,6 +175,9 @@ for (const rel of files) {
     if (/ModuleWorkDirectoryShell|useWorkDirectoryController/.test(content)) {
       retiredShellImports.push(rel);
     }
+    if (/ModuleEntityIoToolbar/.test(content)) {
+      retiredIoToolbarImports.push(rel);
+    }
 
     const isController = /(PageController|PageState)\.ts$/.test(rel);
     if (isController) {
@@ -137,12 +191,19 @@ for (const rel of files) {
   }
 
   const isFeatureSource =
-    (rel.startsWith("apps/frontend/src/tenant/features/") ||
-      rel.startsWith("apps/frontend/src/platform/")) &&
+    (rel.startsWith("apps/tenant-web/src/tenant/features/") ||
+      rel.startsWith("apps/tenant-web/src/platform/")) &&
     rel.endsWith(".tsx") &&
     !TEST_FILE.test(rel);
   if (isFeatureSource && /<(Table|table)[\s>]/.test(content) && !RAW_TABLE_ALLOWLIST.has(rel)) {
     rawTableSites.push(rel);
+  }
+
+  // Every table column literal is sized (kind preferred, width allowed)
+  if (!TEST_FILE.test(rel) && COLUMN_TYPE.test(content)) {
+    for (const id of findUnsizedColumns(content)) {
+      unsizedColumnSites.push(`${rel} (column "${id}")`);
+    }
   }
 
   // Work-directory card composites must use DirectoryCard, not outer <EntityCard>
@@ -157,7 +218,7 @@ for (const rel of files) {
 
   // Check tenant feature directory *List.tsx for CSS dual-rendering (table/cards rendered simultaneously via CSS)
   if (
-    rel.startsWith("apps/frontend/src/tenant/features/") &&
+    rel.startsWith("apps/tenant-web/src/tenant/features/") &&
     rel.endsWith("List.tsx") &&
     !TEST_FILE.test(rel)
   ) {
@@ -186,6 +247,12 @@ const checks = [
     norm: "mms-module-architecture.mdc §3",
   },
   {
+    name: "Retired ModuleEntityIoToolbar imports (PageHeader owns module IO)",
+    count: retiredIoToolbarImports.length,
+    violators: retiredIoToolbarImports,
+    norm: "mms-module-architecture.mdc §2",
+  },
+  {
     name: "CSS dual-render in directory *List.tsx",
     count: cssDualRenderSites.length,
     violators: cssDualRenderSites,
@@ -209,6 +276,12 @@ const checks = [
     violators: entityCardOuterSites,
     norm: "mms-module-architecture.mdc §7 (DirectoryCard SSOT)",
   },
+  {
+    name: "Table columns without a kind or width (add `kind` from MODULE_COLUMN_KINDS)",
+    count: unsizedColumnSites.length,
+    violators: unsizedColumnSites,
+    norm: "mms-module-architecture.mdc §3 (Column Layout SSOT)",
+  },
 ];
 
 let failures = 0;
@@ -230,5 +303,6 @@ if (failures > 0) {
 }
 
 console.log(
-  `✅ All Work Directory convergence checks passed (scanned ${files.length} frontend files).`,
+  `✅ All Work Directory convergence checks passed (scanned ${files.length} frontend files across ` +
+    `${FE_SRC_ROOTS.length} roots).`,
 );

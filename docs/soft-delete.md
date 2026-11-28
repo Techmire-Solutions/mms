@@ -211,7 +211,7 @@ index('students_workspace_deleted_records_idx')
 
 > **Production evidence (Lightdash):** Tables with both `WHERE deleted_at IS NULL` and `WHERE deleted_at IS NOT NULL` partial indexes outperform single-predicate indexes by up to 276× on skewed-status tables (17M active vs 3M archived rows).
 
-> **Gap (open):** Non-gold-standard tables (faculty, sessions, enrollments, finance, accounting, obligations, hasanat, examinations) currently have only Category A indexes. Category B and C partial indexes are pending migration `085`.
+> **Gap (open):** Non-gold-standard tables (faculty, sessions, enrollments, finance, accounting, obligations, examinations) currently have only Category A indexes. Category B and C partial indexes are pending migration `085`. `hasanat_distributions` is **closed**: 0047/0104 ship `hasanat_dist_workspace_active_idx` (B) and `hasanat_dist_workspace_deleted_records_idx` (C), and 0228 adds the `(tenant, updated_at DESC) WHERE deleted_at IS NULL` sort index.
 
 ### 2.4 Partial Unique Indexes — Soft-Delete Aware Uniqueness
 
@@ -234,7 +234,7 @@ CREATE UNIQUE INDEX contacts_phone_active_unique
 In Drizzle schema definition:
 
 ```ts
-// packages/shared/src/schema/contacts.ts
+// packages/contracts/src/schema/contacts.ts
 (table) => [
   // ✅ Partial unique — soft-deleted rows do NOT block re-use of the same email
   uniqueIndex('contacts_email_active_unique')
@@ -387,9 +387,12 @@ PostgreSQL 15 introduced `UNIQUE NULLS NOT DISTINCT`, which treats `NULL` values
 | `accounting.ts` | `accounting_accounts`, `accounting_fiscal_years`, `accounting_entries` |
 | `obligations.ts` | `obligation_collections` |
 | `hasanat.ts` | `hasanat_distributions` |
+| `hasanat.ts` (ledger) | `hasanat_redemptions` — **append-only**: no sextuple, `forbid_hard_delete` guard, and child reads join the parent so a trashed card stops contributing (migration `0226`) |
+| `hasanatTiers.ts` (evidence) | `hasanat_student_awards` — tier/badge **evidence**: never deleted, revoked via `revoked_at` + reason; `forbid_hard_delete` guard (migration `0233`) |
 | `examinations.ts` | `exams`, `questions`, `tests`, `assessment_results` |
 | `examinationQuestionBankTables.ts` | question bank entity tables |
 | `messaging.ts` | `message_logs` |
+| `workshops.ts` | `workshop_events`, `workshop_participants`; `workshop_attendance` / `workshop_scores` are append-only **child rows** (no sextuple, no trash surface — reads inner-join active participants so a withdrawn participant's marks stop being published) |
 
 ### 2.10 PostgreSQL HOT Updates, Partial Index Eviction & Autovacuum Tuning
 
@@ -414,7 +417,7 @@ In PostgreSQL, an `UPDATE` that sets `deleted_at = NOW()` writes a new row versi
 
 ### 3.1 Request Body Schemas
 
-Defined in [`packages/shared/src/schemas/api.dto.ts`](../packages/shared/src/schemas/api.dto.ts):
+Defined in [`packages/contracts/src/schemas/api.dto.ts`](../packages/contracts/src/schemas/api.dto.ts):
 
 ```ts
 // Single soft-delete — optional audit reason
@@ -443,7 +446,7 @@ Every module write schema (Create / Update) must reject client-supplied soft-del
 
 ```ts
 // Example verified by unit test:
-// packages/shared/src/__tests__/contactWriteSchema.test.ts
+// packages/contracts/src/__tests__/contactWriteSchema.test.ts
 expect(contactWriteSchema.parse({ ...payload, deletionReason: 'x' }))
   .not.toHaveProperty('deletionReason');
 ```
@@ -451,7 +454,7 @@ expect(contactWriteSchema.parse({ ...payload, deletionReason: 'x' }))
 Shared strip helper (contacts — each module has its own equivalent):
 
 ```ts
-// packages/shared/src/contactSoftDelete.ts
+// packages/contracts/src/contactSoftDelete.ts
 export const CONTACT_CLIENT_SOFT_DELETE_KEYS =
   ['deletedAt', 'deletedBy', 'deletionReason'] as const;
 
@@ -464,12 +467,12 @@ export function stripContactClientSoftDeleteFields<T extends Record<string, unkn
 }
 ```
 
-Tests in `packages/shared/src/__tests__/` verify the schema correctly rejects all three fields for every person-module.
+Tests in `packages/contracts/src/__tests__/` verify the schema correctly rejects all three fields for every person-module.
 
 ### 3.3 `isQueryFlagTrue` — Canonical `includeDeleted` Parsing
 
 ```ts
-// packages/shared/src/paginationUtils.ts
+// packages/contracts/src/paginationUtils.ts
 export function isQueryFlagTrue(value: unknown): boolean
 ```
 
@@ -480,7 +483,7 @@ Accepts `true`, `1`, `'true'`, `'True'`, `'TRUE'`, `'yes'`, `' 1 '`; all other v
 ### 3.4 Soft-Delete Predicate Helpers
 
 ```ts
-// packages/shared/src/contactSoftDelete.ts
+// packages/contracts/src/contactSoftDelete.ts
 export function isContactDeleted(contact: Contact): boolean {
   return Boolean(contact.deletedAt);
 }
@@ -517,7 +520,7 @@ All soft-delete route logic flows through three shared factory files. **Never ha
 
 ### 4.1 `registerResourceRoutes` — Per-Entity CRUD + Soft-Delete
 
-[`apps/backend/src/lib/crudResourceRoutes.ts`](../apps/backend/src/lib/crudResourceRoutes.ts)
+[`apps/backend/src/lib/crudResourceRoutes.ts`](../apps/api/src/lib/crudResourceRoutes.ts)
 
 Registers when the corresponding `Fn` is provided:
 
@@ -586,7 +589,7 @@ if (!deleted) {
 
 ### 4.2 `registerSoftDeletableBulkTrashRoutes` — Bulk Delete + Bulk Restore
 
-[`apps/backend/src/lib/crudBulkRouteFactories.ts`](../apps/backend/src/lib/crudBulkRouteFactories.ts)
+[`apps/backend/src/lib/crudBulkRouteFactories.ts`](../apps/api/src/lib/crudBulkRouteFactories.ts)
 
 Registers:
 
@@ -624,7 +627,7 @@ interface SoftDeletableBulkTrashRoutesOptions {
 
 ### 4.3 `handleBulkListGet` — Unified `includeDeleted` List Handler
 
-[`apps/backend/src/lib/crudBulkRouteHelpers.ts`](../apps/backend/src/lib/crudBulkRouteHelpers.ts)
+[`apps/backend/src/lib/crudBulkRouteHelpers.ts`](../apps/api/src/lib/crudBulkRouteHelpers.ts)
 
 Use `supportsIncludeDeleted: true` to enable trash-aware list loading with RBAC gating in a single consistent call:
 
@@ -647,9 +650,9 @@ Contacts, Students, and Faculty use dedicated route files for richer logic (uniq
 
 | Module | File |
 |---|---|
-| Contacts | [`contactSoftDeleteRoutes.ts`](../apps/backend/src/routes/tenant/contacts/contactSoftDeleteRoutes.ts) |
-| Students | [`studentSoftDeleteRoutes.ts`](../apps/backend/src/routes/tenant/students/studentSoftDeleteRoutes.ts) |
-| Faculty | [`facultySoftDeleteRoutes.ts`](../apps/backend/src/routes/tenant/faculty/facultySoftDeleteRoutes.ts) |
+| Contacts | [`contactSoftDeleteRoutes.ts`](../packages/modules/contacts/src/backend/routes/tenant/contactSoftDeleteRoutes.ts) |
+| Students | [`studentSoftDeleteRoutes.ts`](../packages/modules/students/src/backend/routes/studentSoftDeleteRoutes.ts) |
+| Faculty | [`facultySoftDeleteRoutes.ts`](../packages/modules/faculty/src/backend/routes/facultySoftDeleteRoutes.ts) |
 
 ### 4.5 Uniqueness-on-Restore Contract & Error 23505 Trap
 
@@ -815,7 +818,7 @@ The URL builder serializes `includeDeleted: true` → `?includeDeleted=true` and
 
 ### 7.2 `ModuleTrashToggle` — Shared UI Primitive
 
-[`apps/frontend/src/components/ui/ModuleTrashToggle.tsx`](../apps/frontend/src/components/app/ModuleTrashToggle.tsx)
+[`apps/frontend/src/components/ui/ModuleTrashToggle.tsx`](../packages/ui/src/app/ModuleTrashToggle.tsx)
 
 ```tsx
 <ModuleTrashToggle
@@ -839,7 +842,7 @@ Renders with `aria-pressed={showDeleted}` for screen-reader support. Mount insid
 
 ### 7.3 Bulk Actions — `BulkSelectionDeleteAction` / `BulkSelectionRestoreAction`
 
-[`apps/frontend/src/components/ui/BulkSelectionActions.tsx`](../apps/frontend/src/components/app/BulkSelectionActions.tsx)
+[`apps/frontend/src/components/ui/BulkSelectionActions.tsx`](../packages/ui/src/app/BulkSelectionActions.tsx)
 
 When `viewingDeleted = true` → show `BulkSelectionRestoreAction`, hide `BulkSelectionDeleteAction`.  
 When `viewingDeleted = false` → show `BulkSelectionDeleteAction`, hide `BulkSelectionRestoreAction`.

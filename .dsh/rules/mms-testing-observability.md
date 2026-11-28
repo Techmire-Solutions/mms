@@ -10,18 +10,21 @@ description: Testing strategy (unit, API inject, Playwright E2E), coverage gates
 ## 1. Testing Strategy & Execution Invariants
 - **Test-first delivery:** Red → Green → Refactor is owned by `mms-tdd.md` (advisory pairing check: `pnpm run check:tdd-pairing`). The rules below govern how that spec is written and run.
 - **Workspace Test Execution:**
-  - Unit/Integration: `pnpm test` (root turbo) · `pnpm --filter mms-backend test:coverage` · `pnpm --filter @mms/shared test:coverage`.
-  - Backend DB/RLS Integration: `pnpm --filter mms-backend run test:db` (requires live PostgreSQL).
+  - Unit/Integration: `pnpm test` (root turbo) · `pnpm --filter mms-api test:coverage` · `pnpm --filter @mms/contracts test:coverage`.
+  - Backend DB/RLS Integration: `pnpm --filter mms-api run test:db` (requires live PostgreSQL).
   - Browser E2E: `pnpm test:e2e` (root) or `pnpm --filter e2e-tests exec playwright test tests/<spec>.spec.ts`.
 - **Deterministic Execution (Zero Skip Latches):** Banned: conditionally-skipping tests (`if (!isDbAvailable) return;`). Mocks use in-memory repository fakes with Fastify `inject()`. Real DB integration tests must fail if database infrastructure is unavailable.
+- **New-Endpoint Branch Coverage:** A new route/endpoint pins at least forbidden, invalid/malformed, guarded/skipped, and success outcomes; upload/media routes also pin the owning-action gate.
+- **Contract-Pinning UI Tests:** A changed hook or component gets a test that pins the new contract (lean recipient DTO, relative upload URL, post-save unlink), not just a render assertion.
+- **Skip Honesty:** A browser spec that self-skips must log its reason; it is reported as skipped/untested and can never be cited as passing evidence or close a finding.
 - **Assertion Specificity:** Banned: loose `toBeTruthy()`/`toBeFalsy()`/`toBeDefined()` on knowable primitives. Required: strict type checks, ISO timestamp regexes (`/^\d{4}-\d{2}-\d{2}T/`), exact object structures, and typed DOM instances (`toBeInstanceOf(HTMLInputElement)`).
 - **Hermetic & Silent Output:** Spies on `console.error` and `LOG_LEVEL = 'silent'` for negative tests. Hermetic runs require `clearMocks: true`, `restoreMocks: true`, and explicit fixture teardown.
 
 ## 2. Test File Organization & Specification Standards
 - **Co-Location & Layout:**
-  - Unit/Component: `[feature].test.ts` or `[feature].test.tsx` colocated next to `[feature].ts(x)` in `apps/frontend` and `packages/shared`.
-  - Backend Unit/Routes: `apps/backend/src/__tests__/**/*.{test,spec}.ts` (or co-located `*.test.ts`).
-  - Feature Integration: `features/[feature]/__tests__/[feature].integration.test.ts` or `apps/backend/src/__tests__/db-integration/`.
+  - Unit/Component: `[feature].test.ts` or `[feature].test.tsx` colocated next to `[feature].ts(x)` in `apps/tenant-web` and `packages/contracts`.
+  - Backend Unit/Routes: `apps/api/src/__tests__/**/*.{test,spec}.ts` (or co-located `*.test.ts`).
+  - Feature Integration: `features/[feature]/__tests__/[feature].integration.test.ts` or `apps/api/src/__tests__/db-integration/`.
   - Browser E2E: `e2e/tests/[user-journey].spec.ts`.
   - Fixtures & Factories: `__fixtures__/[model].factory.ts` or typed test factories.
 - **Specification Naming Pattern:** Every test must read like a verifiable specification:
@@ -46,10 +49,11 @@ description: Testing strategy (unit, API inject, Playwright E2E), coverage gates
   - **Dependency Isolation:** Mock all I/O boundaries (PostgreSQL/Drizzle queries, Redis/BullMQ instances, external HTTP clients, file storage, email gateways) using Vitest mocks (`vi.fn()`, `vi.spyOn()`). Unit tests must execute deterministically in milliseconds without network or database dependencies.
   - **Boundary & Contract Coverage:**
     - *Happy Path:* Valid input scenarios and expected return payloads.
-    - *Schema & Boundary Conditions:* Null, undefined, empty strings, boundary integers, invalid date strings, and malformed payload structures validated against `@mms/shared` Zod schemas.
+    - *Schema & Boundary Conditions:* Null, undefined, empty strings, boundary integers, invalid date strings, and malformed payload structures validated against `@mms/contracts` Zod schemas.
     - *Error Contracts:* Ensure custom domain exceptions (`ContractError`, `HttpError`, RBAC rejections) throw with expected HTTP status codes, structured error payloads, and diagnostic codes.
 - **Transport-Level Mocking:** Intercept network calls at the transport layer (Fastify `inject()` for backend; transport/network interception or isolated facade boundaries for frontend). Never mock raw `fetch`, `axios`, or internal API client classes directly with ad-hoc stubs.
-- **Typed Factories over JSON:** Never create static `.json` fixtures for mutable domain models. Use typed factory builders exporting pure functions with sensible `@mms/shared` defaults that accept partial overrides.
+- **Query-Backed Components & Print:** Component tests that render `useDocumentTemplate`/Query hooks wrap in `withQueryClient` (`src/test/queryClientTestUtils.tsx`); print tests stub `window.open` and assert the written HTML. Never assert raw translation keys or rely on the live API.
+- **Typed Factories over JSON:** Never create static `.json` fixtures for mutable domain models. Use typed factory builders exporting pure functions with sensible `@mms/contracts` defaults that accept partial overrides.
 - **Zero Shared Mutable State:**
   - Prohibit `let` variables in outer `describe` scopes that mutate across tests.
   - Reset all mocks, handlers, stores, and storage in lifecycle hooks (`beforeEach`/`afterEach`).
@@ -60,9 +64,9 @@ The per-workspace `thresholds` blocks are the only authoritative floors — neve
 
 | Workspace | Config (SSOT) | lines / statements / functions / branches |
 | :--- | :--- | :--- |
-| Frontend | `apps/frontend/vitest.config.ts` | 42 / 41 / 34 / 40 |
-| Backend | `apps/backend/vitest.config.ts` | 44 / 42 / 40 / 32 |
-| `@mms/shared` | `packages/shared/vitest.config.ts` | 77 / 74 / 71 / 55 |
+| Frontend | `apps/tenant-web/vitest.config.ts` | 42 / 41 / 34 / 40 |
+| Backend | `apps/api/vitest.config.ts` | 44 / 42 / 40 / 32 |
+| `@mms/contracts` | `packages/contracts/vitest.config.ts` | 77 / 74 / 71 / 55 |
 
 - **The Ratchet Rule:** A pull request or code generation task must never lower the configured floors to make a change pass; raise a floor only with the measured value from a green run.
 - **Branch Coverage Over Line Coverage:** Line coverage alone is insufficient. All edge cases (early returns, error catches, fallback defaults) must have explicit branch coverage.
@@ -97,11 +101,17 @@ The per-workspace `thresholds` blocks are the only authoritative floors — neve
 - **Safe Retries:** Query retries idempotent GETs; mutations never auto-retry. On 429, honor `Retry-After`. Failed dynamic chunk imports must provide a reload affordance.
 
 ## 12. Multi-Tenant Integration & Contract Testing
-- **Database & Persistence Verification:** A change touching Drizzle schemas, migrations, relations or SQL queries needs an integration test (`*.integration.test.ts` or `vitest.db.config.ts`) against a real test database. Run the DB bucket locally with `pnpm ci:local --with-db` (`pnpm --filter mms-backend run test:db`); CI runs `test-backend-db` on the same path filter. Review-gated: no gate can prove the test exists.
+- **Database & Persistence Verification:** A change touching Drizzle schemas, migrations, relations or SQL queries needs an integration test (`*.integration.test.ts` or `vitest.db.config.ts`) against a real test database. Run the DB bucket locally with `pnpm ci:local --with-db` (`pnpm --filter mms-api run test:db`); CI runs `test-backend-db` on the same path filter. Review-gated: no gate can prove the test exists.
 - **Multi-Tenant RLS & Boundary Verification:**
   - Explicitly test Row-Level Security (RLS) enforcement and `tenant_id` scoping.
   - Execute cross-tenant isolation assertions: verify that Tenant A cannot read, mutate, or soft-delete records belonging to Tenant B under any circumstance.
   - Validate transaction rollbacks on failure to ensure atomic consistency across multi-table writes.
-- **API Route & Serialization Integrity:** Validate Fastify route handlers, authentication/session cookies, CSRF guards, and response payload serialization against their corresponding `@mms/shared` contract schemas.
-- **Zero Regression Suite:** Run the dependent subsystem suites (`pnpm --filter mms-backend run test:db` and `pnpm test`) to guarantee modifications do not introduce regressions across related modules.
+- **API Route & Serialization Integrity:** Validate Fastify route handlers, authentication/session cookies, CSRF guards, and response payload serialization against their corresponding `@mms/contracts` contract schemas.
+- **Zero Regression Suite:** Run the dependent subsystem suites (`pnpm --filter mms-api run test:db` and `pnpm test`) to guarantee modifications do not introduce regressions across related modules.
 
+## 13. Derived Projection & Concurrency Testing
+- **Lifecycle matrix:** Every system-managed projection needs real-DB coverage for add, rename/relabel, end/unlink, soft-delete/restore, and archived naming. Event-only or import-only paths are not enough.
+- **Batch-once evidence:** Assert a batch writer calls the reconciler exactly once with the successfully written ids, and that no per-row reconcile runs inside the loop.
+- **Concurrency:** Run two reconciles for the same entity concurrently and assert both succeed with exactly one row per system key; per-entity advisory locking is the required safeguard.
+- **Dates:** Supply an explicit workspace-local day to date-window helpers and add a UTC-boundary case; never derive business-day state from the server clock.
+- **Mock boundaries:** A fake transaction must either support every method the reconciler calls or cause a deliberate no-op. Half-queryable doubles hide production SQL failures and are banned.

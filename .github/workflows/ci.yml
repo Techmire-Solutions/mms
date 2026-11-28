@@ -43,53 +43,88 @@ jobs:
         with:
           filters: |
             backend_db:
-              - 'apps/backend/src/db/**'
-              - 'apps/backend/drizzle.config.ts'
-              - 'apps/backend/src/**/repository/**'
-              - 'apps/backend/src/**/ledgerPosting/**'
-              - 'apps/backend/src/**/use-cases/**'
+              - 'apps/api/src/db/**'
+              # Target root (migration plan P0/P7): a no-op until apps/api exists,
+              # but it means the DB job cannot silently skip the moved code.
+              - 'apps/api/**'
+              - 'packages/be-core/**'
+              - 'packages/db/**'
+              - 'packages/modules/**'
+              - 'packages/db/drizzle.config.ts'
+              # Domain repositories/use-cases now live in packages/modules/** (above).
               # 66 files under services/ import drizzle-orm or db/repositories
               # directly (grandfathered by check-backend-structure). Their SQL
               # changes must run the real-Postgres suite.
-              - 'apps/backend/src/services/**'
-              - 'apps/backend/src/accounting/**'
+              - 'apps/api/src/services/**'
               # lib/auditCheckpoint.ts, lib/subjectKeyService.ts and the auth
               # middleware issue real SQL / protect RLS-critical paths; without
               # these a PR can skip both DB integration and the RLS suite.
-              - 'apps/backend/src/lib/**'
-              - 'apps/backend/src/middleware/**'
-              - 'apps/backend/src/__tests__/db-integration/**'
-              - 'apps/backend/src/__tests__/rls/**'
-              - 'apps/backend/vitest.db.config.ts'
-              - 'apps/backend/vitest.rls.config.ts'
-              - 'packages/shared/**'
+              - 'apps/api/src/lib/**'
+              - 'apps/api/src/middleware/**'
+              - 'apps/api/src/__tests__/db-integration/**'
+              - 'apps/api/src/__tests__/rls/**'
+              - 'apps/api/vitest.db.config.ts'
+              - 'apps/api/vitest.rls.config.ts'
+              - 'packages/contracts/**'
+              # Shared TS/ESLint presets affect the backend's compile/lint; keep
+              # them in the job's input set (migration plan P0 filter policy).
+              - 'tooling/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.github/**'
             frontend:
-              - 'apps/frontend/**'
-              - 'packages/shared/**'
+              # Target roots (migration plan P0/P8) — no-ops until the split.
+              - 'apps/tenant-web/**'
+              - 'apps/platform-web/**'
+              - 'packages/contracts/**'
               - 'packages/ui/**'
+              - 'packages/fe-core/**'
+              - 'packages/modules/**'
+              # Shared design tokens, the React TS preset and the ESLint config
+              # change the frontend's build/test inputs (the contrast token test
+              # reads tooling/tailwind-config/theme.css).
+              - 'tooling/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.github/**'
             backend_unit:
-              - 'apps/backend/**'
-              - 'packages/shared/**'
+              - 'apps/api/**'
+              # Target root (migration plan P0/P7).
+              - 'apps/api/**'
+              - 'packages/contracts/**'
+              - 'packages/db/**'
+              - 'packages/be-core/**'
+              - 'packages/modules/**'
+              # Shared TS/ESLint presets affect the backend's compile/lint.
+              - 'tooling/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.github/**'
             e2e:
               - 'e2e/**'
               - 'apps/**'
-              - 'packages/shared/**'
+              - 'packages/modules/**'
+              - 'packages/contracts/**'
+              - 'packages/db/**'
               - 'packages/ui/**'
+              - 'packages/be-core/**'
+              - 'packages/fe-core/**'
+              # Rendered UI: Tailwind token/BiDi changes must run the browser suites.
+              - 'tooling/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.github/**'
             full_tests:
-              - 'packages/shared/**'
+              - 'packages/contracts/**'
+              - 'apps/api/**'
+              - 'apps/tenant-web/**'
+              - 'apps/platform-web/**'
+              - 'packages/modules/**'
+              - 'packages/db/**'
               - 'packages/ui/**'
+              - 'packages/be-core/**'
+              - 'packages/fe-core/**'
+              - 'tooling/**'
               - '**/package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -97,7 +132,7 @@ jobs:
               - 'turbo.json'
               - '**/tsconfig*.json'
               - '**/vitest*.config.*'
-              - 'apps/frontend/src/test/**'
+              - 'apps/tenant-web/src/test/**'
               - '.github/**'
 
       - name: Decide test scope
@@ -128,7 +163,7 @@ jobs:
           persist-credentials: false
 
       - name: Dependency Review
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
 
@@ -151,7 +186,7 @@ jobs:
             -color # v1.7.7
 
       - name: zizmor
-        uses: zizmorcore/zizmor-action@85b2b9fb8e3325e7a23d7d0a9d7ba5ae0f999e3e # v0.7.1
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
         with:
           version: "1.30.1"
           advanced-security: false
@@ -161,7 +196,7 @@ jobs:
   # build, gitleaks, ratchets) and the slowest path through CI. It is split
   # into three parallel jobs; ci-gate requires all of them.
   typecheck-lint:
-    name: Typecheck, Lint & Ratchets
+    name: Typecheck, Lint & Format
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -180,17 +215,63 @@ jobs:
       - name: Run Typecheck
         run: pnpm typecheck
 
-      # Lints every package that has a lint script (frontend, backend,
-      # @mms/shared, e2e) via turbo — shared/e2e were previously unlinted.
+      # Lints every package that has a lint script (apps, packages, modules and
+      # the shared tooling configs) via turbo.
       - name: Lint (all packages)
         run: pnpm lint
 
       # Non-blocking visibility for warning-level rules that the errors-only
       # `lint` (`--quiet`) hides — currently react-hooks/exhaustive-deps.
       # Report only; make it blocking once the remaining warnings are triaged.
+      # Main-only: it is a second full ESLint pass over the frontend (2-75 s) and
+      # cannot block a PR, so PRs should not pay for it.
       - name: Lint warnings report (frontend, non-blocking)
+        if: github.event_name != 'pull_request'
         continue-on-error: true
-        run: pnpm --filter mms-frontend lint:warn
+        run: pnpm --filter mms-tenant-web --filter mms-platform-web lint:warn
+
+      # Formatting is owned by Prettier (.prettierrc.json); ESLint defers all
+      # stylistic rules to it via eslint-config-prettier (see each eslint.config.js).
+      # A full-repo scan costs 45-57 s per run; PRs check only the files they
+      # touch (the diff base is available via the fetch-depth: 2 checkout above)
+      # while pushes to main keep the full check. Formatting-config edits force a
+      # full check so a config change cannot silently reformat untouched files.
+      - name: Formatting (Prettier)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "${BASE_SHA}" ] \
+            && ! git diff --name-only "${BASE_SHA}...HEAD" | grep -qE '^(\.prettierrc|\.prettierignore|\.editorconfig)'; then
+            bash scripts/ci/format-changed.sh "${BASE_SHA}"
+          else
+            pnpm format:check
+          fi
+
+      # Fails on high/critical advisories. One moderate finding is a reviewed,
+      # documented exception (ts-deepmerge via @ts-rest/open-api) — see the
+      # `overrides` block in pnpm-workspace.yaml and the OpenAPI test in
+      # apps/api/src/__tests__/app.health.test.ts for the full rationale.
+      # Keeping this at `high` means the exception never masks a serious
+      # advisory, which is the failure mode of blanket-ignoring audit output.
+      - name: Dependency audit (high and critical)
+        run: pnpm audit --audit-level=high || (sleep 30 && pnpm audit --audit-level=high)
+
+  ratchets:
+    name: Ratchets & Quality Gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Depth 2 gives the migration ratchets a diff base (HEAD^1).
+          fetch-depth: 2
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-mms
+        with:
+          turbo-cache-scope: ratchets
 
       # The CI gate policy and ratchet/coverage evaluators are shell-adjacent,
       # so they get pure unit tests rather than being verified only by watching
@@ -198,19 +279,34 @@ jobs:
       - name: CI and ratchet script tests
         run: pnpm run test:scripts
 
-      # Formatting is owned by Prettier (.prettierrc.json); ESLint defers all
-      # stylistic rules to it via eslint-config-prettier (see each eslint.config.js).
-      - name: Formatting (Prettier)
-        run: pnpm format:check
+      # Examinations test-matrix / route-injection / RBAC matrix and scoring coverage.
+      # These were only run by the local code-review skill; CI must enforce them too.
+      - name: Examinations test matrix
+        run: pnpm run check:examinations-tests
 
-      # Fails on high/critical advisories. One moderate finding is a reviewed,
-      # documented exception (ts-deepmerge via @ts-rest/open-api) — see the
-      # `overrides` block in pnpm-workspace.yaml and the OpenAPI test in
-      # apps/backend/src/__tests__/app.health.test.ts for the full rationale.
-      # Keeping this at `high` means the exception never masks a serious
-      # advisory, which is the failure mode of blanket-ignoring audit output.
-      - name: Dependency audit (high and critical)
-        run: pnpm audit --audit-level=high || (sleep 30 && pnpm audit --audit-level=high)
+      - name: Obligations test matrix
+        run: pnpm run check:obligations-tests
+
+      - name: Obligations route injection
+        run: pnpm run check:obligations-route-injection
+
+      - name: Examinations route injection
+        run: pnpm run check:examinations-route-injection
+
+      - name: Examinations route-security matrix
+        run: pnpm run check:examinations-route-security
+
+      - name: Examinations scoring coverage
+        run: pnpm --filter @mms/contracts run test:coverage:examinations
+
+      # Accounting route-injection/security parity with examinations. These do not
+      # need Postgres: the matrix suite only asserts 401/403 denials, which the
+      # module gate answers before any handler or repository runs.
+      - name: Accounting route injection
+        run: pnpm run check:accounting-route-injection
+
+      - name: Accounting route security matrix
+        run: pnpm run check:accounting-route-security
 
       # Ratchet: no new bare `.select()` wildcard projections (mms-performance ban).
       - name: DB projection safety
@@ -218,7 +314,7 @@ jobs:
 
       # Ratchet: no new write-blocking CREATE INDEX on large tables in migrations.
       # CONCURRENTLY cannot live in a migration (Drizzle runs each migration run in
-      # one transaction) — use `pnpm --filter mms-backend index:concurrent`.
+      # one transaction) — use `pnpm --filter mms-api index:concurrent`.
       - name: Migration index lock safety
         run: pnpm run check:migration-indexes
 
@@ -229,10 +325,19 @@ jobs:
 
       # Ratchet (ADR-011): route handlers must reach storage only through their
       # module's use-cases/repository seam. Catches static AND dynamic
-      # `db/repositories` / `drizzle-orm` imports in apps/backend/src/routes/**.
+      # `db/repositories` / `drizzle-orm` imports in apps/api/src/routes/**.
       # Baseline is 0 — every offender has been migrated.
       - name: Backend route→storage boundary
         run: pnpm run check:backend-boundaries
+
+      # Finance contract parity: every shared finance module is exported from the
+      # barrel, and all workspaces keep the single catalogued zod/TypeScript.
+      - name: Finance shared-contract parity
+        run: pnpm run check:contracts
+
+      # No parseFloat / unchecked Number() / any casts in finance money paths.
+      - name: Finance money-safety ratchet
+        run: pnpm run check:money-safety
 
       # Ratchet: the rest of the ports-and-adapters chain (use-case/services
       # storage imports, services/ re-export shims, tenant route aggregation).
@@ -242,6 +347,25 @@ jobs:
       # Ratchet: docs/ index completeness, ADR numbering, and doc-tree clutter.
       - name: Documentation ratchets
         run: pnpm run check:docs
+
+      # Living docs must name only paths that exist (dated audits/ADRs keep their history).
+      - name: Living docs paths
+        run: pnpm run check:docs-paths
+
+      # Ratchet: the two web apps stay independent shells (no app<->app imports,
+      # no cross-audience module imports). Baseline freezes the pre-existing backlog.
+      - name: Web-app isolation ratchet
+        run: pnpm run check:web-app-isolation
+
+      # Ratchet: package layers point only downward (contracts/db/be-core/fe-core/ui
+      # never import a module or an app; modules never import another module).
+      - name: Package boundary ratchet
+        run: pnpm run check:package-boundaries
+
+      # Ratchet: every route the API serves is declared in the contracts inventory
+      # and mounted through the module descriptors — an undeclared route fails CI.
+      - name: Route inventory ratchet
+        run: pnpm run check:routes-inventory
 
       # Ratchet: applied migrations are immutable (forward-only DDL). Rewriting one makes
       # fresh and existing installs diverge, and the change never reaches the latter.
@@ -262,6 +386,7 @@ jobs:
         run: |
           node scripts/check-frontend-structure.mjs --ratchet
           node scripts/check-code-norms.mjs --ratchet
+          node scripts/check-form-architecture.mjs --ratchet
 
       # Catches the other padding shape: raising a BASELINE constant to exactly
       # the new violation count (which `--ratchet` cannot distinguish).
@@ -269,6 +394,10 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^1' }}
         run: node scripts/ci/check-ratchet-baselines.mjs --base "${BASE_SHA}"
+
+      # A gate without a test can regress silently; BASELINE_UNTESTED only shrinks.
+      - name: Gate test coverage
+        run: pnpm run check:gate-test-coverage
 
       # Ratchet: frontend structural norms (primitives vs composites in
       # components/ui, canonical feature shape, logic out of features/*/components,
@@ -286,15 +415,46 @@ jobs:
       - name: Shared UI architecture & governance
         run: pnpm run check:shared-ui
 
-      # @mms/shared must stay an environment-agnostic leaf (no DOM/React/Fastify/
+      - name: Core package boundaries
+        run: pnpm run check:core-packages
+
+      - name: Module audience boundaries
+        run: pnpm run check:module-boundaries
+
+      # Exports map: a .tsx file under a .ts-first wildcard is unreachable until the package
+      # declares an explicit entry; this catches the class app-side (IAM shipped it twice).
+      - name: Module exports resolve
+        run: pnpm run check:module-exports
+
+      # fe-core must not import modules or apps (it is the shared client core).
+      - name: fe-core boundaries
+        run: pnpm run check:fe-core-boundaries
+
+      # Every gate script must be invoked by CI or listed as advisory with a reason.
+      - name: Gate parity
+        run: pnpm run check:ci-gate-parity
+
+      # Topology (migration plan P0/P9): catches undeclared app/package/module
+      # drift, half-created module dirs, a module root export, and a dropped
+      # pnpm-workspace glob.
+      - name: Topology
+        run: pnpm run check:topology
+
+      # Ratchet: form inventory freshness + the provable form-contract regressions
+      # (missing `saving`, unguarded submit, missing dirty guard). Baselines live in the
+      # script and may only decrease. Advisory findings are printed, not gated.
+      - name: Form architecture & inventory
+        run: pnpm run check:forms
+
+      # @mms/contracts must stay an environment-agnostic leaf (no DOM/React/Fastify/
       # DB/Redis/Node builtins) so both the browser bundle and the Node backend
       # can safely import it. Comments/strings and test files are ignored.
-      - name: "@mms/shared purity & boundaries"
+      - name: "@mms/contracts purity & boundaries"
         run: pnpm run check:shared-purity
 
-      # Ratchet: @mms/shared stays de-flattened (domain folders, only index.ts at
+      # Ratchet: @mms/contracts stays de-flattened (domain folders, only index.ts at
       # src/ root) and consumers use the exported subpaths only.
-      - name: "@mms/shared structure"
+      - name: "@mms/contracts structure"
         run: pnpm run check:shared-structure
 
       # Guards the retired Teacher / FDA surface and asserts the canonical
@@ -317,6 +477,10 @@ jobs:
           bash .agent/scripts/sync-all.sh
           git diff --exit-code -- .agent .cursor .claude .dsh AGENTS.md || (echo "Agent rule/skill mirrors out of sync! Run 'bash .agent/scripts/sync-all.sh'" && exit 1)
           node scripts/verify-rules-integrity.mjs
+
+      # Every skill and rule is discoverable from AGENTS.md and the index READMEs.
+      - name: Agent guide coverage
+        run: pnpm run check:agent-skills-index
 
   build:
     name: Build & Release Artifact
@@ -349,6 +513,10 @@ jobs:
       # Frontend bundle budget gate: catches chunk bloat and un-lazy-loaded dependencies
       - name: Frontend bundle budget
         run: pnpm run check:bundle
+
+      # The release artifact must ship every runtime dist and no source maps.
+      - name: Deploy artifact
+        run: pnpm run check:deploy-artifact
 
       # Service-worker precache budget: keeps optional vendors/locale packs lazy
       - name: PWA precache budget
@@ -449,13 +617,16 @@ jobs:
         with:
           build-shared: "true"
 
+      - name: Run UI & Fe-Core Package Tests
+        run: pnpm --filter @mms/ui test && pnpm --filter @mms/fe-core test
+
       # Changed-scope PRs skip the sharded coverage gate entirely, so a PR could
       # add untested source and merge green. Collect coverage for the files the
       # PR touched and enforce it with check-changed-coverage.mjs.
       - name: Run Frontend Tests (changed files only, with coverage)
         if: needs.changes.outputs.test_scope == 'changed'
         run: |
-          pnpm --filter mms-frontend exec vitest run \
+          pnpm --filter mms-tenant-web --filter mms-platform-web exec vitest run \
             --changed HEAD^1 \
             --passWithNoTests \
             --coverage \
@@ -473,11 +644,14 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          node scripts/ci/check-changed-coverage.mjs \
-            --coverage apps/frontend/coverage-changed \
-            --root apps/frontend/src \
-            --base "${BASE_SHA}" \
-            --min 60
+          # Both consoles run in the vitest step above and each writes its own report; enforce both.
+          for app in tenant-web platform-web; do
+            node scripts/ci/check-changed-coverage.mjs \
+              --coverage "apps/${app}/coverage-changed" \
+              --root "apps/${app}/src" \
+              --base "${BASE_SHA}" \
+              --min 60
+          done
 
       # The matrix is built from a job output, so it reaches the shell through
       # env rather than inline template expansion (zizmor template-injection).
@@ -487,8 +661,8 @@ jobs:
           SHARD_INDEX: ${{ matrix.shardIndex }}
           SHARD_TOTAL: ${{ matrix.shardTotal }}
         run: |
-          mkdir -p apps/frontend/.vitest-reports
-          pnpm --filter mms-frontend exec vitest run \
+          mkdir -p apps/tenant-web/.vitest-reports apps/platform-web/.vitest-reports
+          pnpm --filter mms-tenant-web --filter mms-platform-web exec vitest run \
             --shard="${SHARD_INDEX}/${SHARD_TOTAL}" \
             --coverage \
             --coverage.thresholds.lines=0 \
@@ -505,7 +679,15 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vitest-blob-report-${{ matrix.shardIndex }}
-          path: apps/frontend/.vitest-reports/blob-${{ matrix.shardIndex }}.json
+          path: apps/tenant-web/.vitest-reports/blob-${{ matrix.shardIndex }}.json
+          retention-days: 1
+
+      - name: Upload Platform Shard Report Artifact
+        if: always() && needs.changes.outputs.test_scope == 'full'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vitest-platform-blob-report-${{ matrix.shardIndex }}
+          path: apps/platform-web/.vitest-reports/blob-${{ matrix.shardIndex }}.json
           retention-days: 1
 
   test-frontend-coverage:
@@ -522,24 +704,34 @@ jobs:
         with:
           persist-credentials: false
 
-      # Merging blob reports runs no tests, so @mms/shared need not be built.
+      # Merging blob reports runs no tests, so @mms/contracts need not be built and
+      # only the frontend workspace project is installed (~20 s -> ~8 s).
       - name: Setup Environment
         uses: ./.github/actions/setup-mms
+        with:
+          install-filter: "mms-tenant-web... mms-platform-web..."
 
       - name: Download All Shard Report Artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: vitest-blob-report-*
           merge-multiple: true
-          path: apps/frontend/.vitest-reports
+          path: apps/tenant-web/.vitest-reports
+
+      - name: Download Platform Shard Report Artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: vitest-platform-blob-report-*
+          merge-multiple: true
+          path: apps/platform-web/.vitest-reports
 
       - name: Merge Shard Reports & Enforce Coverage Gate
         run: |
-          mkdir -p apps/frontend/.vitest-reports
-          if [ -d "apps/frontend/.vitest-reports" ] && [ "$(ls -A apps/frontend/.vitest-reports)" ]; then
-            pnpm --filter mms-frontend exec vitest run --merge-reports=.vitest-reports --coverage
+          mkdir -p apps/tenant-web/.vitest-reports apps/platform-web/.vitest-reports
+          if [ -d "apps/tenant-web/.vitest-reports" ] && [ "$(ls -A apps/tenant-web/.vitest-reports)" ] && [ -d "apps/platform-web/.vitest-reports" ] && [ "$(ls -A apps/platform-web/.vitest-reports)" ]; then
+            pnpm --filter mms-tenant-web --filter mms-platform-web exec vitest run --merge-reports=.vitest-reports --coverage
           else
-            echo "::error::No vitest blob reports found in apps/frontend/.vitest-reports to merge!"
+            echo "::error::Missing vitest blob reports in apps/tenant-web/.vitest-reports or apps/platform-web/.vitest-reports to merge!"
             exit 1
           fi
 
@@ -571,15 +763,23 @@ jobs:
         with:
           build-shared: "true"
 
-      # Any packages/shared change forces full scope, so changed scope skips it.
+      - name: Run Be-Core Kernel Tests
+        run: pnpm --filter @mms/be-core test
+
+      # Data-layer guarantees (fail-closed tenant scope, audited bypass, migration runner).
+      # No database is needed; real-Postgres suites run in test-backend-db / test-backend-rls.
+      - name: Run Data Layer Tests
+        run: pnpm --filter @mms/db test
+
+      # Any packages/contracts change forces full scope, so changed scope skips it.
       - name: Run Shared Package Tests & Coverage
         if: matrix.shardIndex == 1 && needs.changes.outputs.test_scope == 'full'
-        run: pnpm --filter @mms/shared test:coverage
+        run: pnpm --filter @mms/contracts test:coverage
 
       - name: Run Backend Unit Tests (changed files only, with coverage)
         if: needs.changes.outputs.test_scope == 'changed'
         run: |
-          pnpm --filter mms-backend exec vitest run \
+          pnpm --filter mms-api exec vitest run \
             --changed HEAD^1 \
             --passWithNoTests \
             --coverage \
@@ -596,23 +796,23 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           node scripts/ci/check-changed-coverage.mjs \
-            --coverage apps/backend/coverage-changed \
-            --root apps/backend/src \
+            --coverage apps/api/coverage-changed \
+            --root apps/api/src \
             --base "${BASE_SHA}" \
             --min 55
 
       # Shards collect coverage (thresholds zeroed — a shard only sees a slice of
       # the suite, so a per-shard percentage is meaningless) and emit a blob
       # report; `test-backend-coverage` merges them and enforces the real
-      # thresholds from apps/backend/vitest.config.ts globally.
+      # thresholds from apps/api/vitest.config.ts globally.
       - name: Run Backend Unit Tests Shard & Generate Blob Report
         if: needs.changes.outputs.test_scope == 'full'
         env:
           SHARD_INDEX: ${{ matrix.shardIndex }}
           SHARD_TOTAL: ${{ matrix.shardTotal }}
         run: |
-          mkdir -p apps/backend/.vitest-reports
-          pnpm --filter mms-backend exec vitest run \
+          mkdir -p apps/api/.vitest-reports
+          pnpm --filter mms-api exec vitest run \
             --shard="${SHARD_INDEX}/${SHARD_TOTAL}" \
             --coverage \
             --coverage.thresholds.lines=0 \
@@ -629,8 +829,33 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: backend-vitest-blob-report-${{ matrix.shardIndex }}
-          path: apps/backend/.vitest-reports/blob-${{ matrix.shardIndex }}.json
+          path: apps/api/.vitest-reports/blob-${{ matrix.shardIndex }}.json
           retention-days: 1
+
+  test-modules:
+    name: Module Package Tests
+    needs: [changes]
+    # Module suites (backend + frontend unit, in-memory) are not covered by the
+    # app-level matrices; gate them on the same paths that feed backend_unit so a
+    # module change cannot merge with its own tests skipped.
+    if: ${{ needs.changes.outputs.backend_unit == 'true' || github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    # 21 module suites at --concurrency=2 take ~15 min on a hosted runner (each
+    # runs backend + frontend Vitest); a 15-minute cap cancelled the last suite.
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-mms
+        with:
+          build-shared: "true"
+
+      - name: Run Module Unit Tests
+        run: pnpm turbo run test --concurrency=2 --filter="./packages/modules/*"
 
   test-backend-coverage:
     name: Backend Coverage Gate
@@ -650,24 +875,26 @@ jobs:
         uses: ./.github/actions/setup-mms
         with:
           build-shared: "true"
+          # Only the backend workspace project is needed to merge reports.
+          install-filter: "mms-api..."
 
       - name: Download All Shard Report Artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: backend-vitest-blob-report-*
           merge-multiple: true
-          path: apps/backend/.vitest-reports
+          path: apps/api/.vitest-reports
 
       # Merging blob reports runs no tests, but it does evaluate the merged
-      # coverage, so the thresholds in apps/backend/vitest.config.ts are enforced
+      # coverage, so the thresholds in apps/api/vitest.config.ts are enforced
       # here against the whole suite (shards zeroed them deliberately).
       - name: Merge Shard Reports & Enforce Coverage Gate
         run: |
-          mkdir -p apps/backend/.vitest-reports
-          if [ -d "apps/backend/.vitest-reports" ] && [ "$(ls -A apps/backend/.vitest-reports)" ]; then
-            pnpm --filter mms-backend exec vitest run --merge-reports=.vitest-reports --coverage
+          mkdir -p apps/api/.vitest-reports
+          if [ -d "apps/api/.vitest-reports" ] && [ "$(ls -A apps/api/.vitest-reports)" ]; then
+            pnpm --filter mms-api exec vitest run --merge-reports=.vitest-reports --coverage
           else
-            echo "::error::No vitest blob reports found in apps/backend/.vitest-reports to merge!"
+            echo "::error::No vitest blob reports found in apps/api/.vitest-reports to merge!"
             exit 1
           fi
 
@@ -714,10 +941,63 @@ jobs:
           build-shared: "true"
 
       - name: Run DB Migrations
-        run: pnpm --filter mms-backend run db:migrate
+        run: pnpm --filter mms-api run db:migrate
 
-      - name: Run Backend DB Integration Tests
-        run: pnpm --filter mms-backend run test:db
+      # Real-Postgres suite for the accounting module (parallel-file deadlocks and
+      # the restore-attribution clock race were fixed; keep it serialized here).
+      - name: Run Accounting Module DB Tests (with coverage)
+        run: pnpm --filter @mms/mod-accounting run test:db:coverage:finance
+
+      - name: Run Backend DB Integration Tests (with Sessions coverage)
+        run: pnpm --filter mms-api run test:db:coverage
+
+      - name: Sessions integration coverage ratchet
+        run: node scripts/ci/check-session-coverage.mjs --coverage apps/api/coverage-sessions-db
+
+      - name: Enrollments DB coverage
+        run: pnpm --filter mms-api run test:db:coverage:enrollments
+
+      - name: Enrollments integration coverage ratchet
+        run: node scripts/ci/check-enrollment-coverage.mjs --coverage apps/api/coverage-enrollments-db
+
+      - name: Attendance DB coverage
+        run: pnpm --filter mms-api run test:db:coverage:attendance
+
+      - name: Attendance integration coverage ratchet
+        run: node scripts/ci/check-attendance-coverage.mjs --coverage apps/api/coverage-attendance-db
+
+      - name: Examinations DB coverage
+        run: pnpm --filter mms-api run test:db:coverage:examinations
+
+      - name: Examinations integration coverage ratchet
+        run: node scripts/ci/check-examinations-coverage.mjs --coverage apps/api/coverage-examinations-db
+
+      - name: DB test hygiene and manifest (enrollments + attendance)
+        run: |
+          node scripts/ci/check-db-test-hygiene.mjs
+          node scripts/ci/check-db-test-manifest.mjs
+
+      - name: Repeat concurrency suites (enrollments, attendance, finance)
+        run: pnpm --filter mms-api run test:db:concurrency
+
+      - name: Finance/accounting DB coverage
+        run: pnpm --filter mms-api run test:db:coverage:finance
+
+      - name: Finance/accounting coverage ratchet
+        run: node scripts/ci/check-finance-coverage.mjs --coverage apps/api/coverage-finance-db --coverage packages/modules/accounting/coverage-finance-db
+
+      # Accounting-only floor: the finance slice can mask an accounting regression.
+      - name: Accounting coverage
+        run: pnpm run check:accounting-coverage
+
+      - name: Shuffle enrollment DB files before execution
+        run: >
+          pnpm --filter mms-api exec vitest run --config vitest.db.config.ts
+          src/__tests__/db-integration/enrollment
+          src/__tests__/db-integration/registration
+          src/__tests__/db-integration/attendance
+          src/__tests__/db-integration/examination
+          --sequence.shuffle.files --sequence.seed=20261108
 
   # Proves tenant isolation under the role production is supposed to use: a
   # NOSUPERUSER NOBYPASSRLS owner, with FORCE RLS active. The normal DB job runs
@@ -767,19 +1047,19 @@ jobs:
         env:
           ADMIN_DATABASE_URL: postgres://postgres:postgres@localhost:5432/mms
           MMS_DB_PASSWORD: mms_app_test
-        run: pnpm --filter mms-backend exec tsx src/scripts/provisionRlsRole.ts
+        run: pnpm --filter @mms/db exec node src/scripts/provisionRlsRole.ts
 
       - name: Run DB Migrations as mms_app (strict)
         env:
           DATABASE_URL: postgres://mms_app:mms_app_test@localhost:5432/mms
           MMS_DB_ROLE_ENFORCEMENT: strict
-        run: pnpm --filter mms-backend run db:migrate
+        run: pnpm --filter mms-api run db:migrate
 
       - name: Run RLS enforcement suite
         env:
           DATABASE_URL: postgres://mms_app:mms_app_test@localhost:5432/mms
           MMS_DB_ROLE_ENFORCEMENT: strict
-        run: pnpm --filter mms-backend run test:rls
+        run: pnpm --filter mms-api run test:rls
 
   e2e:
     needs: [changes]
@@ -788,15 +1068,34 @@ jobs:
       (needs.changes.outputs.e2e == 'true' || github.event_name != 'pull_request')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # Two Playwright projects, two shards each (playwright.config.ts). A shard
-    # is a contiguous slice of tests by count, so the long axe sweeps (`a11y`)
-    # get their own runners instead of all landing on shard 1.
+    # Shard balance is measured, not guessed. Playwright 1.64 splits a project's
+    # test list into contiguous slices, so the 310 s `a11y-shell` file lands on a
+    # single runner: 2 shards produced 173 s vs 444 s legs. Four a11y shards bring
+    # the slowest leg to ~245 s of test time; chromium's whole suite is 129 s and
+    # fits one leg, well below the a11y critical path (one fewer runner too).
+    # Re-tune totals from the merged HTML report when a suite grows by >20 %.
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium, a11y]
-        shardIndex: [1, 2]
-        shardTotal: [2]
+        include:
+          - project: chromium
+            shardIndex: 1
+            shardTotal: 1
+          - project: platform
+            shardIndex: 1
+            shardTotal: 1
+          - project: a11y
+            shardIndex: 1
+            shardTotal: 4
+          - project: a11y
+            shardIndex: 2
+            shardTotal: 4
+          - project: a11y
+            shardIndex: 3
+            shardTotal: 4
+          - project: a11y
+            shardIndex: 4
+            shardTotal: 4
     services:
       postgres:
         image: postgres:16-alpine
@@ -832,14 +1131,14 @@ jobs:
           build-shared: "true"
 
       - name: Run DB Migrations
-        run: pnpm --filter mms-backend run db:migrate
+        run: pnpm --filter mms-api run db:migrate
 
       - name: Cache Playwright Binaries
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package.json', 'pnpm-workspace.yaml') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml') }}
 
       - name: Install Playwright Chromium Browser
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -876,6 +1175,10 @@ jobs:
 
       - name: Setup Environment
         uses: ./.github/actions/setup-mms
+        with:
+          # Merging reports only needs Playwright: a full workspace install was
+          # 19 s of the job's 34 s.
+          install-filter: "e2e-tests..."
 
       - name: Download Blob Reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -902,23 +1205,27 @@ jobs:
   ci-gate:
     name: CI Gate (All Checks Passed)
     if: always()
+    # `merge-reports` is deliberately absent: it only builds the HTML report.
+    # Gating on it added its ~34 s runtime to the critical path after E2E
+    # finished, while the E2E results themselves remain required.
     needs:
       [
         changes,
         dependency-review,
         workflow-lint,
         typecheck-lint,
+        ratchets,
         build,
         secret-scan,
         sensitive-file-guard,
         test-frontend,
         test-frontend-coverage,
         test-backend-unit,
+        test-modules,
         test-backend-coverage,
         test-backend-db,
         test-backend-rls,
         e2e,
-        merge-reports,
       ]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -941,23 +1248,30 @@ jobs:
           RLS_RESULT: ${{ needs.test-backend-rls.result }}
           E2E_MATCHED: ${{ needs.changes.outputs.e2e }}
           E2E_RESULT: ${{ needs.e2e.result }}
+          FRONTEND_MATCHED: ${{ needs.changes.outputs.frontend }}
+          FRONTEND_RESULT: ${{ needs.test-frontend.result }}
+          BACKEND_MATCHED: ${{ needs.changes.outputs.backend_unit }}
+          BACKEND_RESULT: ${{ needs.test-backend-unit.result }}
+          MODULES_MATCHED: ${{ needs.changes.outputs.backend_unit }}
+          MODULES_RESULT: ${{ needs.test-modules.result }}
         run: |
           echo "==================== CI Gate Summary ===================="
           echo "Unit test scope:        ${TEST_SCOPE}"
           echo "Dependency Review:     ${{ needs.dependency-review.result }}"
           echo "Workflow Lint:         ${{ needs.workflow-lint.result }}"
           echo "Typecheck & Lint:       ${{ needs.typecheck-lint.result }}"
+          echo "Ratchets & Quality:     ${{ needs.ratchets.result }}"
           echo "Build & Release:        ${{ needs.build.result }}"
           echo "Secret Scan:            ${{ needs.secret-scan.result }}"
           echo "Sensitive File Guard:   ${{ needs.sensitive-file-guard.result }}"
           echo "Frontend Tests:         ${{ needs.test-frontend.result }}"
           echo "Frontend Coverage:      ${{ needs.test-frontend-coverage.result }}"
           echo "Backend Unit Tests:     ${{ needs.test-backend-unit.result }}"
+          echo "Module Package Tests:   ${{ needs.test-modules.result }}"
           echo "Backend Coverage:       ${{ needs.test-backend-coverage.result }}"
           echo "Backend DB Tests:       ${{ needs.test-backend-db.result }}"
           echo "Backend RLS Tests:      ${{ needs.test-backend-rls.result }}"
           echo "E2E Tests:              ${{ needs.e2e.result }}"
-          echo "E2E Merge Reports:      ${{ needs.merge-reports.result }}"
           echo "========================================================="
 
           failed=0
@@ -987,6 +1301,11 @@ jobs:
 
           if [ "${{ needs.typecheck-lint.result }}" != "success" ]; then
             echo "::error::typecheck-lint failed or was cancelled (result: ${{ needs.typecheck-lint.result }})"
+            failed=1
+          fi
+
+          if [ "${{ needs.ratchets.result }}" != "success" ]; then
+            echo "::error::ratchets failed or was cancelled (result: ${{ needs.ratchets.result }})"
             failed=1
           fi
 
@@ -1020,6 +1339,11 @@ jobs:
             failed=1
           fi
 
+          if [ "${{ needs.test-modules.result }}" != "success" ] && [ "${{ needs.test-modules.result }}" != "skipped" ]; then
+            echo "::error::test-modules failed or was cancelled (result: ${{ needs.test-modules.result }})"
+            failed=1
+          fi
+
           if [ "${{ needs.test-backend-coverage.result }}" != "success" ] && [ "${{ needs.test-backend-coverage.result }}" != "skipped" ]; then
             echo "::error::test-backend-coverage failed or was cancelled (result: ${{ needs.test-backend-coverage.result }})"
             failed=1
@@ -1040,11 +1364,6 @@ jobs:
             failed=1
           fi
 
-          if [ "${{ needs.merge-reports.result }}" != "success" ] && [ "${{ needs.merge-reports.result }}" != "skipped" ]; then
-            echo "::error::merge-reports failed or was cancelled (result: ${{ needs.merge-reports.result }})"
-            failed=1
-          fi
-
           if [ "$failed" -ne 0 ]; then
             STATUS_HEADER="❌ MMS CI Gate Status: Failed"
           else
@@ -1060,7 +1379,8 @@ jobs:
           |---|---|---|
           | **Dependency Review** | \`${{ needs.dependency-review.result }}\` | High/Critical Advisory Check (PRs) |
           | **Workflow Lint** | \`${{ needs.workflow-lint.result }}\` | actionlint + zizmor |
-          | **Typecheck, Lint & Ratchets** | \`${{ needs.typecheck-lint.result }}\` | Turbo Cache (parallel job) |
+          | **Typecheck, Lint & Format** | \`${{ needs.typecheck-lint.result }}\` | Typecheck + ESLint + Prettier + Audit (parallel job) |
+          | **Ratchets & Quality Gates** | \`${{ needs.ratchets.result }}\` | ~25 architecture/ratchet checks (parallel job) |
           | **Build & Release Artifact** | \`${{ needs.build.result }}\` | Build + Bundle Budget (parallel job) |
           | **Secret Scan** | \`${{ needs.secret-scan.result }}\` | gitleaks, full history (parallel job) |
           | **Sensitive File Guard** | \`${{ needs.sensitive-file-guard.result }}\` | Whole-tree sensitive-filename blocklist |
@@ -1069,8 +1389,7 @@ jobs:
           | **Backend Unit Tests** | \`${{ needs.test-backend-unit.result }}\` | 2-Way Sharded In-Memory Unit |
           | **Backend Coverage** | \`${{ needs.test-backend-coverage.result }}\` | Merged Blob Reports & Coverage Enforcement |
           | **Backend DB Tests** | \`${{ needs.test-backend-db.result }}\` | Docker Postgres 16 (Healthchecked, tmpfs) |
-          | **E2E Tests** | \`${{ needs.e2e.result }}\` | 4-Way Sharded Playwright Matrix |
-          | **E2E Report Merge** | \`${{ needs.merge-reports.result }}\` | Merged HTML Playwright Report |
+          | **E2E Tests** | \`${{ needs.e2e.result }}\` | 5-Way Sharded Playwright (1 chromium + 4 a11y) |
           EOF
 
           if [ "$failed" -ne 0 ]; then

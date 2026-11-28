@@ -19,7 +19,7 @@ vectors were found and fixed in this pass; the remaining findings are managed de
 | Branch / HEAD | `main` · `3aedc509e` (clean tree at review start) |
 | Source size | 6,471 `.ts`/`.tsx` files · backend 196,817 LOC · frontend 365,104 · shared 131,900 · e2e 5,339 |
 | Stack | React 19 / Vite 8 / TanStack Query v5 · Fastify 5 / Node 24 · PostgreSQL 16 + Drizzle · Redis 7 + BullMQ |
-| Migrations | 197 forward-only SQL migrations (`apps/backend/src/db/migrations_drizzle`) |
+| Migrations | 197 forward-only SQL migrations (`packages/db/migrations_drizzle`) |
 | Tests | 288 backend files (2,098 tests) · 1,015 frontend files (3,639 tests, 2 skipped) · 232 shared files (1,720 tests) |
 | CI | 14 jobs incl. dependency review, gitleaks, sensitive-file guard, sharded unit/DB/coverage, nightly full E2E |
 
@@ -54,8 +54,8 @@ package suites sequentially when debugging).
 
 ### 3.1 FIXED — Stored DOM XSS via unescaped print-window titles (High)
 
-**Where:** [`printHtmlDocument.ts`](../apps/frontend/src/lib/ui/printHtmlDocument.ts) (line 18) and
-[`printWindowHtml.ts`](../apps/frontend/src/lib/printWindowHtml.ts) (line 33).
+**Where:** [`printHtmlDocument.ts`](../apps/tenant-web/src/lib/ui/printHtmlDocument.ts) (line 18) and
+[`printWindowHtml.ts`](../packages/fe-core/src/print/printWindowHtml.ts) (line 33).
 
 Both helpers interpolated `title`/`windowTitle` directly into `<title>${title}</title>` inside a
 `document.write` document. Titles are built from tenant data:
@@ -72,24 +72,24 @@ read the non-HttpOnly `csrf_token` cookie and call the authenticated API as the 
 itself is HttpOnly). In practice a user with write access to a journal/obligation/student record
 can execute script in an administrator's session when that administrator prints the record —
 a privilege-escalation path, not just self-XSS. The same class was already solved correctly in
-[`paperBuilderUtils.ts`](../apps/frontend/src/tenant/features/question-bank/lib/paperBuilderUtils.ts)
+[`paperBuilderUtils.ts`](../packages/modules/question-bank/src/frontend/tenant/lib/paperBuilderUtils.ts)
 (`escapeHtml(title)`), so this was an inconsistency rather than a missing capability.
 
 **Fix:** both helpers now run the title through
-[`escapeHtml`](../apps/frontend/src/lib/escapeHtml.ts) before interpolation. New tests:
-[`printHtmlDocument.test.ts`](../apps/frontend/src/lib/ui/printHtmlDocument.test.ts) and
-[`printWindowHtml.test.ts`](../apps/frontend/src/lib/printWindowHtml.test.ts) (4 tests, pass).
+[`escapeHtml`](../packages/fe-core/src/print/escapeHtml.ts) before interpolation. New tests:
+[`printHtmlDocument.test.ts`](../apps/tenant-web/src/lib/ui/printHtmlDocument.test.ts) and
+[`printWindowHtml.test.ts`](../apps/tenant-web/src/lib/printWindowHtml.test.ts) (4 tests, pass).
 
 ### 3.2 FIXED — Executable URL schemes accepted for social links (High)
 
-**Where:** [`socialPlatformUtils.ts`](../packages/shared/src/messaging/socialPlatformUtils.ts) (the new scheme guard, line 34).
+**Where:** [`socialPlatformUtils.ts`](../packages/contracts/src/messaging/socialPlatformUtils.ts) (the new scheme guard, line 34).
 
 `formatSocialPlatformUrl` passed through `http(s)`, `mailto` and `tel` untouched, but for an
 unknown platform fell back to returning the raw input. Callers use the result directly as a link
 target:
 
-- [`contactMetadataCollections.tsx`](../apps/frontend/src/tenant/features/contacts/components/contactMetadataCollections.tsx) renders `<a href={formatSocialPlatformUrl(...)} target="_blank">`.
-- [`ContactDetailSocialsSection.tsx`](../apps/frontend/src/tenant/features/contacts/components/detail/ContactDetailSocialsSection.tsx) passes it to `window.open(row.href, "_blank", "noopener,noreferrer")`.
+- [`contactMetadataCollections.tsx`](../packages/modules/contacts/src/frontend/tenant/components/contactMetadataCollections.tsx) renders `<a href={formatSocialPlatformUrl(...)} target="_blank">`.
+- [`ContactDetailSocialsSection.tsx`](../packages/modules/contacts/src/frontend/tenant/components/detail/ContactDetailSocialsSection.tsx) passes it to `window.open(row.href, "_blank", "noopener,noreferrer")`.
 
 A stored social URL of `javascript:alert(document.domain)` or `data:text/html,<script>…` therefore
 became a clickable script target in the app origin — another tenant-user → tenant-admin escalation
@@ -98,7 +98,7 @@ path. (`ContactLinkAction` already prefixed `https://`, so the two surfaces disa
 **Fix:** the formatter now rejects any explicit scheme outside `http(s)`/`mailto`/`tel`, returning
 `""` so callers fall back to a non-link badge. Case-insensitive URLs such as `HTTPS://…` are
 preserved. Tests added in
-[`socialPlatformUtils.test.ts`](../packages/shared/src/messaging/socialPlatformUtils.test.ts)
+[`socialPlatformUtils.test.ts`](../packages/contracts/src/messaging/socialPlatformUtils.test.ts)
 (4 new cases; 11/11 pass).
 
 ### 3.3 FIXED — Dependency advisories: 12 findings → 2 (one reviewed, one unpatchable)
@@ -123,7 +123,7 @@ The backend suite (2,098 tests) passes on the new graph.
 ### 3.4 FIXED — Coverage floors raised to the measured floor (ratcheted)
 
 Thresholds are global and enforced (`apps/backend/vitest.config.ts:57`,
-`apps/frontend/vitest.config.ts:114`, `packages/shared/vitest.config.ts:24`). Measured on
+`apps/frontend/vitest.config.ts:114`, `packages/contracts/vitest.config.ts:24`). Measured on
 2026-10-29 and now the floors (each ~1 point below the measurement):
 
 | Package | Thresholds (lines / stmts / funcs / branches) | Measured |
@@ -208,8 +208,8 @@ What the review found strong, with the evidence that makes it strong:
 - **Uploads**: AVIF/WebP only (no SVG), authenticated tenant paths, `private, no-store` for tenant
   files (`config/uploadConfig.ts`, `uploadsAuth.test.ts`).
 - **CSV injection**: formula-prefix neutralisation with a numeric exception
-  (`packages/shared/src/core/csvUtils.ts`), used by every export service.
-- **Money**: integer/BigInt money layer in `packages/shared/src/money`, with invoice settlement
+  (`packages/contracts/src/core/csvUtils.ts`), used by every export service.
+- **Money**: integer/BigInt money layer in `packages/contracts/src/money`, with invoice settlement
   row-locked (`findInvoiceById(..., { forUpdate: true })`).
 - **Audit**: RFC 8785 canonical JSON, sharded hash chains, monthly partitions, retention/purge
   schedulers — plus verification scheduling and anomaly detection services.

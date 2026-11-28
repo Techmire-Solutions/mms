@@ -4,10 +4,21 @@
  */
 
 export const SCAN_DIRS = [
-  "apps/frontend/src",
-  "apps/backend/src",
-  "packages/shared/src",
+  // P7 split: apps/frontend retired into apps/tenant-web + apps/platform-web.
+  "apps/tenant-web/src",
+  "apps/platform-web/src",
+  "apps/api/src",
+  "packages/contracts/src",
+  "packages/db/src",
+  "packages/be-core/src",
+  "packages/fe-core/src",
   "packages/ui/src",
+  "packages/modules/accounting/src",
+  "packages/modules/iam/src",
+  // Design tokens moved to the shared Tailwind package; the inert-`@theme`
+  // namespace check walks CSS under every SCAN_DIR, so it must include this one
+  // or the token file would silently stop being covered.
+  "tooling/tailwind-config",
 ];
 export const IGNORED = /(^|\/)(node_modules|dist|coverage|\.turbo)\//;
 export const SOURCE_EXT = /\.(ts|tsx)$/;
@@ -62,10 +73,23 @@ export function measureSource(rel, content) {
   const lines = content.split("\n");
   const result = { anySites: [], arbitrarySites: [], hasHex: false, lineCount: lines.length };
   const isTestFile = TEST_FILE.test(rel);
-  const isExemptTestFile = isTestFile && !rel.startsWith("apps/frontend/");
+  const isExemptTestFile =
+    isTestFile && !rel.startsWith("apps/tenant-web/") && !rel.startsWith("apps/platform-web/");
+  // Module frontend host facades are the app<->module injection seam: the app
+  // binds the concrete hooks at runtime, so those shim signatures stay dynamic.
+  // Every other module's host shim sits outside SCAN_DIRS; this mirrors that
+  // treatment without lowering coverage of the module's real code (components,
+  // hooks and lib stay scanned).
+  // App-side host bridges mirror the module host facades: they bind concrete
+  // hooks/components into the module's dynamic host contract, so their
+  // ComponentType casts are the same reviewed injection seam.
+  const isHostFacade =
+    /\/frontend\/tenant\/host(?:\.ts|\/)/.test(rel) ||
+    /^apps\/(?:tenant-web|platform-web)\/src\/providers\/[A-Za-z]+HostProvider\.tsx$/.test(rel);
   lines.forEach((line, index) => {
     if (isComment(line)) return;
-    if (!isExemptTestFile && ANY_ANNOTATION.test(line)) result.anySites.push(`${rel}:${index + 1}`);
+    if (!isExemptTestFile && !isHostFacade && ANY_ANNOTATION.test(line))
+      result.anySites.push(`${rel}:${index + 1}`);
     if (!isTestFile && ARBITRARY_COLOUR.test(line))
       result.arbitrarySites.push(`${rel}:${index + 1}`);
   });

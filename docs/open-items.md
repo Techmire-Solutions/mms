@@ -8,7 +8,7 @@ Recorded so they are not lost, with the evidence gathered since.
    `export`/`delete` permissions across all 16 manifests plus the role matrix — a product decision, not a
    defect. **Left as-is.**
 2. **P1-6 — empty/null grant map ⇒ all modules.** _Investigated: deliberate, forward-compatibility._
-   `workspaces.granted_modules` is a nullable jsonb (`apps/backend/src/db/schema/platform.ts`) that
+   `workspaces.granted_modules` is a nullable jsonb (`packages/db/src/schema/platform.ts`) that
    provisioning writes as a **full** map (`apps/backend/src/services/workspaceService.ts:251-272`), and the
    "granted unless explicitly `false`" rule — including migration `086`'s backfill — is what lets a
    **newly introduced module reach existing workspaces**. Pinned by
@@ -138,7 +138,25 @@ transactions.`) and re-attaches triggers for **19** tables against 0104's **14**
      `BrandingShared`, `InstitutionSetup` → need `/api/settings/global` + `/api/branding` object endpoints
      (or an `AuthContext` session-settings extension).
    - ~~_Document templates_ — `documentTemplatePersistence` + `invoiceTemplateStore` / student-card / finance /
-     exam / hasanat editors (~15 consumers)~~ **RESOLVED** — migrated to server-authoritative relational storage (`document_templates` table with FORCE RLS + `documentTemplatesContract` `GET`/`PUT`/`DELETE /api/templates/:key` routes + TanStack Query hooks + WebSocket live push invalidation + hybrid sync bridge in `documentTemplatePersistence`).
+     exam / hasanat editors (~15 consumers)~~ **PARTIALLY RESOLVED (2026-11-02).** All template editors now read and
+     write `/api/templates/:key` through `lib/templates/useDocumentTemplates` (TanStack Query seeded from a
+     tenant cache); the legacy `documentTemplatePersistence` store, its background
+     `/api/db/objects/:key` double-write and the bespoke per-module save handlers are deleted, and
+     `check:frontend-structure` ratchets the legacy store out of template modules. **Print paths now consume
+     the saved layouts** (`2026-11-02`): Finance receipts (`InvoiceReceiptModal`), Examination result cards
+     (`StudentResultCard`) and Hasanat distribution vouchers (`DistributionDetail`, new print entry point) all
+     render through the shared `TemplateDocumentPreview` + `printTemplateDocument`. **Saves are now
+     optimistic-concurrency guarded** (`2026-11-02`): GET returns `updatedAt`, PUT requires
+     `expectedUpdatedAt`, a stale write returns `409 Conflict` (atomic `insert … on conflict do nothing` /
+     `update … where updated_at = ?`), and the editor blocks saving with a “reload latest” banner instead of
+     overwriting. **Template field and preset labels are localized** (`2026-11-02`) in en/ar/ur/fa through
+     `templateLocalization.ts` + per-module key prefixes; the previously missing Student-card field keys are
+     restored, and a guard test pins every field/preset key. **Term report cards are supported** (`2026-11-02`):
+     from a student’s result card the admin picks the papers to include (default: the current paper plus papers
+     sharing its exam name), and `buildTermReportCardPayload` aggregates them into the stored report-card
+     template. There is no term entity, so the selection is explicit per print. **Still open:** DELETE remains
+     unchecked (no UI, documented residual). The version token is the row's `updated_at` (JS `Date` millisecond
+     precision); if a future writer uses SQL `now()`, switch to a dedicated integer version column.
    - _Reports/KPI config_ — `usePinnedWidgetsController`, `useDashboardSectionSettings`, `kpiSummaryCard*`,
      `DynamicCardBuilder`, `ModuleReportsToolPanels` → need `/api/reports/section-settings` + per-module KPI
      config endpoints.
@@ -249,14 +267,34 @@ transactions.`) and re-attaches triggers for **19** tables against 0104's **14**
     Reproduced on pristine HEAD too (pre-existing; dev-only — the production bundle was unaffected). Found by
     running the platform-onboarding E2E locally.
 
-12. **`@local-only` tenant flow specs fail at the Chart-of-Accounts step (pre-existing).** Running
-    `tenant-critical-lifecycles.spec.ts` and `tenant-operations-flow.spec.ts` locally fails in
-    `createAccountsAndJournalEntry` (`e2e/helpers/tenantOperations.ts:921`): after the account PUT returns
-    2xx and the dialog closes, `getByText("E2E Cash")` is not visible in the Chart of Accounts list.
-    Reproduced identically against the pre-change commit (`6adde94b5`), so it is **not** caused by the
-    recent frontend work — most likely shared-DB state / rot (these specs are `@local-only`, not CI-gated;
-    the repo notes they need an isolated disposable database). Needs a clean-DB reproduction before it is
-    treated as a product bug.
+12. ~~**`@local-only` tenant flow specs fail at the Chart-of-Accounts step.**~~ **RESOLVED
+    (2026-11-16) — environment, not a product bug.** Reproduced on a clean disposable database: both
+    `tenant-critical-lifecycles.spec.ts` (3 tests) and `tenant-operations-flow.spec.ts` (which drives
+    `createAccountsAndJournalEntry`) pass **twice consecutively** on PostgreSQL 16 with a fresh
+    `db:migrate`. The earlier failure was the shared dev database: these specs seed through a
+    subprocess that falls back to `apps/backend/.env` for `DATABASE_URL`, so a backend pointed at a
+    disposable database while Playwright keeps the `.env` target writes the platform admin into the
+    wrong database and every later login fails (observed as "Invalid platform credentials" before the
+    Chart-of-Accounts step is even reached).
+    Recipe: start PostgreSQL on a spare port, `DATABASE_URL=… pnpm --filter mms-backend db:migrate`,
+    then run the dev stack **and** Playwright with the same `DATABASE_URL`
+    (`DATABASE_URL=… NO_WEB_SERVER=1 npx playwright test tests/tenant/... --project=chromium`).
+    `e2e/helpers/platformAdminSeeder.ts` now prints its sanitized seed target, so a divergent database
+    is visible in the output instead of surfacing as a credential error.
+
+13. **`restart_servers.sh` start failures now explain themselves (2026-11-16).** The failure path used to
+    tail `.logs/frontend.log` — which the screen child never writes — and suggest `screen -r mms-dev`
+    even when that session had already exited, so a failed start was undebuggable. Now:
+    a fast check fails within seconds when the screen session exits on launch, the diagnostics print the
+    **this run's** slice of `.logs/dev.log` (the file the child actually writes; offset-scoped so a
+    previous turbo run cannot pollute it), the real `screen` session state, a port-still-in-use hint and
+    a directly runnable `--foreground` fallback. `wait_for_port_free` waits up to 15 s for the backend's
+    ~5 s shutdown drain (a restart right after a stop used to die with "Ports not free"), and the screen
+    start retries **once** when the captured log shows a port race.
+    **Environment note for agents:** inside a sandboxed runner, `screen -dmS` can accept the session
+    while the child command never executes (verified: `screen -dmS p sh -c "echo hi > /tmp/p.log"`
+    produces no file and no output). There, use `./restart_servers.sh --foreground --quick` in the
+    background; it drives the same backend/worker/frontend stack and both ports come up healthy.
 
 ## 2026-10-28 project review — fixed vs. still open
 
@@ -344,7 +382,7 @@ implemented on `fix/backend-review-hardening`; the review document tracks each o
 follow-ups:
 
 - **Trgm indexes are an operator step.** Drizzle migrations run in one transaction, so the new
-  contact/student expression indexes are in `apps/backend/scripts/sql/0197_search_indexes_concurrent.sql`
+  contact/student expression indexes are in `packages/db/scripts/sql/0197_search_indexes_concurrent.sql`
   and are applied with `create-index-concurrently.ts --file` after the migration.
 - **Snapshot ordering is partial.** Sixteen high-volume loaders got `ORDER BY id`; the rest rely on
   the REPEATABLE READ snapshot plus the duplicate-id abort in `streamingSnapshotProducer`.
@@ -508,7 +546,10 @@ See [frontend-review-2026-10-30-deep.md](./frontend-review-2026-10-30-deep.md) f
 - Remaining test hygiene: burn the 288 loose assertions down, Testing Library migration,
   React root leaks (19 files).
 - WS half-open heartbeat; bounded persisted cache.
-- Template-editor server-save failure UX (product decision).
+- ~~Template-editor server-save failure UX~~ **RESOLVED 2026-11-02** — save failures now surface one
+  `templateEditor.saveFailed` toast, the editor stays dirty, and no success toast is shown.
+- Document-template follow-ups: Finance/Examinations/Hasanat print renderers must consume their layouts;
+  template field/preset labels need reviewed translations; optimistic concurrency (`updated_at` → 409).
 
 ## 2026-10-30 project review
 
@@ -576,3 +617,60 @@ landed with regression tests. Evidence: review report §11 (“P2 batch 2”); u
 - **B-22** Logic coverage 44 % (mocked unit run only); 54 use-cases without companion tests.
 - **B-23–B-36** Remaining hygiene/audit/jobs findings, recorded in the report with evidence and
   proposed tests.
+
+## 2026-11-04 module reviews — open items
+
+Tier 1 of the dashboard / contacts / students / faculty / tasks reviews landed with tests; the
+reports under `docs/*-module-review-2026-11-04*.md` hold the evidence and the per-finding status.
+
+- **S1 — RESOLVED 2026-11-04: tenant custom roles authorize server module access.** Authentication
+  attaches the tenant role catalog (cached per tenant under the `rbac` domain) to the request user in a
+  WeakMap; `userHasPermission` is the single evaluation used by the module gate, collection/object
+  helpers, setup and route guards, and queued-job permission checks. Role edits invalidate the whole
+  RBAC domain, process-local permission caches were removed, and system-role ids can no longer be
+  shadowed by a stored custom role. Covered by `customRoleAuthorization.integration.test.ts`,
+  `customRoleModuleAccess.test.ts`, `tenantRoleCatalog.test.ts` and `rbacCustomRoleHelpers.test.ts`.
+- **Tasks (Tier 2):** M1 delegation scope (no reporting hierarchy exists — remove the dead setting or
+  grant `assign_anywhere` by decision), M2 task ownership policy, M4 assignment notification delivery.
+  M6 status transitions and M8 batched bulk operations landed 2026-11-04.
+- **Faculty dead code (2026-11-05 audit):** removed 8 zero-reference code items (backend repo helpers,
+  export type aliases, hierarchy stub; frontend aliases, unused hooks, write-only field-config cache).
+  Confirm-first candidates remain in `faculty-dead-code-audit-2026-11-05.md`: 3 files, 21 unused
+  `@mms/shared` exports (+4 self-only), 4 client-less endpoints, 22 unconsumed barrel re-exports, and the
+  backend `@ts-rest/core` dependency. No orphaned assets; 0 unused `faculty.*` i18n keys.
+- **Faculty cleanup (2026-11-05):** whole-module pass closed the archive role-sync bug (no more 403 on
+  delete / silent role rewrite), restore audit atomicity, the O(N) employee-ID backfill reads, the import
+  `fac-` id scheme and the per-row preview probe; role sync now skips non-role edits. Dead-code register
+  (3 files, 11 backend symbols, 25 shared exports, 4 client-less endpoints, 22 barrel re-exports) awaits
+  confirmation — see `faculty-module-review-2026-11-05-cleanup.md` §3. Deferred refactors: employee-ID module
+  consolidation, catalog use-case passthrough collapse, route guard helper, widget pre-aggregation, frontend
+  prop-drilling consolidation.
+- **Faculty UI/UX (2026-11-04):** leave-switch label, picker listbox semantics, exclusion copy, workload
+  pill truthfulness, drawer post-save snapshot, empty-cell contrast, reduced-motion and the designation chip
+  are closed in `faculty-ui-ux-review-2026-11-04.md`. Open programme items needing a rendered pass or a
+  product decision: default Work column set (14 columns, duplicate status/date pairs), wide-table affordance,
+  mobile tier switcher, drawer section navigation, "Filtered" KPI semantics, row density, backend workload
+  producer (M4), and a faculty Playwright axe spec.
+- **Faculty frontend (2026-11-04):** F-01…F-05 and F-m3/F-m5/F-m9 are closed by
+  `faculty-frontend-review-2026-11-04.md` (write-envelope guards incl. the OCC 409, neutral-filter
+  normalisation, tier fallback, contract-type persistence, linked-account role seeding, record-before-account
+  save order, Setup config status guards, honest assignments section). Still open: leave-drawer staleness,
+  catalog quick-create remount, supervisor roster cap, eager peer-tier imports, sessions copy, Ijazah
+  half-entry persistence, dead `FacultyFormAllSections` fallback, and the shared empty-page pagination
+  behaviour.
+- **Faculty (Tier 2):** M4 workload pill/column producer and M5 reporting-hierarchy model remain product
+  decisions. M3 workspace-local appointment day landed 2026-11-04. Round 3 (2026-11-04,
+  `faculty-module-review-2026-11-04-round3.md`) closed M1 by refusing the requested reassignment with a
+  typed 409 instead of a silent no-op — the org model itself is still absent — and closed the round-3 P1/P2s
+  (import audit trail, primary-appointment delete guard, export-audit removal, atomic audited employee-ID
+  backfill, catalog error mapping, `GET /lookups/:kind`). Open P3s from round 3: bulk specialization
+  `updated_by`, per-record bulk audit rows, employee-ID rollover on the workspace year, and session
+  revocation failure visibility.
+- **Students (Tier 2):** M1 import idempotency under retry. M4 bulk-restore audit provenance landed
+  2026-11-04.
+- **Contacts (Tier 2):** merge `notes`, post-commit audit rows, and the remaining round-5 minors
+  (contacts→students invalidation and inferred-relationship re-parent landed 2026-11-04).
+- **Dashboard (Tier 2):** D1 per-user preferences/widgets (needs a migration + the shared-vs-personal
+  product decision), plus the minors in the dashboard report.
+- **Product decisions still needed:** dashboard prefs scope, tasks delegation model, tasks task
+  ownership/visibility, and tasks notification delivery.

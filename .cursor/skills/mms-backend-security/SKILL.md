@@ -1,6 +1,6 @@
 ---
 name: mms-backend-security
-description: Finds and fixes MMS backend auth weaknesses — tenant isolation, RBAC gaps, cookie/CSRF/Origin handling, rate limits, and session flows. Use when hardening or auditing a security mechanism (correctness of the control itself). Do NOT use for general route implementation (use mms-backend-api), for reviewing an unrelated change set (use mms-code-review), or for encrypted backup crypto (use mms-backup-restore).
+description: Finds/fixes backend auth weaknesses (tenant isolation, RBAC, cookie/CSRF/Origin, rate limits, sessions). Use when hardening/auditing a control. Do NOT use for route impl (use mms-backend-api), unrelated review (use mms-code-review), or backup crypto (use mms-backup-restore).
 license: Proprietary
 metadata:
   owner: mms-platform
@@ -39,7 +39,16 @@ Token persistence: `authArtifactService`. Cookie names below are authoritative.
   - `mms_refresh`: Opaque refresh token hash, HttpOnly, `Path=/api/auth/refresh`.
   - `mms_platform_access`: Platform session JWT, HttpOnly, `Path=/` (must be `/` so the cookie is sent to `/api/auth/onboard` and apex `/api/uploads`, not only `/api/platform`).
 - **CSRF Protection**: Double-Submit Token. Mutating requests (`POST`/`PUT`/`DELETE`) must match CSRF cookie via `X-CSRF-Token` header.
+- **OAuth Connect Flows (Google Contacts)**: `state` carries a per-attempt random nonce stored one-shot in `sessionStorage` (≤10 min TTL) and verified before the code exchange; a constant `{source: …}` marker is not CSRF protection. Keep the server-side redirect-URI host/path allowlist as the second gate.
 - **CORS**: `credentials: true`; production requires explicit domain allowlist (`ALLOWED_ORIGIN`).
+
+### Module gates and self-service carve-outs
+
+- **Reachable denial codes**: `required: true` modules (`dashboard`, `contacts`, `messaging`, …) can never be disabled or un-granted, so they only produce `PERMISSION_DENIED`. A denial test that expects `MODULE_DISABLED` for a required module gets a 500 from the ungated handler instead of a 403.
+- **`availability` action**: routes whose handler owns a finer rule (self-service own-record edits, personal preferences) use `MODULE_ROUTE_ACTION_RULES` `action: 'availability'`; the handler must enforce the permission **and** a field whitelist (`OWN_CONTACT_PATCH_KEYS` + `ownContactPatchBodySchema`), never the module write DTO.
+- **Server-owned projections**: write permission never implies control of derived/system-managed fields (role tags, computed status, provenance). Strip them before validation and at the write choke point; bulk endpoints reject reserved values with `400` (mass-assignment guard).
+- **Cross-module reads**: a module grant authorizes that module's purpose only. Borrowing another module's records requires a lean DTO plus the owner's viewer sanitizer (`sanitizeContactsForViewer`); never return the owner's full read shape. A messaging-only role must not receive contact notes/DOB/addresses.
+- **Upload gates**: `/attachment` upload/delete require the owning module action (`canWriteCollection(user, 'contacts')`), not merely a session; tenant sessions must not read root-level non-public uploads.
 
 ## 3. Cryptographic & Storage Invariants
 
@@ -54,7 +63,9 @@ Token persistence: `authArtifactService`. Cookie names below are authoritative.
 Execute the backend security test matrix when modifying auth or route handlers:
 
 ```bash
-cd apps/backend && pnpm test -- src/__tests__/app.security.test.ts src/__tests__/auth.integration.test.ts src/__tests__/rbacService.test.ts
+cd apps/api && pnpm test -- src/__tests__/app.security.test.ts src/__tests__/auth.integration.test.ts src/__tests__/rbacService.test.ts
+# Cross-module reads + upload gates
+cd apps/api && pnpm test -- src/__tests__/messagingRecipientsService.test.ts src/__tests__/uploadsHardening.test.ts
 ```
 
 ## Related skills

@@ -1,10 +1,10 @@
 ---
 name: mms-query-factories
-description: Implements TanStack Query v5 queryOptions/mutationOptions factories, tuple keys, optimistic updates, and API facades. Use when building query hooks, data fetching facades under @/tenant/hooks/collections/*, or caching mutations. Do NOT use for app routing (use mms-frontend), legacy document-store db.ts (use mms-data-sync), or Work tier directory UI (use mms-module-work).
+description: TanStack Query v5 queryOptions/mutationOptions, tuple keys, optimistic updates, API facades. Use when query hooks/facades. Do NOT use for routing (use mms-frontend), legacy db.ts (use mms-data-sync), or Work directory (use mms-module-work).
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-29
+  last-verified: 2026-11-02
 ---
 
 # MMS Query Factories Workflow
@@ -29,12 +29,13 @@ Under the existing no-optimistic-money rule, await persisted success, retain for
 - ❌ **NEVER use ad-hoc string keys**: Always define structured tuple key constants with `as const satisfies readonly unknown[]`.
 - ❌ **NEVER perform optimistic updates on financial or bulk writes**: Optimistic updates are strictly limited to idempotent, low-risk UI (e.g. single-item soft-delete hide with 5–10s undo toast).
 - ❌ **NEVER deep-import feature hooks across modules**: Always re-export public surfaces through `@/tenant/hooks/collections/{module}.ts`.
+- ❌ **NEVER overwrite a versioned record without its token**: document-template saves carry the cached `updatedAt`; 409 is a conflict the UI must surface, never retry silently (`mms-document-templates`).
 
 ## Step-by-Step Workflow
 
 1. **Verify REST Authority**: Confirm entity is server-authoritative REST. Never add `useLiveCollection` for REST entities.
 2. **Tuple Query Keys**: Define query key constants and tuple factories in `features/{module}/hooks/{module}QueryKeys.ts`.
-3. **Query options:** inspect `apps/frontend/src/tenant/features/contacts/hooks/contactsListQueryBuilders.ts` and `apps/frontend/src/lib/query/` for real contract shapes and signal forwarding. Reuse the declared ts-rest client or `apiJson`/`apiFetch`; no exported `apiClient.get/post` object exists.
+3. **Query options:** inspect `apps/tenant-web/src/tenant/features/contacts/hooks/contactsListQueryBuilders.ts` and `apps/tenant-web/src/lib/query/` for real contract shapes and signal forwarding. Reuse the declared ts-rest client or `apiJson`/`apiFetch`; no exported `apiClient.get/post` object exists.
 4. **Invalidation:** await/return the shared invalidator so mutation completion has deliberate freshness semantics. If accepting caller callbacks, compose them explicitly; a trailing options spread must not replace mandatory invalidation.
 5. **Mutation:** derive the write type from the shared contract, gate reads by session/capability, and expose pending, failure and success states. Keep cancellation distinct from server rollback.
 

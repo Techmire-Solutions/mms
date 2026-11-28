@@ -3,6 +3,7 @@ import { Loader2, Search, X } from "lucide-react";
 import { Button } from "../button/Button";
 import { Input } from "./Input";
 import { cn } from "../utils";
+import { useUiConfig } from "../theme/UiConfigContext";
 
 export interface SearchBarProps {
   value: string;
@@ -18,6 +19,11 @@ export interface SearchBarProps {
   ariaLabel?: string;
   /** When true, replaces the search icon with a subtle spinning loader */
   isSearching?: boolean;
+  /**
+   * `aria-keyshortcuts` advertised by the input. Defaults to `/`; pass `null` when the
+   * consumer does not wire a focus shortcut so assistive tech is not told a lie.
+   */
+  keyshortcuts?: string | null;
   ref?: React.Ref<HTMLInputElement>;
 }
 
@@ -28,8 +34,8 @@ export interface SearchBarProps {
 export function SearchBar({
   value,
   onChange,
-  placeholder = "Search...",
-  clearLabel = "Clear search",
+  placeholder,
+  clearLabel,
   className,
   inputClassName,
   id,
@@ -38,8 +44,12 @@ export function SearchBar({
   autoFocus = false,
   ariaLabel,
   isSearching = false,
+  keyshortcuts = "/",
   ref,
 }: SearchBarProps): React.JSX.Element {
+  const { labels } = useUiConfig();
+  const resolvedPlaceholder = placeholder ?? labels.searchPlaceholder;
+  const resolvedClearLabel = clearLabel ?? labels.clearSearch;
   const fallbackId = React.useId();
   const resolvedId = id || `search-input-${fallbackId.replace(/:/g, "")}`;
   const resolvedName = name || `searchQuery-${fallbackId.replace(/:/g, "")}`;
@@ -50,6 +60,8 @@ export function SearchBar({
   const [localValue, setLocalValue] = React.useState(value);
 
   React.useEffect(() => {
+    // Controlled prop → local mirror; resetting here is intentional for keystroke continuity.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLocalValue(value);
   }, [value]);
 
@@ -96,13 +108,13 @@ export function SearchBar({
             event.stopPropagation();
           }
         }}
-        placeholder={placeholder}
+        placeholder={resolvedPlaceholder}
         disabled={disabled}
         autoFocus={autoFocus}
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        aria-keyshortcuts="/"
+        aria-keyshortcuts={keyshortcuts ?? undefined}
         aria-label={ariaLabel ?? placeholder}
         className={cn(
           "rounded-xl bg-card ps-10 pe-11 [&::-webkit-search-cancel-button]:hidden",
@@ -115,7 +127,7 @@ export function SearchBar({
           variant="ghost"
           size="icon"
           onClick={handleClear}
-          aria-label={clearLabel}
+          aria-label={resolvedClearLabel}
           className="absolute end-1 top-1/2 -translate-y-1/2 h-8 w-8 touch-target-coarse rounded-lg text-muted-foreground hover:text-foreground"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />

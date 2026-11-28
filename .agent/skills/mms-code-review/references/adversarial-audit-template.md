@@ -9,12 +9,13 @@ Per `mms-completion-review.md` §4 and `mms-core.md` §3, every feature completi
 Systematic review across the 4 adversarial review vectors:
 
 - **Vector 1: Edge Cases & Payload Integrity:**
-  - *Malformed / Boundary Inputs:* Evaluated null, undefined, empty strings, max-length payloads, and unexpected Unicode/emojis against `@mms/shared` Zod schemas.
+  - *Malformed / Boundary Inputs:* Evaluated null, undefined, empty strings, max-length payloads, and unexpected Unicode/emojis against `@mms/contracts` Zod schemas.
   - *Timezones & Formatting:* Evaluated UTC normalization on date boundaries, leap seconds, and currency string formatting (`formatMoney`).
   - *Idempotency & Replays:* Evaluated double-submission protection on mutations, duplicate webhook receipts, and `Idempotency-Key` collisions.
 
 - **Vector 2: Failure Modes & Silent Failures:**
   - *Promise & Async Handling:* Verified zero unhandled Promise rejections; all async operations have bounded rejection handling or propagate to Fastify central error handlers.
+  - *Persistence & Print Claims:* Verified saves await server confirmation (version echoed, 409 conflict handled, no swallowed rejection) and every print/preview consumes the stored template rather than parallel hardcoded markup.
   - *Logging & Exception Masking:* Checked that `try/catch` blocks never swallow errors silently; all caught exceptions log to Pino or translate into user-facing `notify.error(t(...))`.
   - *Timeouts & Hanging Transactions:* Outbound network requests enforce `AbortSignal.timeout(ms)`; database transactions release connection pools via `using` / `await using`.
 

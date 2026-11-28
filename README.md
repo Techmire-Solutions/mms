@@ -12,7 +12,7 @@ A full-stack, multi-tenant **Madrasa Management System** built for Islamic educa
 | **Backend**       | Fastify 5 · Node.js ≥ 24.14 (`--experimental-strip-types`) · TypeScript 7 (strict)                                                                                   |
 | **Database**      | PostgreSQL 16 · Drizzle ORM · Row-Level Security (RLS) · Forward-only migrations                                                                                     |
 | **Cache / Queue** | Redis 7 · BullMQ                                                                                                                                                     |
-| **Shared**        | `@mms/shared` — Zod DTOs, types, manifests, pure utils (zero DOM/React/Fastify deps)                                                                                 |
+| **Shared**        | `@mms/contracts` — Zod DTOs, types, manifests, pure utils (zero DOM/React/Fastify deps)                                                                              |
 | **Monorepo**      | pnpm workspaces · Turborepo task graph (`^build` ordering)                                                                                                           |
 | **CI/CD**         | GitHub Actions — change-gated parallel jobs (ratchets · build+provenance · unit/coverage · DB · E2E) behind a required "CI Gate"; separate deploy workflow on `main` |
 | **Production**    | Hetzner VPS · PM2 · Apache reverse proxy (PORT 5002)                                                                                                                 |
@@ -27,7 +27,7 @@ mms/
 │   ├── backend/          # Fastify 5 API server + BullMQ worker
 │   └── frontend/         # React 19 SPA
 ├── packages/
-│   ├── shared/           # @mms/shared — SSOT types, Zod schemas, pure utils
+│   ├── shared/           # @mms/contracts — SSOT types, Zod schemas, pure utils
 │   └── ui/               # @shared/ui — shared UI primitives (SSOT for both consoles)
 ├── e2e/                  # Playwright end-to-end tests
 ├── scripts/              # i18n checker, ESLint TS compat shim, sync scripts
@@ -37,7 +37,7 @@ mms/
 └── turbo.json
 ```
 
-### Backend source (`apps/backend/src/`)
+### Backend source (`apps/api/src/`)
 
 | Directory       | Purpose                                             |
 | --------------- | --------------------------------------------------- |
@@ -61,7 +61,7 @@ mms/
 | `worker/`       | BullMQ job processors (exports, imports, bulk ops)  |
 | `middleware/`   | Auth, CSRF, rate-limit, tenant isolation            |
 
-### Frontend source (`apps/frontend/src/`)
+### Frontend source (`apps/tenant-web/src/`)
 
 | Directory                   | Purpose                                                      |
 | --------------------------- | ------------------------------------------------------------ |
@@ -108,10 +108,10 @@ pnpm install
 cp .env.example .env
 
 # Backend app config
-cp apps/backend/.env.example apps/backend/.env
+cp apps/api/.env.example apps/api/.env
 ```
 
-Edit `apps/backend/.env` — minimum required vars:
+Edit `apps/api/.env` — minimum required vars:
 
 ```env
 JWT_SECRET=<openssl rand -hex 32>
@@ -133,7 +133,7 @@ docker compose up postgres redis -d
 ### 4. Run migrations
 
 ```bash
-cd apps/backend
+cd apps/api
 pnpm db:migrate
 ```
 
@@ -172,7 +172,7 @@ pnpm test:e2e       # Playwright E2E suite
 pnpm check:i18n     # Verify translation key completeness (en/ar/ur/fa)
 ```
 
-### Backend (`apps/backend/`)
+### Backend (`apps/api/`)
 
 ```bash
 pnpm dev              # tsx watch (hot reload)
@@ -185,7 +185,7 @@ pnpm audit:verify     # Verify audit chain integrity
 pnpm audit:detach     # Detach an old audit partition (archival)
 ```
 
-### Frontend (`apps/frontend/`)
+### Frontend (`apps/tenant-web/`)
 
 ```bash
 pnpm dev         # Vite dev server
@@ -218,7 +218,7 @@ role password is embedded in `DATABASE_URL`, so use URL-safe characters.
 | -------------- | ---------------- | --------------------------------- |
 | `mms-postgres` | `127.0.0.1:5432` | Bound to loopback only            |
 | `mms-redis`    | `127.0.0.1:6379` | Password-protected, loopback only |
-| `mms-backend`  | `5002`           | API + health endpoint             |
+| `mms-api`      | `5002`           | API + health endpoint             |
 | `mms-worker`   | —                | BullMQ job processor              |
 
 ---
@@ -243,7 +243,7 @@ After the migration, build the search indexes out of band (they are intentionall
 migration, which runs in a transaction):
 
 ```bash
-pnpm --filter mms-backend tsx src/scripts/create-index-concurrently.ts \
+pnpm --filter @mms/db index:concurrent -- \
   --file scripts/sql/0197_search_indexes_concurrent.sql
 ```
 
@@ -263,7 +263,7 @@ Automated deploys on push to `main` via [`.github/workflows/deploy.yml`](.github
 | `POSTGRES_USER`     | —        | Default: `postgres`                         |
 | `POSTGRES_DB`       | —        | Default: `mms`                              |
 
-### `apps/backend/.env`
+### `apps/api/.env`
 
 | Variable                       | Required | Description                               |
 | ------------------------------ | -------- | ----------------------------------------- |
@@ -280,7 +280,7 @@ Automated deploys on push to `main` via [`.github/workflows/deploy.yml`](.github
 | `PLATFORM_SMTP_HOST`           | —        | Transactional email via SMTP              |
 | `PLATFORM_ALLOW_ENV_BOOTSTRAP` | —        | `false` by default; enables admin seeding |
 
-See [`apps/backend/.env.example`](apps/backend/.env.example) for the full reference with comments.
+See [`apps/api/.env.example`](apps/api/.env.example) for the full reference with comments.
 
 ---
 
@@ -314,11 +314,11 @@ MMS uses a **three-tier module architecture** (Work · Reports · Setup) across 
 - **Multi-tenancy:** Every tenant table uses `FORCE ROW LEVEL SECURITY` + `SET LOCAL app.current_tenant` via `withTenantTransaction`.
 - **Auth:** `@fastify/cookie` HttpOnly session cookies + `@fastify/jwt`. No JWTs in `localStorage`.
 - **CSRF:** `Sec-Fetch-Site: same-origin|same-site|none` origin gate on all cookie-mutating routes.
-- **RBAC:** `can()` permission checks via `@mms/shared` — no raw `role ===` comparisons.
+- **RBAC:** `can()` permission checks via `@mms/contracts` — no raw `role ===` comparisons.
 - **Soft-Delete System:** In-place lifecycle archiving across all tenant entities · partial unique indexes (`WHERE deleted_at IS NULL`) · `BEFORE DELETE` triggers forbidding physical deletes · atomic conditional latches · transactional outbox CDC tombstones · URL-synced trash directories with 5–10s optimistic Undo toasts · scheduled chunked hard-purge workers (see [`docs/soft-delete.md`](docs/soft-delete.md) · skill `mms-soft-delete`).
 - **Audit Trail:** RFC 8785 canonical JSON payloads · per-tenant sharded hash chains · Merkle rollups · `INSERT`-only audit tables · crypto-shredding for Right to Erasure.
 - **Backups:** AES-256-GCM encrypted workspace exports with PBKDF2-derived keys · validate-before-wipe safety gate.
-- **Input validation:** All DTOs via `@mms/shared` Zod schemas (`.strict()` on write paths) — raw client bodies are never trusted.
+- **Input validation:** All DTOs via `@mms/contracts` Zod schemas (`.strict()` on write paths) — raw client bodies are never trusted.
 
 ---
 
@@ -333,7 +333,7 @@ Full BiDi / RTL support with four languages:
 | `ur`   | Urdu (RTL)            |
 | `fa`   | Persian / Farsi (RTL) |
 
-Translation keys live in `@mms/shared` (`appTranslationsEn.ts`, `appTranslationsAr.ts`, etc.). Run `pnpm check:i18n` to verify completeness.
+Translation keys live in `@mms/contracts` (`appTranslationsEn.ts`, `appTranslationsAr.ts`, etc.). Run `pnpm check:i18n` to verify completeness.
 
 ---
 
@@ -345,8 +345,8 @@ pnpm test:coverage     # Coverage with @vitest/coverage-v8
 pnpm test:e2e          # Playwright E2E (requires running stack)
 
 # Scoped
-cd apps/backend && pnpm test:db   # Integration tests against real Postgres
-cd packages/shared && pnpm test   # Shared utility unit tests
+cd apps/api && pnpm test:db   # Integration tests against real Postgres
+cd packages/contracts && pnpm test   # Shared utility unit tests
 ```
 
 CI runs on every PR and push to `main` via [`.github/workflows/ci.yml`](.github/workflows/ci.yml): a

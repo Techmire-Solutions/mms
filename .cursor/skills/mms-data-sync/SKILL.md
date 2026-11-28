@@ -1,10 +1,10 @@
 ---
 name: mms-data-sync
-description: Governs legacy localStorage and /api/db document-store persistence (db.ts, useLiveCollection, objects/collections) for non-migrated entities. Use when modifying legacy storage keys, local drafts, or document sync endpoints. Do NOT use for ANY newly created modules or migrated REST entities (use mms-query-factories + mms-backend-api), full workspace encrypted backups (use mms-backup-restore), or database DDL migrations (use mms-schema-migrate).
+description: Governs legacy localStorage and /api/db document-store sync (db.ts, useLiveCollection). Use when legacy storage keys/drafts. Do NOT use for new/migrated REST modules (use mms-query-factories + mms-backend-api), templates (use mms-document-templates), or backups (use mms-backup-restore).
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-11-02
 ---
 
 # MMS Data Sync Workflow
@@ -21,16 +21,18 @@ metadata:
 
 | Concern | Path |
 |---------|------|
-| Client store | `apps/frontend/src/lib/db.ts` |
-| Live collection hook | `apps/frontend/src/hooks/useLiveCollection.ts` |
-| Backend routes | `apps/backend/src/routes/common/db.ts` |
+| Client store | `apps/tenant-web/src/lib/db.ts` |
+| Live collection hook | `apps/tenant-web/src/hooks/useLiveCollection.ts` |
+| Backend routes | `apps/api/src/routes/common/db.ts` |
 | Helpers | `dbRouteHelpers` / `canReadCollection` / `canWriteCollection` near that route module |
 
 ## 1. Scope & Layer Boundaries
 
 - **Legacy Only**: Restricted to non-migrated document collections. Creating new collections or adding `useLiveCollection` for new or REST-migrated modules is strictly banned.
+- **Document Templates Excluded**: Printable layouts are migrated (`document_templates`, `/api/templates/:key`); never store them via `saveObject`/`saveCollection` or in localStorage. See `mms-document-templates`.
 - **REST Entities**: Primary entities use TanStack Query facades (`@/tenant/hooks/collections/*`). Never dual-write REST entities to `saveCollection`.
 - **Async Saves**: Await `saveCollectionAsync` or `mutateAsync` before indicating saved state.
+- **Queued Writes Are Not Collections**: A REST module's offline retry queue (contacts: `contactsSyncOutbox*`) is client-scoped, not a document collection. Its `localStorage` keys carry tenant + user (`contactsOutboxStorageKeys` → `mms_{tenant}_…_u:{userId}`), are removed by `clearUserScopedCachesOnLogout`, and the flush is single-flight so multiple mounted hooks replay once. Never key user payloads with a global `mms_*` name (`mms-data-layer.mdc` §3).
 
 ## 2. Document Store APIs (`/api/db`)
 
@@ -51,8 +53,8 @@ metadata:
 ```bash
 pnpm typecheck
 # When touching client store or /api/db routes, run the matching FE/BE tests
-pnpm --filter mms-frontend test
-pnpm --filter mms-backend test
+pnpm --filter mms-tenant-web test
+pnpm --filter mms-api test
 ```
 
 ## Related skills

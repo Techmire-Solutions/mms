@@ -11,7 +11,7 @@ Project rules for the Madrasa Management System. Antigravity loads `.md` files f
 | `mms-core.md` | Stack, boundaries, ownership matrix, edit discipline |
 | `mms-completion-review.md` | Mandatory self-review + adversarial audit before marking work done |
 
-## Scoped Rules (21)
+## Scoped Rules (22)
 
 ### Agent Cognition & Review (On-Demand)
 
@@ -23,7 +23,7 @@ Project rules for the Madrasa Management System. Antigravity loads `.md` files f
 
 | Rule | Focus / Topic |
 |------|---------------|
-| `mms-dry.md` | DRY — single source of truth, extraction thresholds, `@mms/shared` exports |
+| `mms-dry.md` | DRY — single source of truth, extraction thresholds, `@mms/contracts` exports |
 | `mms-structure-naming.md` | Monorepo layout, colocation, **file-size cap (300 lines hard)**, Title Case on save, naming |
 | `mms-dependencies.md` | Latest stable Node, pnpm, and workspace dependency upgrades |
 | `mms-ops-infrastructure.md` | Local dev setup, environment variables, Docker backend ports, health endpoints, Linux compatibility, and CI orchestration |
@@ -42,10 +42,11 @@ Project rules for the Madrasa Management System. Antigravity loads `.md` files f
 
 | Rule | Focus / Topic |
 |------|---------------|
-| `mms-shared-ui.md` | @shared/ui SSOT, zero cross-console duplicates, pre-deletion gates, orphaned import detection |
+| `mms-shared-ui.md` | @mms/ui SSOT, zero cross-console duplicates, pre-deletion gates, orphaned import detection |
 | `mms-ui-ux-design.md` | UI primitives, design tokens, tabs, notifications, a11y (RTL / WCAG), and **§4 responsiveness** (FormModal chrome → `mms-form-architecture.md`) |
+| `mms-document-templates.md` | Printable document-template engine: server-authoritative layouts, CAS/409 conflict UX, one editor/renderer/print path, localized field/preset catalogs |
 | `mms-module-architecture.md` | Universal module manifest schemas, **§0 surface triad** (directory / DetailSheet / FormModal), three-tier tab layout, Work/Reports/Setup scopes, soft-delete, **gold-standard parity (§7)**, background jobs |
-| `mms-form-architecture.md` | Static FormModal forms, **control decision table**, collection chrome (`FormCollectionShell` / `FormListFieldCard` / `FormCardTypeSelect`), write Zod `.strict()`, React 19 defaults, decimal-as-string, local multipart uploads |
+| `mms-form-architecture.md` | Static FormModal forms, **control decision table**, collection chrome (`FormCollectionShell` / `FormListFieldCard` / `FormCardTypeSelect`), draft lifecycle (identity reset, dirty guard, guarded submit, server-error mapping), write Zod `.strict()`, React 19 defaults, decimal-as-string, local multipart uploads, and the **form inventory/lifecycle ratchet** (`/form-audit`) |
 | `mms-hooks.md` | Custom React hooks (Query recipes, page controllers / action handlers, Work layout) |
 | `mms-fields.md` | Field and tab registry, system vs custom fields, tab enablement SSOT |
 | `mms-settings-i18n.md` | Settings hierarchy, preview, navigation, translations, `formatDate` / `formatMoney` |
@@ -73,7 +74,7 @@ in the enforcement registry below are how the norm is actually held.
 | Test-first delivery, Red evidence | `mms-tdd.md` | `mms-testing-e2e` · `mms-code-review` |
 | Dependencies, engines, catalogs | `mms-dependencies.md` | `mms-dependency-upgrade` · `mms-vuln-response` |
 | File structure, naming, size bands | `mms-structure-naming.md` | `mms-frontend` · `mms-shared-package` · `mms-shared-ui` |
-| DRY, extraction, `@mms/shared` boundaries | `mms-dry.md` | `mms-shared-package` · `mms-shared-ui` |
+| DRY, extraction, `@mms/contracts` boundaries | `mms-dry.md` | `mms-shared-package` · `mms-shared-ui` |
 | Shared UI components & cross-console governance | `mms-shared-ui.md` (norm SSOT) · `mms-dry.md` §1,§4 · `mms-ui-ux-design.md` §1 | `mms-shared-ui` |
 | Auth, sessions, CSRF, RBAC, tenant isolation | `mms-auth-security.md` | `mms-backend-security` |
 | REST contracts, errors, pagination, bulk PUT | `mms-api-interface.md` | `mms-backend-api` · `mms-frontend` |
@@ -87,8 +88,10 @@ in the enforcement registry below are how the norm is actually held.
 | Field/tab registry and guards | `mms-fields.md` | `mms-fields-registry` |
 | Forms, FormModal, write schemas, uploads | `mms-form-architecture.md` | `mms-form-architecture` · `ui-ux-pro-max` |
 | Form collection rows / catalog quick-create chrome | `mms-form-architecture.md` §1, §3 | `mms-form-architecture` |
+| Form inventory, draft lifecycle & form ratchet | `mms-form-architecture.md` §2, §8 | `mms-form-architecture` · `/form-audit` |
 | Hooks, page controllers, facades | `mms-hooks.md` | `mms-query-factories` · `mms-frontend` |
 | UI primitives, tokens, a11y, responsiveness | `mms-ui-ux-design.md` | `mms-ui-ux-design` · `ui-ux-pro-max` · `mms-a11y-smoke` |
+| Document templates (editor, persistence/CAS, print) | `mms-document-templates.md` · `mms-data-layer.md` §4 · `mms-api-interface.md` §6 | `mms-document-templates` · `mms-frontend` · `mms-backend-api` |
 | Settings, navigation, i18n keys | `mms-settings-i18n.md` | `mms-settings-i18n` · `mms-i18n-completeness` |
 | Reports, analytics, exports | `mms-reports.md` | `mms-reports-export` · `ui-ux-pro-max` |
 | Messaging campaigns and logs | `mms-messaging.md` | `mms-messaging` |
@@ -107,6 +110,14 @@ in the enforcement registry below are how the norm is actually held.
 | In-app notifications & alerts | `mms-ui-ux-design.md` §1 · `mms-api-interface.md` | `mms-notifications` · `mms-realtime-events` |
 | Bulk CSV data import & onboarding | `mms-api-interface.md` §5 · `mms-data-layer.md` | `mms-data-import` · `mms-background-jobs` |
 | Tenant user management & staff RBAC | `mms-auth-security.md` §2 · `mms-module-architecture.md` | `mms-user-management` · `mms-backend-security` |
+| Request/response DTO parity & server-owned write fields | `mms-api-interface.md` §1, §4 · `mms-data-layer.md` §5 | `mms-shared-package` · `mms-backend-api` |
+| Derived/system-managed projections (role tags, read-only fields) | `mms-data-layer.md` §9 · `mms-fields.md` §1 · `mms-api-interface.md` §1 | `mms-fields-registry` · `mms-backend-api` · `mms-faculty-domain` · `mms-student-lifecycle` |
+| Cross-module read DTOs & field visibility | `mms-auth-security.md` §3 · `mms-fields.md` §4 | `mms-backend-security` · `mms-fields-registry` · `mms-messaging` |
+| Upload/media lifecycle (paths, gates, unlink, sweep) | `mms-form-architecture.md` §6 · `mms-module-architecture.md` §5 | `mms-form-architecture` · `mms-background-jobs` |
+| Derived-cache generation & invalidation | `mms-performance.md` §3 | `mms-backend-api` · `mms-db-performance` |
+| Review remediation status & residuals | `mms-completion-review.md` §4 | `mms-code-review` |
+| Queued/offline client storage scoping | `mms-data-layer.md` §3 · `mms-hooks.md` §6 | `mms-data-sync` · `mms-frontend` |
+| Aggregate buckets & tenant timezone | `mms-data-layer.md` §8 · `mms-reports.md` §1 | `mms-db-performance` · `mms-reports-export` |
 | Agent standards corpus (rules/skills/mirrors) | `mms-agent-universal.md` · `mms-core.md` | `mms-agent-standards` |
 
 ## Enforcement registry (norm → how it is actually held)
@@ -128,6 +139,8 @@ Update this table in the same change that adds or removes a check.
 | Canonical date/month schemas have a single definition (`isoDateSchema` / `monthKeySchema` / `billingPeriodSchema`; no re-declared canonical schema) | SSOT idiom guard inside `.agent/skills/mms-shared-package/scripts/check-shared-exports.sh`, via `pnpm run check:shared-purity` | ratchet |
 | Bundle budget | `pnpm run check:bundle` (CI, build-dist job) | ratchet |
 | i18n completeness across en/ar/ur/fa | `pnpm run check:i18n` (CI + pre-PR gate) — exits non-zero on any key missing or falling back to English | ratchet |
+| Legacy document-template persistence (`db.ts` / `saveObject` for layouts) | `pnpm run check:frontend-structure` (norm 6) | ratchet |
+| Template field/preset label coverage | `apps/frontend/src/tenant/features/templateFieldI18n.test.ts` + `pnpm run check:i18n` | test + ratchet |
 | Dependency advisories | `pnpm audit --audit-level=high` + dependency-review (CI) | CI |
 | Secrets in history | gitleaks (CI, full history) | CI |
 | Sensitive filenames never committed, at any path depth (`.env`, private keys, service-account JSON) | `sensitive-file-guard` CI job (`node scripts/check-staged-secrets.mjs --tracked`) | CI |
@@ -144,20 +157,41 @@ Update this table in the same change that adds or removes a check.
 | Tenant RLS enablement per table | `mms-schema-migrate/scripts/check-migrations.sh` | skill script |
 | Faculty hierarchy, temporal primary integrity, and tenant isolation | `facultyAssignmentValidation.test.ts`, `facultyAppointmentsDb.integration.test.ts` | test |
 | Faculty domain legacy surface (retired Teacher/FDA) + required schema | `pnpm run check:faculty-domain` (CI, `typecheck-lint`) | CI |
-| `@mms/shared` runtime purity | `pnpm run check:shared-purity` (CI, `typecheck-lint`) | CI |
+| `@mms/contracts` runtime purity | `pnpm run check:shared-purity` (CI, `typecheck-lint`) | CI |
 | a11y serious/critical violations | `e2e/tests/a11y/a11y-shell.spec.ts` (CI e2e job) | test |
 | Platform UI ownership (native controls, duplicate exports/JSX, semantic palette classes) | `apps/frontend/src/platform/platformUiArchitecture.test.ts` | test |
 | Configured coverage floors match the rule §5 snapshot | verifier parses each workspace `vitest.config.ts` and compares it with `mms-testing-observability.md` §5 | test + CI |
 | Standards mirrors regenerated and staged with their source before commit | `.githooks/pre-commit` (`sync-all.sh` + `scripts/check-standards-staged.mjs` + verifier when standards paths are staged) + CI drift diff over `.agent .cursor .claude .dsh` | hook + CI |
 | Work directory convergence (selection SSOT, two-layer bulk chrome, no dead adapters) | `pnpm run check:work-directory` | ratchet |
 | Data tables use `DataTable` / `WorkBatchTable` (no hand-rolled `<Table>` outside the report/ledger allowlist) | `pnpm run check:work-directory` | ratchet |
-| Shared UI component governance (zero duplicate components across consoles, `@shared/ui` SSOT, zero orphaned imports) | `mms-shared-ui.md` (norm) + `pnpm run check:shared-ui` (CI + pre-PR gate) | rule + ratchet |
+| Every table column is sized by a content `kind` (`MODULE_COLUMN_KIND_WIDTHS`) or explicit `width`; stale stored widths floor at the kind minimum | `pnpm run check:work-directory` (column literals) + `packages/contracts/src/__tests__/moduleColumnRegistryKinds.test.ts` (Work registries) | ratchet + test |
+| Shared UI component governance (zero duplicate components across consoles, `@mms/ui` SSOT, zero orphaned imports) | `mms-shared-ui.md` (norm) + `pnpm run check:shared-ui` (CI + pre-PR gate) | rule + ratchet |
+| Form contract architecture (no fire-and-forget `mutate`, no removed `lang` prop, no legacy live-collection store in form surfaces) | `apps/frontend/src/lib/forms/formContractArchitecture.test.ts` (frontend vitest, CI `test-frontend`) | test |
+| Form UI primitives (no raw `input`/`select`/`textarea`/`button`/`label`, no literal placeholder/aria-label, no physical direction classes in form files) | `apps/frontend/src/lib/forms/formUiPrimitives.test.ts` (frontend vitest) | test |
+| Form collection row identity (no index or index-derived keys in repeatable rows) | `apps/frontend/src/lib/forms/formCollectionKeys.test.ts` (frontend vitest, allowlist needs a reason) | test |
+| Form inventory & draft-lifecycle ratchet (missing `saving`, no in-flight submit binding, missing dirty guard, stale `docs/forms-inventory.md`) | `pnpm run check:forms` (`scripts/check-form-architecture.mjs`; baselines may only decrease) + `pre-pr-review.sh` + CI `typecheck-lint` | ratchet |
+| Form lifecycle adoption (in-flight binding / synchronous guard / identity reset / server-error mapping) | `pnpm run check:forms` baseline for the binding; the **synchronous** guard and server-error mapping are **advisory** (regex cannot prove behaviour) — listed by `check-form-architecture.mjs` and reviewed in `docs/forms-audit-2026-11-16.md` | ratchet + advisory |
+| Physical directional CSS class text sweep (also covers plain `.ts` class strings ESLint cannot see) | `node .agent/skills/mms-ui-ux-design/scripts/check-bidi-classes.mjs` — **advisory**; ESLint `mms-bidi` remains the gate | script |
+| Field-level form a11y (programmatic label, `aria-invalid`, `aria-describedby`, focus-first-invalid) | axe spec (`e2e/tests/a11y/a11y-shell.spec.ts`) + `smoke-a11y.sh` heuristics + form specs — **advisory** beyond axe | test + advisory |
 | Reuse-first / consumer-compatible shared changes (`mms-dry` §1) | none — **advisory** (review discipline) | advisory |
 | Test-first ordering (Red before Green) | none can prove ordering — **advisory**; `pnpm run check:tdd-pairing` warns when a changed backend domain file has no changed spec (pre-PR gate, never fails) | advisory |
 | Adversarial audit report before completion | `.github/pull_request_template.md` §Adversarial Loophole Audit + `mms-code-review` `adversarial-audit-template.md` — **advisory** (self-review, no gate) | advisory |
-| Every module-owned API route gated (`registerModuleAccess`), every route classified | `apps/backend/src/__tests__/moduleAccessCoverage.test.ts` | test |
+| Every module-owned API route gated (`registerModuleAccess`), every route classified | `apps/api/src/__tests__/moduleAccessCoverage.test.ts` | test |
 | Every tenant app-shell route classified in `TENANT_APP_ROUTE_ACCESS` | `apps/frontend/src/lib/config/routeAccess.test.ts` | test |
 | Tier structure, trunk tests, review criteria, UI/UX Pro Max design intelligence | none — **advisory** (review discipline) | advisory |
+| Contract DTO ↔ read-shape parity (a write body accepts the mapper's read shape) | reference test: `packages/contracts/src/__tests__/contactWriteSchema.test.ts` (round-trip) — generalise when a second module lands | test |
+| Server-owned audit attribution (client `createdBy`/`updatedBy`/`createdAt` ignored) | reference test: `apps/api/src/__tests__/contactUseCases.test.ts` (attribution stamping) | test |
+| Batched CDC outbox for bulk operations (audit stays per record) | reference test: `apps/api/src/__tests__/softDeleteOutboxCdc.test.ts` | test |
+| Widget/aggregate field allowlist, `filters[]`, 400 on unsupported field | reference test: `apps/api/src/__tests__/contactRepositoryWidgets.test.ts` | test |
+| Aggregate month/year buckets use the workspace timezone | reference test: `apps/api/src/__tests__/contactRepositoryMetrics.test.ts` | test |
+| Derived projection lifecycle, archive/reactivate, batch-once, concurrency and read-only write stripping | reference test: `apps/api/src/__tests__/db-integration/contactsSystemTagsDb.integration.test.ts` | test |
+| Required-module denial semantics (reachable code only) | reference test: `apps/api/src/__tests__/moduleAccessGuard.integration.test.ts` | test |
+| Scoped offline outbox keys + single-flight flush | reference test: `apps/frontend/src/lib/contacts/contactsSyncOutbox*.test.ts` | test |
+| Restore provenance stamped by any resurrection (upsert/update) | reference test: `apps/api/src/__tests__/contactUseCases.test.ts` (upsert restore) | test |
+| Cross-module read minimization + viewer field visibility | reference tests: `apps/api/src/__tests__/messagingRecipientsService.test.ts`, `apps/api/src/__tests__/messaging.integration.test.ts` | test |
+| Attachment lifecycle (tenant path, owning-action gate, URL whitelist, unlink, sweep dry-run) | reference tests: `apps/api/src/__tests__/uploadsHardening.test.ts`, `apps/api/src/__tests__/attachmentStorageService.test.ts`, `apps/api/src/__tests__/attachmentSweepService.test.ts` | test |
+| Derived-cache write-version guard (skip/delete raced snapshot) | reference tests: `apps/api/src/__tests__/contactDuplicateScanService.test.ts`, `apps/api/src/__tests__/db-integration/contactsConcurrencyDb.integration.test.ts` | test |
+| Review findings closed with fix + test + status table | none — **advisory** (review/docs discipline) | advisory |
 
 
 ## Tenant = Platform Parity Principle
@@ -170,7 +204,7 @@ All rules in this directory apply **equally** to tenant workspace code and platf
 | Design tokens (`@theme`, semantic colors, logical CSS) | ✅ Yes |
 | WCAG AA a11y, logical CSS (Platform apex LTR-locked per `mms-settings-i18n.md` §5), touch targets | ✅ Yes |
 | TanStack Query v5 factories, `AbortSignal` | ✅ Yes |
-| Zod `.strict()` DTOs via `@mms/shared` | ✅ Yes |
+| Zod `.strict()` DTOs via `@mms/contracts` | ✅ Yes |
 | File size cap (300 lines hard), naming | ✅ Yes |
 | `ErrorState` with hint description on list failures | ✅ Yes |
 | `notify.*` for all toasts | ✅ Yes |
@@ -195,12 +229,13 @@ Every rule starts with a **Workflow skills:** line; the full topic→rule→skil
 | Fastify routes / `inject()` | `mms-backend-api` |
 | FE shell / apiClient | `mms-frontend` |
 | FormModal / Zod forms | `mms-form-architecture` |
+| **Form inventory / lifecycle audit** — every form surface, reset/double-submit/cache bugs, module sweeps | **`mms-form-architecture`** (run `/form-audit` workflow) |
 | Backup wipe-restore | `mms-backup-restore` |
 | Audit trails / tamper-evidence / retention | `mms-audit-trail` |
 | Dep upgrades / catalogs | `mms-dependency-upgrade` |
 | axe / focus-return | `mms-a11y-smoke` |
 | UI design system / styles / palettes / UX guidelines | `ui-ux-pro-max` |
-| **Shared UI audit** — duplicate components, orphaned imports, `@shared/ui` SSOT, pre-deletion cleanup | **`mms-shared-ui`** (run `/shared-ui-audit` workflow) |
+| **Shared UI audit** — duplicate components, orphaned imports, `@mms/ui` SSOT, pre-deletion cleanup | **`mms-shared-ui`** (run `/shared-ui-audit` workflow) |
 | Soft-delete / trash lifecycle / hard-purge | `mms-soft-delete` |
 | Migration debt | `mms-migration-fixes` |
 | PR / self-review | `mms-code-review` |
@@ -240,11 +275,12 @@ node scripts/verify-rules-integrity.mjs
 - [ ] Module tiers respect isolation boundaries in `mms-module-architecture.md`
 - [ ] Person-directory Work: `directoryViews: ['table','cards']` (never `list`) — `mms-module-architecture.md` §3
 - [ ] Bulk PUT upsert / ban wipe-missing-rows — `mms-api-interface.md` §5; form close after `mutateAsync` — `mms-form-architecture.md` §2
+- [ ] Form touched: `pnpm run check:forms` green, `docs/forms-inventory.md` regenerated, guarded submit + identity reset + dirty guard in place — `mms-form-architecture.md` §2, §8
 - [ ] Write Zod `.strict()` — `mms-form-architecture.md`
 - [ ] Work column widths persist (local + `/column-preferences`; merge preserves device widths) — `mms-module-architecture.md` §3
 - [ ] Dashboard/report KPI cards use `/metrics` where available — `mms-reports.md`
 - [ ] Setup Fields / form: tab enablement SSOT + enabled fields render in form **and** drawer — `mms-fields.md` / `mms-form-architecture.md`
-- [ ] Shared logic in `@mms/shared` if cross-app or 2+ modules
+- [ ] Shared logic in `@mms/contracts` if cross-app or 2+ modules
 - [ ] **Shared UI governance**: zero duplicate primitive files in `platform/` or `tenant/`; run `pnpm run check:shared-ui` to confirm no orphaned imports, cross-console leaks, or facade violations — `mms-dry.md` §1 · `mms-ui-ux-design.md` §1 · skill `mms-shared-ui`
 - [ ] **Legacy UI cleanup**: if deleting component files, run `pnpm typecheck && pnpm --filter mms-frontend lint && pnpm --filter mms-frontend build` **before** deletion, and the same suite + `pnpm run check:shared-ui` **after** — `mms-dry.md` §4
 - [ ] Touched app files stay under the hard 300 lines; splits keep public import barrels — `mms-structure-naming.md`
@@ -255,7 +291,7 @@ node scripts/verify-rules-integrity.mjs
 - [ ] Soft-delete: 3-tier indexes, partial unique indexes `WHERE deleted_at IS NULL`, URL sync `?view=trash`, 23505 conflict trap, session invalidation, outbox CDC — `mms-soft-delete`
 - [ ] New UI: `mms-ui-ux-design.md` keyboard + labels + §4 responsive checklist (375 / 768 / 1440)
 - [ ] Backend domain change: Red-phase evidence recorded in the PR body — `mms-tdd.md` §1–§2
-- [ ] New `@mms/shared` pure helpers: unit test per `mms-tdd.md`
+- [ ] New `@mms/contracts` pure helpers: unit test per `mms-tdd.md`
 
 ## Removed / Merged (History)
 
@@ -271,7 +307,7 @@ node scripts/verify-rules-integrity.mjs
 | `mms-structure.md`, `mms-naming.md` | `mms-structure-naming.md` |
 | `mms-auth.md`, `mms-rbac.md`, `mms-tenant.md`, `mms-security.md` | `mms-auth-security.md` |
 | `mms-config.md`, `mms-settings-navigation.md`, `mms-i18n.md` | `mms-settings-i18n.md` |
-| `mms-frontend.md`, `mms-backend.md` | `mms-api-interface.md` |
+| `mms-frontend.md`, `mms-api.md` | `mms-api-interface.md` |
 | `mms-contacts.md`, `mms-contact-link.md` | Completely Deleted |
 | `mms-testing.md`, `mms-observability.md` | `mms-testing-observability.md` |
 
@@ -279,4 +315,4 @@ node scripts/verify-rules-integrity.mjs
 
 ## Verify in Cursor
 
-**Settings → Rules** — 2 always-apply rules (`mms-core`, `mms-completion-review`) + 21 scoped rules when matching paths are open (**23 total**).
+**Settings → Rules** — 2 always-apply rules (`mms-core`, `mms-completion-review`) + 22 scoped rules when matching paths are open (**24 total**).

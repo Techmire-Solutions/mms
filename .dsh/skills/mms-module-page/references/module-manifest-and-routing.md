@@ -1,15 +1,15 @@
 # Module Manifest, Routing & Tier Architecture
 
-This guide details the procedure for registering a new module manifest in `@mms/shared`, configuring route-access gates in the frontend, and structuring the three-tier `ModulePageShell`.
+This guide details the procedure for registering a new module manifest in `@mms/contracts`, configuring route-access gates in the frontend, and structuring the three-tier `ModulePageShell`.
 
 ---
 
-## 1. Module Manifest Registration (`packages/shared`)
+## 1. Module Manifest Registration (`packages/contracts`)
 
 Every module declares a manifest defining its capability flags, settings, and permission keys:
 
 ```ts
-// packages/shared/src/manifests/myModuleManifest.ts
+// packages/contracts/src/manifests/myModuleManifest.ts
 export interface MyModuleManifest {
   readonly id: "myModule";
   readonly titleKey: "nav.myModule";
@@ -29,13 +29,13 @@ export const MY_MODULE_MANIFEST: MyModuleManifest = {
 } as const;
 ```
 
-Export the manifest from `packages/shared/src/index.ts`.
+Export the manifest from `packages/contracts/src/index.ts`.
 
 ---
 
 ## 2. Route Access Classification (`TenantRoutes.tsx`)
 
-Declare the module route under the `ModuleAccessRoute` boundary in `apps/frontend/src/tenant/routes/TenantRoutes.tsx`:
+Declare the module route under the `ModuleAccessRoute` boundary in `apps/tenant-web/src/tenant/routes/TenantRoutes.tsx`:
 
 ```tsx
 // Gated by ModuleAccessRoute
@@ -51,7 +51,7 @@ Declare the module route under the `ModuleAccessRoute` boundary in `apps/fronten
 </Route>
 ```
 
-Add the route path to `TENANT_APP_ROUTE_ACCESS` in `apps/frontend/src/lib/config/routeAccess.ts`:
+Add the route path to `TENANT_APP_ROUTE_ACCESS` in `apps/tenant-web/src/lib/config/routeAccess.ts`:
 
 ```ts
 "/my-module": {
@@ -74,10 +74,10 @@ The module page coordinates three tiers:
 ```tsx
 import { lazy, Suspense } from "react";
 import { ModulePageShell } from "@/components/app/ModulePageShell";
-import { useFilteredModuleTierTabs } from "@/tenant/hooks/useModuleTierTabs";
+import { useFilteredModuleTierTabs } from "@/hooks/useModuleTierTabs";
 import { usePersistedTabState } from "@/hooks/usePersistedTabState";
 import { useModulePermissions } from "@/tenant/hooks/usePermissions";
-import { MY_MODULE_MANIFEST } from "@mms/shared";
+import { MY_MODULE_MANIFEST } from "@mms/contracts";
 import { MyModuleWorkDirectory } from "./MyModuleWorkDirectory";
 
 const MyModuleReportsTier = lazy(() => import("./MyModuleReportsTier"));

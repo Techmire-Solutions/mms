@@ -1,10 +1,10 @@
 ---
 name: mms-messaging
-description: SMS/WhatsApp campaigns, MessageComposer, templates, message logs, and /api/messaging REST. Use when modifying MessagingPage, MessageComposer, messaging templates/campaigns/logs, MessagingVariableTokensBar, or backend messaging routes/repositories. Do NOT use for transactional audit events (use mms-audit-trail) or email background queuing (use mms-background-jobs).
+description: SMS/WhatsApp campaigns, MessageComposer, templates, logs, /api/messaging. Use when messaging features/routes/repos. Do NOT use for doc templates (use mms-document-templates), audit events (use mms-audit-trail), or email jobs (use mms-background-jobs).
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-11-02
 ---
 
 # MMS Messaging Workflow
@@ -20,7 +20,7 @@ metadata:
 
 | Area | Path |
 |------|------|
-| Page | `apps/frontend/src/tenant/features/messaging/MessagingPage.tsx` |
+| Page | `apps/tenant-web/src/tenant/features/messaging/MessagingPage.tsx` |
 | Composer | `components/app/MessageComposer.tsx` + tokens bar |
 | Hooks | `useMessageTemplates`, `useMessageLogs`, `useMessagingMetrics`, `useMessagingMutations` |
 | Shared | `MESSAGING_MODULE_MANIFEST`, `messagingSchemas`, `MessagingRecipient` |
@@ -45,6 +45,8 @@ metadata:
 - [ ] Upsert saves; clear-logs soft-archive + audit `messaging.logs.clear`
 - [ ] message_logs follows Bucket 3 TTL purge with 365-day retention window and tuned autovacuum (mms-soft-delete)
 - [ ] Select-all uses /recipients/match (lean); CSV uses /export/csv job
+- [ ] `/recipients` + resolve/match return lean `{id,name,phone,email}` DTOs, never the full contact page
+- [ ] Recipient mapping applies `sanitizeContactsForViewer` with the session role (no notes/DOB/addresses for messaging-only roles)
 - [ ] CSV export respects MESSAGING_CSV_EXPORT_MAX_ROWS / MAX_BYTES
 - [ ] No messages_u: / message_* in ALLOWED_COLLECTIONS dual-write
 - [ ] Send/export: idempotency key bound to body digest (409 on mismatch) + 429 backoff
@@ -56,7 +58,7 @@ metadata:
 
 ## Script
 
-`.agent/skills/mms-messaging/scripts/verify-template-tokens.mjs` validates every `{token}` in a template against the canonical token set in `packages/shared/src/messaging/messagingSchemas.ts`:
+`.agent/skills/mms-messaging/scripts/verify-template-tokens.mjs` validates every `{token}` in a template against the canonical token set in `packages/contracts/src/messaging/messagingSchemas.ts`:
 
 ```bash
 node .agent/skills/mms-messaging/scripts/verify-template-tokens.mjs --text 'Salaam {student_name}, {bogus_token} due'
@@ -67,7 +69,7 @@ Unknown tokens exit non-zero — the backend rejects them at send time, so catch
 
 ## Done
 
-`pnpm typecheck` · FE lint · `apps/backend/src/__tests__/messaging.integration.test.ts` when the REST surface changed — `mms-completion-review.mdc`.
+`pnpm typecheck` · FE lint · `apps/api/src/__tests__/messaging.integration.test.ts` when the REST surface changed — `mms-completion-review.mdc`.
 
 ## Related skills
 

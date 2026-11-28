@@ -1,10 +1,10 @@
 ---
 name: mms-reports-export
-description: Builds MMS module analytics, CustomReportBuilder, Recharts dashboards, and PDF/Excel/print exports. Use when editing Reports tabs, KPIs, ExportToolbar, drill-down, saved reports, or dashboard widgets. Do NOT use for primary entity CRUD directories (use mms-module-work), multi-tier module layout (use mms-module-page), or background worker scheduling (use mms-background-jobs).
+description: Module analytics, CustomReportBuilder, Recharts dashboards, PDF/Excel/print exports. Use when Reports tabs/KPIs/exports. Do NOT use for doc templates (use mms-document-templates), CRUD directories (use mms-module-work), or page layout (use mms-module-page).
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-11-02
 ---
 
 # MMS Reports & Export Workflow
@@ -27,7 +27,7 @@ Saved report definitions remain live logic. An explicitly issued/exported financ
 
 ## Placement
 
-Reports tab **inside** each module — no standalone `/reports` page. Shared UI: `apps/frontend/src/components/reports/` · utils: `@/lib/reports/*`.
+Reports tab **inside** each module — no standalone `/reports` page. Shared UI: `packages/modules/analytics/src/frontend/tenant/` · utils: `@mms/mod-analytics/frontend/tenant/lib/*`.
 
 ## Data (Query-first)
 
@@ -53,7 +53,9 @@ saveCollection('students', rows)                     // widget toggle banned
 - Charts: `lazy` + `SafeResponsiveContainer` — recharts must NOT be imported directly in report parent components.
 - **Chart Type Intelligence**: Consult UI/UX Pro Max chart recommendations (`python3 .agent/skills/ui-ux-pro-max/scripts/search.py "<metric type>" --domain chart`, skill `ui-ux-pro-max`) to choose accessible chart types (bullet charts for KPI targets, trend areas, and distribution bars with data table fallbacks).
 - Widget toggles: `persistWidgetRecordToggle` — not `saveCollection`.
-- **Aggregation on server only**: charts showing monthly/weekly/daily bucketing require a `/report-aggregates` backend endpoint. No `limit:500` page dump + client `reduce()`.
+- **Aggregation on server only**: charts showing monthly/weekly/daily bucketing require a `/report-aggregates` backend endpoint. No `limit:500` page dump + client `reduce()`. The SQL builder maps fields through an explicit allowlist (no `sql.raw`, no `?? 'gender'` fallback), returns `validation_error` (400) for an unknown field or a numeric aggregate on text, and ANDs every `filters[]` rule — a silent fallback or ignored filter is a wrong KPI. Month/year buckets convert `(created_at AT TIME ZONE <workspace tz>)` in SELECT **and** GROUP BY (`mms-data-layer.mdc` §8).
+- **Export caps stream, not buffer**: an in-memory cap is enforced inside the generator before a chunk is yielded; draining the generator and checking afterwards bounds nothing.
+- **Export→import parity**: every column the exporter writes must parse into a schema-valid import row (round-trip test on the exporter's column list). A nested relationship column the parser emits but the write DTO rejects turns the whole import into a 400 (`mms-data-import`).
 - **QueryOptions**: report aggregate queries use `staleTime: 5 * 60 * 1000` — reports are not real-time.
 - **Dashboard / KPI SSOT**: home seeded cards + report standard KPIs → category-gated `use*Metrics` / widget-aggregates. Gate `useWidgetCollections({ requiredCollections })` for pinned widgets / builder / drilldown; visualizer → `useReportCollectionRows`. Niche charts/statements may Query-reduce rows when aggregates unavailable — never localStorage-primary for REST. Ban fake faculty hours (`hours += 2`); use real class counts.
 - **Soft-Delete Manifest Compliance**: Analytical dashboards must respect manifest `softDelete.reportsIncludeDeleted: false` by querying only active records (`WHERE deleted_at IS NULL`). Exports must respect manifest `softDelete.exportsIncludeDeleted: false` by hiding export buttons in trash mode and excluding archived rows (`docs/soft-delete.md` §5 & §7.6 · `mms-soft-delete`).
@@ -101,7 +103,7 @@ Detailed size gates, background queuing, formula injection protection, and tampe
 
 ## Done
 
-`pnpm typecheck` · `cd apps/frontend && pnpm lint` — `mms-completion-review.mdc`.
+`pnpm typecheck` · `cd apps/tenant-web && pnpm lint` — `mms-completion-review.mdc`.
 
 ## Related skills
 

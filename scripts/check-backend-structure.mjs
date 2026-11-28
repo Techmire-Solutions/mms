@@ -25,16 +25,16 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = process.cwd();
-const BACKEND_SRC = path.join(ROOT, "apps/backend/src");
+const BACKEND_SRC = path.join(ROOT, "apps/api/src");
 const SERVICES_DIR = path.join(BACKEND_SRC, "services");
 const TENANT_ROUTES_DIR = path.join(BACKEND_SRC, "routes/tenant");
 
 const BASELINE = {
-  useCaseStorageImports: 48,
+  useCaseStorageImports: 46,
   servicesStorageImports: 66,
   servicesReexportShims: 0,
   routeAggregatorFiles: 17,
-  useCasesWithoutDirectTest: 55,
+  useCasesWithoutDirectTest: 51,
 };
 
 /** Route-aggregator files that are intentionally not `{module}` folders. */

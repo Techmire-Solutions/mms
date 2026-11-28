@@ -1,6 +1,6 @@
 ---
 name: mms-soft-delete
-description: Implements, verifies, or audits the MMS Soft-Delete System — column sextuple, 3-tier index strategy, partial unique indexes, BEFORE DELETE triggers, RLS policies, dynamic query ASTs, and trash UX. Use when adding or changing soft-delete, trash directories, restore handlers, DDL migrations, or auditing deletion lifecycles. Do NOT use for ephemeral scratchpad data (hard-delete directly per mms-data-layer.mdc), immutable audit log events (use mms-audit-trail), or posted-journal corrections (use mms-finance-accounting).
+description: Implements/audits Soft-Delete (column sextuple, 3-tier indexes, triggers, RLS, trash UX). Use when soft-delete/trash/restore. Do NOT use for hard-delete scratchpad, audit log (use mms-audit-trail), or journal corrections.
 license: Proprietary
 metadata:
   owner: mms-platform
@@ -20,7 +20,7 @@ Financial posted ledgers are append-only/reversal-driven; see ledger controls be
 
 ## 1. Database Schema Standards
 
-- **Column Sextuple**: Add `softDeleteColumns` from `apps/backend/src/db/schema/softDeleteSchema.ts` (`deletedAt`, `deletedBy`, `deletionReason`, `restoredAt`, `restoredBy`, `deletedWithCascade`).
+- **Column Sextuple**: Add `softDeleteColumns` from `packages/db/src/schema/softDeleteSchema.ts` (`deletedAt`, `deletedBy`, `deletionReason`, `restoredAt`, `restoredBy`, `deletedWithCascade`).
 - **3-Tier Indexing**:
   - Category A (Trash scan): compound `(tenant_id, deleted_at)`.
   - Category B (Active hot partial): `(tenant_id, ...)` `WHERE deleted_at IS NULL` (mandatory for active list performance).
@@ -46,9 +46,15 @@ Financial posted ledgers are append-only/reversal-driven; see ledger controls be
    - Register via `registerSoftDeletableBulkTrashRoutes` with `bulkBodySchema: bulkIdsBodySchema` (capped at 500 IDs).
    - `bulkDeleteFn` and `bulkRestoreFn` execute single batched SQL `UPDATE ... WHERE id IN (...) AND deleted_at IS NULL/NOT NULL RETURNING id`.
    - Transactional audit hooks: `onAfterBulkDelete` (recording deletion reason) and `onAfterBulkRestore`.
-5. **List Queries**:
+   - CDC outbox rows emit in **one** multi-row INSERT + one `NOTIFY` (`emitOutboxEvents`); audit rows stay per record (hash chain). Do not loop the outbox emitter.
+5. **Provenance on Any Resurrection**: an update/upsert that clears `deleted_at` (an upsert restoring a trashed record) stamps `restoredAt`/`restoredBy`, not only `POST /:id/restore` — otherwise the sextuple is incomplete and the restore is unattributable.
+6. **List Queries**:
    - Default queries enforce `isNull(table.deletedAt)`.
    - `?includeDeleted=true` requires explicit delete permission and applies `isQueryFlagTrue(query.includeDeleted)`.
+   - The list projection must carry `restoredAt`, `restoredBy`, and `deletedWithCascade` so trash rows keep their restore evidence.
+7. **Derived Projections**:
+   - Soft-deleting a source entity archives its derived rows (`Former …`) and restoring reactivates them; do not delete derived history.
+   - Reconcile inside the delete/restore transaction, with a per-entity advisory lock; batch delete/restore reconciles all affected ids once after the cascade.
 
 ## 3. Frontend Work Tier Integration
 
@@ -64,7 +70,7 @@ Financial posted ledgers are append-only/reversal-driven; see ledger controls be
 bash .agent/skills/mms-soft-delete/scripts/verify-soft-delete-schema.sh
 
 # Run backend soft-delete test suite
-pnpm --filter mms-backend test
+pnpm --filter mms-api test
 ```
 
 ## References

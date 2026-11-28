@@ -1,6 +1,8 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "packages/modules/*"
+  - "tooling/*"
   - "e2e"
 
 confirmModulesPurge: false
@@ -14,15 +16,15 @@ allowBuilds:
 
 catalog:
   zod: "^4.6.7"
-  fastify: "^5.12.7"
+  fastify: "^5.12.8"
   pino: "^10.4.0"
   drizzle-orm: "^0.45.4"
   react: "^19.3.1"
   react-dom: "^19.3.1"
-  vite: "^8.3.4"
-  "@tanstack/react-query": "^5.104.4"
+  vite: "^8.3.8"
+  "@tanstack/react-query": "^5.108.4"
   "@ts-rest/react-query": "3.52.1"
-  react-router-dom: "^7.18.4"
+  react-router-dom: "^7.18.6"
 
 # Supply-chain cooldown: package versions must be at least one day old before
 # pnpm resolves them. `minimumReleaseAgeExclude` records the reviewed exceptions
@@ -80,7 +82,7 @@ overrides:
   # Deliberately NOT overridden to >=8:
   #   1. ts-deepmerge@8's CJS build no longer exports `.default()`, which
   #      @anatine/zod-openapi calls — the override breaks /api/openapi.json
-  #      outright (guarded by a test in apps/backend/src/__tests__/app.health.test.ts).
+  #      outright (guarded by a test in apps/api/src/__tests__/app.health.test.ts).
   #   2. The advisory is NOT reachable here. The only consumer is
   #      `generateOpenApi(rootContract, {info})` in routes/common/openapi.ts, whose
   #      two arguments are static, developer-authored module constants — no
@@ -119,3 +121,13 @@ overrides:
   # Security: happy-dom GHSA-834v-8h66-3h79 unsanitized import alias leads to host code execution.
   # Transitive path: @vitest/coverage-v8 > vitest > happy-dom.
   happy-dom: ">=21.0.4"
+
+# REVIEWED EXCEPTION — picomatch <=4.0.7 (GHSA-fc5q-39xc-vjpf): ReDoS through
+# single-branch repeated extglobs. Dev-tooling only (vitest → vite → picomatch;
+# tinyglobby → fdir → picomatch; rollup pluginutils) — never in the production
+# bundle and never fed untrusted input at runtime. The patched version 4.0.8 is
+# unpublished as of this writing, so the advisory is ignored by id until the
+# patch ships; then remove this block and pin via `overrides`.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-fc5q-39xc-vjpf

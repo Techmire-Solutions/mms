@@ -10,16 +10,19 @@ const skipWebServer = isProduction || Boolean(process.env.NO_WEB_SERVER);
 /** Specs that mutate shared state and are restricted to local single-run environments. */
 const LOCAL_ONLY_SPECS = [
   "**/contacts-import-export.spec.ts",
+  "**/login-session-probe.spec.ts",
   "**/platform-onboarding.spec.ts",
   "**/responsive-authenticated.spec.ts",
   "**/template-editor.spec.ts",
   "**/tenant-academic-flow.spec.ts",
   "**/tenant-critical-lifecycles.spec.ts",
   "**/tenant-operations-flow.spec.ts",
+  "**/workshops-lifecycle.spec.ts",
 ] as const;
 
 /** Heavy mutation/seed flows excluded when running against production environments. */
 const PRODUCTION_IGNORED_SPECS = [
+  "**/login-session-probe.spec.ts",
   "**/platform-onboarding.spec.ts",
   "**/tenant-operations-flow.spec.ts",
   "**/tenant-academic-flow.spec.ts",
@@ -44,7 +47,7 @@ const ignoredSpecs = [
  * them on their own runners: sharding hands each runner a contiguous slice of
  * tests by count, which put every long test on shard 1.
  */
-const A11Y_SWEEP_SPECS = ["**/a11y-shell.spec.ts", "**/a11y-populated.spec.ts"];
+const A11Y_SWEEP_SPECS = ["**/a11y-*.spec.ts"];
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -70,14 +73,17 @@ export default defineConfig({
   workers: 1,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: process.env.CI
-    ? [["github"], ["blob", { outputDir: "blob-report" }]]
+    ? [["list"], ["blob", { outputDir: "blob-report" }]]
     : [["html", { open: "never" }]],
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: process.env.BASE_URL || "http://localhost:5173",
     actionTimeout: 10 * 1000,
-    navigationTimeout: 20 * 1000,
+    // Vite's first navigation after a cold start (or a machine wake) can outlast
+    // the old 20s budget while dependencies optimise; the shell-ready waits in
+    // each spec still gate on real content.
+    navigationTimeout: 30 * 1000,
     trace: "retain-on-failure",
     video: "off",
     screenshot: "only-on-failure",
@@ -89,8 +95,22 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      // Tenant console suites run against apps/tenant-web (:5173); platform specs
+      // run in their own project against apps/platform-web (:5174).
+      testIgnore: [...ignoredSpecs, ...A11Y_SWEEP_SPECS, "tests/platform/**"],
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: process.env.BASE_URL || "http://localhost:5173",
+      },
+    },
+    {
+      name: "platform",
+      testMatch: ["tests/platform/**/*.spec.ts"],
       testIgnore: [...ignoredSpecs, ...A11Y_SWEEP_SPECS],
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: process.env.PLATFORM_BASE_URL || "http://localhost:5174",
+      },
     },
     {
       name: "a11y",

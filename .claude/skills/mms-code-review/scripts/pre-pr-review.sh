@@ -32,16 +32,23 @@ echo "=================================================="
 echo "🚀 MMS Pre-PR Automated Verification (scope: $SCOPE, parallel)"
 echo "=================================================="
 
-# Advisory only (never fails): flags backend domain files changed without a
-# changed spec. Test-first ordering itself is unprovable (rule mms-tdd §2).
-node scripts/check-tdd-pairing.mjs || true
+# Blocking for use-cases (business rules), advisory for repositories (their behaviour is often
+# pinned by a DB-integration spec elsewhere). Test-first ordering itself is unprovable.
+node scripts/check-tdd-pairing.mjs --strict-use-cases
 
 gate "Staged secrets" pnpm run check:secrets
 gate "Rules & skills integrity" node scripts/verify-rules-integrity.mjs
+# Attendance contract coverage: every contract path must appear in an app.inject test.
+gate "Attendance route injection" node scripts/ci/check-attendance-route-injection.mjs --strict
+gate "Accounting route injection" pnpm run check:accounting-route-injection
+gate "Accounting route security matrix" pnpm run check:accounting-route-security
+gate "Examinations test matrix" pnpm run check:examinations-tests
+gate "Examinations route injection" pnpm run check:examinations-route-injection
+gate "Examinations scoring coverage" pnpm --filter @mms/contracts run test:coverage:examinations
 gate "i18n completeness (en/ar/ur/fa)" pnpm run check:i18n
 gate "i18n unused keys" pnpm run check:i18n-unused
-gate "@mms/shared purity & boundaries" pnpm run check:shared-purity
-gate "@mms/shared structure" pnpm run check:shared-structure
+gate "@mms/contracts purity & boundaries" pnpm run check:shared-purity
+gate "@mms/contracts structure" pnpm run check:shared-structure
 gate "Faculty domain legacy surface" pnpm run check:faculty-domain
 gate "Migration index quality" pnpm run check:migration-indexes
 gate "Migration hygiene" pnpm run check:migration-hygiene
@@ -49,6 +56,7 @@ gate "Migrations are forward-only" pnpm run check:migrations-forward-only
 gate "Work directory convergence" pnpm run check:work-directory
 gate "Frontend structure ratchets" pnpm run check:frontend-structure
 gate "Shared UI architecture & governance" pnpm run check:shared-ui
+gate "Form architecture & inventory" pnpm run check:forms
 gate "Documentation ratchets" pnpm run check:docs
 gate "Script unit tests" pnpm run test:scripts
 gate "Ratchet baselines did not increase" node scripts/ci/check-ratchet-baselines.mjs --base "${MMS_CI_BASE:-HEAD~1}"

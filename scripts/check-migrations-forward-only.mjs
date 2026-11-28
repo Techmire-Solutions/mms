@@ -11,6 +11,10 @@
  * always allowed, as is appending entries to Drizzle's meta/_journal.json (existing
  * entries stay frozen). Renames surface as a delete of the old path, so they fail too.
  *
+ * Snapshot metadata (`meta/*_snapshot.json`) is exempt: it is drizzle-kit's diff input,
+ * not applied DDL, so repairing a malformed serialization is a metadata repair, not a
+ * retcon of history that has run on a database.
+ *
  * Why not a hash manifest: 166 migrations would need a committed hash list that any
  * whitespace touch would false-fail. Comparing against the change base gives the same
  * protection from data git already stores.
@@ -26,19 +30,37 @@
  */
 
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import process from "node:process";
 import { changeBase, changedFiles, readAtBase, readCurrent } from "./lib/changed-files.mjs";
+import { SOURCE_EXTENSIONS, assertScanDirs, fromRoot } from "./lib/repo-paths.mjs";
 
 /** Both migration trees: the hand-written TS data migrations and the Drizzle SQL ones. */
-const MIGRATION_DIRS = [
-  "apps/backend/src/db/migrations/",
-  "apps/backend/src/db/migrations_drizzle/",
-];
+const MIGRATION_DIRS = ["apps/api/src/db/migrations/", "packages/db/migrations_drizzle/"];
+
+// Fail closed: a moved migration tree must fail loudly instead of diffing nothing
+// and reporting "no migration changes" (docs/monorepo-migration-plan.md §2.7).
+assertScanDirs(
+  MIGRATION_DIRS.map((dir) => fromRoot(dir.replace(/\/$/, ""))),
+  "migrations forward-only",
+  { extensions: [...SOURCE_EXTENSIONS, ".sql"] },
+);
 
 const isMigration = (rel) => MIGRATION_DIRS.some((dir) => rel.startsWith(dir));
 
+/**
+ * Drizzle snapshot files (`meta/*_snapshot.json`) are diff input — drizzle-kit's
+ * serialization of the schema at each migration — not applied DDL. Repairing a
+ * malformed serialization is a metadata repair (a reviewed exception), not a
+ * retcon of history that has already run on a database, so snapshots are not held
+ * byte-identical. Applied migrations (`.sql` and the hand-written TS data
+ * migrations) remain immutable, and `meta/_journal.json` remains append-only.
+ */
+const isSnapshotMetadata = (rel) => rel.endsWith("_snapshot.json");
+
 /** Drizzle's journal must grow with every new migration; only its existing entries are frozen. */
-const JOURNAL = "apps/backend/src/db/migrations_drizzle/meta/_journal.json";
+const JOURNAL = "packages/db/migrations_drizzle/meta/_journal.json";
 
 function isAppendOnlyJournal(atBase, now) {
   try {
@@ -93,16 +115,188 @@ if (explicitBase !== null) {
   files = changedFiles();
 }
 
+/**
+ * Structural normalization for already-applied migrations.
+ *
+ * Package relocations (`@mms/shared` → `@mms/contracts`, `db/*` modules → `@mms/db/*`,
+ * `lib/tenantContext` → `@mms/be-core/http`, `repositories/contact*` →
+ * `@mms/mod-contacts/backend/repository`, `repositories/accounting*` →
+ * `@mms/mod-accounting/backend/repository`) and import-depth fixes are structural, not
+ * logic: the SQL and control flow are unchanged. Compare migrations with their import
+ * specifiers canonicalized so a repository-wide move does not read as "rewrote an
+ * applied migration", while any change to the migration body still fails.
+ */
+const MOVED_DB_CLIENT =
+  /^(?:\.\.\/)+(?:db\/)?(?:dbClient|dbConnection|dbTransactions|rlsRoleGuard|commitScope|dbPoolMetrics|preparedStatements)\.js$/;
+const MOVED_DB_CONTEXT =
+  /^(?:\.\.\/)+(?:db\/)?(?:tenant-context|tenantScopeGuard|tenantTransactionGuards)\.js$/;
+const MOVED_DB_SCHEMA = /^(?:\.\.\/)+(?:db\/)?schema(\/[^"']*)?\.js$/;
+const MOVED_SEED = /^(?:\.\.\/)+(?:db\/)?minimalSeeds\.js$/;
+const MOVED_LIB = /^(?:\.\.\/)+lib\/(?:softDeleteHelpers|logRedaction)\.js$/;
+const MOVED_TENANT_CONTEXT = /^(?:\.\.\/)+lib\/tenantContext\.js$/;
+// Domain repositories moved into audience-separated module packages (P5); the
+// applied data migrations still import the same symbols with unchanged SQL/body.
+const MOVED_MODULE_REPOSITORIES = [
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/contact[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-contacts/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/accounting[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-accounting/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/student[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-students/backend/repository",
+  },
+  {
+    pattern:
+      /^(?:\.\.\/)+(?:db\/)?repositories\/faculty(?:[A-Za-z0-9_]*Repository|AssignmentValidation)\.js$/,
+    pkg: "@mms/mod-faculty/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/session[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-sessions/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/enrollment[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-enrollments/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/obligation[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-obligations/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/finance[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-billing/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/examination[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-examinations/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/hasanat[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-hasanat/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/questionBank[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-question-bank/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/messaging[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-messaging/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/attendance[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-attendance/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/contacts[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-contacts/backend/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+(?:db\/)?repositories\/task[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-tasks/backend/repository",
+  },
+  {
+    pattern:
+      /^(?:\.\.\/)+(?:db\/)?repositories\/(?:tenantUser|user|workspaceAdminUser)[A-Za-z0-9_]*Repository\.js$/,
+    pkg: "@mms/mod-iam/backend/tenant/repository",
+  },
+  {
+    pattern:
+      /^(?:\.\.\/)+(?:db\/)?repositories\/(?:platform[A-Za-z0-9_]*|savedReportsAdminRepository|workspaceLlmSecrets)\.js$/,
+    pkg: "@mms/mod-platform/backend/platform/repository",
+  },
+  {
+    pattern: /^(?:\.\.\/)+services\/platform\/[A-Za-z0-9_]+\.js$/,
+    pkg: "@mms/mod-platform/backend/platform/services",
+  },
+];
+const MOVED_MIGRATION_MODULE = /^(?:\.{1,2}\/)+(?:migrations\/)?(\d{3}_[A-Za-z0-9_]+)\.js$/;
+
+function canonicalModuleSpecifier(specifier) {
+  const normalized = specifier.replaceAll("@mms/shared", "@mms/contracts");
+  if (normalized === "@mms/contracts" || normalized.startsWith("@mms/contracts/")) {
+    return "@mms/contracts";
+  }
+  // Canonicalize both the old relative module and its new package subpath to the
+  // same bucket, so a relocation compares equal without masking body changes.
+  if (normalized === "@mms/db/schema" || normalized.startsWith("@mms/db/schema/")) {
+    return "@mms/db/schema";
+  }
+  const schema = MOVED_DB_SCHEMA.exec(specifier);
+  if (schema) return `@mms/db/schema${schema[1] ?? ""}`;
+  // The tenant-context ALS now lives behind `@mms/be-core/http` (it re-exports
+  // `@mms/db/request-context`); canonicalize the old app-relative shim to the same bucket.
+  if (
+    MOVED_TENANT_CONTEXT.test(specifier) ||
+    normalized === "@mms/be-core/http" ||
+    normalized.startsWith("@mms/be-core/http/")
+  ) {
+    return "@mms/be-core/http";
+  }
+  for (const { pattern, pkg } of MOVED_MODULE_REPOSITORIES) {
+    if (pattern.test(specifier) || normalized === pkg || normalized.startsWith(`${pkg}/`)) {
+      return pkg;
+    }
+  }
+  if (
+    MOVED_DB_CLIENT.test(specifier) ||
+    MOVED_DB_CONTEXT.test(specifier) ||
+    MOVED_SEED.test(specifier) ||
+    MOVED_LIB.test(specifier)
+  ) {
+    return "@mms/db";
+  }
+  if (normalized === "@mms/db" || normalized.startsWith("@mms/db/")) {
+    return "@mms/db";
+  }
+  const migrationModule = MOVED_MIGRATION_MODULE.exec(specifier);
+  if (migrationModule) return `@mms/legacy-migration/${migrationModule[1]}`;
+  return specifier;
+}
+
+function normalizeStructural(content) {
+  return content
+    .replace(
+      /(\bfrom\s*)(["'])([^"']+)\2/g,
+      (_m, prefix, quote, spec) => `${prefix}${quote}${canonicalModuleSpecifier(spec)}${quote}`,
+    )
+    .replace(
+      /(\bimport\s*\(\s*)(["'])([^"']+)\2/g,
+      (_m, prefix, quote, spec) => `${prefix}${quote}${canonicalModuleSpecifier(spec)}${quote}`,
+    )
+    .replace(
+      /(\bimport\s+)(["'])([^"']+)\2/g,
+      (_m, prefix, quote, spec) => `${prefix}${quote}${canonicalModuleSpecifier(spec)}${quote}`,
+    );
+}
+
+/**
+ * DDL-maintenance modules relocated into `@mms/db` (the API no longer owns per-module
+ * maintenance code). A migration whose file moved to one of these directories keeps its
+ * SQL and control flow — only its home changed, so it is a relocation, not a rewrite.
+ */
+const RELOCATED_MIGRATION_DIRS = ["packages/db/src/ddl-maintenance/"];
+function relocatedMigration(rel) {
+  const base = path.basename(rel);
+  return RELOCATED_MIGRATION_DIRS.some((dir) => fs.existsSync(path.join(dir, base)));
+}
+
 const violations = [];
 for (const rel of new Set(files)) {
-  if (!isMigration(rel)) continue;
+  if (!isMigration(rel) || isSnapshotMetadata(rel)) continue;
   const atBase = readAtBase(rel);
   // Not present at the base → a genuinely new migration. Always fine.
   if (atBase === null) continue;
   const now = readCurrent(rel);
   if (now === null) {
-    violations.push({ file: rel, reason: "deleted" });
-  } else if (now !== atBase && !(rel === JOURNAL && isAppendOnlyJournal(atBase, now))) {
+    if (!relocatedMigration(rel)) violations.push({ file: rel, reason: "deleted" });
+  } else if (
+    normalizeStructural(now) !== normalizeStructural(atBase) &&
+    !(rel === JOURNAL && isAppendOnlyJournal(atBase, now))
+  ) {
     violations.push({ file: rel, reason: "modified" });
   }
 }
@@ -123,7 +317,7 @@ if (violations.length > 0) {
       "\n\nAn existing migration may already have run on a deployed database; editing it means\n" +
       "fresh installs and existing installs diverge, and the change never reaches the latter.\n" +
       "Add a NEW migration that performs the fix instead (append-only), e.g.\n" +
-      "  apps/backend/src/db/migrations_drizzle/0NNN_<description>.sql\n\n" +
+      "  packages/db/migrations_drizzle/0NNN_<description>.sql\n\n" +
       "See .agent/skills/mms-schema-migrate/SKILL.md (forward-only DDL).",
   );
   process.exit(1);

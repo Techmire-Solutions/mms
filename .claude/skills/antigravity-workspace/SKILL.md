@@ -1,10 +1,10 @@
 ---
 name: antigravity-workspace
-description: Orients Antigravity agents to the MMS workspace layout — .agent rules, skills, workflows, and parity with Cursor, Claude Code, and DeepSeek Harness. Use when starting work in Antigravity, loading project context, or syncing agent standards. Do NOT use for local server operations (use mms-dev-setup) or code review checklists (use mms-code-review).
+description: Orients Antigravity agents to the MMS workspace (.agent rules/skills/workflows, mirror parity with Cursor/Claude/DSH). Use when starting in Antigravity or syncing agent standards. Do NOT use for local server ops (use mms-dev-setup) or code review (use mms-code-review).
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-29
+  last-verified: 2026-11-02
 allowed-tools: Read Grep Glob Bash(bash .agent/scripts/sync-all.sh) Bash(node scripts/verify-rules-integrity.mjs)
 ---
 
@@ -47,7 +47,7 @@ Keep in sync when editing: `bash .agent/scripts/sync-all.sh`
 
 Requestable (not always-on): `rules/mms-agent-universal.md` (cognition, output economy, security, TS/git).
 
-Scoped (21 rules, 23 total): `mms-performance` (compute/virtualization), `mms-migration-status` (active debt register), `mms-data-layer` (Postgres/RLS/Query), `mms-tdd` (test-first delivery), `mms-dry`, `mms-dependencies`, `mms-structure-naming`, `mms-hooks`, `mms-module-architecture`, `mms-ui-ux-design`, etc.
+Scoped (22 rules, 24 total): `mms-performance` (compute/virtualization), `mms-migration-status` (active debt register), `mms-data-layer` (Postgres/RLS/Query), `mms-tdd` (test-first delivery), `mms-dry`, `mms-dependencies`, `mms-structure-naming`, `mms-hooks`, `mms-module-architecture`, `mms-ui-ux-design`, etc.
 
 Claude Code difference: a rule with no `paths:` loads every session, so `.claude/rules/` always-on = the two above **plus** `rules/mms-agent-universal.md` (requestable in Cursor/Antigravity). `verify-rules-integrity.mjs` enforces that parity.
 

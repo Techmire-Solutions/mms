@@ -1,10 +1,10 @@
 ---
 name: mms-testing-e2e
-description: Automated testing guide for MMS — Vitest unit/integration tests, Fastify inject() API tests, Playwright E2E specs, responsive/RTL smoke suites, and axe-core accessibility checks. Use when writing, running, or debugging frontend, backend, shared package, or end-to-end tests. Do NOT use for static TypeScript typechecks (use pnpm typecheck) or dependency auditing (use mms-dependency-upgrade).
+description: Vitest unit/integration, Fastify inject(), Playwright E2E, responsive/RTL, axe. Use when writing/running/debugging tests. Do NOT use for typechecks (use pnpm typecheck) or dep audits (use mms-dependency-upgrade).
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-29
+  last-verified: 2026-11-02
 compatibility: Requires Node 24+, Playwright browsers (pnpm --filter e2e-tests exec playwright install), and a live PostgreSQL for test:db.
 allowed-tools: Read Grep Glob Bash(pnpm test) Bash(pnpm test:e2e) Bash(pnpm --filter *)
 ---
@@ -20,10 +20,10 @@ allowed-tools: Read Grep Glob Bash(pnpm test) Bash(pnpm test:e2e) Bash(pnpm --fi
 
 ## 1. Monorepo Testing Tiers & Commands
 
-- **Shared Pure Helpers**: `pnpm --filter @mms/shared test` (Vitest unit tests for schemas, formatters, pure utils).
-- **Backend API & RBAC**: `pnpm --filter mms-backend test` (Fastify `inject()` + `vi.hoisted()` in-memory repository mocks).
-- **Database Integration**: `pnpm --filter mms-backend test:db` (Real PostgreSQL suite for RLS, transaction locks, and SQL aggregates).
-- **Frontend Components & Hooks**: `pnpm --filter mms-frontend test` (Vitest + happy-dom for TanStack Query facades, modals, and forms).
+- **Shared Pure Helpers**: `pnpm --filter @mms/contracts test` (Vitest unit tests for schemas, formatters, pure utils).
+- **Backend API & RBAC**: `pnpm --filter mms-api test` (Fastify `inject()` + `vi.hoisted()` in-memory repository mocks).
+- **Database Integration**: `pnpm --filter mms-api test:db` (Real PostgreSQL suite for RLS, transaction locks, and SQL aggregates).
+- **Frontend Components & Hooks**: `pnpm --filter mms-tenant-web test` (Vitest + happy-dom for TanStack Query facades, modals, and forms).
 - **Playwright E2E**: `pnpm test:e2e` (Playwright project root is `e2e/`). For execution commands and directory layout, see [references/playwright-test-guide.md](references/playwright-test-guide.md).
 - **Responsive & A11y Smoke**: Specs live at `e2e/tests/responsive/responsive-shell.spec.ts` and `e2e/tests/a11y/a11y-shell.spec.ts`; run via `pnpm test:e2e tests/responsive/responsive-shell.spec.ts` and `pnpm test:e2e tests/a11y/a11y-shell.spec.ts`. Auth bootstrap: `e2e/helpers/tenantBootstrap.ts`.
 
@@ -34,10 +34,22 @@ allowed-tools: Read Grep Glob Bash(pnpm test) Bash(pnpm test:e2e) Bash(pnpm --fi
 - **Specification Naming & AAA**: Structure tests with specification titles (`describe('Entity', () => it('given [X], should [Y] when [Z]'))`) and explicit `// Arrange`, `// Act`, `// Assert` blocks (`mms-testing-observability.mdc` §2).
 - **User-Centric Locators & Black Box**: Query via accessible roles and labels (`getByRole`, `getByLabelText`, `getByText`); never assert on internal state or class names (`mms-testing-observability.mdc` §3).
 - **Transport Mocking & Typed Factories**: Use Fastify `inject()` or transport interceptors; replace static JSON fixtures with typed factories (`mms-testing-observability.mdc` §4).
+- **DTO Round-Trip Fixtures**: For a contract write DTO, build the fixture from the response mapper (or the exporter's column list) and assert the DTO accepts it. This is the only test that catches read/write shape drift, since responses are not validated.
+- **SQL-Builder Assertions**: Assert tenant/timezone/projection SQL without a database by capturing the Drizzle `SQL` tree (chainable fake tx + flatten `queryChunks`, or `getSQL()`) and checking fragments plus bound params (`AT TIME ZONE`, the workspace tz, prefixed match keys). Assert the projection keys directly for parity.
+- **Reachable Denial Codes**: For module gates, derive the expected denial from `globalSettingsModuleRegistry.ts` — required modules only yield `PERMISSION_DENIED`; mocking `enabledModules: { contacts: false }` and expecting `MODULE_DISABLED` gets a 500 from the ungated handler.
 - **Assertion Specificity**: Strict equality and type checks only. Loose `toBeTruthy()` or `toBeDefined()` on primitives or DOM elements are banned.
 - **Clean Stdout**: Spy on `console.error`/`console.warn` during expected error simulations. Test configs set `LOG_LEVEL = 'silent'`.
 - **Query Client Isolation**: Frontend tests wrap components in an isolated `new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })`.
 - **Coverage Ratchet**: never lower the `thresholds` configured in each workspace's `vitest.config.ts` (the only SSOT; `mms-testing-observability.mdc` §5); raise a floor only with a measured value from a green run.
+- **Derived Projection Matrix**: Test add, rename/relabel, end/unlink, soft-delete/restore, and archived naming for every system-managed projection. Add a batch-once assertion, a two-writer concurrency test, and an explicit workspace-local date boundary.
+- **Queryable Fakes Only**: A DB test double must implement every method the reconciler calls or deliberately no-op; half-queryable fakes hide SQL failures (`mms-testing-observability.mdc` §13).
+
+## 2.1 Query-Backed Editors & Print Surfaces
+
+- Wrap component tests that render `useDocumentTemplate`/Query hooks in `withQueryClient` (`apps/tenant-web/src/test/queryClientTestUtils.tsx`).
+- Print tests stub `window.open`, assert the written HTML fields/rows, and cover the popup-blocked path.
+- Never assert raw translation keys; assert visible localized copy or the payload that reaches print.
+- Full template test matrix: `mms-document-templates`.
 
 ## 3. Playwright E2E Best Practices
 
@@ -48,9 +60,10 @@ allowed-tools: Read Grep Glob Bash(pnpm test) Bash(pnpm test:e2e) Bash(pnpm --fi
 
 ## Verification
 
-- Unit/integration: `pnpm --filter @mms/shared test`, `pnpm --filter mms-backend test`, `pnpm --filter mms-frontend test` — all suites green, no skipped files.
-- DB/RLS evidence: `pnpm --filter mms-backend test:db` (real PostgreSQL) or `pnpm ci:local --with-db` when schema/migrations/queries changed.
-- Browser: `pnpm test:e2e` (or a single spec path); a11y smoke must report zero serious/critical axe violations.
+- Unit/integration: `pnpm --filter @mms/contracts test`, `pnpm --filter mms-api test`, `pnpm --filter mms-tenant-web test`, `pnpm --filter mms-platform-web test` — all suites green, no skipped files.
+- DB/RLS evidence: `pnpm --filter mms-api test:db` (real PostgreSQL) or `pnpm ci:local --with-db` when schema/migrations/queries/derived projections changed.
+- Browser: `pnpm test:e2e` (or a single spec path); a11y smoke must report zero serious/critical axe violations. A self-skipping spec must log its reason and is reported as skipped, never as browser evidence.
+- New endpoints: pin forbidden, invalid/malformed, guarded/skipped, and success branches. Changed hooks/components: pin the new contract (lean DTO shape, relative upload URL, post-save unlink), not just render output.
 - Red evidence: `pnpm run check:tdd-pairing` shows no unpaired backend domain file, and the PR body records the failing command + assertion.
 
 ## Examples

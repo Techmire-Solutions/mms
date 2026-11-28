@@ -7,6 +7,10 @@ description: Active technical debt register and architectural gaps — do not fi
 
 **Workflow skill:** `mms-migration-fixes` — prioritized gap list and recipes. Rules describe **target architecture**. Fix open gaps only when in task scope. Historical closed milestones: `docs/migration-milestones.md`.
 
+## 0. Module Extraction Status
+
+**Module extraction complete — 21 vertical modules** own every backend business domain: accounting, analytics, attendance, audit, billing, contacts, documents, enrollments, examinations, faculty, hasanat, iam, messaging, notifications, obligations, platform, question-bank, sessions, students, tasks, workshops. `apps/api/src` now holds only kernel/composition code (`app.ts`, `bootstrap`, `config`, `db`, `lib`, `middleware`, `modules` composition adapters, `plugins`, `routes` for app-level public/auth composition, `scripts`, `services`, `worker`); cross-module needs go through declared ports bound in `apps/api/src/modules/*/adapters.ts`. **Tenant frontend extraction is complete too (2026-11-27):** every tenant domain feature lives in its module's `frontend/tenant` audience — users/notifications/workshops/profile IAM, question-bank, obligations, examinations, reports, dashboard and analytics tooling, and accounting (typed host contracts, zero explicit `any`). Only the global `/settings` shell (`apps/tenant-web/src/tenant/features/settings`, app-wide branding/LLM/backup/modules surfaces per `mms-settings-i18n.md`) and the platform console remain app-owned by design; those are shell code, not domain extraction (`mms-module-architecture.md` §9).
+
 ## 1. Open Gaps Register (Active Debt)
 Only address these residual gaps when explicitly within task scope:
 - **Copy & a11y:** Residual hardcoded strings in secondary modules; niche RTL/contrast checks. Target: full `t()` en/ar/ur/fa + WCAG 2.2 AA (`mms-settings-i18n.md`, `mms-ui-ux-design.md`).

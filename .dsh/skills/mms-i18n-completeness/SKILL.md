@@ -1,10 +1,10 @@
 ---
 name: mms-i18n-completeness
-description: Audits and fixes MMS translation coverage across en/ar/ur/fa — missing keys, untranslated strings, RTL/LTR formatting, and hardcoded copy. Use when adding user-facing text, when check:i18n fails, or when a locale renders English or overflows. Do NOT use for settings-page structure or navigation registries (use mms-settings-i18n), for BiDi token/logical-CSS work (use mms-ui-ux-design), or for form field validation copy (use mms-form-architecture).
+description: Audits/fixes translation coverage (en/ar/ur/fa): missing keys, RTL, hardcoded copy. Use when check:i18n fails or copy is untranslated. Do NOT use for settings/nav registries (use mms-settings-i18n), BiDi tokens (use mms-ui-ux-design), or validation copy (use mms-form-architecture).
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-11-02
 ---
 
 # MMS i18n Completeness
@@ -24,13 +24,17 @@ Advisory: pair translation parity with [accounting policy applicability](../mms-
 
 | File | Role |
 |---|---|
-| `packages/shared/src/i18n/appTranslationsEn.ts` | **source of truth** — add the key here first |
-| `packages/shared/src/i18n/appTranslationsAr.ts` | Arabic |
-| `packages/shared/src/i18n/appTranslationsUr.ts` | Urdu |
-| `packages/shared/src/i18n/appTranslationsFa.ts` | Farsi |
-| `packages/shared/src/i18n/appTranslations.ts` | aggregation/lookup used by the runtime |
+| `packages/contracts/src/i18n/appTranslationsEn.ts` | **source of truth** — add the key here first |
+| `packages/contracts/src/i18n/appTranslationsAr.ts` | Arabic |
+| `packages/contracts/src/i18n/appTranslationsUr.ts` | Urdu |
+| `packages/contracts/src/i18n/appTranslationsFa.ts` | Farsi |
+| `packages/contracts/src/i18n/appTranslations.ts` | aggregation/lookup used by the runtime |
 
 Locales are `en`, `ar`, `ur`, `fa`; `ar`/`ur`/`fa` are RTL, `en` is LTR.
+
+## Dynamic label catalogs
+
+Template fields/presets and other generated labels must keep their key prefix as an inline template literal at the call site so the unused-key ratchet can see it. Add a guard test asserting every derived key exists in the English pack; never use `t(key) || "English"` (a missing key returns the key, not `undefined`).
 
 ## The gate
 

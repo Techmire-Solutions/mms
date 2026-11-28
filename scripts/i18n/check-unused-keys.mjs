@@ -25,16 +25,19 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = process.cwd();
-const EN_PACK = path.join(ROOT, "packages/shared/src/i18n/appTranslationsEn.ts");
+const EN_PACK = path.join(ROOT, "packages/contracts/src/i18n/appTranslationsEn.ts");
 
 /** Measured when the ratchet landed. Only ever lower this. */
 const BASELINE = 517;
 
 const SCAN_ROOTS = [
-  "apps/backend/src",
-  "apps/frontend/src",
+  "apps/api/src",
+  "apps/tenant-web/src",
+  "apps/platform-web/src",
   "packages/ui/src",
-  "packages/shared/src", // excluding the translation packs themselves
+  "packages/fe-core/src",
+  "packages/modules",
+  "packages/contracts/src", // excluding the translation packs themselves
   "e2e/tests",
   "e2e/helpers",
 ];

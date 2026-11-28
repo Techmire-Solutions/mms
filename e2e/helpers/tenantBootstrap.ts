@@ -5,10 +5,16 @@ import { expect, type Page } from "@playwright/test";
 import { loginTenant } from "./moduleTiers.js";
 import { ensureE2ePlatformAdmin, setTenantAdminPassword } from "./platformAdminSeeder.js";
 
-export { ensureE2ePlatformAdmin, setTenantAdminPassword } from "./platformAdminSeeder.js";
+export {
+  assertBrandingIdentity,
+  assertTenantProvisioningInvariants,
+  assertWorkspaceMadrasaName,
+  ensureE2ePlatformAdmin,
+  setTenantAdminPassword,
+} from "./platformAdminSeeder.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const backendDir = path.resolve(__dirname, "../../apps/backend");
+const backendDir = path.resolve(__dirname, "../../apps/api");
 
 export interface TenantBootstrapCredentials {
   subdomain: string;
@@ -98,14 +104,22 @@ export async function bootstrapAuthenticatedTenant(
 
   ensureE2ePlatformAdmin(platformEmail, platformPassword);
 
-  await page.goto("/");
+  const platformOrigin = (process.env.PLATFORM_BASE_URL || "http://localhost:5174").replace(
+    /\/$/,
+    "",
+  );
+  await page.goto(`${platformOrigin}/`, { waitUntil: "domcontentloaded" }).catch(async () => {
+    // Cold dev-server navigation: one reload after the first transform wave.
+    await page.reload({ waitUntil: "domcontentloaded" });
+  });
   await page.waitForLoadState("domcontentloaded");
 
   const setupEmailInput = page.locator("#platform-setup-email");
   const signInEmailInput = page.locator("#platform-email");
   const platformLanding = page
-    .getByRole("heading", { name: /Dashboard|Welcome back/i })
-    .or(page.locator('a[href="/onboarding"]'));
+    .getByRole("heading", { name: /Dashboard/i })
+    .or(page.locator('a[href="/onboarding"]'))
+    .or(page.locator('a[href="/platform/workspaces"]'));
 
   await setupEmailInput
     .or(signInEmailInput)
@@ -126,7 +140,12 @@ export async function bootstrapAuthenticatedTenant(
 
   await expect(platformLanding.first()).toBeVisible({ timeout: 20_000 });
 
-  await page.locator('a[href="/onboarding"]:visible').first().click();
+  const onboardingLink = page.locator('a[href="/onboarding"]:visible').first();
+  if (await onboardingLink.isVisible({ timeout: 3_000 }).catch(() => false)) {
+    await onboardingLink.click();
+  } else {
+    await page.goto(`${platformOrigin}/onboarding`, { waitUntil: "domcontentloaded" });
+  }
   await page.waitForURL("**/onboarding");
   await page.waitForSelector("#wizard-step-title");
 
@@ -151,16 +170,13 @@ export async function bootstrapAuthenticatedTenant(
   await page.fill("#firstName", "Resp");
   await page.fill("#lastName", "Admin");
   await page.fill("#email", adminEmail);
-  if (
-    await page
-      .locator("#password")
-      .isVisible()
-      .catch(() => false)
-  ) {
-    await page.fill("#password", adminPassword);
-    await page.fill("#confirmPassword", adminPassword);
+  await page.selectOption("#gender", "male");
+  const temporaryPasswordMode = page.getByRole("button", { name: /set temporary password/i });
+  if (await temporaryPasswordMode.isVisible().catch(() => false)) {
+    await temporaryPasswordMode.click();
+    await page.fill("#admin-password", adminPassword);
+    await page.fill("#admin-password-confirm", adminPassword);
   }
-  await page.check("#terms");
 
   // Step 5 Review + create
   await page.getByRole("button", { name: /Continue/i }).click();

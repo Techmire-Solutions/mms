@@ -1,6 +1,6 @@
 ---
 name: mms-audit-trail
-description: Implements or audits the database audit trail — RFC 8785 canonical JSON, sharded hash chains, crypto-shredding, monthly partitions, and outbox capture. Use when tracking entity mutations, compliance exports, or right-to-erasure events. Do NOT use for transient error logging (use Pino in mms-backend-api), soft-delete trash recovery (use mms-soft-delete), or financial invoice posting (use mms-finance-accounting).
+description: Implements/audits the DB audit trail (RFC 8785 JSON, sharded hash chains, crypto-shredding, partitions, outbox). Use when mutation tracking, compliance exports, erasure. Do NOT use for error logging (use mms-backend-api), soft-delete (use mms-soft-delete), or invoicing (use mms-finance-accounting).
 license: Proprietary
 metadata:
   owner: mms-platform
@@ -51,6 +51,9 @@ MMS uses an **Application-Level Outbox** pattern:
 1. Always write audit events in the **exact same database transaction** as the primary business entity mutation (`withTenant(async (tx) => { ... })`).
 2. If the transaction rolls back, no orphan audit rows exist; if it commits, the audit event is atomically persisted.
 3. For soft-delete operations, use the existing outbox events `entity.soft_deleted` and `entity.restored`. Advisory: use a persisted sequence/version for ordering; `Date.now()` can collide or move backwards across workers and is not a monotonic business version.
+4. **Server-owned attribution.** `created_by` / `updated_by` / `created_at` come from the session and the DB clock. Strip client-supplied values at the wire DTO (`stripClientAuditFields`) and again at the write choke point, then stamp the actor — a payload must never choose who did it or backdate creation (`mms-data-layer.md` §5).
+5. **Batch the outbox, never the audit.** A bulk delete/restore emits its CDC rows in one multi-row `INSERT` plus one `NOTIFY` (`emitOutboxEvents`), but audit rows stay per record: `recordModernAuditEvent` appends to a sharded hash chain, so batching audit breaks integrity. Do not "optimise" that loop.
+6. **Restore provenance on any resurrection.** An update/upsert that clears `deleted_at` stamps `restored_at` / `restored_by`, not only the dedicated restore endpoint.
 
 ---
 
@@ -87,10 +90,10 @@ Advisory procedure when erasure is applicable and authorized:
 
 ```bash
 # Verify TypeScript type correctness across audit services
-pnpm --filter mms-backend typecheck
+pnpm --filter mms-api typecheck
 
 # Run backend inject tests for audit and entity mutations
-pnpm --filter mms-backend test
+pnpm --filter mms-api test
 ```
 
 - [ ] All audit events are written within the same transaction as entity changes.

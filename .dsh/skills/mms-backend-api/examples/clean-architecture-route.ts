@@ -1,10 +1,10 @@
-// Clean Architecture Route Pattern (Reference: apps/backend/src/routes/tenant/contacts.ts)
+// Clean Architecture Route Pattern (Reference: apps/api/src/routes/tenant/contacts.ts)
 import type { FastifyPluginAsync } from 'fastify';
 import { authenticateTenant } from '../../middleware/authenticate.js';
 import { canWriteCollection, canReadCollection } from '../../services/rbac.js';
 import { contactUseCases } from '../../contacts/use-cases/index.js';
 import { registerStandardTenantRoutes } from '../crudResourceRoutes.js';
-import { insertContactSchema, updateContactSchema } from '@mms/shared';
+import { insertContactSchema, updateContactSchema } from '@mms/contracts';
 
 export const contactsRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', authenticateTenant);

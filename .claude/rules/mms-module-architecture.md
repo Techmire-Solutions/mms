@@ -1,9 +1,10 @@
 ---
 description: Universal module architecture, page tabs (operational + required Reports/Setup), manifests, and soft-delete integration
 paths:
-  - "apps/frontend/src/tenant/features/**"
-  - "apps/frontend/src/platform/pages/**"
-  - "packages/shared/src/**/*ModuleManifest.ts"
+  - "apps/tenant-web/src/tenant/features/**"
+  - "apps/platform-web/src/platform/features/**"
+  - "packages/contracts/src/**/*ModuleManifest.ts"
+  - "packages/modules/*/src/**"
 ---
 
 # MMS Universal Module Architecture
@@ -16,7 +17,7 @@ paths:
 - **Write:** `FormModal` (+ form primitives) — create/edit/builder only; repeatable rows and catalog selects follow `mms-form-architecture.md` (control decision table, `FormCollectionShell` / `FormListFieldCard` / `FormCardTypeSelect`).
 
 ## 1. Monorepo Manifests & Domain Modeling
-- **Single Manifest SSOT:** Declare a single manifest in `packages/shared/src/*ModuleManifest.ts` defining `moduleId`, entity types, collection/REST keys, default filters, searchable/filterable fields, `setupSubTabs`, and `softDelete` policies.
+- **Single Manifest SSOT:** Declare a single manifest in `packages/contracts/src/*ModuleManifest.ts` defining `moduleId`, entity types, collection/REST keys, default filters, searchable/filterable fields, `setupSubTabs`, and `softDelete` policies.
 - **Zero Hardcoding:** UI controls, column registries, query keys, layout hooks, and export services import directly from manifest constants; hardcoded entity configurations are banned.
 
 ## 2. Page Shell & Tab Layout
@@ -26,7 +27,7 @@ paths:
 - **Internal id:** Standard single-ops modules keep persisted id `"work"` for URL/prefs compat; multi-ops modules use entity ids and migrate legacy `"work"` on read.
 - **Order:** operational tab(s) → Reports → Setup.
 - **Shell wiring:** `PageHeader` command centre + `useFilteredModuleTierTabs({ canViewSetup, canViewReports, workLabelKey })` for standard modules; multi-ops pages build peer tabs explicitly (Faculty pattern).
-- **Dual IO placement:** Keep Create/Import/Export on `PageHeader` actions. Also mount `ModuleEntityIoToolbar` (Export / Import / Add) as a **separate row** at the top of every **operational** Work or peer-entity tab panel. Omit the IO row on Reports and Setup. Hide the entire IO row in trash (`viewingDeleted`). Capability-shape buttons (`canExport`/`canWrite` + handlers). Do not put Create/Add in `ModuleWorkToolbar.primaryAction` when the IO row already owns Add.
+- **IO placement (single owner):** Create / Import / Export live in the `PageHeader` action cluster for every operational module — mounted through a module-owned `*PageHeaderActions` component gated on capability (`canWrite` / `canExport` + handler), and hidden in trash (`viewingDeleted`). A second per-tab IO row is banned: the converged gold-standard modules (Contacts, Students, Faculty) deliberately keep one owner so a page never renders duplicate Add/Import/Export chrome. Do not put Create/Add in `ModuleWorkToolbar.primaryAction` while the header owns it; when a directory renders empty and `canWrite`, surface Create through the empty state instead (`emptyAction`).
 - **Setup content:** Fields customizer, Preferences, and other `setupSubTabs` only — not day-to-day peer catalogs unless they are truly rare lookups.
 
 ## 3. Work Directory & Detail Drawer
@@ -44,10 +45,11 @@ paths:
 - **Access Control:** Gate editing and Save mutations with `canEditSetup`; render read-only fallback when view-only.
 
 ## 5. Background Jobs & Processing
-- **BullMQ Sandboxed Processing:** Long tasks (CSV import/export, bulk messaging, dedup scans, complex reports) offload to BullMQ worker process (`apps/backend/src/worker/index.ts`). Never run in the API request path.
+- **BullMQ Sandboxed Processing:** Long tasks (CSV import/export, bulk messaging, dedup scans, complex reports) offload to BullMQ worker process (`apps/api/src/worker/index.ts`). Never run in the API request path.
 - **Live Progress Tray:** Stream execution status via global `BackgroundJobsTray` (`running | completed | failed`, percentage progress, error counts, download artifacts).
 - **Worker Job Contracts:** Jobs require idempotency keys, bounded retries with exponential backoff, execution-time tenant/user verification, and concurrency isolation. Auto-retrying message broadcasts or charging payments is banned.
-- **Data Transfer Standard:** Module CSV imports and exports must use unified `@mms/shared` transfer schemas (`createModuleTransferSchema`, `ModuleImportDialog`, `useModuleCsvImportActions`, `useModuleServerCsvExportActions`). Field Whitelist stripping of system metadata (`id`, `tenantId`, `createdAt`, etc.) and 1:1 bidirectional header symmetry are strictly required.
+- **Data Transfer Standard:** Module CSV imports and exports must use unified `@mms/contracts` transfer schemas (`createModuleTransferSchema`, `ModuleImportDialog`, `useModuleCsvImportActions`, `useModuleServerCsvExportActions`). Field Whitelist stripping of system metadata (`id`, `tenantId`, `createdAt`, etc.) and 1:1 bidirectional header symmetry are strictly required.
+- **Destructive Maintenance Jobs:** Sweeps, purges, and reconcilers are dry-run by default (`--apply` to mutate), honor `DRY_RUN` when scheduled, load the reference set before deleting, enforce an age floor, expose an env kill switch, and run under the leader lease. Deletion without a prior reference read is banned.
 
 ## 6. Security Boundaries & Soft-Delete Standards
 - **RLS & RBAC:** Enforce transaction-scoped RLS (`SET LOCAL app.current_tenant`) and `can('module.action')`. Omit unauthorized actions from DOM.
@@ -67,3 +69,9 @@ Align modules with **Contacts, Students, and Faculty**. Each area is owned by th
 
 ## 8. Work Directory Governance
 - **Work Directory Standards:** Enforce controller-owned selection (`useWorkSelection`), unified bulk bar (`ModuleUniversalBulkActionBar`), and single resolved `viewMode`. CI enforces zero regressions via `pnpm run check:work-directory`.
+
+## 9. Audience-separated module topology & composition shells
+- **Module structure:** each vertical module mirrors the `packages/modules/iam/src/` layout (substitute `<domain>` for `iam`) with audience separation — `shared/` (domain types, enums, pure policy/validation; imported by FE and BE), `backend/{tenant.router,platform.router,<domain>.service}.ts` (routes + service + ports/repository adapters; business logic only), `frontend/{components,tenant,platform}` (shared widgets + tenant views + platform views). There is no module root export; consumers always choose an audience subpath.
+- **Subpath exports:** the module `package.json` must expose `./shared`, `./backend/tenant`, `./backend/platform`, `./frontend/tenant`, `./frontend/platform` (plus `./frontend/components` when shared widgets exist). Wildcards map `*` → `*.tsx`; `.ts`-only files get explicit entries — a `.ts` vs `.tsx` mismatch silently breaks every consumer (`@mms/mod-*/…` "Cannot find module").
+- **Generic domains:** `question-bank`, `workshops`, and `tasks` are generic modules governed by `mms-module-page` / `mms-module-work` (no dedicated domain skill); treat them as standard single-ops modules unless they grow real domain complexity.
+- **Composition shells:** `apps/api` is a thin Fastify shell — it initializes `@mms/db`/`@mms/be-core`, keeps only bootstrap/plugins/infra routes, and mounts each module's tenant router under `/api/tenant/<domain>` (tenant auth + `tenantId`) and platform router under `/api/platform/<domain>` (`PLATFORM_ADMIN` + audit). `apps/tenant-web` and `apps/platform-web` import only `@mms/ui`, `@mms/fe-core`, `@mms/contracts`, and `@mms/mod-*/frontend/{tenant,platform}` (+ `/shared`); `apps/tenant-web` is the transitional combined app until the split lands. Business logic never lives in `apps/*`.

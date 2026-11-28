@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Mail } from "lucide-react";
 import { IntegrationPanelChrome } from "./IntegrationPanelChrome";
 
-describe("IntegrationPanelChrome Component (@shared/ui)", () => {
+describe("IntegrationPanelChrome Component (@mms/ui)", () => {
   const baseProps = {
     icon: Mail,
     title: "Email Integration",
@@ -66,6 +66,20 @@ describe("IntegrationPanelChrome Component (@shared/ui)", () => {
 
     expect(html).toContain("Not connected");
     expect(html).toContain("Connection timed out");
+  });
+
+  it("stacks the status badge below the copy on narrow screens", () => {
+    // Regression guard for the 2026-10-31 review (UX-01): the badge used to
+    // share the row with the icon and text, shrinking the copy column to 58px
+    // at 375px.
+    const html = renderToStaticMarkup(
+      <IntegrationPanelChrome {...baseProps}>
+        <div>Fields</div>
+      </IntegrationPanelChrome>,
+    );
+    expect(html).toContain("sm:flex-row");
+    expect(html).toContain("min-w-0 flex-1");
+    expect(html).toContain("self-start ps-12 sm:ps-0");
   });
 
   it("renders footer content when provided", () => {

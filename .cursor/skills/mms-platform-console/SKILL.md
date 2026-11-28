@@ -1,6 +1,6 @@
 ---
 name: mms-platform-console
-description: Implements or modifies Platform Console features — apex routes, platform permissions, workspace provisioning, and system administration. Use when working under apps/frontend/src/platform, apps/backend/src/platform, or e2e/tests/platform. Do NOT use for tenant workspace modules (use mms-module-page), shared UI primitives (use mms-shared-ui), or tenant RBAC (use mms-backend-security).
+description: Platform Console features (apex routes, permissions, workspace provisioning, admin). Use when apps/platform-web/src/platform, apps/api/src/platform, e2e platform. Do NOT use for tenant modules (use mms-module-page), UI primitives (use mms-shared-ui), or tenant RBAC (use mms-backend-security).
 license: Proprietary
 metadata:
   owner: mms-platform
@@ -13,18 +13,18 @@ metadata:
 
 ## When to use
 
-- Building or modifying pages, routes, or components in the Platform Console (`apps/frontend/src/platform`)
-- Implementing platform-level backend routes, services, or repositories (`apps/backend/src/routes/platform`)
+- Building or modifying pages, routes, or components in the Platform Console (`apps/platform-web/src/platform`)
+- Implementing platform-level backend routes, services, or repositories (`packages/modules/platform/src/backend/platform/routes`)
 - Enforcing platform authorization, super-user capabilities, or workspace provisioning
 - Writing or maintaining Platform Console E2E specs (`e2e/tests/platform`)
 
 ## 1. Tenant = Platform Parity Principle
 
 All architecture rules apply equally to Platform Console code:
-- **No Forked UI Primitives**: Import shared primitives from `@shared/ui` (`Button`, `Table`, `Card`, `Modal`). Never hand-roll custom platform duplicates (`platformUiArchitecture.test.ts`).
+- **No Forked UI Primitives**: Import shared primitives from `@mms/ui` (`Button`, `Table`, `Card`, `Modal`). Never hand-roll custom platform duplicates (`platformUiArchitecture.test.ts`).
 - **Design Tokens**: Adhere to centralized design tokens, CSS variables, and layout contracts (`mms-ui-ux-design.mdc`).
 - **LTR Locking**: Unlike the BiDi/RTL tenant console, the Platform Apex Console is locked to LTR (`mms-settings-i18n.mdc` §5).
-- **Zod Strict Schemas**: All platform API payloads require `.strict()` DTO schemas defined in `@mms/shared`.
+- **Zod Strict Schemas**: All platform API payloads require `.strict()` DTO schemas defined in `@mms/contracts`.
 - **Source File Cap**: Files must strictly obey the 300 LOC hard ceiling (`check-code-norms.mjs`).
 
 ## 2. Platform Authentication & Authorization
@@ -52,20 +52,22 @@ For platform permission keys, RBAC mappings, and capability matrices, see [refer
 
 | Layer | Path / Symbol |
 |---|---|
-| Frontend Shell & Routes | `apps/frontend/src/platform/routes/ApexRoutes.tsx`, `apexRouteRegistry.ts` |
-| Frontend Auth Context | `apps/frontend/src/platform/lib/PlatformAuthContext.tsx` |
-| Query Keys Factory | `apps/frontend/src/platform/lib/platformQueryKeys.ts` |
-| Backend Routes | `apps/backend/src/routes/platform/` |
-| Backend Auth Middleware | `apps/backend/src/middleware/authenticatePlatform.ts` |
-| Architecture Guard Test | `apps/frontend/src/platform/platformUiArchitecture.test.ts` |
+| Frontend Shell & Routes | `apps/platform-web/src/platform/routes/ApexRoutes.tsx`, `apexRouteRegistry.ts` |
+| Feature Modules | `apps/platform-web/src/platform/features/{feature}/` (`{Feature}Page.tsx`, `components/`, `hooks/`, `lib/`) |
+| Shared Shell / Auth | `apps/platform-web/src/platform/features/shell/`, `platform/features/auth/` |
+| Frontend Auth Context | `apps/platform-web/src/platform/features/auth/lib/PlatformAuthContext.tsx` |
+| Query Keys Factory | `apps/platform-web/src/platform/features/shell/lib/platformQueryKeys.ts` |
+| Backend Routes | `packages/modules/platform/src/backend/platform/routes/` |
+| Backend Auth Middleware | `apps/api/src/middleware/authenticatePlatform.ts` |
+| Architecture Guard Test | `apps/platform-web/src/platform/platformUiArchitecture.test.ts` |
 | E2E Tests | `e2e/tests/platform/` |
 
 ## 4. Verification
 
 ```bash
-pnpm --filter mms-frontend typecheck
-pnpm --filter mms-backend typecheck
-pnpm --filter mms-frontend test apps/frontend/src/platform/platformUiArchitecture.test.ts
+pnpm --filter mms-platform-web typecheck
+pnpm --filter mms-api typecheck
+pnpm --filter mms-platform-web test apps/platform-web/src/platform/platformUiArchitecture.test.ts
 pnpm run check:shared-ui
 ```
 

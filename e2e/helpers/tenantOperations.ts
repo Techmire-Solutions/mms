@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const backendDir = path.resolve(__dirname, "../../apps/backend");
+const backendDir = path.resolve(__dirname, "../../apps/api");
 
 /**
  * Runs a backend seed script without a shell: the script name and subdomain travel as
@@ -54,11 +54,9 @@ export async function selectOptionByMatchingText(
   select: Locator,
   text: string | RegExp,
 ): Promise<void> {
-  const optValue = await select
-    .locator("option")
-    .filter({ hasText: text })
-    .first()
-    .getAttribute("value");
+  const opt = select.locator("option").filter({ hasText: text }).first();
+  await opt.waitFor({ state: "attached", timeout: 15_000 }).catch(() => undefined);
+  const optValue = await opt.getAttribute("value");
   if (!optValue) throw new Error(`Could not find option matching "${String(text)}"`);
   await select.selectOption(optValue);
 }
@@ -142,6 +140,31 @@ async function fillContactEmail(dialog: Locator, email: string): Promise<void> {
   await expect(emailInput).toHaveValue(email);
 }
 
+/** Sets date value into a DatePicker input, supporting both editable and readOnly/calendarOnly inputs */
+export async function fillDateInput(locator: Locator, value: string): Promise<void> {
+  await expect(locator).toBeVisible({ timeout: 5000 });
+  const isReadOnly = await locator.getAttribute("readonly");
+  if (isReadOnly !== null) {
+    await locator.evaluate((el: HTMLInputElement, val: string) => {
+      const nativeSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        "value",
+      )?.set;
+      if (nativeSetter) {
+        nativeSetter.call(el, val);
+      } else {
+        el.value = val;
+      }
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }, value);
+    await locator.blur();
+  } else {
+    await locator.fill(value);
+    await locator.blur();
+  }
+}
+
 /** Parameterized contact creation in Contacts module */
 export async function createContact(page: Page, data: ContactFormData): Promise<void> {
   const fullName = `${data.firstName} ${data.lastName}`.trim();
@@ -161,9 +184,7 @@ export async function createContact(page: Page, data: ContactFormData): Promise<
 
     if (data.dob) {
       const dobInput = dialog.locator('[id$="-dob"], input[name="dob"]').first();
-      await expect(dobInput).toBeVisible({ timeout: 5000 });
-      await dobInput.fill(data.dob);
-      await dobInput.blur();
+      await fillDateInput(dobInput, data.dob);
     }
 
     if (data.phone) {
@@ -178,9 +199,17 @@ export async function createContact(page: Page, data: ContactFormData): Promise<
     await waitForToastOverlayToClear(page, `before saving ${fullName}`);
 
     const saveResponsePromise = page.waitForResponse(
-      (res) =>
-        res.url().includes("/api/contacts") &&
-        (res.request().method() === "POST" || res.request().method() === "PUT"),
+      (res) => {
+        const url = res.url();
+        const method = res.request().method();
+        return (
+          url.includes("/api/contacts") &&
+          (method === "POST" || method === "PUT") &&
+          !url.includes("/widget-aggregates") &&
+          !url.includes("/duplicates") &&
+          !url.includes("/bulk")
+        );
+      },
       { timeout: 15_000 },
     );
 
@@ -224,10 +253,83 @@ export async function createTestContactJohnDoe(page: Page): Promise<void> {
 }
 
 /**
+ * Ensures student contact-profile requirements (relationships, address, education) do not
+ * block student registration in test flows that only register a single contact.
+ */
+export async function relaxStudentRequiredFields(page: Page): Promise<void> {
+  await test.step("Relax student contact-profile required fields via API", async () => {
+    const result = await page.evaluate(async () => {
+      const csrf = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/)?.[1];
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}),
+      };
+      const getRes = await fetch("/api/students/field-config", {
+        credentials: "include",
+        headers,
+      });
+      if (!getRes.ok) {
+        return { ok: false, status: getRes.status, text: await getRes.text() };
+      }
+      const data = (await getRes.json()) as { config?: { fields?: Record<string, unknown> } };
+      const config = data?.config;
+      if (config?.fields) {
+        for (const tabFields of Object.values(config.fields)) {
+          if (Array.isArray(tabFields)) {
+            for (const f of tabFields as Array<{ key?: string; required?: boolean }>) {
+              if (
+                f &&
+                (f.key === "contactRelationships" || f.key === "address" || f.key === "education")
+              ) {
+                f.required = false;
+              }
+            }
+          }
+        }
+        const stripped: Record<string, unknown> = {
+          fields: config.fields,
+        };
+        for (const k of [
+          "columnRegistry",
+          "customFields",
+          "enabledTabs",
+          "requiredTabs",
+          "fieldOrder",
+          "version",
+        ]) {
+          if ((config as Record<string, unknown>)[k] !== undefined) {
+            stripped[k] = (config as Record<string, unknown>)[k];
+          }
+        }
+        const putRes = await fetch("/api/students/field-config", {
+          method: "PUT",
+          credentials: "include",
+          headers,
+          body: JSON.stringify(stripped),
+        });
+        return { ok: putRes.ok, status: putRes.status, text: putRes.ok ? "" : await putRes.text() };
+      }
+      return { ok: true, status: 200, text: "" };
+    });
+    if (!result.ok) {
+      throw new Error(
+        `[E2E] Could not relax student required fields: HTTP ${result.status} ${result.text}`,
+      );
+    }
+  });
+}
+
+/**
  * Registers student Jane Doe and links John Doe as Parent
  */
 export async function registerStudentJaneDoe(page: Page): Promise<void> {
   await test.step("Register student Jane Doe & link John Doe as Parent", async () => {
+    await relaxStudentRequiredFields(page);
+    await page.reload();
+    await page.waitForLoadState("domcontentloaded");
+    await expect(page.locator("h1").first()).toBeVisible();
+    await ensureWorkTierActive(page);
+
     // Exact name: the global search button ("Search students, sessions…") also matches
     // a substring "Student" and would open the command palette instead.
     await page.getByRole("button", { name: "Student", exact: true }).first().click();
@@ -259,19 +361,26 @@ export async function registerStudentJaneDoe(page: Page): Promise<void> {
       .isVisible({ timeout: 2000 })
       .catch(() => false);
     if (!alreadyLinked) {
-      await editJaneDialog.getByRole("button", { name: /^Relationship$/i }).click();
-      // Fill John Doe in the last (newly added) contact picker row
+      const existingPickers = editJaneDialog.getByRole("combobox", { name: /Link contact/i });
+      if ((await existingPickers.count()) === 0) {
+        const addRelBtn = editJaneDialog.getByRole("button", { name: /^Relationship$/i });
+        if (await addRelBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+          await addRelBtn.click();
+        }
+      }
+      // Fill John Doe in the contact picker row
       const relContactPicker = editJaneDialog
         .getByRole("combobox", { name: /Link contact/i })
         .last();
+      await relContactPicker.click();
       await relContactPicker.fill("John Doe");
       const johnRelOption = page.getByRole("option", { name: /John Doe/ }).first();
       await expect(johnRelOption).toBeVisible({ timeout: 15_000 });
-      await johnRelOption.click({ force: true });
+      await johnRelOption.click();
     }
 
     // After John Doe is linked, ensure the "Relationship type" is set to "Parent".
-    await expect(editJaneDialog.getByText("John Doe").first()).toBeVisible({ timeout: 10_000 });
+    await expect(editJaneDialog.getByText("John Doe").first()).toBeVisible({ timeout: 15_000 });
 
     // Ensure relationship type is set to Parent (supports native <select> and custom dropdown buttons)
     const relSelects = editJaneDialog.locator('select[id*="-relationship-type-"]');
@@ -393,6 +502,15 @@ async function findRelationshipTypeButton(dialog: Locator, contactName: string):
 /**
  * Executes backend class & enrollment seed script for a given subdomain
  */
+export function seedExamForE2e(subdomain: string): void {
+  if (process.env.E2E_TARGET === "production" || process.env.NODE_ENV === "production") {
+    console.warn("[E2E SAFEGUARD] Skipping exam seed on production environment.");
+    return;
+  }
+  const output = runBackendSeedScript("src/scripts/seed-exam-e2e.ts", subdomain);
+  console.log(output);
+}
+
 export function seedTestClassAndEnrollment(subdomain: string): void {
   if (process.env.E2E_TARGET === "production" || process.env.NODE_ENV === "production") {
     console.warn("[E2E SAFEGUARD] Skipping class seed on production environment.");
@@ -406,6 +524,49 @@ export function seedTestClassAndEnrollment(subdomain: string): void {
     console.error(`[E2E] Failed to seed class/enrollment for ${subdomain}:`, message);
     throw err;
   }
+}
+
+/**
+ * Configures attendance preferences (working days, cutoff time, late thresholds)
+ * via the authenticated tenant API so the backend web server's in-process L1 cache
+ * is explicitly updated and synchronized with the database.
+ */
+export async function configureAttendancePreferences(page: Page): Promise<void> {
+  await test.step("Configure attendance preferences via API", async () => {
+    const result = await page.evaluate(async () => {
+      const csrf = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/)?.[1];
+      const res = await fetch("/api/attendance/preferences", {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}),
+        },
+        body: JSON.stringify({
+          workingDays: [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+          ],
+          allowExtraClassOnHolidays: true,
+          cutoffTime: "23:59",
+          lateThresholdMins: 60,
+          autoAbsentAfterMins: 120,
+          allowManualOverride: true,
+        }),
+      });
+      return { ok: res.ok, status: res.status, text: res.ok ? "" : await res.text() };
+    });
+    if (!result.ok) {
+      throw new Error(
+        `Failed to configure attendance preferences: HTTP ${result.status} ${result.text}`,
+      );
+    }
+  });
 }
 
 /** Derives the tenant subdomain from the current page origin (e.g. http://acad123.localhost:5173). */
@@ -668,8 +829,7 @@ export async function createSessionAndClass(page: Page): Promise<void> {
 
     await sessionDialog.getByLabel("Session name").fill("Afternoon Tajweed 2026");
     const endDate = sessionDialog.getByLabel(/Enter date in/).nth(1);
-    await endDate.fill("2026-12-31");
-    await endDate.blur();
+    await fillDateInput(endDate, "2026-12-31");
 
     const statusSelect = sessionDialog.locator("#session-status, select[name='status']").first();
     if (await statusSelect.isVisible({ timeout: 2000 }).catch(() => false)) {
@@ -693,13 +853,15 @@ export async function createSessionAndClass(page: Page): Promise<void> {
       );
     }
     await expect(sessionDialog).toBeHidden({ timeout: 20_000 });
-    const sessionItem = page.getByRole("button", { name: /Afternoon Tajweed 2026/i }).first();
-    await expect(sessionItem).toBeVisible({ timeout: 20_000 });
-    await sessionItem.click();
+    const sessionHeading = page.getByRole("heading", { name: "Afternoon Tajweed 2026" }).first();
+    const isHeadingVisible = await sessionHeading.isVisible().catch(() => false);
+    if (!isHeadingVisible) {
+      const sessionItem = page.getByRole("button", { name: /Afternoon Tajweed 2026/i }).first();
+      await expect(sessionItem).toBeVisible({ timeout: 20_000 });
+      await sessionItem.click({ force: true });
+    }
 
-    await expect(page.getByRole("heading", { name: "Afternoon Tajweed 2026" }).first()).toBeVisible(
-      { timeout: 20_000 },
-    );
+    await expect(sessionHeading).toBeVisible({ timeout: 20_000 });
 
     await page
       .getByRole("button", { name: /^Class$/i })
@@ -884,6 +1046,7 @@ export async function recordInvoicePayment(page: Page): Promise<void> {
     }
     await expect(paymentDialog).toBeHidden({ timeout: 20_000 });
     await expect(page.getByText("Paid", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
+    await waitForToastOverlayToClear(page, "after recording invoice payment");
   });
 }
 
@@ -892,7 +1055,7 @@ export async function recordInvoicePayment(page: Page): Promise<void> {
  */
 export async function createMessagingTemplateAndCampaign(page: Page): Promise<void> {
   await test.step("Create messaging template & dispatch SMS campaign", async () => {
-    await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("h1").first()).toBeVisible({ timeout: 30_000 });
     const setupTab = page.getByRole("tab", { name: "Setup", exact: true }).first();
     await expect(setupTab).toBeVisible({ timeout: 15_000 });
     await setupTab.click();
@@ -967,10 +1130,9 @@ export async function createMessagingTemplateAndCampaign(page: Page): Promise<vo
     }
 
     // Click "Next" to advance to compose step
-    await composerDialog
-      .getByRole("button", { name: /^Next$/i })
-      .last()
-      .click();
+    const nextBtn = composerDialog.getByRole("button", { name: /^Next$/i }).last();
+    await expect(nextBtn).toBeEnabled({ timeout: 10_000 });
+    await nextBtn.click();
 
     // Compose step — select the template we created
     const smsDialog = page.getByRole("dialog").last();
@@ -1157,6 +1319,10 @@ export async function createUserFromContact(page: Page): Promise<void> {
       throw new Error(
         `User create failed: HTTP ${userResponse.status()} ${await userResponse.text()}`,
       );
+    }
+    const successCloseBtn = userDialog.getByRole("button", { name: /Close/i }).last();
+    if (await successCloseBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await successCloseBtn.click();
     }
     await expect(userDialog).toBeHidden({ timeout: 20_000 });
     await expect(
