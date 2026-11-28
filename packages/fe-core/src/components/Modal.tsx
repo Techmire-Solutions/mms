@@ -1,14 +1,11 @@
 import React, { useId } from "react";
-import { m } from "framer-motion";
-import { OverlayShell } from "./OverlayShell";
 import { ModalHeader } from "./ModalHeader";
 import { FormModalTabs } from "./FormModalTabs";
 import { FormModalFooter } from "./FormModalFooter";
 import { FormErrorBanner } from "./FormErrorBanner";
 import type { SubTab } from "@mms/ui/app/SubTabBar";
 import { useTranslation } from "../i18n/index.js";
-import { useReducedMotion } from "../tenant/index.js";
-import { cn } from "@mms/ui";
+import { cn, Dialog, DialogContent, DialogTitle } from "@mms/ui";
 
 export interface ModalProps<K extends string = string> {
   open: boolean;
@@ -103,7 +100,6 @@ export function Modal<K extends string = string>({
   saveVariant = "primary",
 }: ModalProps<K>): React.JSX.Element | null {
   const { t } = useTranslation();
-  const reducedMotion = useReducedMotion();
   const titleId = useId();
   const hasTabs = Boolean(tabs && tabs.length > 1 && activeTab !== undefined);
   const effectiveSize =
@@ -158,85 +154,88 @@ export function Modal<K extends string = string>({
     );
   })();
 
+  const blockDismiss = (event: Event): void => {
+    if (!dismissible) event.preventDefault();
+  };
+
   return (
-    <OverlayShell<HTMLDivElement>
+    <Dialog
       open={open}
-      onClose={onClose}
-      dismissible={dismissible}
-      priority={priority}
-      containerClassName="flex items-center justify-center p-3 sm:p-4 print:p-0 print:m-0 print:block"
+      onOpenChange={(next) => {
+        if (!next && dismissible) onClose();
+      }}
     >
-      {({ containerRef }) => (
-        <m.div
-          ref={containerRef}
-          initial={reducedMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
-          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
-          transition={{ duration: reducedMotion ? 0 : 0.18, ease: "easeOut" }}
-          role="dialog"
-          aria-modal="true"
-          onKeyDown={handlePanelKeyDown}
-          aria-busy={busy || undefined}
-          aria-labelledby={title ? titleId : undefined}
-          aria-label={title ? undefined : ariaLabel}
-          data-print-unclamp
+      <DialogContent
+        priority={priority}
+        showCloseButton={false}
+        aria-describedby={undefined}
+        aria-busy={busy || undefined}
+        onEscapeKeyDown={blockDismiss}
+        onInteractOutside={blockDismiss}
+        onKeyDown={handlePanelKeyDown}
+        data-print-unclamp
+        className={cn(
+          "@container flex max-h-modal w-dialog-mobile min-w-0 flex-col gap-0 rounded-2xl border-foreground/12 bg-card p-0 text-card-foreground shadow-surface-lg sm:w-[calc(100%-2rem)] print:static print:w-auto print:max-h-none print:translate-x-0 print:translate-y-0 print:overflow-visible print:rounded-none print:border-none print:bg-transparent print:p-0 print:m-0 print:shadow-none",
+          SIZE[effectiveSize],
+          panelClassName,
+        )}
+      >
+        {title ? (
+          <ModalHeader
+            titleId={titleId}
+            title={
+              <DialogTitle asChild>
+                <span>{title}</span>
+              </DialogTitle>
+            }
+            subtitle={subtitle}
+            icon={icon}
+            headerActions={headerActions}
+            headerExtra={headerExtra}
+            progress={progress}
+            progressLabel={progressLabel}
+            onClose={onClose}
+            dismissible={dismissible}
+            className="print:hidden"
+          />
+        ) : (
+          <DialogTitle className="sr-only">{ariaLabel}</DialogTitle>
+        )}
+
+        {errors.length > 0 && (
+          <div data-print-hide className="print:hidden">
+            <FormErrorBanner errors={errors} onSelectError={onSelectError} />
+          </div>
+        )}
+
+        <div
           className={cn(
-            "relative @container bg-card rounded-2xl border border-foreground/12 shadow-surface-lg w-full z-elevated max-h-modal flex flex-col min-w-0 print:border-none print:shadow-none print:rounded-none print:bg-transparent print:p-0 print:m-0 print:max-h-none print:overflow-visible print:w-auto",
-            SIZE[effectiveSize],
-            panelClassName,
+            "flex-1 overscroll-contain p-4 sm:p-6 print:p-0 print:m-0 print:overflow-visible print:space-y-0",
+            tabs && activeTab !== undefined && onTabChange
+              ? "overflow-hidden flex flex-col min-h-0"
+              : "overflow-y-auto space-y-4",
           )}
         >
-          {title ? (
-            <ModalHeader
-              titleId={titleId}
-              title={title}
-              subtitle={subtitle}
-              icon={icon}
-              headerActions={headerActions}
-              headerExtra={headerExtra}
-              progress={progress}
-              progressLabel={progressLabel}
-              onClose={onClose}
-              dismissible={dismissible}
-              className="print:hidden"
-            />
-          ) : null}
-
-          {errors.length > 0 && (
-            <div data-print-hide className="print:hidden">
-              <FormErrorBanner errors={errors} onSelectError={onSelectError} />
-            </div>
+          {tabs && activeTab !== undefined && onTabChange ? (
+            <FormModalTabs tabs={tabs} activeTab={activeTab} onTabChange={onTabChange} dir={dir}>
+              {children}
+            </FormModalTabs>
+          ) : (
+            children
           )}
+        </div>
 
+        {resolvedFooter && (
           <div
-            className={cn(
-              "flex-1 overscroll-contain p-4 sm:p-6 print:p-0 print:m-0 print:overflow-visible print:space-y-0",
-              tabs && activeTab !== undefined && onTabChange
-                ? "overflow-hidden flex flex-col min-h-0"
-                : "overflow-y-auto space-y-4",
-            )}
+            data-slot="modal-footer"
+            data-print-hide
+            className="relative z-20 px-4 py-3 sm:px-6 border-t border-border/40 bg-muted/20 flex items-center justify-end rounded-b-2xl print:hidden"
           >
-            {tabs && activeTab !== undefined && onTabChange ? (
-              <FormModalTabs tabs={tabs} activeTab={activeTab} onTabChange={onTabChange} dir={dir}>
-                {children}
-              </FormModalTabs>
-            ) : (
-              children
-            )}
+            {resolvedFooter}
           </div>
-
-          {resolvedFooter && (
-            <div
-              data-slot="modal-footer"
-              data-print-hide
-              className="relative z-20 px-4 py-3 sm:px-6 border-t border-border/40 bg-muted/20 flex items-center justify-end rounded-b-2xl print:hidden"
-            >
-              {resolvedFooter}
-            </div>
-          )}
-        </m.div>
-      )}
-    </OverlayShell>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
