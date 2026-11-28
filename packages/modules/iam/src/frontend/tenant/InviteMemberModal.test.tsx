@@ -66,7 +66,7 @@ function setInputValue(element: HTMLInputElement, value: string): void {
 
 async function submit(): Promise<void> {
   await act(async () => {
-    container
+    document
       .querySelector("form")
       ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
   });
@@ -91,7 +91,7 @@ describe("InviteMemberModal", () => {
       />,
     );
 
-    setInputValue(container.querySelector("input") as HTMLInputElement, "amina@example.com");
+    setInputValue(document.querySelector("input") as HTMLInputElement, "amina@example.com");
     await submit();
 
     expect(resolveContact).toHaveBeenCalledWith("amina@example.com");
@@ -113,10 +113,10 @@ describe("InviteMemberModal", () => {
       />,
     );
 
-    setInputValue(container.querySelector("input") as HTMLInputElement, "ghost@example.com");
+    setInputValue(document.querySelector("input") as HTMLInputElement, "ghost@example.com");
     await submit();
 
-    expect(container.textContent).toContain("No contact matches that email");
+    expect(document.body.textContent).toContain("No contact matches that email");
     expect(state.mutate).not.toHaveBeenCalled();
   });
 });
