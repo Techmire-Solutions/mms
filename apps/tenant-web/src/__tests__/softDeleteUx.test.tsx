@@ -22,7 +22,7 @@ import { FacultyArchivedBanner } from "@mms/mod-faculty/frontend/tenant/componen
 import { SessionArchivedBanner } from "@mms/mod-sessions/frontend/tenant/components/SessionArchivedBanner";
 import { ContactDetailDrawerHeaderActions } from "@mms/mod-contacts/frontend/tenant/components/detail/ContactDetailDrawerChrome";
 import { notify } from "@mms/fe-core/notify";
-import { Toaster } from "@mms/ui";
+import { Toaster, dismissToast } from "@mms/ui";
 import type { Contact, Student, Faculty, Session } from "@mms/contracts";
 import {
   useOptimisticSoftDelete,
@@ -846,6 +846,13 @@ describe("Soft-Delete UX Architecture Integration", () => {
       });
 
       expect(onUndo).toHaveBeenCalledTimes(1);
+
+      // Let sonner finish its exit timers while the DOM still exists: a toast left
+      // alive past teardown fires setState after `window` is gone.
+      await act(async () => {
+        dismissToast();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      });
     });
   });
 
