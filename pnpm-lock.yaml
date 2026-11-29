@@ -420,8 +420,8 @@ importers:
         specifier: ^3.7.1
         version: 3.7.1
       victory-vendor:
-        specifier: 38.1.0
-        version: 38.1.0
+        specifier: 38.1.1
+        version: 38.1.1
       xlsx:
         specifier: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
         version: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
@@ -688,8 +688,8 @@ importers:
         specifier: ^3.7.1
         version: 3.7.1
       victory-vendor:
-        specifier: 38.1.0
-        version: 38.1.0
+        specifier: 38.1.1
+        version: 38.1.1
       xlsx:
         specifier: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
         version: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
@@ -8671,8 +8671,8 @@ packages:
   victory-vendor@37.4.1:
     resolution: {integrity: sha512-geV4p2GVfVM9lgm9ZRS3pvsbAPS+BUGhM9W9nPzPHTKi+/+KjNrFXdgP6KkG+XspNZuvcXmchcrtklfuQ4gniw==}
 
-  victory-vendor@38.1.0:
-    resolution: {integrity: sha512-qWMa79CNy/ncUdSim7ntPLVG8EdacH7Udv3B05cQL7S8d2PHXZRtcQy6/QHZCycS3EadGlg6yeOhlj28v1A30A==}
+  victory-vendor@38.1.1:
+    resolution: {integrity: sha512-noEFohUwHCd21U8wbPsUqPk1K3w3N1XvdH9UNffEvI3gQdZb6JTKhILbCXLPRorGGubk0C6Da3yXbc2xUEWYgg==}
 
   vite-plugin-compression2@2.5.4:
     resolution: {integrity: sha512-zZ8gKdboMu+yoD1GD3MIgdEdN0ds8+leZ253/641yxMRa8bwa8Tl71DFcJR2IKLGLve1B+GRdLfIYyecv06QQQ==}
@@ -14926,7 +14926,7 @@ snapshots:
       d3-time: 3.1.1
       d3-timer: 3.0.2
 
-  victory-vendor@38.1.0:
+  victory-vendor@38.1.1:
     dependencies:
       '@types/d3-array': 3.2.2
       '@types/d3-ease': 3.0.2
