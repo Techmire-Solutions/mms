@@ -13,7 +13,8 @@ export interface DetailDrawerHeaderProps {
   headerExtra?: React.ReactNode;
   onClose: () => void;
   isDesktop: boolean;
-  onPointerDragStart: (e: React.PointerEvent) => void;
+  /** Legacy framer drag hook; vaul now owns drag-to-dismiss on mobile. */
+  onPointerDragStart?: (e: React.PointerEvent) => void;
 }
 
 export function DetailDrawerHeader({
@@ -40,7 +41,7 @@ export function DetailDrawerHeader({
             'button, input, select, textarea, a, [role="tab"], [data-no-drag]',
           );
           if (!isDesktop && !isInteractive) {
-            onPointerDragStart(e);
+            onPointerDragStart?.(e);
           }
         }}
       >
