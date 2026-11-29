@@ -1,15 +1,22 @@
 import type * as React from "react";
+import { toast as sonner, type ExternalToast } from "sonner";
 
 const TOAST_LIMIT = 5;
 const TOAST_REMOVE_DELAY = 1000;
 
 export type ToastVariant = "default" | "destructive" | "success" | "warning" | "info";
 
+/** A sonner-rendered action button (label + handler); the toast closes on click. */
+export interface ToastActionObject {
+  label: React.ReactNode;
+  onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}
+
 export interface ToastItem {
   id: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
-  action?: React.ReactNode;
+  action?: React.ReactNode | ToastActionObject;
   variant?: ToastVariant;
   duration?: number;
   open?: boolean;
@@ -87,6 +94,39 @@ function reducer(state: State, action: Action): State {
   }
 }
 
+/**
+ * Renders (or updates, by id) the toast through sonner. The store above stays the
+ * framework-free record of active toasts; sonner owns rendering, stacking,
+ * swipe and pause-on-hover.
+ */
+function showInSonner(item: ToastItem): void {
+  const options: ExternalToast = {
+    id: item.id,
+    description: item.description,
+    action: item.action,
+    duration: item.duration ?? 5000,
+    onDismiss: () => dispatch({ type: "DISMISS_TOAST", toastId: item.id }),
+    onAutoClose: () => dispatch({ type: "DISMISS_TOAST", toastId: item.id }),
+  };
+  const title = item.title ?? "";
+  switch (item.variant) {
+    case "success":
+      sonner.success(title, options);
+      return;
+    case "destructive":
+      sonner.error(title, options);
+      return;
+    case "warning":
+      sonner.warning(title, options);
+      return;
+    case "info":
+      sonner.info(title, options);
+      return;
+    default:
+      sonner(title, options);
+  }
+}
+
 let count = 0;
 function genId() {
   count = (count + 1) % Number.MAX_SAFE_INTEGER;
@@ -100,9 +140,15 @@ export function toast(props: Omit<ToastItem, "id" | "open">): {
 } {
   const id = genId();
 
-  const update = (props: Partial<ToastItem>) =>
+  const update = (props: Partial<ToastItem>) => {
     dispatch({ type: "UPDATE_TOAST", toast: { ...props, id } });
-  const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id });
+    const current = memoryState.toasts.find((t) => t.id === id);
+    if (current?.open) showInSonner(current);
+  };
+  const dismiss = () => {
+    dispatch({ type: "DISMISS_TOAST", toastId: id });
+    sonner.dismiss(id);
+  };
 
   dispatch({
     type: "ADD_TOAST",
@@ -112,6 +158,7 @@ export function toast(props: Omit<ToastItem, "id" | "open">): {
       open: true,
     },
   });
+  showInSonner({ ...props, id, open: true });
 
   const duration = props.duration ?? 5000;
   if (duration !== Infinity) {
@@ -137,6 +184,7 @@ export function getToastState(): State {
 
 export function dismissToast(toastId?: string): void {
   dispatch({ type: "DISMISS_TOAST", toastId });
+  sonner.dismiss(toastId);
 }
 
 export { reducer };

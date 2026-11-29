@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { resolveNavLabel, type ResolvedIndustryTerminology } from "@/lib/config/navLabels";
 import type { AppTranslationKey } from "@mms/contracts";
-import { cn } from "@mms/ui";
 import { COMMAND_ITEMS, type CommandItem } from "@/components/app/commandPaletteItems";
 import { CommandPaletteModal } from "@mms/fe-core/components/CommandPaletteModal";
 import { useCommandPaletteSearch } from "@mms/ui/app/useCommandPaletteSearch";
@@ -58,9 +57,6 @@ export function CommandPalette({
     query,
     setQuery,
     filteredItems: activeFilteredItems,
-    selectedIndex,
-    setSelectedIndex,
-    handleKeyDown,
   } = useCommandPaletteSearch<CommandItem>({
     filterItems,
     onSelect: handleSelect,
@@ -89,11 +85,6 @@ export function CommandPalette({
   }, [isEmptyQuery, activeFilteredItems, recentItems, items, translate]);
 
   // Flat ordered list matching keyboard navigation
-  const flatItems = useMemo(() => {
-    if (!isEmptyQuery) return activeFilteredItems;
-    return sections.flatMap((s) => s.items);
-  }, [isEmptyQuery, activeFilteredItems, sections]);
-
   return (
     <CommandPaletteModal
       open={open}
@@ -102,21 +93,13 @@ export function CommandPalette({
       searchPlaceholder={translate("nav.globalSearchPlaceholder")}
       query={query}
       onQueryChange={setQuery}
-      onKeyDown={handleKeyDown}
-      listboxId="tenant-command-listbox"
-      activeDescendantId={
-        flatItems[selectedIndex] ? `tenant-cmd-item-${flatItems[selectedIndex].id}` : undefined
-      }
       footerTitle="MMS"
     >
       <CommandResultsList<CommandItem>
         listboxId="tenant-command-listbox"
-        flatItems={flatItems}
         sections={sections}
-        selectedIndex={selectedIndex}
         getItemId={(item) => `tenant-cmd-item-${item.id}`}
         onSelect={handleSelect}
-        onHoverIndex={setSelectedIndex}
         onHoverItem={(item) => {
           // Warm the target chunk on explicit hover intent (not on every
           // arrow-key selection, which is noisy and test-hostile).
@@ -129,26 +112,13 @@ export function CommandPalette({
             {t("nav.globalSearchNoResults", { query })}
           </div>
         }
-        renderRow={(item, isSelected) => {
+        renderRow={(item) => {
           const Icon = item.icon;
           return (
             <>
-              <Icon
-                className={cn(
-                  "h-4.5 w-4.5 shrink-0",
-                  isSelected ? "text-primary-foreground" : "text-muted-foreground",
-                )}
-                aria-hidden="true"
-              />
+              <Icon className="h-4.5 w-4.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="flex-1 truncate">{translate(item.labelKey)}</span>
-              <span
-                className={cn(
-                  "text-xs font-mono",
-                  isSelected ? "text-primary-foreground/90" : "text-muted-foreground",
-                )}
-              >
-                {item.path}
-              </span>
+              <span className="text-xs font-mono text-muted-foreground">{item.path}</span>
             </>
           );
         }}
