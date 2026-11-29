@@ -1,6 +1,5 @@
-import React from "react";
+import type React from "react";
 import { toast } from "@mms/ui";
-import { ToastAction } from "@mms/ui";
 
 /**
  * Canonical, DRY notification API for the whole app.
@@ -73,29 +72,19 @@ export const notify = {
     options: NotifyArchivedUndoOptions = {},
   ): ToastReturn => {
     const { undoLabel = "Undo", description, duration = NOTIFY_DURATION.long } = options;
+    // sonner renders a real <button> for a label/onClick action and closes the
+    // toast after it fires, so Undo is keyboard-operable without ARIA patching.
     return toast({
       title,
       description,
       variant: "default",
       duration,
-      action: React.createElement(
-        ToastAction,
-        {
-          role: "button",
-          tabIndex: 0,
-          onClick: () => {
-            void onUndo();
-          },
-          onKeyDown: (e: React.KeyboardEvent) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              void onUndo();
-            }
-          },
-          className: "cursor-pointer select-none",
+      action: {
+        label: undoLabel,
+        onClick: () => {
+          void onUndo();
         },
-        undoLabel,
-      ),
+      },
     });
   },
 } as const;

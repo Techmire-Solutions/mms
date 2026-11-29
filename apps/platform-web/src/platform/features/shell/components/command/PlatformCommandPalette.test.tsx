@@ -1,6 +1,28 @@
-import React from "react";
+import React, { act } from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { createRoot } from "react-dom/client";
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+/**
+ * The palette is a Radix dialog portalled to <body>, which static server markup
+ * omits; render into the DOM and collect the host plus any portals.
+ */
+async function renderMarkup(node: React.ReactNode): Promise<string> {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  await act(async () => root.render(node));
+  const html = Array.from(document.body.children)
+    .map((el) => (el === host ? host.innerHTML : el.outerHTML))
+    .join("");
+  await act(async () => root.unmount());
+  host.remove();
+  return html;
+}
 import { MemoryRouter } from "react-router-dom";
 import { PlatformCommandPalette } from "@/platform/features/shell/components/command/PlatformCommandPalette";
 
@@ -62,8 +84,8 @@ describe("PlatformCommandPalette Component", () => {
     });
   });
 
-  it("renders nothing when open is false", () => {
-    const html = renderToStaticMarkup(
+  it("renders nothing when open is false", async () => {
+    const html = await renderMarkup(
       <MemoryRouter>
         <PlatformCommandPalette open={false} onClose={vi.fn()} />
       </MemoryRouter>,
@@ -71,8 +93,8 @@ describe("PlatformCommandPalette Component", () => {
     expect(html).toBe("");
   });
 
-  it("renders search input, navigation items, and dynamic workspaces when open is true", () => {
-    const html = renderToStaticMarkup(
+  it("renders search input, navigation items, and dynamic workspaces when open is true", async () => {
+    const html = await renderMarkup(
       <MemoryRouter>
         <PlatformCommandPalette open={true} onClose={vi.fn()} />
       </MemoryRouter>,
@@ -86,7 +108,7 @@ describe("PlatformCommandPalette Component", () => {
     expect(html).toContain("noor");
   });
 
-  it("filters out privileged commands when operator lacks capabilities", () => {
+  it("filters out privileged commands when operator lacks capabilities", async () => {
     mockUsePlatformPermissions.mockReturnValue({
       canWorkspaces: false,
       canOnboard: false,
@@ -96,7 +118,7 @@ describe("PlatformCommandPalette Component", () => {
     });
     mockUsePlatformWorkspaces.mockReturnValue({ data: [] });
 
-    const html = renderToStaticMarkup(
+    const html = await renderMarkup(
       <MemoryRouter>
         <PlatformCommandPalette open={true} onClose={vi.fn()} />
       </MemoryRouter>,
