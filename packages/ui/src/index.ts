@@ -24,6 +24,7 @@ export * from "./card/index";
 export * from "./tooltip/index";
 export * from "./popover/index";
 export * from "./dropdown-menu/index";
+export * from "./tabs/index";
 
 // Feedback & Loading
 export * from "./feedback/index";
