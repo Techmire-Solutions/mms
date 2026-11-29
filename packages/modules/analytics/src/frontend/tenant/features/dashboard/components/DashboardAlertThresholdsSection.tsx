@@ -20,6 +20,21 @@ export interface DashboardAlertThresholdsSectionProps {
 
 type ThresholdField = "low" | "urgent";
 
+export type ThresholdValidation = { ok: true } | { ok: false; error: "range" | "order" };
+
+/** Pure threshold-commit decision: range 1–100, and the urgent line must stay below the low line. */
+export function validateThresholdCommit(
+  field: ThresholdField,
+  value: number,
+  committedLow: number,
+  committedUrgent: number,
+): ThresholdValidation {
+  if (Number.isNaN(value) || value < 1 || value > 100) return { ok: false, error: "range" };
+  if (field === "low" && value <= committedUrgent) return { ok: false, error: "order" };
+  if (field === "urgent" && value >= committedLow) return { ok: false, error: "order" };
+  return { ok: true };
+}
+
 export function DashboardAlertThresholdsSection({
   lowAttendanceThreshold,
   urgentAttendanceThreshold,
@@ -57,20 +72,16 @@ export function DashboardAlertThresholdsSection({
     setDraft: (value: string) => void,
   ) => {
     const value = parseInt(draft, 10);
-    if (Number.isNaN(value) || value < 1 || value > 100) {
-      setError({ field, message: t("dashboard.thresholdRangeError") });
-      setDraft(String(fallback));
-      return;
-    }
-    // Alerts are ordered: the urgent line must stay below the low line, or every
-    // low-attendance alert would immediately be urgent.
-    if (field === "low" && value <= committedUrgent) {
-      setError({ field, message: t("dashboard.thresholdOrderError") });
-      setDraft(String(fallback));
-      return;
-    }
-    if (field === "urgent" && value >= committedLow) {
-      setError({ field, message: t("dashboard.thresholdOrderError") });
+    const validation = validateThresholdCommit(field, value, committedLow, committedUrgent);
+    if (!validation.ok) {
+      setError({
+        field,
+        message: t(
+          validation.error === "range"
+            ? "dashboard.thresholdRangeError"
+            : "dashboard.thresholdOrderError",
+        ),
+      });
       setDraft(String(fallback));
       return;
     }

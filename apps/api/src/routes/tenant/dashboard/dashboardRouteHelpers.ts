@@ -66,7 +66,10 @@ export async function handleDashboardWrite<T>(
     };
   }
   const tenant = requireTenant();
-  const data = await withTenant(tenant, () => action(user, tenant), { readOnly: false });
+  const data = await withTenant(tenant, () => action(user, tenant), {
+    readOnly: false,
+    statementTimeoutMs: 5000,
+  });
   return { ok: true, data };
 }
 

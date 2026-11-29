@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  chunkWidgetQueries,
-  fetchWidgetAggregatesBatched,
-} from "@mms/fe-core/lib/widgetAggregatesBatch";
+import { chunkWidgetQueries, fetchWidgetAggregatesBatched } from "./widgetAggregatesBatch";
 
 describe("widgetAggregatesBatch", () => {
   it("splits into bounded batches of 32", () => {

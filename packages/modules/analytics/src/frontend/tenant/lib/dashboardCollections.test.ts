@@ -12,7 +12,7 @@ import {
   isDashboardWidgetAllowed,
   getDashboardWidgetRequiredPermission,
   selectAggregateWidgets,
-} from "@/lib/dashboardCollections";
+} from "./dashboardCollections";
 import type { CustomWidget } from "@mms/mod-analytics/frontend/tenant/lib/pinnedWidgetTypes";
 
 const cardWidget = (overrides: Partial<CustomWidget> = {}): CustomWidget => ({

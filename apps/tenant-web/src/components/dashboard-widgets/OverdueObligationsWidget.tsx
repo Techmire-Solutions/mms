@@ -14,6 +14,7 @@ import {
   daysBetweenUtc,
   type OverdueStudent,
 } from "@/components/dashboard-widgets/OverdueObligationsWidgetParts";
+import { buildOutstandingRecipient } from "@/components/dashboard-widgets/OutstandingFeesTableParts";
 import { OverdueObligationsWidgetList } from "@/components/dashboard-widgets/OverdueObligationsWidgetList";
 import { useUnpaidInvoiceStudents } from "@/components/dashboard-widgets/useUnpaidInvoiceStudents";
 import { MessageComposerLauncher } from "@/components/dashboard-widgets/MessageComposerLauncher";
@@ -77,14 +78,14 @@ export default function OverdueObligationsWidget({ title }: { title?: string }) 
       const phone = student?.phone || "";
       if (!phone) return;
       openComposer("sms", [
-        {
+        buildOutstandingRecipient({
           id: overdueStudent.id,
           name: overdueStudent.name,
           phone,
           email: student?.email || "",
           amount: overdueStudent.amount,
           dueDate: overdueStudent.dueDate,
-        },
+        }),
       ]);
       setRemindedIds((prev) => {
         const next = new Set(prev);
@@ -99,14 +100,14 @@ export default function OverdueObligationsWidget({ title }: { title?: string }) 
     const recipients = filteredStudents
       .map((overdueStudent) => {
         const student = studentMap.get(String(overdueStudent.id));
-        return {
+        return buildOutstandingRecipient({
           id: overdueStudent.id,
           name: overdueStudent.name,
           phone: student?.phone || "",
           email: student?.email || "",
           amount: overdueStudent.amount,
           dueDate: overdueStudent.dueDate,
-        };
+        });
       })
       .filter((recipient) => Boolean(recipient.phone));
 

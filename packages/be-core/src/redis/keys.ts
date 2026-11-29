@@ -20,8 +20,10 @@ export const redisKeys = {
     `mms:${tenant.trim().toLowerCase()}:${collection}:metrics`,
   metricsPattern: (tenant: string, collection: string) =>
     `mms:${tenant.trim().toLowerCase()}:${collection}*:metrics`,
-  dashboardSummary: (tenant: string, date?: string) =>
-    `mms:${tenant.trim().toLowerCase()}:dashboard:summary:${date ?? "today"}`,
+  dashboardSummary: (tenant: string, date?: string, sectionsSignature?: string) =>
+    `mms:${tenant.trim().toLowerCase()}:dashboard:summary:${date ?? "today"}${
+      sectionsSignature ? `:${sectionsSignature}` : ""
+    }`,
   dashboardSummaryPattern: (tenant: string) =>
     `mms:${tenant.trim().toLowerCase()}:dashboard:summary:*`,
   searchVersion: (tenant: string, entityType: string, entityId: string) =>

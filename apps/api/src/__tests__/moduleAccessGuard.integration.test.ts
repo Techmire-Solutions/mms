@@ -64,7 +64,8 @@ vi.mock("@mms/be-core/audit", () => ({
 }));
 
 const mockLoadDashboardSummary = vi.fn();
-vi.mock("../services/dashboardSummaryService.js", () => ({
+vi.mock("../services/dashboardSummaryService.js", async (importOriginal) => ({
+  ...(await importOriginal()),
   loadDashboardSummary: (...args: unknown[]) => mockLoadDashboardSummary(...args),
 }));
 
@@ -212,16 +213,29 @@ describe("module access guard (direct API requests)", () => {
   });
 
   it("strips dashboard summary sections the caller may not read", async () => {
-    mockLoadDashboardSummary.mockResolvedValue({
+    const full = {
       students: { total: 1 },
+      faculty: { total: 1 },
+      contacts: { total: 1 },
+      sessions: { total: 1 },
+      attendance: { total: 1 },
       finance: { due: 5 },
-      accounting: { cash: 9 },
       hasanat: { cards: 2 },
-    });
+      questionBank: { total: 1 },
+      accounting: { cash: 9 },
+      tasks: { total: 1 },
+    } as Record<string, unknown>;
+    mockLoadDashboardSummary.mockImplementation(async (_date: string, sections: string[] = []) =>
+      Object.fromEntries(sections.map((section) => [section, full[section]])),
+    );
     mockModuleRow.mockResolvedValue({ grantedModules: { hasanat: false }, enabledModules: null });
     const res = await call("GET", "/api/dashboard/summary", teacherToken);
     expect(res.statusCode, res.body).toBe(200);
-    expect(res.json().summary).toEqual({ students: { total: 1 } });
+    const summary = res.json().summary as Record<string, unknown>;
+    expect(summary.students).toEqual({ total: 1 });
+    expect(summary.finance).toBeUndefined();
+    expect(summary.accounting).toBeUndefined();
+    expect(summary.hasanat).toBeUndefined();
   });
 
   it("serves authoritative module availability to any signed-in user", async () => {

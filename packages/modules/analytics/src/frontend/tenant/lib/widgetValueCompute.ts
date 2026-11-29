@@ -14,6 +14,7 @@ import {
   readSessionsWidgetAggregate,
   readEnrollmentsTotalFromMetrics,
   readEnrollmentsWidgetAggregate,
+  readFinanceWidgetAggregate,
 } from "./widgetAggregateReaders";
 import { getFilteredRecords } from "./widgetCollectionSnapshot";
 import { computeWidgetChartData, type WidgetChartDataPoint } from "./widgetChartDataCompute";
@@ -114,6 +115,13 @@ export function computeWidgetSingleValue(
       isAlert: false,
       totalCount,
     };
+  }
+
+  if (widget.collection === "finance_invoices") {
+    const aggregate = readFinanceWidgetAggregate(widget.id);
+    if (aggregate) {
+      return formatGenericWidgetValue(widget, aggregate);
+    }
   }
 
   const filteredRecords = getFilteredRecords(widget, collections);

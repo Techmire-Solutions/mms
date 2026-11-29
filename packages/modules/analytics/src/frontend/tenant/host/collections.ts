@@ -1,4 +1,17 @@
 import { getAnalyticsHost } from "../host.js";
+import type { UseQueryResult } from "@tanstack/react-query";
+import type {
+  AccountingCommandMetricsSnapshot,
+  AttendanceCommandMetricsSnapshot,
+  ContactsCommandMetricsSnapshot,
+  FacultyCommandMetricsSnapshot,
+  FinanceCommandMetricsSnapshot,
+  HasanatCommandMetricsSnapshot,
+  QuestionBankCommandMetricsSnapshot,
+  SessionsCommandMetricsSnapshot,
+  StudentsCommandMetricsSnapshot,
+  WidgetAggregateResult,
+} from "@mms/contracts";
 
 function hostHook(name: string): any {
   const all: Record<string, any> = (getAnalyticsHost() as any).collections ?? {};
@@ -13,9 +26,13 @@ function collection(name: string): any {
   return (getAnalyticsHost() as any).collections?.[name] ?? {};
 }
 
-export const useAccountingMetrics = (...a: any[]) =>
+export const useAccountingMetrics = (
+  ...a: any[]
+): UseQueryResult<AccountingCommandMetricsSnapshot, Error> =>
   collection("accounting").useAccountingMetrics?.(...a);
-export const useAttendanceMetrics = (...a: any[]) =>
+export const useAttendanceMetrics = (
+  ...a: any[]
+): UseQueryResult<AttendanceCommandMetricsSnapshot, Error> =>
   collection("attendance").useAttendanceMetrics?.(...a);
 export const useAttendanceRecords = (...a: any[]) =>
   collection("attendance").useAttendanceRecords?.(...a);
@@ -29,13 +46,17 @@ export const useContactsReportAnalytics = (...a: any[]) =>
   collection("contacts").useContactsReportAnalytics?.(...a);
 export const useContactsSavedReportsSource = (...a: any[]) =>
   collection("contacts").useContactsSavedReportsSource?.(...a);
-export const useContactsWidgetAggregates = (...a: any[]) =>
+export const useContactsWidgetAggregates = (
+  ...a: any[]
+): { data: Record<string, WidgetAggregateResult> } =>
   collection("contacts").useContactsWidgetAggregates?.(...a);
 export const useEnrollmentsPaginated = (...a: any[]) =>
   collection("enrollments").useEnrollmentsPaginated?.(...a);
 export const useEnrollmentsReportAggregates = (...a: any[]) =>
   collection("enrollments").useEnrollmentsReportAggregates?.(...a);
-export const useEnrollmentsWidgetAggregates = (...a: any[]) =>
+export const useEnrollmentsWidgetAggregates = (
+  ...a: any[]
+): { data: Record<string, WidgetAggregateResult> } =>
   collection("enrollments").useEnrollmentsWidgetAggregates?.(...a);
 export const useExaminationsExams = (...a: any[]) =>
   collection("examinations").useExaminationsExams?.(...a);
@@ -56,17 +77,32 @@ export const fetchAllFacultyForQuery = (...a: any[]) =>
 export const useFacultyByIds = (...a: any[]) => collection("faculty").useFacultyByIds?.(...a);
 export const useFacultyContractList = (...a: any[]) =>
   collection("faculty").useFacultyContractList?.(...a);
-export const useFacultyMetrics = (...a: any[]) => collection("faculty").useFacultyMetrics?.(...a);
-export const useFacultyWidgetAggregates = (...a: any[]) =>
+export const useFacultyMetrics = (
+  ...a: any[]
+): UseQueryResult<FacultyCommandMetricsSnapshot, Error> =>
+  collection("faculty").useFacultyMetrics?.(...a);
+export const useFacultyWidgetAggregates = (
+  ...a: any[]
+): { data: Record<string, WidgetAggregateResult> } =>
   collection("faculty").useFacultyWidgetAggregates?.(...a);
 export const useFinanceInvoicesPaginated = (...a: any[]) =>
   collection("finance").useFinanceInvoicesPaginated?.(...a);
-export const useFinanceMetrics = (...a: any[]) => collection("finance").useFinanceMetrics?.(...a);
+export const useFinanceMetrics = (
+  ...a: any[]
+): UseQueryResult<FinanceCommandMetricsSnapshot, Error> =>
+  collection("finance").useFinanceMetrics?.(...a);
 export const useFinanceReportAggregates = (...a: any[]) =>
   collection("finance").useFinanceReportAggregates?.(...a);
+export const useFinanceWidgetAggregates = (
+  ...a: any[]
+): { data: Record<string, WidgetAggregateResult> } =>
+  collection("finance").useFinanceWidgetAggregates?.(...a);
 export const useHasanatDistributionsCollection = (...a: any[]) =>
   collection("hasanat").useHasanatDistributionsCollection?.(...a);
-export const useHasanatMetrics = (...a: any[]) => collection("hasanat").useHasanatMetrics?.(...a);
+export const useHasanatMetrics = (
+  ...a: any[]
+): UseQueryResult<HasanatCommandMetricsSnapshot, Error> =>
+  collection("hasanat").useHasanatMetrics?.(...a);
 export const useHasanatReportAggregates = (...a: any[]) =>
   collection("hasanat").useHasanatReportAggregates?.(...a);
 export const useHasanatStudentReport = (...a: any[]) =>
@@ -88,7 +124,9 @@ export const useObligationsMetrics = (...a: any[]) =>
   collection("obligations").useObligationsMetrics?.(...a);
 export const useQuestionBankConfig = (...a: any[]) =>
   collection("questionBank").useQuestionBankConfig?.(...a);
-export const useQuestionBankMetrics = (...a: any[]) =>
+export const useQuestionBankMetrics = (
+  ...a: any[]
+): UseQueryResult<QuestionBankCommandMetricsSnapshot, Error> =>
   collection("questionBank").useQuestionBankMetrics?.(...a);
 export const useQuestionBankQuestions = (...a: any[]) =>
   collection("questionBank").useQuestionBankQuestions?.(...a);
@@ -107,20 +145,28 @@ export const useQuestionBankTestsCollection = (...a: any[]) =>
 export const useSessions = (...a: any[]) => collection("sessions").useSessions?.(...a);
 export const useSessionsCollection = (...a: any[]) =>
   collection("sessions").useSessionsCollection?.(...a);
-export const useSessionsMetrics = (...a: any[]) =>
+export const useSessionsMetrics = (
+  ...a: any[]
+): UseQueryResult<SessionsCommandMetricsSnapshot, Error> =>
   collection("sessions").useSessionsMetrics?.(...a);
 export const useSessionsReportAggregates = (...a: any[]) =>
   collection("sessions").useSessionsReportAggregates?.(...a);
-export const useSessionsWidgetAggregates = (...a: any[]) =>
+export const useSessionsWidgetAggregates = (
+  ...a: any[]
+): { data: Record<string, WidgetAggregateResult> } =>
   collection("sessions").useSessionsWidgetAggregates?.(...a);
 export const fetchAllStudentsForQuery = (...a: any[]) =>
   collection("students").fetchAllStudentsForQuery?.(...a);
 export const useStudentsByIds = (...a: any[]) => collection("students").useStudentsByIds?.(...a);
 export const useStudentsContractList = (...a: any[]) =>
   collection("students").useStudentsContractList?.(...a);
-export const useStudentsMetrics = (...a: any[]) =>
+export const useStudentsMetrics = (
+  ...a: any[]
+): UseQueryResult<StudentsCommandMetricsSnapshot, Error> =>
   collection("students").useStudentsMetrics?.(...a);
-export const useStudentsWidgetAggregates = (...a: any[]) =>
+export const useStudentsWidgetAggregates = (
+  ...a: any[]
+): { data: Record<string, WidgetAggregateResult> } =>
   collection("students").useStudentsWidgetAggregates?.(...a);
 export const useActivityLogs = (...a: any[]) => collection("users").useActivityLogs?.(...a);
 export const useUsersByIds = (...a: any[]) => collection("users").useUsersByIds?.(...a);
@@ -161,6 +207,10 @@ export const FACULTY_WIDGET_AGGREGATES_QUERY_KEY: readonly unknown[] = new Proxy
     typeof k === "symbol" || k in Array.prototype ? Reflect.get(t, k) : undefined,
 }) as unknown as readonly unknown[];
 export const FINANCE_INVOICES_QUERY_KEY: readonly unknown[] = new Proxy([], {
+  get: (t: any, k: any) =>
+    typeof k === "symbol" || k in Array.prototype ? Reflect.get(t, k) : undefined,
+}) as unknown as readonly unknown[];
+export const FINANCE_WIDGET_AGGREGATES_QUERY_KEY: readonly unknown[] = new Proxy([], {
   get: (t: any, k: any) =>
     typeof k === "symbol" || k in Array.prototype ? Reflect.get(t, k) : undefined,
 }) as unknown as readonly unknown[];
@@ -233,6 +283,8 @@ export function useNotificationReadState(...a: any[]): any {
 export function useModuleAccess(...a: any[]): any {
   return hostHook("useModuleAccess")?.(...a);
 }
-export function useContactsMetrics(...a: any[]): any {
+export function useContactsMetrics(
+  ...a: any[]
+): UseQueryResult<ContactsCommandMetricsSnapshot, Error> {
   return hostHook("useContactsMetrics")?.(...a);
 }

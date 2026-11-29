@@ -68,7 +68,8 @@ vi.mock("../lib/dashboardWidgetsService.js", () => ({
     mockBroadcastDashboardWidgetsChanged(...args),
 }));
 
-vi.mock("../services/dashboardSummaryService.js", () => ({
+vi.mock("../services/dashboardSummaryService.js", async (importOriginal) => ({
+  ...(await importOriginal()),
   loadDashboardSummary: (...args: unknown[]) => mockLoadDashboardSummary(...args),
 }));
 

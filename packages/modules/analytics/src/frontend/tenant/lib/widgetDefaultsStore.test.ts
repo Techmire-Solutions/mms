@@ -1,22 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getObject, saveObject } = vi.hoisted(() => ({
+const { getObject, saveObject, readObjectLocal } = vi.hoisted(() => ({
   getObject: vi.fn(),
   saveObject: vi.fn(),
+  readObjectLocal: vi.fn(),
 }));
 
 vi.mock("../host/reportLibs", async (importOriginal) => ({
   ...(await importOriginal<any>()),
   getObject,
   saveObject,
+  readObjectLocal,
 }));
 
-import { getOrInitializeCustomWidgets } from "./widgetDefaultsStore";
+import {
+  buildDefaultCustomWidgets,
+  getOrInitializeCustomWidgets,
+  peekSeedWidgets,
+} from "./widgetDefaultsStore";
 
 describe("getOrInitializeCustomWidgets", () => {
   beforeEach(() => {
     getObject.mockReset();
     saveObject.mockReset();
+    readObjectLocal.mockReset();
   });
 
   it("repairs title-cased behavior fields on legacy seeded widgets", () => {
@@ -69,5 +76,26 @@ describe("getOrInitializeCustomWidgets", () => {
       filterValue: "paid",
     });
     expect(saveObject).toHaveBeenCalledWith("kpi_custom_widgets", widgets);
+  });
+});
+
+describe("buildDefaultCustomWidgets", () => {
+  it("returns the seeded default set across categories", () => {
+    const widgets = buildDefaultCustomWidgets();
+    expect(widgets.length).toBeGreaterThan(0);
+    expect(widgets.some((w) => w.id === "def-card-admin-students")).toBe(true);
+  });
+});
+
+describe("peekSeedWidgets", () => {
+  it("falls back to the current defaults when the legacy blob read throws", () => {
+    readObjectLocal.mockImplementation(() => {
+      throw new Error("storage unavailable");
+    });
+
+    const widgets = peekSeedWidgets();
+
+    expect(widgets.length).toBeGreaterThan(0);
+    expect(widgets.some((w) => w.id === "def-card-admin-students")).toBe(true);
   });
 });

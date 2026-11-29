@@ -79,19 +79,22 @@ export async function aggregateFinanceWidgetQueries(
           : activeWorkspaceWhere(subdomain);
         const chartLimit = Math.max(1, Math.min(query.chartLimit ?? 8, 50));
 
+        // Filtered ("matched") row count, reported to custom cards for their
+        // "x of y matched" sub-text (full dataset, not a page).
+        const matchedRows = await tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(financeInvoices)
+          .where(whereClause);
+        const matchedCount = Number(matchedRows[0]?.count ?? 0);
+
         let value = 0;
         if (query.operation === "count" || query.operation === "percentage") {
-          const countRows = await tx
-            .select({ count: sql<number>`count(*)::int` })
-            .from(financeInvoices)
-            .where(whereClause);
-          const filteredCount = Number(countRows[0]?.count ?? 0);
           value =
             query.operation === "percentage"
               ? totalCount > 0
-                ? Math.round((filteredCount / totalCount) * 100)
+                ? Math.round((matchedCount / totalCount) * 100)
                 : 0
-              : filteredCount;
+              : matchedCount;
         } else if (query.operation === "sum" || query.operation === "avg") {
           const target = query.targetField?.trim() || "";
           if (target) {
@@ -166,7 +169,7 @@ export async function aggregateFinanceWidgetQueries(
           }));
         }
 
-        return { id: query.id, result: { value, totalCount, chartData } };
+        return { id: query.id, result: { value, totalCount, matchedCount, chartData } };
       }),
     );
 
