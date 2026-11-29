@@ -25,7 +25,11 @@ import {
   reorderDashboardWidgets,
   broadcastDashboardWidgetsChanged,
 } from "../../lib/dashboardWidgetsService.js";
-import { loadDashboardSummary } from "../../services/dashboardSummaryService.js";
+import {
+  loadDashboardSummary,
+  DASHBOARD_SUMMARY_SECTIONS,
+  type DashboardSummarySection,
+} from "../../services/dashboardSummaryService.js";
 import { logger } from "../../lib/logger.js";
 import {
   executePutWidgets,
@@ -234,11 +238,16 @@ const dashboardRouter = s.router(dashboardContract, {
     try {
       requireTenant();
       // `role` stays in the wire contract for the FE client but is intentionally
-      // ignored: sections are filtered by the caller's authoritative permissions.
-      const summary = await pickReadableModuleSections(
-        request,
-        await loadDashboardSummary(query?.date),
+      // ignored. The readable-section set is resolved from the caller's authoritative
+      // permissions FIRST, then only those sections are computed (and cached under a
+      // section-scoped key), so a restricted reader never triggers the aggregate work
+      // of a module it cannot read.
+      const readableProbe = Object.fromEntries(
+        DASHBOARD_SUMMARY_SECTIONS.map((section) => [section, true]),
       );
+      const readable = await pickReadableModuleSections(request, readableProbe);
+      const sections = Object.keys(readable) as DashboardSummarySection[];
+      const summary = await loadDashboardSummary(query?.date, sections);
       return { status: 200 as const, body: { summary: summary as Record<string, unknown> } };
     } catch (err) {
       logger.error({ err }, "Failed to load dashboard summary");
@@ -256,9 +265,10 @@ const dashboardRouter = s.router(dashboardContract, {
  *
  * Storage is **workspace-shared**, not per user: both tables are tenant
  * singletons (`dashboard_preferences` PK = workspace, `dashboard_widgets` PK =
- * workspace + id), so anyone holding `customize` (`configuration.view`, i.e.
- * settings read — admin and principal) rewrites the layout for everyone. Reads
- * are open to every authenticated member of the workspace.
+ * workspace + id), so anyone holding `customize`/`setupWrite` (`settings.global.write`)
+ * rewrites the layout for everyone. Config reads are open to every authenticated
+ * member of the workspace (`availability` action); the composite summary computes
+ * only the sections the caller may read.
  */
 const dashboardRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.addHook("preHandler", authenticateTenant);

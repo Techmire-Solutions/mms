@@ -13,10 +13,14 @@ const mocks = vi.hoisted(() => ({
   questionBank: vi.fn(),
   accounting: vi.fn(),
   tasks: vi.fn(),
+  workspaceTodayIso: vi.fn(),
 }));
 
 vi.mock("../lib/tenantContext.js", () => ({
   getRequestTenant: mocks.getRequestTenant,
+}));
+vi.mock("@mms/be-core/datetime", () => ({
+  workspaceTodayIso: mocks.workspaceTodayIso,
 }));
 vi.mock("@mms/db/context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mms/db/context")>()),
@@ -146,5 +150,39 @@ describe("loadDashboardSummary", () => {
     const retried = await loadDashboardSummary("2026-08-31");
     expect(retried.contacts).toEqual({ total: 1543 });
     expect(mocks.contacts).toHaveBeenCalledTimes(2);
+  });
+
+  it("computes only the sections a restricted reader may see", async () => {
+    const summary = await loadDashboardSummary("2026-08-31", ["attendance"]);
+
+    expect(summary).toEqual({ attendance: { selectedDatePresentRate: 95 } });
+    expect(mocks.attendance).toHaveBeenCalledTimes(1);
+    expect(mocks.students).not.toHaveBeenCalled();
+    expect(mocks.finance).not.toHaveBeenCalled();
+    expect(mocks.accounting).not.toHaveBeenCalled();
+    expect(mocks.tasks).not.toHaveBeenCalled();
+  });
+
+  it("keeps restricted and full reads in separate cache entries", async () => {
+    await loadDashboardSummary("2026-08-31", ["attendance"]);
+    expect(mocks.students).not.toHaveBeenCalled();
+
+    const full = await loadDashboardSummary("2026-08-31");
+    expect(full.students).toEqual({ total: 1441 });
+    expect(mocks.students).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares one cache entry between an omitted date and the workspace today", async () => {
+    mocks.workspaceTodayIso.mockResolvedValue("2026-11-29");
+
+    const noDate = await loadDashboardSummary(undefined, ["attendance"]);
+    expect(noDate.attendance).toEqual({ selectedDatePresentRate: 95 });
+    expect(mocks.workspaceTodayIso).toHaveBeenCalledWith("darulquran");
+    expect(mocks.attendance).toHaveBeenCalledTimes(1);
+
+    // An explicit-today request hits the same normalized key (no recompute).
+    const explicit = await loadDashboardSummary("2026-11-29", ["attendance"]);
+    expect(explicit.attendance).toEqual({ selectedDatePresentRate: 95 });
+    expect(mocks.attendance).toHaveBeenCalledTimes(1);
   });
 });
