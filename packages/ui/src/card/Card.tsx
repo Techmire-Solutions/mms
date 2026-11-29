@@ -87,6 +87,7 @@ export const Card = ({
   };
   return (
     <div
+      data-slot="card"
       ref={ref}
       tabIndex={interactive ? (tabIndex ?? 0) : tabIndex}
       role={interactive ? (role ?? "button") : role}
@@ -122,7 +123,12 @@ export const CardHeader = ({
   className,
   ...props
 }: CardHeaderProps & { ref?: React.Ref<HTMLDivElement> }) => (
-  <div ref={ref} className={cn("flex flex-col space-y-1.5 p-6", className)} {...props} />
+  <div
+    data-slot="card-header"
+    ref={ref}
+    className={cn("flex flex-col space-y-1.5 p-6", className)}
+    {...props}
+  />
 );
 CardHeader.displayName = "CardHeader";
 
@@ -133,6 +139,7 @@ export const CardTitle = ({
   ...props
 }: CardTitleProps & { ref?: React.Ref<HTMLHeadingElement> }) => (
   <Component
+    data-slot="card-title"
     ref={ref}
     className={cn(
       "font-semibold leading-none tracking-tight text-card-foreground text-balance break-words",
@@ -149,6 +156,7 @@ export const CardDescription = ({
   ...props
 }: CardDescriptionProps & { ref?: React.Ref<HTMLParagraphElement> }) => (
   <p
+    data-slot="card-description"
     ref={ref}
     className={cn("text-sm text-muted-foreground text-pretty break-words", className)}
     {...props}
@@ -161,7 +169,7 @@ export const CardContent = ({
   className,
   ...props
 }: CardContentProps & { ref?: React.Ref<HTMLDivElement> }) => (
-  <div ref={ref} className={cn("p-6 pt-0", className)} {...props} />
+  <div data-slot="card-content" ref={ref} className={cn("p-6 pt-0", className)} {...props} />
 );
 CardContent.displayName = "CardContent";
 
@@ -170,6 +178,11 @@ export const CardFooter = ({
   className,
   ...props
 }: CardFooterProps & { ref?: React.Ref<HTMLDivElement> }) => (
-  <div ref={ref} className={cn("flex items-center p-6 pt-0", className)} {...props} />
+  <div
+    data-slot="card-footer"
+    ref={ref}
+    className={cn("flex items-center p-6 pt-0", className)}
+    {...props}
+  />
 );
 CardFooter.displayName = "CardFooter";
