@@ -10,6 +10,7 @@ import { useStudentsWidgetAggregates } from "../../host/collections";
 import { useFacultyWidgetAggregates } from "../../host/collections";
 import { useSessionsWidgetAggregates } from "../../host/collections";
 import { useEnrollmentsWidgetAggregates } from "../../host/collections";
+import { useFinanceWidgetAggregates } from "../../host/collections";
 import { notify } from "@mms/fe-core/notify";
 import type { CustomWidget } from "../../lib/pinnedWidgetTypes";
 const DEFAULT_SECTION_SETTINGS: Record<string, boolean> = {
@@ -116,6 +117,7 @@ export function usePinnedWidgetsController(category: string) {
   useFacultyWidgetAggregates(filteredWidgets);
   useSessionsWidgetAggregates(filteredWidgets);
   useEnrollmentsWidgetAggregates(filteredWidgets);
+  useFinanceWidgetAggregates(filteredWidgets);
   const toggleSectionSetting = (key: string) => {
     const nextSectionSettings = { ...sectionSettings, [key]: !sectionSettings[key] };
     setSectionSettings(nextSectionSettings);

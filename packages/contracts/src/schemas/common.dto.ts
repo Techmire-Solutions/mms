@@ -73,6 +73,7 @@ export type CountResponse = z.infer<typeof countResponseSchema>;
 export const widgetAggregateResultSchema = z.object({
   value: z.number(),
   totalCount: z.number(),
+  matchedCount: z.number().optional(),
   chartData: z.array(z.object({ name: z.string(), value: z.number() })),
 });
 

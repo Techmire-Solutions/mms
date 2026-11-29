@@ -6,7 +6,7 @@ import { useFacultyMetrics, useFacultyWidgetAggregates } from "../../../host/col
 import { useContactsMetrics, useContactsWidgetAggregates } from "../../../host/collections";
 import { useSessionsMetrics, useSessionsWidgetAggregates } from "../../../host/collections";
 import { useAttendanceMetrics } from "../../../host/collections";
-import { useFinanceMetrics } from "../../../host/collections";
+import { useFinanceMetrics, useFinanceWidgetAggregates } from "../../../host/collections";
 import { useHasanatMetrics } from "../../../host/collections";
 import { useQuestionBankMetrics } from "../../../host/collections";
 import { useAccountingMetrics } from "../../../host/collections";
@@ -79,6 +79,7 @@ export function useDashboardData(
   useStudentsWidgetAggregates(aggregateWidgets, { enabled: sources.students });
   useFacultyWidgetAggregates(aggregateWidgets, { enabled: sources.faculty });
   useSessionsWidgetAggregates(aggregateWidgets, { enabled: sources.sessions });
+  useFinanceWidgetAggregates(aggregateWidgets, { enabled: sources.finance });
 
   // One date per render: the summary and attendance keys must never straddle
   // midnight and point at two different days within the same render pass.
@@ -115,27 +116,15 @@ export function useDashboardData(
     enabled: sources.accounting && canFallback && !summary?.accounting,
   });
 
-  const studentMetrics =
-    (summary?.students as StudentsCommandMetricsSnapshot | undefined) ?? individualStudentMetrics;
-  const facultyMetrics =
-    (summary?.faculty as FacultyCommandMetricsSnapshot | undefined) ?? individualFacultyMetrics;
-  const contactMetrics =
-    (summary?.contacts as ContactsCommandMetricsSnapshot | undefined) ?? individualContactMetrics;
-  const sessionsMetrics =
-    (summary?.sessions as SessionsCommandMetricsSnapshot | undefined) ?? individualSessionsMetrics;
-  const attendanceMetrics =
-    (summary?.attendance as AttendanceCommandMetricsSnapshot | undefined) ??
-    individualAttendanceMetrics;
-  const financeMetrics =
-    (summary?.finance as FinanceCommandMetricsSnapshot | undefined) ?? individualFinanceMetrics;
-  const hasanatMetrics =
-    (summary?.hasanat as HasanatCommandMetricsSnapshot | undefined) ?? individualHasanatMetrics;
-  const questionBankMetrics =
-    (summary?.questionBank as QuestionBankCommandMetricsSnapshot | undefined) ??
-    individualQuestionBankMetrics;
-  const accountingMetrics =
-    (summary?.accounting as AccountingCommandMetricsSnapshot | undefined) ??
-    individualAccountingMetrics;
+  const studentMetrics = summary?.students ?? individualStudentMetrics;
+  const facultyMetrics = summary?.faculty ?? individualFacultyMetrics;
+  const contactMetrics = summary?.contacts ?? individualContactMetrics;
+  const sessionsMetrics = summary?.sessions ?? individualSessionsMetrics;
+  const attendanceMetrics = summary?.attendance ?? individualAttendanceMetrics;
+  const financeMetrics = summary?.finance ?? individualFinanceMetrics;
+  const hasanatMetrics = summary?.hasanat ?? individualHasanatMetrics;
+  const questionBankMetrics = summary?.questionBank ?? individualQuestionBankMetrics;
+  const accountingMetrics = summary?.accounting ?? individualAccountingMetrics;
 
   const retrySummary = useCallback(() => void refetch(), [refetch]);
 
