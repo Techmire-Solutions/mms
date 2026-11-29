@@ -69,16 +69,16 @@ describe("TenantImpersonationModal", () => {
   it("requires a reason and password before submitting", () => {
     render(<TenantImpersonationModal labels={LABELS} onClose={vi.fn()} open target={TARGET} />);
 
-    expect(container.textContent).toContain("Amina");
-    expect(container.textContent).toContain("acme");
-    const submit = container.querySelector<HTMLButtonElement>('button[type="submit"]');
+    expect(document.body.textContent).toContain("Amina");
+    expect(document.body.textContent).toContain("acme");
+    const submit = document.querySelector<HTMLButtonElement>('button[type="submit"]');
     expect(submit?.disabled).toBe(true);
 
-    const [reason, password] = Array.from(container.querySelectorAll("input"));
+    const [reason, password] = Array.from(document.querySelectorAll("input"));
     setInputValue(reason, "support request for abuse");
     setInputValue(password, "secret");
     act(() =>
-      container
+      document
         .querySelector("form")
         ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
     );
@@ -98,11 +98,11 @@ describe("TenantImpersonationModal", () => {
     };
     render(<TenantImpersonationModal labels={LABELS} onClose={vi.fn()} open target={TARGET} />);
 
-    expect(container.textContent).toContain("Impersonation link ready");
-    expect(container.textContent).toContain("https://acme.example/login?handoff=abc");
-    expect(container.textContent).toContain("Expires");
+    expect(document.body.textContent).toContain("Impersonation link ready");
+    expect(document.body.textContent).toContain("https://acme.example/login?handoff=abc");
+    expect(document.body.textContent).toContain("Expires");
     expect(
-      Array.from(container.querySelectorAll("button")).some(
+      Array.from(document.querySelectorAll("button")).some(
         (button) => button.textContent === "Done",
       ),
     ).toBe(true);

@@ -1,9 +1,9 @@
-import React, { useEffect, useId, useRef } from "react";
+import React from "react";
 import { X } from "lucide-react";
 import { Button } from "../button/Button";
 import { cn } from "../utils";
 import { useUiConfig } from "../theme/UiConfigContext";
-import { OVERLAY_BACKDROP } from "../theme/formStyles";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "./Dialog";
 
 export interface ModalProps {
   open: boolean;
@@ -31,8 +31,9 @@ const SIZE_MAP = {
 };
 
 /**
- * Accessible presentational modal dialog with backdrop, escape listener,
- * focus trapping, and compound header/footer layout.
+ * Presentational modal on the shadcn Dialog (Radix): focus trap, focus return,
+ * scroll lock, Escape and outside-press dismissal come from Radix. A
+ * non-dismissible modal swallows both so the user must resolve it.
  */
 export function Modal({
   open,
@@ -48,125 +49,32 @@ export function Modal({
   className,
   ariaLabel,
   children,
-}: ModalProps): React.JSX.Element | null {
+}: ModalProps): React.JSX.Element {
   const { labels } = useUiConfig();
-  const titleId = useId();
-  const modalRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open || typeof document === "undefined") return;
-
-    const previouslyFocusedElement = document.activeElement as HTMLElement | null;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && dismissible) {
-        onClose();
-        return;
-      }
-
-      if (e.key === "Tab" && modalRef.current) {
-        const focusable = Array.from(
-          modalRef.current.querySelectorAll<HTMLElement>(
-            'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
-          ),
-        ).filter(
-          (el) =>
-            (el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0) &&
-            el.getAttribute("aria-hidden") !== "true",
-        );
-
-        if (focusable.length === 0) {
-          e.preventDefault();
-          return;
-        }
-
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-
-        if (e.shiftKey) {
-          if (document.activeElement === first) {
-            last?.focus();
-            e.preventDefault();
-          }
-        } else {
-          if (document.activeElement === last) {
-            first?.focus();
-            e.preventDefault();
-          }
-        }
-      }
-    };
-
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const frameId = requestAnimationFrame(() => {
-      if (modalRef.current && !modalRef.current.contains(document.activeElement)) {
-        const firstFocusable = modalRef.current.querySelector<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        );
-        firstFocusable?.focus();
-      }
-    });
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      cancelAnimationFrame(frameId);
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-      if (previouslyFocusedElement && typeof previouslyFocusedElement.focus === "function") {
-        previouslyFocusedElement.focus();
-      }
-    };
-  }, [open, dismissible, onClose]);
-
-  if (!open) return null;
+  const blockDismiss = (event: Event) => {
+    if (!dismissible) event.preventDefault();
+  };
 
   return (
-    <div
-      className={cn(
-        "fixed inset-0 flex items-center justify-center p-4 sm:p-6",
-        priority ? "z-modal-priority" : "z-modal",
-      )}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={title ? titleId : undefined}
-      aria-label={title ? undefined : ariaLabel}
-      {...(dismissible ? { closedby: "any" } : {})}
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && dismissible) onClose();
+      }}
     >
-      {/* Backdrop */}
-      <div
-        data-overlay-backdrop="true"
-        className={`fixed inset-0 ${OVERLAY_BACKDROP} transition-opacity animate-in fade-in-0 overscroll-contain`}
-        onClick={(event) => {
-          if (!dismissible) return;
-          // Modern Web Guidance: light-dismiss-a-dialog fallback
-          if (modalRef.current) {
-            const rect = modalRef.current.getBoundingClientRect();
-            const isInside =
-              rect.width > 0 &&
-              rect.height > 0 &&
-              rect.top <= event.clientY &&
-              event.clientY <= rect.top + rect.height &&
-              rect.left <= event.clientX &&
-              event.clientX <= rect.left + rect.width;
-            if (isInside) return;
-          }
-          onClose();
-        }}
-        aria-hidden="true"
-      />
-
-      {/* Modal Dialog Panel */}
-      <div
-        ref={modalRef}
+      <DialogContent
+        priority={priority}
+        showCloseButton={false}
+        {...(subtitle ? {} : { "aria-describedby": undefined })}
+        onEscapeKeyDown={blockDismiss}
+        onInteractOutside={blockDismiss}
         className={cn(
-          "relative z-10 flex w-full flex-col rounded-xl border border-border bg-card text-card-foreground shadow-2xl animate-in fade-in-0 zoom-in-95 max-h-modal overscroll-contain",
+          "flex max-h-modal w-dialog-mobile flex-col gap-0 rounded-xl bg-card p-0 text-card-foreground shadow-2xl sm:w-full",
           SIZE_MAP[size],
           className,
         )}
       >
-        {/* Header */}
+        {!title && <DialogTitle className="sr-only">{ariaLabel}</DialogTitle>}
         {(title || dismissible) && (
           <div className="flex items-start justify-between border-b border-border p-5">
             <div className="flex items-center gap-3">
@@ -180,43 +88,38 @@ export function Modal({
                 </div>
               )}
               <div className="space-y-1">
-                {title && (
-                  <h2 id={titleId} className="text-lg font-semibold leading-none tracking-tight">
-                    {title}
-                  </h2>
-                )}
-                {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+                {title && <DialogTitle className="tracking-tight">{title}</DialogTitle>}
+                {subtitle && <DialogDescription className="text-xs">{subtitle}</DialogDescription>}
               </div>
             </div>
 
             <div className="flex items-center gap-2">
               {headerExtra}
               {dismissible && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={onClose}
-                  className="rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label={labels.close}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
+                <DialogClose asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground"
+                    aria-label={labels.close}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </DialogClose>
               )}
             </div>
           </div>
         )}
 
-        {/* Content Body */}
         <div className="overflow-y-auto p-5">{children}</div>
 
-        {/* Footer */}
         {footer && (
           <div className="flex items-center justify-end gap-3 border-t border-border bg-muted/30 px-5 py-4">
             {footer}
           </div>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

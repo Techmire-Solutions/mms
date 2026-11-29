@@ -32,6 +32,22 @@ vi.mock("@mms/ui", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
+    // The real Modal portals through Radix, which static server markup omits.
+    Modal: ({
+      open,
+      title,
+      children,
+    }: {
+      open: boolean;
+      title: string;
+      children: React.ReactNode;
+    }) =>
+      open ? (
+        <div data-testid="modal">
+          <h2>{title}</h2>
+          {children}
+        </div>
+      ) : null,
     CopyButton: ({ text, label }: { text: string; label?: string }) => (
       <button data-testid="copy-btn" data-text={text}>
         {label}
