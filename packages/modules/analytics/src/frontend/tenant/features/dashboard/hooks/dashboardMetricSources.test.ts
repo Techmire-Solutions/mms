@@ -123,4 +123,59 @@ describe("resolveDashboardMetricSources", () => {
     expect(sources.contacts).toBe(true);
     expect(STUDENTS_MODULE_MANIFEST.permissions.read).toBe("students.read");
   });
+
+  it("gives the faculty shell sessions + attendance even without widgets", () => {
+    const sources = resolveDashboardMetricSources({
+      widgets: [],
+      dashboardRole: "faculty",
+      enabledModules: {},
+      can: allowAll,
+    });
+    expect(sources.sessions).toBe(true);
+    expect(sources.attendance).toBe(true);
+    expect(sources.finance).toBe(false);
+  });
+
+  it("gives the accountant shell finance + attendance even without widgets", () => {
+    const sources = resolveDashboardMetricSources({
+      widgets: [],
+      dashboardRole: "accountant",
+      enabledModules: {},
+      can: allowAll,
+    });
+    expect(sources.finance).toBe(true);
+    expect(sources.attendance).toBe(true);
+    expect(sources.sessions).toBe(false);
+  });
+
+  it("loads hasanat only when a hasanat-distribution widget is active", () => {
+    expect(
+      resolveDashboardMetricSources({
+        widgets: [],
+        dashboardRole: "admin",
+        enabledModules: {},
+        can: allowAll,
+      }).hasanat,
+    ).toBe(false);
+
+    expect(
+      resolveDashboardMetricSources({
+        widgets: [widget({ collection: "hasanat_distributions" })],
+        dashboardRole: "admin",
+        enabledModules: {},
+        can: allowAll,
+      }).hasanat,
+    ).toBe(true);
+  });
+
+  it("loads question-bank only when a questions/tests/results widget is active", () => {
+    expect(
+      resolveDashboardMetricSources({
+        widgets: [widget({ collection: "tests" })],
+        dashboardRole: "admin",
+        enabledModules: {},
+        can: allowAll,
+      }).questionBank,
+    ).toBe(true);
+  });
 });

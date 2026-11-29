@@ -6,7 +6,7 @@ import {
   reportsEquivalentByNameAndFilters,
   stableSerialize,
   type LegacyLocalSavedReport,
-} from "@mms/fe-core/lib/legacySavedReportsMigration";
+} from "./legacySavedReportsMigration";
 
 function legacyReport(
   overrides: Partial<LegacyLocalSavedReport> &

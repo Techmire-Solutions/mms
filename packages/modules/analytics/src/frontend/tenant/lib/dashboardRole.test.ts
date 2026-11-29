@@ -10,7 +10,7 @@ import {
   isDashboardFaculty,
   isDashboardAdmin,
   isDashboardAccountant,
-} from "@/lib/dashboardRole";
+} from "./dashboardRole";
 
 const t = (key: string, params?: Record<string, unknown>) =>
   params ? `${key}:${JSON.stringify(params)}` : key;
