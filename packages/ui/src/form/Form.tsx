@@ -7,6 +7,7 @@ import {
   type FieldValues,
   FormProvider,
   useFormContext,
+  useFormState,
 } from "react-hook-form";
 
 import { cn } from "../utils";
@@ -44,11 +45,12 @@ const FormField = <
 const useFormField = () => {
   const fieldContext = React.useContext(FormFieldContext);
   const itemContext = React.useContext(FormItemContext);
-  const { getFieldState, formState } = useFormContext();
-
+  const { getFieldState } = useFormContext();
+  // Subscribe to this field only (shadcn v4), not the whole form state.
+  const formState = useFormState({ name: fieldContext.name });
   const fieldState = getFieldState(fieldContext.name, formState);
 
-  if (!fieldContext) {
+  if (!fieldContext.name) {
     throw new Error("useFormField should be used within <FormField>");
   }
 
@@ -77,7 +79,7 @@ function FormItem({ className, ref, ...props }: React.ComponentProps<"div">) {
 
   return (
     <FormItemContext.Provider value={itemContextValue}>
-      <div ref={ref} className={cn("space-y-2", className)} {...props} />
+      <div ref={ref} data-slot="form-item" className={cn("grid gap-2", className)} {...props} />
     </FormItemContext.Provider>
   );
 }
@@ -88,7 +90,9 @@ function FormLabel({ className, ref, ...props }: React.ComponentProps<typeof Lab
   return (
     <Label
       ref={ref}
-      className={cn(error && "text-destructive", className)}
+      data-slot="form-label"
+      data-error={!!error}
+      className={cn("mb-0 data-[error=true]:text-destructive", className)}
       htmlFor={formItemId}
       {...props}
     />
@@ -101,6 +105,7 @@ function FormControl({ ref, ...props }: React.ComponentProps<typeof Slot>) {
   return (
     <Slot
       ref={ref}
+      data-slot="form-control"
       id={formItemId}
       aria-describedby={!error ? `${formDescriptionId}` : `${formDescriptionId} ${formMessageId}`}
       aria-invalid={!!error}
@@ -115,6 +120,7 @@ function FormDescription({ className, ref, ...props }: React.ComponentProps<"p">
   return (
     <p
       ref={ref}
+      data-slot="form-description"
       id={formDescriptionId}
       className={cn("text-xs text-muted-foreground", className)}
       {...props}
@@ -124,7 +130,7 @@ function FormDescription({ className, ref, ...props }: React.ComponentProps<"p">
 
 function FormMessage({ className, children, ref, ...props }: React.ComponentProps<"p">) {
   const { error, formMessageId } = useFormField();
-  const body = error ? String(error?.message) : children;
+  const body = error ? String(error?.message ?? "") : children;
 
   if (!body) {
     return null;
@@ -133,6 +139,7 @@ function FormMessage({ className, children, ref, ...props }: React.ComponentProp
   return (
     <p
       ref={ref}
+      data-slot="form-message"
       id={formMessageId}
       className={cn("text-xs font-medium text-destructive", className)}
       {...props}
