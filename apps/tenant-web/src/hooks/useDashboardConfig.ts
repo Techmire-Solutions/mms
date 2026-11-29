@@ -100,7 +100,7 @@ export function useDashboardConfig() {
         const doc = pendingPrefsRef.current;
         pendingPrefsRef.current = null;
         const res = await prefsMutation.mutateAsync({
-          body: { ...doc, expectedUpdatedAt: latestTokenRef.current } as never,
+          body: { ...doc, expectedUpdatedAt: latestTokenRef.current },
         });
         const newToken = (res as { body?: { updatedAt?: string | null } })?.body?.updatedAt;
         if (typeof newToken === "string") latestTokenRef.current = newToken;
@@ -160,7 +160,7 @@ export function useDashboardConfig() {
 
   /** Atomic widget reordering with optimistic cache update. */
   const reorderCustomWidgets = (order: Array<{ id: string; sortOrder: number }>) => {
-    if (!canWriteDashboard) return;
+    if (!canWriteDashboard || !widgetsQuery.hasServerData) return;
     widgetsReorderMutation.mutate({ body: { order } });
   };
 

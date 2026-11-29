@@ -1,9 +1,9 @@
-import { getAnalyticsHost } from "../host.js";
+import { getAnalyticsHost, type HostModulePermissions, type HostPermissions } from "../host.js";
 
-export function usePermissions(...args: any[]): any {
-  return (getAnalyticsHost() as any).usePermissions(...args);
+export function usePermissions(...args: any[]): HostPermissions {
+  return getAnalyticsHost().usePermissions(...args);
 }
 
-export function useModulePermissions(...args: any[]): any {
-  return (getAnalyticsHost() as any).useModulePermissions(...args);
+export function useModulePermissions(...args: any[]): HostModulePermissions {
+  return getAnalyticsHost().useModulePermissions(...args);
 }

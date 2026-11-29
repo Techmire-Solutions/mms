@@ -13,6 +13,7 @@ import type { DashboardRole } from "../../../lib/dashboardRole";
 import { fetchDashboardSummaryAsync } from "./dashboardApi";
 
 import { DASHBOARD_SUMMARY_QUERY_KEY_ROOT } from "@mms/fe-core/query/dashboardQueryKeys";
+import { SUMMARY_STALE_TIME } from "@mms/fe-core/query/queryClient";
 export { DASHBOARD_SUMMARY_QUERY_KEY_ROOT };
 /**
  * The server filters sections by the caller's authoritative permissions, so the
@@ -41,7 +42,9 @@ export function dashboardSummaryQueryOptions(options: DashboardSummaryQueryOptio
     queryKey: DASHBOARD_SUMMARY_QUERY_KEY(date),
     queryFn: ({ signal }) => fetchDashboardSummaryAsync(date, role, signal),
     enabled: authenticated && enabled,
-    staleTime: 30_000,
+    // Match the SSOT dashboard-KPI staleness bound (module `/metrics` + widget
+    // aggregates share the same constant) instead of a divergent 30s magic number.
+    staleTime: SUMMARY_STALE_TIME,
     refetchOnWindowFocus: true,
     // Realtime events also invalidate this root; the interval only bounds
     // staleness when the socket is unavailable (workspace-local attendance).

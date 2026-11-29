@@ -1,6 +1,27 @@
 import type { ComponentType } from "react";
 
-export type AnalyticsHostHook = (...args: any[]) => any;
+export type AnalyticsHostHook<Args extends unknown[] = any[], Result = any> = (
+  ...args: Args
+) => Result;
+
+/** Structural shapes for the app-bound hooks the analytics module narrows at the call site. */
+export interface HostPermissions {
+  can: (permission: string) => boolean;
+  role: string;
+  permissions?: string[];
+}
+
+export interface HostModulePermissions {
+  canRead: boolean;
+  canWrite: boolean;
+  canDelete: boolean;
+  canManage: boolean;
+}
+
+export interface HostFinanceCurrency {
+  formatCurrency: (value: number | string | null | undefined) => string;
+  activeCurrency: { code: string };
+}
 
 export interface AnalyticsHostValue {
   useCurrency: AnalyticsHostHook;
@@ -12,12 +33,12 @@ export interface AnalyticsHostValue {
   useModulePermissions: AnalyticsHostHook;
   useIsAdminViewer: AnalyticsHostHook;
   collections: Record<string, Record<string, AnalyticsHostHook> & Record<string, unknown>>;
-  ChartTooltip: ComponentType<any>;
-  ChartTooltipRow: ComponentType<any>;
-  SessionsTable: ComponentType<any>;
-  MessagingReportsVolumeChart: ComponentType<any>;
+  ChartTooltip: ComponentType<Record<string, unknown>>;
+  ChartTooltipRow: ComponentType<Record<string, unknown>>;
+  SessionsTable: ComponentType<Record<string, unknown>>;
+  MessagingReportsVolumeChart: ComponentType<Record<string, unknown>>;
   dashboardWidgetRegistry: Record<string, unknown>;
-  reportModuleAdapters: Record<string, ComponentType<any>>;
+  reportModuleAdapters: Record<string, ComponentType<Record<string, unknown>>>;
   reportLibs: Record<string, unknown>;
 }
 
