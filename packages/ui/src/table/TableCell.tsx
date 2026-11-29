@@ -36,6 +36,7 @@ export function TableCell({
   if (isRowHeader) {
     return (
       <th
+        data-slot="table-cell"
         ref={ref}
         role="rowheader"
         scope="row"
@@ -59,6 +60,7 @@ export function TableCell({
 
   return (
     <td
+      data-slot="table-cell"
       ref={ref}
       role="cell"
       title={resolvedTitle}

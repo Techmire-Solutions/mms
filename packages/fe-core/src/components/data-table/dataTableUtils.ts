@@ -10,7 +10,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function defaultSearchValue(row: unknown, columnId: string): DataTableSearchValue {
+export function defaultSearchValue(row: unknown, columnId: string): DataTableSearchValue {
   if (!isRecord(row)) return undefined;
   const value = row[columnId];
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean")
@@ -117,7 +117,7 @@ export function filterDataTableRows<TData>(
   });
 }
 
-function compareSearchValues(a: unknown, b: unknown): number {
+export function compareSearchValues(a: unknown, b: unknown): number {
   if (a === b) return 0;
   if (a == null) return 1;
   if (b == null) return -1;
