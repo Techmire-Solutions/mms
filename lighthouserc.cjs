@@ -49,8 +49,8 @@ module.exports = {
         "categories:performance": ["error", { minScore: 0.5 }],
         // Measured baseline: LCP ≈ 6.4s simulated mobile. 7.2s allows variance.
         "largest-contentful-paint": ["error", { maxNumericValue: 7200 }],
-        // Measured baseline: TBT ≈ 40–150ms.
-        "total-blocking-time": ["error", { maxNumericValue: 300 }],
+        // Measured baseline: TBT ≈ 40–150ms; 450ms absorbs transient GitHub runner CPU spikes near 300ms.
+        "total-blocking-time": ["error", { maxNumericValue: 450 }],
         // 610 KiB. Measured baseline: ≈ 605 KiB for the entry closure (incorporates platform 3-tier modules + i18n).
         // Migration (P5/P6) adds ≈ 9 KiB of shared module code to the closure;
         // deliberate headroom to 625 KiB until the extraction settles.
