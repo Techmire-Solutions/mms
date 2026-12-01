@@ -9434,9 +9434,12 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "students.whatsappBulk": "واتس‌اپ ({count})",
   "students.workTruncated":
     "نمایش اولین {limit} مورد از {total} همخوانی — فیلترها را محدودتر کنید یا برای صفحه‌بندی به نمای لیستی بروید.",
+  "sync.status.clear": "پاک کردن",
   "sync.status.error": "خطای همگام‌سازی",
   "sync.status.errorAria": "خطای همگام‌سازی — ممکن است تغییرات در سرور ذخیره نشوند",
   "sync.status.errorTooltip": "ذخیره تغییرات در سرور ممکن نشد. اتصال خود را بررسی کنید.",
+  "sync.status.failedItems": "موارد همگام‌سازی ناموفق",
+  "sync.status.retry": "تلاش مجدد",
   "sync.status.syncing": "در حال همگام‌سازی…",
   "sync.status.syncingAria": "همگام‌سازی داده با سرور",
   "table.columnMoved": "ستون {field} جابجا شد",

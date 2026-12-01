@@ -121,6 +121,9 @@ overrides:
   # Security: happy-dom GHSA-834v-8h66-3h79 unsanitized import alias leads to host code execution.
   # Transitive path: @vitest/coverage-v8 > vitest > happy-dom.
   happy-dom: ">=21.0.4"
+  # Security: cross-spawn GHSA-ghv9-86vm-4v8m command injection on Windows when spawning batch files.
+  # Transitive path: eslint -> cross-spawn.
+  cross-spawn: ">=7.1.0"
 
 # REVIEWED EXCEPTION — picomatch <=4.0.7 (GHSA-fc5q-39xc-vjpf): ReDoS through
 # single-branch repeated extglobs. Dev-tooling only (vitest → vite → picomatch;

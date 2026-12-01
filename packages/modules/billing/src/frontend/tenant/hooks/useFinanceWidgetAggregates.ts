@@ -11,6 +11,24 @@ export type FinanceWidgetAggregateWidgetInput = WidgetQuery & {
   collection: string;
 };
 
+const VALID_OPERATIONS = new Set<WidgetQuery["operation"]>(["count", "sum", "avg", "percentage"]);
+
+export function toFinanceWidgetQuery(widget: FinanceWidgetAggregateWidgetInput): WidgetQuery {
+  return {
+    id: widget.id,
+    operation: widget.operation,
+    ...(widget.targetField !== undefined ? { targetField: widget.targetField } : {}),
+    ...(widget.filterField !== undefined ? { filterField: widget.filterField } : {}),
+    ...(widget.filterOperator !== undefined ? { filterOperator: widget.filterOperator } : {}),
+    ...(widget.filterValue !== undefined ? { filterValue: widget.filterValue } : {}),
+    ...(widget.xAxisField !== undefined ? { xAxisField: widget.xAxisField } : {}),
+    ...(widget.filters !== undefined ? { filters: widget.filters } : {}),
+    ...(widget.chartLimit !== undefined ? { chartLimit: widget.chartLimit } : {}),
+    ...(widget.dateFrom !== undefined ? { dateFrom: widget.dateFrom } : {}),
+    ...(widget.dateTo !== undefined ? { dateTo: widget.dateTo } : {}),
+  };
+}
+
 /**
  * Server-side finance widget aggregates (`POST /api/finance/widget-aggregates`).
  * Used by dashboard custom cards instead of paging `finance_invoices` to the client
@@ -26,8 +44,14 @@ export function useFinanceWidgetAggregates(
 
   const { queries, querySignature } = useMemo(() => {
     const resolvedQueries = widgets
-      .filter((widget) => widget.collection === "finance_invoices")
-      .map(({ collection: _collection, ...query }) => query);
+      .filter(
+        (widget) =>
+          widget.collection === "finance_invoices" &&
+          typeof widget.id === "string" &&
+          widget.id.length > 0 &&
+          VALID_OPERATIONS.has(widget.operation),
+      )
+      .map(toFinanceWidgetQuery);
 
     const signature = JSON.stringify(
       [...resolvedQueries]
@@ -50,7 +74,6 @@ export function useFinanceWidgetAggregates(
       fetchWidgetAggregatesBatched(queries, (batch) =>
         apiContract.finance.widgetAggregates({
           body: { widgets: batch },
-          signal,
           fetchOptions: { signal },
         }),
       ),

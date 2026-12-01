@@ -9396,9 +9396,12 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "students.whatsappBulk": "WhatsApp ({count})",
   "students.workTruncated":
     "پہلے {limit} از {total} دکھائے جا رہے ہیں — فلٹر تنگ کریں یا صفحہ بندی کے لیے فہرست دیکھیں۔",
+  "sync.status.clear": "صاف کریں",
   "sync.status.error": "ہم آہنگی کی خرابی",
   "sync.status.errorAria": "ہم آہنگی کی خرابی — تبدیلیاں سرور پر محفوظ نہیں ہو سکتیں",
   "sync.status.errorTooltip": "تبدیلیاں سرور پر محفوظ نہیں ہو سکیں۔ اپنا کنکشن چیک کریں۔",
+  "sync.status.failedItems": "ناکام ہم آہنگی آئٹمز",
+  "sync.status.retry": "دوبارہ کوشش کریں",
   "sync.status.syncing": "ہم آہنگ ہو رہا ہے…",
   "sync.status.syncingAria": "ڈیٹا سرور سے ہم آہنگ ہو رہا ہے",
   "table.columnMoved": "{field} کالم منتقل ہوا",
