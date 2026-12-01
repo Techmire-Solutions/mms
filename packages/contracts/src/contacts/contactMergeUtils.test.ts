@@ -79,4 +79,55 @@ describe("mergeContacts — existing collection behaviour stays intact", () => {
     expect(merged.phones).toHaveLength(1);
     expect(merged.phones?.[0]?.number).toBe("03001234567");
   });
+
+  it("does not duplicate last name when merging two contacts named Muhammad Kashan", () => {
+    const keep = contact({
+      id: "keep",
+      firstName: "Muhammad Kashan",
+      lastName: "",
+      name: "Muhammad Kashan",
+    });
+    const other = contact({
+      id: "other",
+      firstName: "Muhammad",
+      lastName: "Kashan",
+      name: "Muhammad Kashan",
+    });
+
+    const merged = mergeContacts(keep, other);
+    expect(merged.name).toBe("Muhammad Kashan");
+  });
+
+  it("sanitizes null optional fields and placeholder dashes for write validation", async () => {
+    const { sanitizeMergedContactForWrite } = await import("./contactMergeSanitizer.js");
+    const { buildContactMergeBodySchema, buildContactWriteSchema } =
+      await import("../schemas/contacts.dto.js");
+
+    const rawMerged = {
+      id: "keep",
+      firstName: "Muhammad Kashan",
+      lastName: null,
+      name: "Muhammad Kashan",
+      phone: "—",
+      email: null,
+      cnic: "—",
+      dob: null,
+      gender: null,
+      address: "—",
+      notes: null,
+      phones: [{ number: "—" }, { number: "+923001234567", label: null }],
+      emails: [{ address: "—" }],
+    };
+
+    const sanitized = sanitizeMergedContactForWrite(rawMerged as Record<string, unknown>);
+    const writeResult = buildContactWriteSchema().safeParse(sanitized);
+    expect(writeResult.success).toBe(true);
+
+    const mergeBodyResult = buildContactMergeBodySchema().safeParse({
+      keepId: "keep",
+      deleteId: "other",
+      merged: rawMerged,
+    });
+    expect(mergeBodyResult.success).toBe(true);
+  });
 });

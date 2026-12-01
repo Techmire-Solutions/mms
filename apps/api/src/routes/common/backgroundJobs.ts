@@ -52,7 +52,7 @@ export default async function backgroundJobRoutes(
     }
     if (!job) return sendNotFound(reply, "Export file not found or expired");
     if (!(await enforceModuleAccess(request, reply, job.moduleId, "export"))) return;
-    let stream: NodeJS.ReadableStream;
+    let payload: NodeJS.ReadableStream | Buffer | string;
     let contentType: string;
     try {
       const artifact = await getExportArtifact(String(user.id), params.data.id);
@@ -60,29 +60,42 @@ export default async function backgroundJobRoutes(
         return sendNotFound(reply, "Export file not found or expired");
       }
 
+      const filename = artifact.filename || "contacts-export.csv";
+      const defaultType = filename.toLowerCase().endsWith(".vcf")
+        ? "text/vcard; charset=utf-8"
+        : "text/csv; charset=utf-8";
+      contentType = artifact.contentType || defaultType;
+
       // Streamed (keyed) artifacts are served straight from blob storage without
-      // re-buffering the file in memory; legacy artifacts send the stored string.
+      // re-buffering the file in memory; inline artifacts are sent as a UTF-8 Buffer.
       if (artifact.key && artifact.storageType) {
-        stream = await readStreamFromStorage(artifact.key, artifact.storageType);
-        const defaultType = artifact.filename.toLowerCase().endsWith(".vcf")
-          ? "text/vcard; charset=utf-8"
-          : "text/csv; charset=utf-8";
-        contentType = artifact.contentType || defaultType;
+        const source = await readStreamFromStorage(artifact.key, artifact.storageType);
+        if (
+          Buffer.isBuffer(source) ||
+          typeof source === "string" ||
+          typeof (source as NodeJS.ReadableStream)?.pipe === "function"
+        ) {
+          payload = source;
+        } else if (
+          source &&
+          typeof (source as unknown as { getReader?: unknown }).getReader === "function"
+        ) {
+          payload = Readable.fromWeb(source as never);
+        } else {
+          payload = Buffer.from(
+            typeof artifact.content === "string" ? artifact.content : "",
+            "utf8",
+          );
+        }
       } else {
-        stream = Readable.from([artifact.content ?? ""]);
-        contentType = artifact.filename.toLowerCase().endsWith(".vcf")
-          ? "text/vcard; charset=utf-8"
-          : "text/csv; charset=utf-8";
+        payload = Buffer.from(typeof artifact.content === "string" ? artifact.content : "", "utf8");
       }
 
       reply.header("Content-Type", contentType);
-      reply.header("Content-Disposition", buildContentDisposition(artifact.filename));
-      const nodeStream =
-        typeof (stream as { pipe?: unknown }).pipe === "function"
-          ? stream
-          : Readable.fromWeb(stream as unknown as import("node:stream/web").ReadableStream);
-      return reply.send(nodeStream);
+      reply.header("Content-Disposition", buildContentDisposition(filename));
+      return reply.send(payload);
     } catch (err) {
+      reply.header("Content-Type", "application/json; charset=utf-8");
       request.log.error(err, "Failed to stream export artifact");
       return sendDatabaseError(reply, "Failed to download export", err);
     }

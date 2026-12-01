@@ -86,7 +86,7 @@ export function AvatarCropper({ src, onCrop, onCancel }: AvatarCropperProps): Re
                 width: previewSize,
                 height: previewSize,
                 cursor: dragging ? "grabbing" : "grab",
-                borderRadius: "50%",
+                borderRadius: "1rem",
               }}
               onMouseDown={onMouseDown}
               onMouseMove={onMouseMove}

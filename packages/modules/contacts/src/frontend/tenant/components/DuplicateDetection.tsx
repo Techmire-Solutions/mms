@@ -48,6 +48,10 @@ export function DuplicateDetection({
     batchConfirmOpen,
     setBatchConfirmOpen,
     handleBatchMergeHighConfidence,
+    mergeAllMerging,
+    mergeAllConfirmOpen,
+    setMergeAllConfirmOpen,
+    handleMergeAll,
     setMerging,
     handleLoadMoreDuplicates,
     handleMergeConfirm,
@@ -77,6 +81,10 @@ export function DuplicateDetection({
         batchConfirmOpen={batchConfirmOpen}
         setBatchConfirmOpen={setBatchConfirmOpen}
         onBatchMergeConfirm={handleBatchMergeHighConfidence}
+        mergeAllMerging={mergeAllMerging}
+        mergeAllConfirmOpen={mergeAllConfirmOpen}
+        setMergeAllConfirmOpen={setMergeAllConfirmOpen}
+        onMergeAllConfirm={handleMergeAll}
         canWrite={canWrite}
         onClose={onClose}
         onMergePair={setMerging}

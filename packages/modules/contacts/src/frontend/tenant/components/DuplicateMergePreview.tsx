@@ -6,6 +6,7 @@ import {
   buildContactWriteSchema,
   collectContactWriteExtraFieldKeys,
   mergeContacts,
+  sanitizeMergedContactForWrite,
   getDisplayName,
   normalizeContactTagName,
   splitContactTags,
@@ -117,7 +118,8 @@ export function MergePreview({
         fields: fieldConfig,
       }),
     );
-    const parsed = schema.safeParse(customMerged);
+    const sanitized = sanitizeMergedContactForWrite(customMerged as Record<string, unknown>);
+    const parsed = schema.safeParse(sanitized);
     if (!parsed.success) {
       setMergeError(translateValidationMessage(parsed.error.issues[0]?.message, t));
       return;

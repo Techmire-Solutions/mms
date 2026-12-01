@@ -97,6 +97,40 @@ describe("DuplicateDetectionModal Component", () => {
 
     expect(html).toContain("contacts.duplicates.batchMergeHigh");
   });
+
+  it("renders Merge All button when activePairs is non-empty and onMergeAllConfirm is provided", () => {
+    const html = renderToStaticMarkup(
+      <DuplicateDetectionModal
+        prefs={DEFAULT_CONTACT_PREFERENCES}
+        pairsLoading={false}
+        pairsFetching={false}
+        pairsError={false}
+        hasMore={false}
+        activePairs={[duplicatePair(1), duplicatePair(2)]}
+        totalPairs={2}
+        tierCounts={{ all: 2, high: 0, medium: 2, low: 0 }}
+        searchQuery=""
+        setSearchQuery={vi.fn()}
+        tierFilter="all"
+        setTierFilter={vi.fn()}
+        keepIndex={{}}
+        totalMerged={0}
+        canWrite={true}
+        mergeAllMerging={false}
+        mergeAllConfirmOpen={false}
+        setMergeAllConfirmOpen={vi.fn()}
+        onMergeAllConfirm={vi.fn()}
+        onClose={vi.fn()}
+        onMergePair={vi.fn()}
+        onDismiss={vi.fn()}
+        onSelectKeep={vi.fn()}
+        onLoadMore={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain("contacts.duplicates.mergeAll");
+  });
 });
 
 function duplicatePair(index: number) {
