@@ -21,7 +21,17 @@ export function scopedStorageKey(key: string): string {
 /** Possible states of the background server synchronization. */
 export type SyncStatus = "idle" | "syncing" | "error";
 
+export interface FailedSyncEntry {
+  url: string;
+  method: string;
+  body: unknown;
+  status?: number;
+  errorKey?: string;
+  timestamp: number;
+}
+
 let _syncStatus: SyncStatus = "idle";
+const _failedSyncs = new Map<string, FailedSyncEntry>();
 
 /**
  * Returns the current background sync status.
@@ -30,6 +40,17 @@ let _syncStatus: SyncStatus = "idle";
  */
 export function getSyncStatus(): SyncStatus {
   return _syncStatus;
+}
+
+/** Returns a snapshot of any background syncs that failed. */
+export function getFailedSyncs(): FailedSyncEntry[] {
+  return Array.from(_failedSyncs.values());
+}
+
+/** Clears recorded sync failures and resets the global sync status to idle. */
+export function clearFailedSyncs(): void {
+  _failedSyncs.clear();
+  setSyncStatus("idle");
 }
 
 export function setSyncStatus(status: SyncStatus): void {
@@ -68,6 +89,7 @@ export async function syncToServer(
   method: string = "POST",
   options?: { signal?: AbortSignal },
 ): Promise<ServerSyncResult> {
+  const entryKey = `${method}:${url}`;
   try {
     setSyncStatus("syncing");
     const response = await apiFetch(url, {
@@ -85,7 +107,6 @@ export async function syncToServer(
           { context: "db.syncToServer", url, status: response.status },
         );
       }
-      setSyncStatus(expectedPreAuth || isAuthFailure ? "idle" : "error");
       let errorKey: string | undefined;
       try {
         const payload = (await response.json()) as { message?: unknown; error?: unknown };
@@ -97,18 +118,50 @@ export async function syncToServer(
       } catch {
         // Ignore non-JSON error bodies.
       }
+      if (expectedPreAuth || isAuthFailure) {
+        setSyncStatus(_failedSyncs.size > 0 ? "error" : "idle");
+      } else {
+        _failedSyncs.set(entryKey, {
+          url,
+          method,
+          body,
+          status: response.status,
+          errorKey,
+          timestamp: Date.now(),
+        });
+        setSyncStatus("error");
+      }
       return { ok: false, status: response.status, errorKey };
     }
-    setSyncStatus("idle");
+    _failedSyncs.delete(entryKey);
+    setSyncStatus(_failedSyncs.size > 0 ? "error" : "idle");
     return { ok: true };
   } catch (error) {
     if ((error as { name?: string })?.name === "AbortError") {
-      setSyncStatus("idle");
+      setSyncStatus(_failedSyncs.size > 0 ? "error" : "idle");
       return { ok: false };
     }
     reportClientError(error, { context: "db.syncToServer", url });
+    _failedSyncs.set(entryKey, {
+      url,
+      method,
+      body,
+      timestamp: Date.now(),
+    });
     setSyncStatus("error");
     return { ok: false };
+  }
+}
+
+/** Retries all recorded failed background syncs. */
+export async function retryFailedSyncs(): Promise<void> {
+  const entries = getFailedSyncs();
+  if (entries.length === 0) {
+    setSyncStatus("idle");
+    return;
+  }
+  for (const entry of entries) {
+    await syncToServer(entry.url, entry.body, entry.method);
   }
 }
 

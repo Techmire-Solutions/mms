@@ -7,6 +7,13 @@ import {
 } from "@mms/contracts";
 import { accountingAccounts, accountingEntries, accountingJournalLines } from "@mms/db/schema";
 import { withTenantRead } from "@mms/db/context";
+import { workspaceTodayIso } from "./workspaceDay.js";
+
+/** Shift a YYYY-MM-DD calendar day by a signed number of days (DST-safe). */
+export function shiftCalendarDay(isoDay: string, deltaDays: number): string {
+  const [year, month, day] = isoDay.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + deltaDays)).toISOString().slice(0, 10);
+}
 
 /**
  * SQL aggregates for Accounting command-centre metrics. Sign conventions
@@ -28,7 +35,12 @@ export async function aggregateAccountingCommandMetrics(
   const subdomain = tenant.trim().toLowerCase();
   const safePeriodDays =
     Number.isFinite(periodDays) && periodDays > 0 ? periodDays : MODULE_METRICS_DEFAULT_PERIOD_DAYS;
-  const periodStart = new Date(Date.now() - safePeriodDays * 86_400_000).toISOString().slice(0, 10);
+  // Workspace-local calendar window: `accountingEntries.date` is a YYYY-MM-DD `date`
+  // column, so the boundary must derive from the workspace's day, not the server's UTC
+  // clock (a UTC `toISOString().slice(0,10)` lands on the wrong day for a workspace
+  // ahead of/behind UTC). Calendar-day arithmetic (not a fixed +24h step) also keeps
+  // the boundary correct across DST transitions.
+  const periodStart = shiftCalendarDay(await workspaceTodayIso(subdomain), -safePeriodDays);
 
   return withTenantRead(subdomain, async (tx) => {
     const activeEntries = and(

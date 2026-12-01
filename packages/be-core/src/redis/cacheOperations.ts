@@ -1,4 +1,5 @@
 import { getRedisClient, checkIsRedisConnected } from "./client.js";
+import { logger } from "../logger/index.js";
 
 // In-memory fallback map when Redis is not reachable or in non-Redis test runs (bounded to 5000 entries)
 const IN_MEMORY_STORE_MAX_ENTRIES = 5000;
@@ -33,8 +34,8 @@ export async function redisSet(key: string, value: string, ttlSeconds?: number):
         await client.set(key, value);
       }
       return;
-    } catch {
-      // Fallback to in-memory
+    } catch (err) {
+      logger.warn({ err, key }, "Redis set failed; falling back to in-memory cache");
     }
   }
 

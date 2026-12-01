@@ -27,17 +27,39 @@ export type OutstandingFeeRecipientRow = Pick<
   "studentId" | "student" | "contact" | "email" | "amount" | "dueDate"
 >;
 
+/** Normalized messaging recipient for an outstanding/overdue row. */
+export interface OutstandingRecipient {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  amount: number;
+  dueDate: string;
+}
+
+/** Canonical recipient builder shared by every dashboard "remind" surface. */
+export function buildOutstandingRecipient(input: OutstandingRecipient): OutstandingRecipient {
+  return {
+    id: input.id,
+    name: input.name,
+    phone: input.phone,
+    email: input.email,
+    amount: input.amount,
+    dueDate: input.dueDate,
+  };
+}
+
 /** Build a messaging recipient from an outstanding-fee row. Shared by the
  *  row messaging actions and the "send all reminders" bulk action. */
 export function buildOutstandingFeeRecipient(row: OutstandingFeeRecipientRow) {
-  return {
+  return buildOutstandingRecipient({
     id: row.studentId,
     name: row.student,
     phone: row.contact,
     email: row.email,
     amount: row.amount,
     dueDate: row.dueDate,
-  };
+  });
 }
 
 export function OutstandingFeeMessagingActions({

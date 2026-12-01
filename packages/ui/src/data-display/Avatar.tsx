@@ -27,6 +27,7 @@ export interface AvatarProps
 export function Avatar({ className, size, ref, ...props }: AvatarProps) {
   return (
     <AvatarPrimitive.Root
+      data-slot="avatar"
       ref={ref}
       className={cn(avatarVariants({ size }), className)}
       {...props}
@@ -53,12 +54,13 @@ export function AvatarImage({
   const resolvedLoading = loading ?? (fetchPriority === "high" ? "eager" : "lazy");
   return (
     <AvatarPrimitive.Image
+      data-slot="avatar-image"
       ref={ref}
       loading={resolvedLoading}
       decoding={decoding}
       fetchPriority={fetchPriority}
       className={cn(
-        "aspect-square h-full w-full rounded-[inherit] object-cover transition-opacity duration-200",
+        "aspect-square size-full rounded-[inherit] object-cover transition-opacity duration-200",
         className,
       )}
       {...props}
@@ -73,9 +75,10 @@ export function AvatarFallback({
 }: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
   return (
     <AvatarPrimitive.Fallback
+      data-slot="avatar-fallback"
       ref={ref}
       className={cn(
-        "flex h-full w-full items-center justify-center rounded-[inherit] bg-muted font-bold select-none leading-none",
+        "flex size-full items-center justify-center rounded-[inherit] bg-muted font-bold select-none leading-none",
         className,
       )}
       {...props}

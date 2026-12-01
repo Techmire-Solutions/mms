@@ -24,7 +24,7 @@ describe("notify.archivedWithUndo (§7.8 Optimistic Soft-Delete)", () => {
       description?: string;
       variant: string;
       duration: number;
-      action: React.ReactElement;
+      action: { label: string; onClick: () => void };
     };
 
     expect(toastArgs.title).toBe("Record archived");
@@ -33,29 +33,13 @@ describe("notify.archivedWithUndo (§7.8 Optimistic Soft-Delete)", () => {
     expect(toastArgs.duration).toBe(NOTIFY_DURATION.long);
     expect(toastArgs.action).toBeDefined();
 
-    // Verify clicking the Undo action calls onUndo
-    const actionProps = toastArgs.action.props as {
-      onClick: () => void;
-      onKeyDown: (e: React.KeyboardEvent) => void;
-      children: React.ReactNode;
-    };
-    expect(actionProps.children).toBe("Undo");
+    // sonner renders the label/onClick action as a real button.
+    expect(toastArgs.action.label).toBe("Undo");
 
-    actionProps.onClick();
+    toastArgs.action.onClick();
     expect(onUndo).toHaveBeenCalledTimes(1);
 
-    // Verify accessible keyboard interaction (Enter and Space)
-    const preventDefault = vi.fn();
-    actionProps.onKeyDown({ key: "Enter", preventDefault } as unknown as React.KeyboardEvent);
-    expect(preventDefault).toHaveBeenCalled();
-    expect(onUndo).toHaveBeenCalledTimes(2);
-
-    const preventDefaultSpace = vi.fn();
-    actionProps.onKeyDown({
-      key: " ",
-      preventDefault: preventDefaultSpace,
-    } as unknown as React.KeyboardEvent);
-    expect(preventDefaultSpace).toHaveBeenCalled();
-    expect(onUndo).toHaveBeenCalledTimes(3);
+    // Enter/Space activation is native: sonner renders the action as a <button>
+    // (covered end to end in softDeleteUx.test.tsx).
   });
 });

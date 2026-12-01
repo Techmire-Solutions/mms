@@ -71,6 +71,7 @@ export const financePreferencesResponseSchema = z.object({
 export const financeWidgetAggregateResultSchema = z.object({
   value: z.number(),
   totalCount: z.number(),
+  matchedCount: z.number().optional(),
   chartData: z.array(z.object({ name: z.string(), value: z.number() })),
 });
 

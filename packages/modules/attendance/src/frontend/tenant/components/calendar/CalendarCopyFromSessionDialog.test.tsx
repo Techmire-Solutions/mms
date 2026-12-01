@@ -69,7 +69,7 @@ describe("CalendarCopyFromSessionDialog dirty guard", () => {
     await selectSource("s1");
 
     await act(async () => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
 
     expect(onClose).not.toHaveBeenCalled();
@@ -88,7 +88,7 @@ describe("CalendarCopyFromSessionDialog dirty guard", () => {
     await renderDialog(onClose);
 
     await act(async () => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
 
     expect(onClose).toHaveBeenCalledTimes(1);

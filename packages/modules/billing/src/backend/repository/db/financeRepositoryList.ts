@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   dedupeTrimmedIds,
   OPEN_INVOICE_STATUSES,
+  roundMoneyAmount,
   type FinanceCommandMetricsSnapshot,
   type FinanceListQuery,
   type FinanceInvoicesListPageResult,
@@ -155,13 +156,13 @@ export async function aggregateFinanceCommandMetrics(
       paid: Number(row?.paid ?? 0),
       partial: Number(row?.partial ?? 0),
       totalPayments: Number(paymentRow?.totalPayments ?? 0),
-      collectedTotal: Number(row?.collectedTotal ?? 0),
-      outstandingBalance: Number(row?.outstandingBalance ?? 0),
-      discountTotal: Number(row?.discountTotal ?? 0),
-      collectedThisMonth: Number(row?.collectedThisMonth ?? 0),
-      collectedPrevMonth: Number(row?.collectedPrevMonth ?? 0),
-      outstandingThisMonth: Number(row?.outstandingThisMonth ?? 0),
-      outstandingPrevMonth: Number(row?.outstandingPrevMonth ?? 0),
+      collectedTotal: roundMoneyAmount(row?.collectedTotal ?? "0"),
+      outstandingBalance: roundMoneyAmount(row?.outstandingBalance ?? "0"),
+      discountTotal: roundMoneyAmount(row?.discountTotal ?? "0"),
+      collectedThisMonth: roundMoneyAmount(row?.collectedThisMonth ?? "0"),
+      collectedPrevMonth: roundMoneyAmount(row?.collectedPrevMonth ?? "0"),
+      outstandingThisMonth: roundMoneyAmount(row?.outstandingThisMonth ?? "0"),
+      outstandingPrevMonth: roundMoneyAmount(row?.outstandingPrevMonth ?? "0"),
     };
   });
 }

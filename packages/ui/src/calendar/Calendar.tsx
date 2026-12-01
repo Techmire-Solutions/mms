@@ -26,6 +26,7 @@ function Calendar({
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      data-slot="calendar"
       className={cn("p-3", className)}
       classNames={{
         months:
@@ -63,8 +64,9 @@ function Calendar({
           "bg-primary text-primary-foreground font-bold shadow-sm shadow-primary/30 hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground rounded-lg",
         today:
           "font-bold text-primary ring-1.5 ring-primary/40 rounded-lg [&:not([aria-selected])]:bg-primary/5",
-        outside: "day-outside text-muted-foreground/40",
-        disabled: "text-muted-foreground/45 cursor-not-allowed pointer-events-none",
+        outside: "day-outside text-muted-foreground",
+        // Disabled days are exempt from WCAG contrast; opacity marks them unavailable.
+        disabled: "text-muted-foreground opacity-50 cursor-not-allowed pointer-events-none",
         range_middle: "aria-selected:bg-accent aria-selected:text-accent-foreground",
         hidden: "invisible",
         dropdowns: "flex justify-center gap-1.5 items-center z-elevated",
@@ -93,7 +95,7 @@ function Calendar({
           );
         },
         Dropdown: CalendarDropdown,
-        DayButton: ({ day: _day, modifiers, className: buttonClassName, ...buttonProps }) => {
+        DayButton: ({ day, modifiers, className: buttonClassName, ...buttonProps }) => {
           const isSelected = Boolean(modifiers.selected);
           const isToday = Boolean(modifiers.today);
           const isOutside = Boolean(modifiers.outside);
@@ -107,6 +109,14 @@ function Calendar({
           return (
             <button
               type="button"
+              data-slot="calendar-day-button"
+              data-day={day.date.toLocaleDateString()}
+              data-selected-single={
+                isSelected && !isRangeStart && !isRangeEnd && !isRangeMiddle ? true : undefined
+              }
+              data-range-start={isRangeStart || undefined}
+              data-range-end={isRangeEnd || undefined}
+              data-range-middle={isRangeMiddle || undefined}
               className={cn(
                 "relative h-8 w-8 min-h-8 min-w-8 p-0 font-medium text-xs transition-all duration-100 flex items-center justify-center select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background before:absolute before:-inset-1.5 before:content-['']",
                 // Unselected default
@@ -139,7 +149,7 @@ function Calendar({
                   !isDisabled &&
                   !isSelected &&
                   !isRangeMiddle &&
-                  "text-muted-foreground/40 hover:bg-muted/40 rounded-lg cursor-pointer",
+                  "text-muted-foreground hover:bg-muted/40 rounded-lg cursor-pointer",
                 // Non-instructional days: tinted plus a dot, so the cue is not colour alone
                 isHoliday &&
                   !isSelected &&
@@ -150,7 +160,7 @@ function Calendar({
                 // Disabled days (clearly legible muted text without double-opacity fade)
                 isDisabled &&
                   !isSelected &&
-                  "text-muted-foreground/45 cursor-not-allowed pointer-events-none rounded-lg",
+                  "text-muted-foreground opacity-50 cursor-not-allowed pointer-events-none rounded-lg",
                 buttonClassName,
               )}
               {...buttonProps}

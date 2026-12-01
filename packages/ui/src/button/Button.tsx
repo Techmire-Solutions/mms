@@ -51,7 +51,8 @@ export const buttonVariants = cva(
     // 1.95:1 against the dark ring (WCAG 1.4.11 needs 3:1).
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     "disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none",
-    "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+    "aria-invalid:ring-2 aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+    "[&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
   ].join(" "),
   {
     variants: {
@@ -61,7 +62,7 @@ export const buttonVariants = cva(
         destructive: SOLID_DESTRUCTIVE,
         danger: SOLID_DESTRUCTIVE,
         outline:
-          "border border-input bg-transparent text-foreground shadow-none hover:bg-muted hover:text-foreground active:bg-muted/80 disabled:bg-transparent",
+          "border border-input bg-transparent text-foreground shadow-xs hover:bg-muted hover:text-foreground active:bg-muted/80 disabled:bg-transparent",
         secondary: SOLID_SECONDARY,
         ghost:
           "text-foreground shadow-none hover:bg-muted hover:text-foreground active:bg-muted/80 disabled:bg-transparent",
@@ -163,6 +164,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     if (asChild) {
       return (
         <Comp
+          data-slot="button"
           className={classes}
           ref={ref}
           title={title}
@@ -180,6 +182,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     return (
       <Comp
+        data-slot="button"
         className={classes}
         ref={ref}
         title={title}

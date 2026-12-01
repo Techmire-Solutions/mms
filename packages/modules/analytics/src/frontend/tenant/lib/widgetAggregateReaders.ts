@@ -19,6 +19,7 @@ import {
   ENROLLMENTS_METRICS_QUERY_KEY,
   ENROLLMENTS_WIDGET_AGGREGATES_QUERY_KEY,
 } from "../host/collections";
+import { FINANCE_WIDGET_AGGREGATES_QUERY_KEY } from "../host/collections";
 import type { CustomWidget } from "./pinnedWidgetTypes";
 import {
   type ContactsWidgetAggregateResult,
@@ -26,6 +27,7 @@ import {
   type FacultyWidgetAggregateResult,
   type SessionsWidgetAggregateResult,
   type EnrollmentsWidgetAggregateResult,
+  type WidgetAggregateResult,
   formatMoney,
   formatNumber,
 } from "@mms/contracts";
@@ -111,6 +113,13 @@ export function readEnrollmentsWidgetAggregate(
 
 export function readEnrollmentsTotalFromMetrics(): number {
   return readTotalFromMetricsQuery(ENROLLMENTS_METRICS_QUERY_KEY);
+}
+
+export function readFinanceWidgetAggregate(widgetId: string): WidgetAggregateResult | undefined {
+  return readWidgetAggregateFromCache<WidgetAggregateResult>(
+    FINANCE_WIDGET_AGGREGATES_QUERY_KEY,
+    widgetId,
+  );
 }
 
 export function formatGenericWidgetValue(

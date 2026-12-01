@@ -46,6 +46,10 @@ export interface DashboardNotificationMetrics {
   outstandingInvoiceCount: number;
   outstandingBalance: number;
   attendanceRate: number | null;
+  /** Whether any attendance record exists for today; when explicitly false, emits a calm reminder instead of an urgent 0% alarm. */
+  attendanceRecordedToday?: boolean;
+  /** Today's session timetable window (e.g. "09:00 - 11:00"), "" when active sessions have no fixed slot, or undefined/null when unknown. */
+  todayScheduleWindow?: string | null;
   inactiveStudents: number;
 }
 
@@ -110,12 +114,32 @@ export function buildDashboardNotifications(
     }
   }
 
-  if (canAttendance && attendanceRate !== null && attendanceRate < lowThreshold) {
+  if (canAttendance && dashboardNotificationInput.attendanceRecordedToday === false) {
+    const scheduleWindow = dashboardNotificationInput.todayScheduleWindow;
+    const desc =
+      typeof scheduleWindow === "string"
+        ? scheduleWindow.trim().length > 0
+          ? t("notifications.attendanceNotTakenScheduledDesc", { window: scheduleWindow.trim() })
+          : t("notifications.attendanceNotTakenFlexibleDesc")
+        : t("notifications.attendanceNotTakenDesc");
+    dashboardNotifications.push({
+      id: "attendance-not-taken",
+      type: "attendance",
+      title: t("notifications.attendanceNotTakenTitle"),
+      desc,
+      time: t("notifications.timeToday"),
+      urgent: false,
+      target: { kind: "attendanceDay", date: todayISO() },
+    });
+  } else if (canAttendance && attendanceRate !== null && attendanceRate < lowThreshold) {
     dashboardNotifications.push({
       id: "low-attendance",
       type: "attendance",
       title: t("notifications.lowAttendanceTitle"),
-      desc: t("notifications.lowAttendanceDesc", { rate: attendanceRate }),
+      desc: t("notifications.lowAttendanceDesc", {
+        rate: attendanceRate,
+        threshold: lowThreshold,
+      }),
       time: t("notifications.timeToday"),
       urgent: attendanceRate < urgentThreshold,
       target: { kind: "attendanceDay", date: todayISO() },

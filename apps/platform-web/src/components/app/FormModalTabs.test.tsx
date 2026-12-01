@@ -42,4 +42,24 @@ describe("FormModalTabs", () => {
 
     expect(html).toContain("bg-destructive");
   });
+
+  it("wires tabs to their panel through the shadcn Tabs (Radix) parts", () => {
+    const html = renderToStaticMarkup(
+      <FormModalTabs tabs={tabs} activeTab="phones" onTabChange={vi.fn()}>
+        <div>Tab content</div>
+      </FormModalTabs>,
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const triggers = Array.from(doc.querySelectorAll('[role="tab"]'));
+    expect(triggers).toHaveLength(3);
+    for (const trigger of triggers) {
+      expect(trigger.getAttribute("data-slot")).toBe("tabs-trigger");
+      expect(trigger.getAttribute("aria-controls")).toBeTruthy();
+    }
+    const active = triggers.find((trigger) => trigger.getAttribute("aria-selected") === "true");
+    const panel = doc.querySelector('[role="tabpanel"]');
+    expect(panel?.textContent).toContain("Tab content");
+    expect(panel?.id).toBe(active?.getAttribute("aria-controls"));
+    expect(panel?.getAttribute("aria-labelledby")).toBe(active?.id);
+  });
 });

@@ -13,13 +13,12 @@ export const applyFacultyWorkDrillDown = (...a: any[]): any =>
 export const applyFinanceWorkDrillDown = (...a: any[]): any =>
   libCall("applyFinanceWorkDrillDown", ...a);
 export const chartDirection = (...a: any[]): any => libCall("chartDirection", ...a);
-export const resolveWidgetTitle = (...a: any[]): any => libCall("resolveWidgetTitle", ...a);
-export const resolveWidgetSubText = (...a: any[]): any => libCall("resolveWidgetSubText", ...a);
-export function isSeededDashboardWidget(id: any): any {
-  return (
-    (getAnalyticsHost() as any).reportLibs?.isSeededDashboardWidget?.(id) ??
-    String(id ?? "").startsWith("def-card-")
-  );
+export const resolveWidgetTitle = (...a: any[]): string => libCall("resolveWidgetTitle", ...a);
+export const resolveWidgetSubText = (...a: any[]): string => libCall("resolveWidgetSubText", ...a);
+export function isSeededDashboardWidget(id: string | undefined): boolean {
+  const bound = (getAnalyticsHost() as any).reportLibs?.isSeededDashboardWidget?.(id) as
+    boolean | undefined;
+  return bound ?? String(id ?? "").startsWith("def-card-");
 }
 export const facultyNameById = (...a: any[]): any => libCall("facultyNameById", ...a);
 export function resolveClassFacultyId(c: any): any {
@@ -38,16 +37,20 @@ export const studentStatusBadgeConfig = (...a: any[]): any =>
   libCall("studentStatusBadgeConfig", ...a);
 export const enrollmentStatusBadgeConfig = (...a: any[]): any =>
   libCall("enrollmentStatusBadgeConfig", ...a);
-export const getCollectionLabel = (...a: any[]): any => libCall("getCollectionLabel", ...a);
-export const getFieldLabel = (...a: any[]): any => libCall("getFieldLabel", ...a);
+export const getCollectionLabel = (...a: any[]): string => libCall("getCollectionLabel", ...a);
+export const getFieldLabel = (...a: any[]): string => libCall("getFieldLabel", ...a);
 export const computeCustomCard = (...a: any[]): any => libCall("computeCustomCard", ...a);
 export const useReportCollectionRows = (...a: any[]): any =>
   libCall("useReportCollectionRows", ...a);
 export const useWidgetCollections = (...a: any[]): any => libCall("useWidgetCollections", ...a);
-export const computeWidgetChartData = (...a: any[]): any => libCall("computeWidgetChartData", ...a);
-export const computeWidgetSingleValue = (...a: any[]): any =>
+export const computeWidgetChartData = (...a: any[]): WidgetChartDataPoint[] =>
+  libCall("computeWidgetChartData", ...a);
+export const computeWidgetSingleValue = (
+  ...a: any[]
+): { value: number; formattedValue: string; isAlert: boolean; totalCount: number } =>
   libCall("computeWidgetSingleValue", ...a);
-export const getFilteredRecords = (...a: any[]): any => libCall("getFilteredRecords", ...a);
+export const getFilteredRecords = (...a: any[]): Record<string, unknown>[] =>
+  libCall("getFilteredRecords", ...a);
 export const getWidgetCollections = (...a: any[]): any => libCall("getWidgetCollections", ...a);
 export const computeContactsCustomCardValue = (...a: any[]): any =>
   libCall("computeContactsCustomCardValue", ...a);
@@ -66,6 +69,8 @@ export const buildDefaultCustomWidgets = (...a: any[]): any =>
   libCall("buildDefaultCustomWidgets", ...a);
 
 import { getAnalyticsHost } from "../host.js";
+import type { DashboardNotificationItem } from "../lib/buildDashboardNotificationsTypes.js";
+import type { WidgetChartDataPoint } from "../lib/widgetChartDataCompute.js";
 
 function libs(): any {
   return (getAnalyticsHost() as any).reportLibs ?? {};
@@ -167,7 +172,7 @@ export const findCachedCollectionRecord = (...a: any[]): any =>
 export function readQueryCollection<_T = any>(...a: any[]): any {
   return libCall("readQueryCollection", ...a);
 }
-export const buildDashboardNotifications = (...a: any[]): any =>
+export const buildDashboardNotifications = (...a: any[]): DashboardNotificationItem[] =>
   libCall("buildDashboardNotifications", ...a);
 export const settingsTabPath = (...a: any[]): any => libCall("settingsTabPath", ...a);
 export const resolveDashboardNotifications = (...a: any[]): any =>
