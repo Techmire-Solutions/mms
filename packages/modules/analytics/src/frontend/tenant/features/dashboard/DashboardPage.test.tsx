@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   visibleCards: [] as unknown[],
   statItems: [] as unknown[],
+  customWidgets: [] as unknown[],
+  aggregateWidgets: [] as unknown[],
+  isConfigReady: true,
   isDesktop: false,
   showAllMetrics: false,
   reducedMotion: false,
@@ -18,7 +21,7 @@ vi.mock("./hooks/useDashboardPageController", () => ({
     canCustomize: false,
     isEditMode: false,
     setIsEditMode: vi.fn(),
-    customWidgets: [],
+    customWidgets: state.customWidgets,
     disabledCardIds: [],
     lowAttendanceThreshold: 75,
     urgentAttendanceThreshold: 60,
@@ -48,7 +51,7 @@ vi.mock("./hooks/useDashboardPageController", () => ({
     activeSessionsCount: 0,
     studentMetricsActive: 0,
     hasOverdueObligations: false,
-    isConfigReady: true,
+    isConfigReady: state.isConfigReady,
     summaryError: false,
     retrySummary: vi.fn(),
   }),
@@ -102,7 +105,10 @@ vi.mock("./components/DashboardMetricsAlert", () => ({
 }));
 
 vi.mock("../../host/reportLibs", () => ({
-  DashboardWidgets: () => <div data-widgets />,
+  DashboardWidgets: ({ aggregateWidgets = [] }: { aggregateWidgets?: unknown[] }) => {
+    state.aggregateWidgets = aggregateWidgets;
+    return <div data-widgets data-aggregate-count={aggregateWidgets.length} />;
+  },
 }));
 
 vi.mock("@mms/ui/app/LazyDeferredView", () => ({
@@ -241,5 +247,28 @@ describe("DashboardPage metric-card mobile limit", () => {
       (el) => (el as HTMLElement).dataset.initial === "animated",
     );
     expect(animated.length).toBeGreaterThan(0);
+  });
+
+  it("gates aggregateWidgets on isConfigReady so placeholder widgets do not trigger early fetches", () => {
+    state.customWidgets = [
+      {
+        id: "seed-1",
+        title: "Total Students",
+        category: "students",
+        collection: "students",
+        operation: "count",
+        widgetType: "card",
+        color: "emerald",
+        isPinnedToDashboard: true,
+      },
+    ];
+    state.isConfigReady = false;
+    render();
+    expect(state.aggregateWidgets.length).toBe(0);
+
+    state.isConfigReady = true;
+    render();
+    expect(state.aggregateWidgets.length).toBe(1);
+    state.customWidgets = [];
   });
 });

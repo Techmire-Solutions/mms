@@ -78,9 +78,11 @@ export function DashboardPage() {
   );
   // One canonical aggregate list shared by every surface, so the content-keyed
   // `/aggregates` queries dedupe instead of firing once per widget group.
+  // Wait for `isConfigReady` so we never fetch aggregates for first-paint
+  // placeholder widgets only to abort them via `setOptions` when server widgets arrive.
   const aggregateWidgets = React.useMemo(
-    () => selectAggregateWidgets(customWidgets),
-    [customWidgets],
+    () => (isConfigReady ? selectAggregateWidgets(customWidgets) : []),
+    [isConfigReady, customWidgets],
   );
   const metricCards = React.useMemo(
     () =>
