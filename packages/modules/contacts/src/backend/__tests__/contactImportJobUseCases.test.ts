@@ -201,6 +201,22 @@ describe("runContactsImportJob", () => {
 
     expect(result.imported).toBe(1);
   });
+
+  it("imports all contacts even when they share phone or email without an explicit id", async () => {
+    const result = await runContactsImportJob(
+      {
+        contacts: [
+          { firstName: "Ali", phones: [{ label: "Mobile", number: "+923001234567" }] },
+          { firstName: "Sara", phones: [{ label: "Mobile", number: "+923001234567" }] },
+        ],
+        viewerRole: "admin",
+      },
+      buildContext(),
+    );
+
+    expect(result).toMatchObject({ imported: 2, failed: 0, total: 2 });
+    expect(mockUpsertContact).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("buildContactsImportJobLabel", () => {
