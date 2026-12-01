@@ -61,4 +61,13 @@ describe("UserAvatar Component (@mms/ui)", () => {
     const html = renderToStaticMarkup(<UserAvatar id="usr-7" name="Hassan" showTooltip />);
     expect(html).toContain('title="Hassan"');
   });
+
+  it("renders avatar container and image with rounded-square classes and never rounded-full", () => {
+    const html = renderToStaticMarkup(
+      <UserAvatar id="usr-8" name="Muhammad Kashan" avatar="https://example.com/avatar.png" />,
+    );
+    expect(html).toContain("rounded-xl");
+    expect(html).toContain("overflow-hidden");
+    expect(html).not.toContain("rounded-full");
+  });
 });

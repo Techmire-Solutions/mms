@@ -79,4 +79,45 @@ describe("useAvatarCropperCanvas", () => {
     expect(hook.loadError).toBe(false);
     expect(hook.isReady).toBe(true);
   });
+
+  it("renders cropped output without circular arc clipping", async () => {
+    const arcSpy = vi.fn();
+    const drawImageSpy = vi.fn();
+    const fakeCtx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      beginPath: vi.fn(),
+      arc: arcSpy,
+      clip: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      scale: vi.fn(),
+      drawImage: drawImageSpy,
+    };
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation((tagName: string) => {
+      if (tagName === "canvas") {
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => fakeCtx,
+        } as unknown as HTMLCanvasElement;
+      }
+      return origCreateElement(tagName);
+    });
+
+    let hook!: Hook;
+    await act(async () => {
+      root.render(<Harness src="good-image" onReady={(value) => (hook = value)} />);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const out = hook.renderCroppedCanvas();
+    expect(out?.width).toBe(300);
+    expect(arcSpy).not.toHaveBeenCalled();
+    expect(drawImageSpy).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
 });
