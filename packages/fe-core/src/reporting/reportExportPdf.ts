@@ -54,41 +54,74 @@ export async function exportReportPdf({
   });
 
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
   const safeTitle = (title || "Report").trim();
-  const wrappedTitle = doc.splitTextToSize(safeTitle, Math.max(pageWidth - 24, 60));
+  const wrappedTitle = doc.splitTextToSize(safeTitle, Math.max(pageWidth - 28, 60));
 
-  doc.setFontSize(13);
+  // Top accent bar
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, pageWidth, 2.5, "F");
+  doc.setFillColor(16, 185, 129);
+  doc.rect(0, 2.5, pageWidth, 0.8, "F");
+
+  doc.setFontSize(16);
   doc.setFont("helvetica", "bold");
-  doc.text(wrappedTitle, 12, 14);
+  doc.setTextColor(15, 23, 42);
+  doc.text(wrappedTitle, 12, 13);
 
-  const metaY = 14 + wrappedTitle.length * 6;
-  doc.setFontSize(8);
+  const metaY = 13 + wrappedTitle.length * 6.5;
+  doc.setFontSize(8.5);
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(120);
+  doc.setTextColor(100, 116, 139);
   doc.text(
-    `Generated: ${formatDate(new Date())}  |  ${rows.length} record${rows.length !== 1 ? "s" : ""}`,
+    `Generated: ${formatDate(new Date())}  •  ${rows.length} record${rows.length !== 1 ? "s" : ""}`,
     12,
     metaY,
   );
-  doc.setTextColor(0);
+
+  const dividerY = metaY + 3.5;
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.3);
+  doc.line(12, dividerY, pageWidth - 12, dividerY);
+  doc.setTextColor(30, 41, 59);
 
   autoTable(doc, {
     head: [tableHeaders],
     body: tableData as (string | number)[][],
-    startY: metaY + 6,
-    margin: { top: 20, left: 10, right: 10, bottom: 14 },
+    startY: dividerY + 4.5,
+    margin: { top: 18, left: 12, right: 12, bottom: 16 },
     tableWidth: "auto",
     horizontalPageBreak: true,
     styles: {
-      fontSize: tableHeaders.length > 6 ? 7 : 8,
-      cellPadding: 2,
+      fontSize: tableHeaders.length > 6 ? 7.5 : 8.5,
+      cellPadding: { top: 2.6, right: 3, bottom: 2.6, left: 3 },
       overflow: "linebreak",
       valign: "middle",
+      textColor: [30, 41, 59],
+      lineColor: [226, 232, 240],
+      lineWidth: 0.2,
     },
     headStyles: {
-      fillColor: [30, 41, 59],
+      fillColor: [15, 23, 42],
       textColor: [255, 255, 255],
       fontStyle: "bold",
+      cellPadding: { top: 3.2, right: 3, bottom: 3.2, left: 3 },
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
+    },
+    didDrawPage: (data) => {
+      const pageCount = doc.getNumberOfPages();
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.2);
+      doc.line(12, pageHeight - 11, pageWidth - 12, pageHeight - 11);
+      doc.setFontSize(7.5);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(148, 163, 184);
+      doc.text(safeTitle, 12, pageHeight - 7);
+      doc.text(`Page ${data.pageNumber} of ${pageCount}`, pageWidth - 12, pageHeight - 7, {
+        align: "right",
+      });
     },
   });
 
