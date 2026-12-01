@@ -77,7 +77,11 @@ export default async function backgroundJobRoutes(
 
       reply.header("Content-Type", contentType);
       reply.header("Content-Disposition", buildContentDisposition(artifact.filename));
-      return reply.send(stream);
+      const nodeStream =
+        typeof (stream as { pipe?: unknown }).pipe === "function"
+          ? stream
+          : Readable.fromWeb(stream as unknown as import("node:stream/web").ReadableStream);
+      return reply.send(nodeStream);
     } catch (err) {
       request.log.error(err, "Failed to stream export artifact");
       return sendDatabaseError(reply, "Failed to download export", err);
