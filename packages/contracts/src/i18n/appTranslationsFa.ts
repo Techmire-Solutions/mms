@@ -2254,6 +2254,12 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "contacts.duplicates.batchMerging": "در حال ادغام {count} جفت...",
   "contacts.duplicates.batchMergePartial":
     "{merged} از {total} جفت ادغام شد — {failed} نیاز به بررسی دارد.",
+  "contacts.duplicates.mergeAll": "ادغام همه ({count})",
+  "contacts.duplicates.mergingAll": "در حال ادغام {count} جفت...",
+  "contacts.duplicates.mergeAllConfirmTitle": "ادغام همه جفت‌های تکراری؟",
+  "contacts.duplicates.mergeAllConfirmDescription":
+    "این عمل همه {count} جفت مخاطب تکراری در فهرست فعلی را در سوابق اصلی انتخاب‌شده ادغام می‌کند. این عملیات قابل بازگشت نیست.",
+  "contacts.duplicates.mergeAllSuccess": "{count} جفت تکراری با موفقیت ادغام شدند",
   "contacts.duplicates.confidenceHigh": "اطمینان بالا",
   "contacts.duplicates.confidenceLow": "اطمینان پایین",
   "contacts.duplicates.confidenceMedium": "اطمینان متوسط",

@@ -2226,6 +2226,12 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "contacts.duplicates.batchMerging": "جارٍ دمج {count} من الأزواج...",
   "contacts.duplicates.batchMergePartial":
     "تم دمج {merged} من {total} زوجًا — {failed} بحاجة إلى مراجعة.",
+  "contacts.duplicates.mergeAll": "دمج الكل ({count})",
+  "contacts.duplicates.mergingAll": "جارٍ دمج {count} من الأزواج...",
+  "contacts.duplicates.mergeAllConfirmTitle": "هل تريد دمج جميع الأزواج المكررة؟",
+  "contacts.duplicates.mergeAllConfirmDescription":
+    "سيتم دمج جميع {count} من أزواج جهات الاتصال المكررة في القائمة الحالية في سجلاتها الأساسية المحددة. لا يمكن التراجع عن هذه العملية.",
+  "contacts.duplicates.mergeAllSuccess": "تم دمج {count} من الأزواج المكررة بنجاح",
   "contacts.duplicates.confidenceHigh": "ثقة عالية",
   "contacts.duplicates.confidenceLow": "ثقة منخفضة",
   "contacts.duplicates.confidenceMedium": "ثقة متوسطة",

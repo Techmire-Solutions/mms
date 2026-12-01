@@ -207,6 +207,28 @@ describe("background jobs REST routes", () => {
     await app.close();
   });
 
+  it("GET /api/background-jobs/:id/download always returns UTF-8 CSV even when content is empty", async () => {
+    mockGetUserBackgroundJob.mockResolvedValueOnce({ ...sampleJob, moduleId: "students" });
+    mockGetExportArtifact.mockResolvedValueOnce({
+      filename: "contacts-export.csv",
+      content: "",
+    });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/background-jobs/job-1/download",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${teacherToken(app)}`,
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toBe("text/csv; charset=utf-8");
+    expect(res.headers["content-disposition"]).toContain('filename="contacts-export.csv"');
+    expect(res.body).toBe("");
+    await app.close();
+  });
+
   it("GET /api/background-jobs/:id returns single job detail", async () => {
     const app = await buildApp();
     const res = await app.inject({

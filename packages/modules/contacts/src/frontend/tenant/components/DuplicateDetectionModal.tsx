@@ -38,6 +38,10 @@ export interface DuplicateDetectionModalProps {
   batchConfirmOpen?: boolean;
   setBatchConfirmOpen?: (open: boolean) => void;
   onBatchMergeConfirm?: () => Promise<void>;
+  mergeAllMerging?: boolean;
+  mergeAllConfirmOpen?: boolean;
+  setMergeAllConfirmOpen?: (open: boolean) => void;
+  onMergeAllConfirm?: () => Promise<void>;
   onClose: () => void;
   onMergePair: (pair: DuplicatePair) => void;
   onDismiss: (pairId: string) => void;
@@ -67,6 +71,10 @@ export function DuplicateDetectionModal({
   batchConfirmOpen = false,
   setBatchConfirmOpen,
   onBatchMergeConfirm,
+  mergeAllMerging = false,
+  mergeAllConfirmOpen = false,
+  setMergeAllConfirmOpen,
+  onMergeAllConfirm,
   onClose,
   onMergePair,
   onDismiss,
@@ -161,6 +169,11 @@ export function DuplicateDetectionModal({
             highConfidenceCount={highConfidenceCount}
             batchMerging={batchMerging}
             onBatchMergeClick={setBatchConfirmOpen ? () => setBatchConfirmOpen(true) : undefined}
+            activePairsCount={activePairs.length}
+            mergeAllMerging={mergeAllMerging}
+            onMergeAllClick={
+              setMergeAllConfirmOpen ? () => setMergeAllConfirmOpen(true) : undefined
+            }
           />
 
           {pairsError ? (
@@ -239,6 +252,19 @@ export function DuplicateDetectionModal({
           title={t("contacts.duplicates.batchMergeConfirmTitle")}
           description={t("contacts.duplicates.batchMergeConfirmDescription", {
             count: highConfidenceCount,
+          })}
+          confirmLabel={t("contacts.duplicates.merge")}
+        />
+      )}
+
+      {setMergeAllConfirmOpen && onMergeAllConfirm && (
+        <ConfirmAlertDialog
+          open={Boolean(mergeAllConfirmOpen)}
+          onOpenChange={setMergeAllConfirmOpen}
+          onConfirm={onMergeAllConfirm}
+          title={t("contacts.duplicates.mergeAllConfirmTitle")}
+          description={t("contacts.duplicates.mergeAllConfirmDescription", {
+            count: activePairs.length,
           })}
           confirmLabel={t("contacts.duplicates.merge")}
         />

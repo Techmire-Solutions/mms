@@ -68,6 +68,7 @@ export function ContactsPageHeaderActions({
           variant="ghost"
           icon={Download}
           onClick={onExport}
+          disabled={isExporting}
           loading={isExporting}
           aria-busy={isExporting}
         >

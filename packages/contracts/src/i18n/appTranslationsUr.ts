@@ -2245,6 +2245,12 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "contacts.duplicates.batchMerging": "{count} جوڑے ضم ہو رہے ہیں...",
   "contacts.duplicates.batchMergePartial":
     "{total} میں سے {merged} جوڑے ضم ہو گئے — {failed} کا جائزہ لینا ہے۔",
+  "contacts.duplicates.mergeAll": "سب ضم کریں ({count})",
+  "contacts.duplicates.mergingAll": "{count} جوڑے ضم ہو رہے ہیں...",
+  "contacts.duplicates.mergeAllConfirmTitle": "تمام ڈپلیکیٹ جوڑے ضم کریں؟",
+  "contacts.duplicates.mergeAllConfirmDescription":
+    "یہ موجودہ فہرست میں موجود تمام {count} ڈپلیکیٹ رابطوں کو ان کے منتخب بنیادی ریکارڈز میں ضم کر دے گا۔ اس عمل کو واپس نہیں لایا جا سکتا۔",
+  "contacts.duplicates.mergeAllSuccess": "{count} ڈپلیکیٹ جوڑے کامیابی سے ضم ہو گئے",
   "contacts.duplicates.confidenceHigh": "اعلی اعتماد",
   "contacts.duplicates.confidenceLow": "کم اعتماد",
   "contacts.duplicates.confidenceMedium": "درمیانی اعتماد",

@@ -78,4 +78,40 @@ describe("DuplicateDetectionToolbar Component", () => {
     expect(html).toContain("contacts.duplicates.batchMerging:3");
     expect(html).toContain("disabled");
   });
+
+  it("renders Merge All button with activePairsCount and disables while merging", () => {
+    const html = renderToStaticMarkup(
+      <DuplicateDetectionToolbar
+        searchQuery=""
+        onSearchChange={vi.fn()}
+        tierFilter="all"
+        onTierFilterChange={vi.fn()}
+        filterTabs={filterTabs}
+        searchPlaceholder="Search duplicates..."
+        canWrite={true}
+        activePairsCount={18}
+        onMergeAllClick={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain("contacts.duplicates.mergeAll:18");
+
+    const mergingHtml = renderToStaticMarkup(
+      <DuplicateDetectionToolbar
+        searchQuery=""
+        onSearchChange={vi.fn()}
+        tierFilter="all"
+        onTierFilterChange={vi.fn()}
+        filterTabs={filterTabs}
+        searchPlaceholder="Search duplicates..."
+        canWrite={true}
+        activePairsCount={18}
+        mergeAllMerging={true}
+        onMergeAllClick={vi.fn()}
+      />,
+    );
+
+    expect(mergingHtml).toContain("contacts.duplicates.mergingAll:18");
+    expect(mergingHtml).toContain("disabled");
+  });
 });
