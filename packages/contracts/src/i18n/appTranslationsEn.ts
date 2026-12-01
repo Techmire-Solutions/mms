@@ -2081,7 +2081,7 @@ export const APP_TRANSLATIONS_EN = {
   "contacts.bulkDeleteConfirm":
     "Delete {count} selected contacts? They will be archived and can be restored.",
   "contacts.bulkDeleteSuccess": "{count} contacts deleted",
-  "contacts.bulkExport": "Export selected",
+  "contacts.bulkExport": "Export Selected",
   "contacts.bulkPartialFailure": "{succeeded} succeeded, {failed} failed",
   "contacts.bulkRestore": "Restore selected",
   "contacts.bulkRestoreConfirm": "Restore {count} selected contacts to the active directory?",
@@ -2664,7 +2664,7 @@ export const APP_TRANSLATIONS_EN = {
   "contacts.form.skillYearsPlaceholder": "e.g., 5",
   "contacts.form.socialHandlePlaceholder": "Username, handle or link URL",
   "contacts.form.startDateBeforeEndDate": "Start date must be before or equal to end date",
-  "contacts.form.startDatePlaceholder": "e.g., Jan 2022",
+  "contacts.form.startDatePlaceholder": "DD/MM/YYYY",
   "contacts.form.tabAddresses": "Addresses",
   "contacts.form.tabBankDetails": "Bank Details",
   "contacts.form.tabBasic": "Basic Info",
