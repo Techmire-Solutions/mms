@@ -1,3 +1,4 @@
+import { buildMergedContactName } from "./contactMergeSanitizer.js";
 import {
   type Contact,
   type PhoneNumber as ContactPhone,
@@ -54,10 +55,11 @@ export const mergeContacts = (keep: Contact, other: Contact): Contact => {
     }
   }
 
-  // Recalculate full name if firstName or lastName was merged/changed
-  const first = (merged.firstName as string | undefined) || "";
-  const last = (merged.lastName as string | undefined) || "";
-  merged.name = [first, last].filter(Boolean).join(" ") || merged.name;
+  merged.name = buildMergedContactName(
+    merged.firstName as string | undefined,
+    merged.lastName as string | undefined,
+    merged.name,
+  );
 
   // Merge tags: union unique tags
   const combinedTags = [...new Set([...getContactTags(keep), ...getContactTags(other)])];

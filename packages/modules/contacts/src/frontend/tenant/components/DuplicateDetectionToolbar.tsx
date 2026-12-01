@@ -17,6 +17,9 @@ export interface DuplicateDetectionToolbarProps {
   highConfidenceCount?: number;
   batchMerging?: boolean;
   onBatchMergeClick?: () => void;
+  activePairsCount?: number;
+  mergeAllMerging?: boolean;
+  onMergeAllClick?: () => void;
 }
 
 export function DuplicateDetectionToolbar({
@@ -30,6 +33,9 @@ export function DuplicateDetectionToolbar({
   highConfidenceCount = 0,
   batchMerging = false,
   onBatchMergeClick,
+  activePairsCount = 0,
+  mergeAllMerging = false,
+  onMergeAllClick,
 }: DuplicateDetectionToolbarProps): React.JSX.Element {
   const { t } = useTranslation();
 
@@ -76,21 +82,41 @@ export function DuplicateDetectionToolbar({
           );
         })}
 
-        {canWrite && highConfidenceCount > 0 && onBatchMergeClick && (
-          <Button
-            type="button"
-            variant="default"
-            disabled={batchMerging}
-            onClick={onBatchMergeClick}
-            className="min-h-11 w-full sm:w-auto sm:ms-auto rounded-xl px-3.5 py-2 text-xs font-semibold gap-1.5 bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
-          >
-            <GitMerge className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>
-              {batchMerging
-                ? t("contacts.duplicates.batchMerging", { count: highConfidenceCount })
-                : t("contacts.duplicates.batchMergeHigh", { count: highConfidenceCount })}
-            </span>
-          </Button>
+        {canWrite && (highConfidenceCount > 0 || activePairsCount > 0) && (
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ms-auto">
+            {highConfidenceCount > 0 && onBatchMergeClick && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={batchMerging || mergeAllMerging}
+                onClick={onBatchMergeClick}
+                className="min-h-11 w-full sm:w-auto rounded-xl px-3.5 py-2 text-xs font-semibold gap-1.5 shadow-none"
+              >
+                <GitMerge className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {batchMerging
+                    ? t("contacts.duplicates.batchMerging", { count: highConfidenceCount })
+                    : t("contacts.duplicates.batchMergeHigh", { count: highConfidenceCount })}
+                </span>
+              </Button>
+            )}
+            {activePairsCount > 0 && onMergeAllClick && (
+              <Button
+                type="button"
+                variant="default"
+                disabled={mergeAllMerging || batchMerging}
+                onClick={onMergeAllClick}
+                className="min-h-11 w-full sm:w-auto rounded-xl px-3.5 py-2 text-xs font-semibold gap-1.5 bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+              >
+                <GitMerge className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {mergeAllMerging
+                    ? t("contacts.duplicates.mergingAll", { count: activePairsCount })
+                    : t("contacts.duplicates.mergeAll", { count: activePairsCount })}
+                </span>
+              </Button>
+            )}
+          </div>
         )}
       </div>
     </div>

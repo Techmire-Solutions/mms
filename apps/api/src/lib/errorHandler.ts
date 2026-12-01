@@ -10,6 +10,12 @@ import {
 export function registerErrorHandlers(app: FastifyInstance, isProd: boolean): void {
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (reply.sent) return;
+    // Reset non-JSON Content-Type (e.g. text/csv set before a failed stream) so Fastify
+    // does not throw FST_ERR_REP_INVALID_PAYLOAD_TYPE when serializing the error object.
+    const currentContentType = String(reply.getHeader("content-type") ?? "");
+    if (currentContentType && !currentContentType.includes("application/json")) {
+      reply.header("Content-Type", "application/json; charset=utf-8");
+    }
     if (error.validation) {
       return reply.status(400).send({
         type: "validation_error",

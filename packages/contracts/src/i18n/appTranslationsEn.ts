@@ -2259,6 +2259,12 @@ export const APP_TRANSLATIONS_EN = {
   "contacts.duplicates.batchMerging": "Merging {count} pairs...",
   "contacts.duplicates.batchMergePartial":
     "Merged {merged} of {total} pairs — {failed} need review.",
+  "contacts.duplicates.mergeAll": "Merge All ({count})",
+  "contacts.duplicates.mergingAll": "Merging {count} pairs...",
+  "contacts.duplicates.mergeAllConfirmTitle": "Merge All Duplicate Pairs?",
+  "contacts.duplicates.mergeAllConfirmDescription":
+    "This will merge all {count} duplicate contact pair(s) in the current list into their selected primary records. This operation cannot be undone.",
+  "contacts.duplicates.mergeAllSuccess": "Merged {count} duplicate pairs successfully",
   "contacts.duplicates.confidenceHigh": "High confidence",
   "contacts.duplicates.confidenceLow": "Low confidence",
   "contacts.duplicates.confidenceMedium": "Medium confidence",

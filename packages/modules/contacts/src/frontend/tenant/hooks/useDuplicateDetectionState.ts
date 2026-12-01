@@ -6,6 +6,7 @@ import {
   applyTitleCaseToContact,
   getDuplicateConfidenceBadgeStyle,
   mergeContacts,
+  sanitizeMergedContactForWrite,
   type AppTranslationKey,
   type Contact,
 } from "@mms/contracts";
@@ -83,6 +84,8 @@ export function useDuplicateDetectionState({
   const [confirming, setConfirming] = useState(false);
   const [batchMerging, setBatchMerging] = useState(false);
   const [batchConfirmOpen, setBatchConfirmOpen] = useState(false);
+  const [mergeAllMerging, setMergeAllMerging] = useState(false);
+  const [mergeAllConfirmOpen, setMergeAllConfirmOpen] = useState(false);
 
   const [prevServerPairs, setPrevServerPairs] = useState(serverPairs);
   const [prevDupPage, setPrevDupPage] = useState(dupPage);
@@ -161,18 +164,26 @@ export function useDuplicateDetectionState({
     (pair) => pair.confidence >= 95 || (pair.confidence >= 0.95 && pair.confidence <= 1),
   );
 
-  const handleBatchMergeHighConfidence = async (): Promise<void> => {
-    if (batchMerging || highConfidencePairs.length === 0) return;
-    setBatchMerging(true);
+  const executeBatchMerge = async (
+    pairsToMerge: readonly DuplicatePair[],
+    isBusy: boolean,
+    setBusy: (busy: boolean) => void,
+    setConfirmOpen: (open: boolean) => void,
+    successKey: AppTranslationKey,
+  ): Promise<void> => {
+    if (isBusy || pairsToMerge.length === 0) return;
+    setBusy(true);
     try {
       // Per-pair isolation: one conflict must not discard the pairs that already
       // merged, and a contact appearing in two pairs is merged only once.
       const result = await runBatchMerge(
-        highConfidencePairs,
+        pairsToMerge,
         keepIndex,
         async (keep, other) => {
           const mergedResult = withBlueprintVersion(
-            applyTitleCaseToContact(mergeContacts(keep, other)),
+            applyTitleCaseToContact(
+              sanitizeMergedContactForWrite(mergeContacts(keep, other) as Record<string, unknown>),
+            ) as Contact,
           );
           await onMerge(keep.id, other.id, mergedResult, keep.updatedAt);
         },
@@ -181,24 +192,44 @@ export function useDuplicateDetectionState({
 
       if (result.mergedPairIds.length > 0) {
         setMergedPairIds((prev) => new Set([...prev, ...result.mergedPairIds]));
+        await invalidateContactsQueries(queryClient);
+        await refetchPairs();
       }
 
       if (result.failed === 0) {
-        notify.success(t("contacts.duplicates.batchMergeSuccess", { count: result.merged }));
+        notify.success(t(successKey, { count: result.merged }));
       } else {
         notify.warning(
           t("contacts.duplicates.batchMergePartial", {
             merged: result.merged,
-            total: highConfidencePairs.length,
+            total: pairsToMerge.length,
             failed: result.failed,
           }),
         );
       }
-      setBatchConfirmOpen(false);
+      setConfirmOpen(false);
     } finally {
-      setBatchMerging(false);
+      setBusy(false);
     }
   };
+
+  const handleBatchMergeHighConfidence = (): Promise<void> =>
+    executeBatchMerge(
+      highConfidencePairs,
+      batchMerging,
+      setBatchMerging,
+      setBatchConfirmOpen,
+      "contacts.duplicates.batchMergeSuccess",
+    );
+
+  const handleMergeAll = (): Promise<void> =>
+    executeBatchMerge(
+      activePairs,
+      mergeAllMerging,
+      setMergeAllMerging,
+      setMergeAllConfirmOpen,
+      "contacts.duplicates.mergeAllSuccess",
+    );
 
   const handleMergeConfirm = async (customMerged?: Contact): Promise<void> => {
     if (!merging || confirming) return;
@@ -207,7 +238,9 @@ export function useDuplicateDetectionState({
     const keep = pair.contacts[selectedKeepIndex];
     const other = pair.contacts[1 - selectedKeepIndex];
 
-    const mergedRaw = customMerged ?? mergeContacts(keep, other);
+    const mergedRaw = sanitizeMergedContactForWrite(
+      (customMerged ?? mergeContacts(keep, other)) as Record<string, unknown>,
+    ) as Contact;
     const mergedResult = withBlueprintVersion(applyTitleCaseToContact(mergedRaw));
     setConfirming(true);
     try {
@@ -265,6 +298,10 @@ export function useDuplicateDetectionState({
     batchConfirmOpen,
     setBatchConfirmOpen,
     handleBatchMergeHighConfidence,
+    mergeAllMerging,
+    mergeAllConfirmOpen,
+    setMergeAllConfirmOpen,
+    handleMergeAll,
     setMerging,
     handleLoadMoreDuplicates,
     handleMergeConfirm,

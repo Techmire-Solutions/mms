@@ -5,6 +5,7 @@ import { isContactCustomCollectionTab } from "../contacts/contactEnabledTabs.js"
 import { stripContactClientSoftDeleteFields } from "../contacts/contactSoftDelete.js";
 import { stripClientAuditFields } from "../contacts/contactWriteSanitize.js";
 import { hydrateContactRelationshipFields } from "../contacts/contactRelationshipHydrate.js";
+import { sanitizeContactMergeBody } from "../contacts/contactMergeSanitizer.js";
 import { contactSystemTagSchema } from "../contacts/contactSystemTags.js";
 import { isValidDobIsoDate } from "../core/ageUtils.js";
 import {
@@ -219,7 +220,7 @@ export function buildContactMergeBodySchema(extraFieldKeys: string[] = []) {
     .strict();
   return z.preprocess((raw) => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
-    return deepSanitizeStrings(raw);
+    return sanitizeContactMergeBody(deepSanitizeStrings(raw) as Record<string, unknown>);
   }, base);
 }
 
@@ -281,6 +282,6 @@ export function buildContactDuplicateCheckBodySchema(_extraFieldKeys: string[] =
     .strict();
   return z.preprocess((raw) => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
-    return deepSanitizeStrings(raw);
+    return sanitizeContactMergeBody(deepSanitizeStrings(raw) as Record<string, unknown>);
   }, base);
 }
