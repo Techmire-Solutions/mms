@@ -1,8 +1,9 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   mergeCountryDialCodeOptions,
   mergeCountryNameOptions,
   normalizeDialCode,
+  resolveCountryNameOptions,
   type CountryCodeEntry,
 } from "@mms/mod-contacts/frontend/tenant/lib/countryCodeOptions";
 import { buildOptionDefaults } from "./contactFormDraftUtils.js";
@@ -64,31 +65,53 @@ export function useContactFormDraftOptions({
     ],
   );
 
+  const [localCountryCodes, setLocalCountryCodes] = useState<CountryCodeEntry[]>(countryCodes);
+  const [prevCountryCodes, setPrevCountryCodes] = useState<CountryCodeEntry[]>(countryCodes);
+  const [removedDefaultCountry, setRemovedDefaultCountry] = useState(false);
+  const [removedDefaultDialCode, setRemovedDefaultDialCode] = useState(false);
+
+  if (prevCountryCodes !== countryCodes) {
+    setPrevCountryCodes(countryCodes);
+    setLocalCountryCodes(countryCodes);
+  }
+
   const countryCodeOptions = useMemo(() => {
-    const list = (countryCodes || [])
+    const list = (localCountryCodes || [])
       .map((countryItem) => normalizeDialCode(countryItem.code))
       .filter(Boolean);
-    const fallback = normalizeDialCode(defaultCountryCode);
+    const fallback = removedDefaultDialCode ? "" : normalizeDialCode(defaultCountryCode);
     return Array.from(new Set([fallback, ...list].filter(Boolean)));
-  }, [countryCodes, defaultCountryCode]);
+  }, [localCountryCodes, defaultCountryCode, removedDefaultDialCode]);
 
   const countryOptions = useMemo(() => {
-    const names = (countryCodes || []).map((entry) => entry.country).filter(Boolean);
-    return Array.from(new Set([defaultCountry, ...names].filter(Boolean)));
-  }, [countryCodes, defaultCountry]);
+    const names = resolveCountryNameOptions(localCountryCodes || []);
+    const fallback = removedDefaultCountry ? "" : defaultCountry;
+    return Array.from(new Set([fallback, ...names].filter(Boolean)));
+  }, [localCountryCodes, defaultCountry, removedDefaultCountry]);
 
   const updateCountryOptions = useCallback(
     (nextCountries: string[]) => {
-      updateCountryCodes(mergeCountryNameOptions(countryCodes, nextCountries));
+      if (defaultCountry && !nextCountries.includes(defaultCountry)) {
+        setRemovedDefaultCountry(true);
+      }
+      const nextEntries = mergeCountryNameOptions(localCountryCodes, nextCountries);
+      setLocalCountryCodes(nextEntries);
+      updateCountryCodes(nextEntries);
     },
-    [countryCodes, updateCountryCodes],
+    [localCountryCodes, defaultCountry, updateCountryCodes],
   );
 
   const updateDialCodeOptions = useCallback(
     (nextCodes: string[]) => {
-      updateCountryCodes(mergeCountryDialCodeOptions(countryCodes, nextCodes));
+      const normalizedDefault = normalizeDialCode(defaultCountryCode);
+      if (normalizedDefault && !nextCodes.map(normalizeDialCode).includes(normalizedDefault)) {
+        setRemovedDefaultDialCode(true);
+      }
+      const nextEntries = mergeCountryDialCodeOptions(localCountryCodes, nextCodes);
+      setLocalCountryCodes(nextEntries);
+      updateCountryCodes(nextEntries);
     },
-    [countryCodes, updateCountryCodes],
+    [localCountryCodes, defaultCountryCode, updateCountryCodes],
   );
 
   return {
