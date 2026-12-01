@@ -117,4 +117,40 @@ describe("OptionSelectPopover", () => {
     expect(onUpdateOptions).toHaveBeenCalledWith(["Apple", "Cherry"]);
     expect(onChange).toHaveBeenCalledWith("Apple");
   });
+
+  it("removes a non-selected option via its remove button without selecting it or closing the popover", async () => {
+    const onChange = vi.fn();
+    const onUpdateOptions = vi.fn();
+    const options = ["Iraq", "United States", "United Kingdom"];
+
+    await act(async () => {
+      root.render(
+        <OptionSelectPopover
+          options={options}
+          value="United States"
+          onChange={onChange}
+          onUpdateOptions={onUpdateOptions}
+        />,
+      );
+    });
+
+    const trigger = container.querySelector("button") as HTMLButtonElement;
+    await act(async () => {
+      trigger.click();
+    });
+
+    const removeButtons = Array.from(document.querySelectorAll("button")).filter((btn) =>
+      btn.getAttribute("aria-label")?.includes("contacts.form.removeOption"),
+    );
+    expect(removeButtons.length).toBe(3);
+
+    await act(async () => {
+      removeButtons[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      removeButtons[0].click();
+    });
+
+    expect(onUpdateOptions).toHaveBeenCalledWith(["United States", "United Kingdom"]);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+  });
 });

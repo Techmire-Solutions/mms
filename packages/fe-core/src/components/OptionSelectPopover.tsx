@@ -59,6 +59,7 @@ export function OptionSelectPopover({
 
   const handleRemove = (option: string, event: React.MouseEvent): void => {
     if (!onUpdateOptions) return;
+    event.preventDefault();
     event.stopPropagation();
     const nextOptions = options.filter((opt) => opt !== option);
     onUpdateOptions(nextOptions);
@@ -164,6 +165,10 @@ export function OptionSelectPopover({
                     type="button"
                     variant="ghost"
                     size="icon"
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                    }}
                     onClick={(event) => handleRemove(option, event)}
                     className={cn("rounded transition-colors", REMOVE_BTN)}
                     aria-label={t("contacts.form.removeOption", { option })}
