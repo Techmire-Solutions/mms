@@ -9298,9 +9298,12 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "students.whatsappBulk": "واتساب ({count})",
   "students.workTruncated":
     "عرض أول {limit} من {total} — refine الفلاتر أو استخدم عرض القائمة للتصفح.",
+  "sync.status.clear": "مسح",
   "sync.status.error": "خطأ في المزامنة",
   "sync.status.errorAria": "خطأ في المزامنة — قد لا تُحفظ التغييرات على الخادم",
   "sync.status.errorTooltip": "تعذر حفظ التغييرات على الخادم. تحقق من اتصالك.",
+  "sync.status.failedItems": "عناصر المزامنة الفاشلة",
+  "sync.status.retry": "إعادة المحاولة",
   "sync.status.syncing": "جارٍ المزامنة…",
   "sync.status.syncingAria": "مزامنة البيانات مع الخادم",
   "table.columnMoved": "تم نقل عمود {field}",

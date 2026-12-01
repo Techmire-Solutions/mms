@@ -9497,9 +9497,12 @@ export const APP_TRANSLATIONS_EN = {
   "students.whatsappBulk": "WhatsApp ({count})",
   "students.workTruncated":
     "Showing first {limit} of {total} matches — refine filters or switch to list view for paging.",
+  "sync.status.clear": "Clear",
   "sync.status.error": "Sync error",
   "sync.status.errorAria": "Sync error — changes may not be saved to server",
   "sync.status.errorTooltip": "Could not save changes to server. Check your connection.",
+  "sync.status.failedItems": "Failed sync items",
+  "sync.status.retry": "Retry Sync",
   "sync.status.syncing": "Syncing…",
   "sync.status.syncingAria": "Syncing data to server",
   "table.columnMoved": "{field} column moved",

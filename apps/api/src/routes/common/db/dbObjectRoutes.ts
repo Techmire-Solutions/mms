@@ -109,13 +109,16 @@ export const dbObjectRoutes: FastifyPluginAsync = async (fastify) => {
     }
     try {
       const raw = request.body;
-      // The KV object store persists arbitrary JSON documents. Reject
-      // non-object payloads (null, arrays, primitives) so a malformed write
-      // cannot corrupt a stored document.
-      if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+      const isSelfManaged = SELF_MANAGED_OBJECT_KEYS.has(key);
+      // The KV object store persists JSON documents (objects, plus JSON arrays
+      // for array-backed keys like kpi_config_* and kpi_custom_cards_*). Reject
+      // null, primitives, and arrays on self-managed settings keys.
+      if (raw === null || typeof raw !== "object" || (isSelfManaged && Array.isArray(raw))) {
         return reply.status(400).send({
           type: "validation_error",
-          message: "Object body must be a JSON object",
+          message: isSelfManaged
+            ? "Object body must be a JSON object"
+            : "Object body must be a JSON object or array",
         });
       }
       let objectValueToSave =
