@@ -69,7 +69,7 @@ export function ContactsPageSkeleton({
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <Skeleton className="h-10 w-10 rounded-full shrink-0" />
+                  <Skeleton className="h-10 w-10 rounded-xl shrink-0" />
                   <div className="space-y-1.5 min-w-0">
                     <Skeleton className="h-4 w-32 rounded" />
                     <Skeleton className="h-3 w-20 rounded" />
