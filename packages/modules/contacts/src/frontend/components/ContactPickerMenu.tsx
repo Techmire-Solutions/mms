@@ -46,7 +46,7 @@ export function ContactPickerMenu({
     <div
       ref={menuRef}
       style={menuStyle}
-      className="overflow-y-auto rounded-xl surface-overlay z-toast"
+      className="pointer-events-auto overflow-y-auto rounded-xl surface-overlay z-toast"
     >
       {!hasMatches ? (
         <div id={statusId} role="status" aria-live="polite" aria-label={label}>
