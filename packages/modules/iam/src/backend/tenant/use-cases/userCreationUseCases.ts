@@ -108,8 +108,9 @@ export async function createWorkspaceUserHelper(
   const setup = resolveTenantUserSetup(input);
   const { setupMethod } = setup;
 
+  const rawUsername = typeof input.username === "string" ? input.username.trim().toLowerCase() : "";
   let name = String(input.name || "").trim();
-  let email = String(input.email || "")
+  let email = String(input.email || rawUsername || "")
     .trim()
     .toLowerCase();
   let phone = String(input.phone || "").trim();
@@ -182,6 +183,9 @@ export async function createWorkspaceUserHelper(
 
   const credential = await buildTenantUserInitialCredential(setup);
 
+  const resolvedStatus =
+    setupMethod === "invite" ? "inactive" : input.status === "suspended" ? "suspended" : "active";
+
   const userId = "id" in input && input.id ? String(input.id) : randomBytes(8).toString("hex");
   const userRecord: PersistedUser = {
     id: userId,
@@ -189,10 +193,11 @@ export async function createWorkspaceUserHelper(
     name: name || email,
     email,
     loginEmail: email,
+    ...(rawUsername ? { username: rawUsername } : {}),
     phone,
     role: effectiveRole,
     roleSource,
-    status: setupMethod === "invite" ? "inactive" : (input.status ?? "active"),
+    status: resolvedStatus,
     twoFactorEnabled: input.twoFactorEnabled ?? false,
     lastLogin: "",
     createdDate: todayISO(),

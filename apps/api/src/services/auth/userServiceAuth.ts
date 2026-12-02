@@ -17,22 +17,33 @@ export async function findUserByLoginEmailAndWorkspace(
   email: string,
   workspaceSubdomain: string,
 ): Promise<StoredUser | undefined> {
-  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedIdentifier = email.trim().toLowerCase();
   const normalizedSubdomain = workspaceSubdomain.trim().toLowerCase();
+  if (!normalizedIdentifier || !normalizedSubdomain) return undefined;
   const users = await getHydratedUsers();
 
+  let usernameFallback: StoredUser | undefined;
   for (const user of users) {
-    const loginEmail = resolveTenantLoginEmail(user, hydratedEmail(user));
     const subdomain =
       typeof user.workspaceSubdomain === "string"
         ? user.workspaceSubdomain.trim().toLowerCase()
         : "";
-    if (loginEmail !== normalizedEmail || subdomain !== normalizedSubdomain) continue;
-    const authUser = asAuthUser(user);
-    if (authUser) return authUser;
+    if (subdomain !== normalizedSubdomain) continue;
+
+    const loginEmail = resolveTenantLoginEmail(user, hydratedEmail(user));
+    if (loginEmail === normalizedIdentifier) {
+      const authUser = asAuthUser(user);
+      if (authUser) return authUser;
+    }
+
+    const username = typeof user.username === "string" ? user.username.trim().toLowerCase() : "";
+    if (!usernameFallback && username && username === normalizedIdentifier) {
+      const authUser = asAuthUser(user);
+      if (authUser) usernameFallback = authUser;
+    }
   }
 
-  return undefined;
+  return usernameFallback;
 }
 
 async function findUserById(id: string): Promise<StoredUser | undefined> {

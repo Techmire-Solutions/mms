@@ -37,6 +37,9 @@ export async function getTenantRoleMatrix(tenantId: string): Promise<TenantRoleM
  * and when the workspace role catalog is edited.
  */
 export async function invalidateTenantRbac(tenantId: string): Promise<void> {
-  // Domain-wide (no key): evicts matrix + catalog from L1/L2 and broadcasts.
+  // Evict explicit keys via direct DEL in addition to domain-wide pattern eviction
+  // so environments without Redis SCAN never retain a stale 1-hour role matrix.
   await invalidateMultiTierCache({ tenantId, domain: "rbac" });
+  await invalidateMultiTierCache({ tenantId, domain: "rbac", key: "matrix" });
+  await invalidateMultiTierCache({ tenantId, domain: "rbac", key: "catalog" });
 }

@@ -4,6 +4,7 @@ import {
   createWorkspaceUserSchema,
   filterAssignableRoles,
   getInitials,
+  isValidEmail,
   toTitleCase,
   todayISO,
   validatePasswordPolicy,
@@ -59,9 +60,16 @@ export function useAddUserModalForm({ onAdd, existingEmails }: UseAddUserModalFo
   const validate = (): boolean => {
     const validationErrors: Record<string, string> = {};
     if (step === 1) {
+      const trimmedEmail = form.email.trim();
       if (!form.contactId) validationErrors.contactId = t("users.addErrorContact");
-      else if (!form.email.trim()) validationErrors.email = t("users.addErrorContactEmail");
-      else if (existingEmails.includes(form.email.toLowerCase()))
+      else if (!trimmedEmail) validationErrors.email = t("users.addErrorContactEmail");
+      else if (
+        trimmedEmail.includes("@")
+          ? !isValidEmail(trimmedEmail)
+          : trimmedEmail.length < 3 || /\s/.test(trimmedEmail)
+      )
+        validationErrors.email = t("auth.emailInvalid");
+      else if (existingEmails.includes(trimmedEmail.toLowerCase()))
         validationErrors.email = t("users.addErrorContactExists");
     }
     if (step === 2) {
@@ -153,7 +161,12 @@ export function useAddUserModalForm({ onAdd, existingEmails }: UseAddUserModalFo
       email: form.email.trim().toLowerCase(),
       phone: form.phone.trim(),
       role: form.role,
-      status: form.setupMethod === "invite" ? "inactive" : form.status,
+      status:
+        form.setupMethod === "invite"
+          ? "inactive"
+          : form.status === "inactive"
+            ? "active"
+            : form.status,
       mustChangePassword: form.setupMethod === "password" ? form.forceReset !== false : false,
       temporaryPassword: form.setupMethod === "password" ? form.password : undefined,
       twoFactorEnabled: form.twoFactorEnabled,

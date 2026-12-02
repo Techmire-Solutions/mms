@@ -75,14 +75,19 @@ export const onboardBodySchema = z.preprocess((raw) => {
 
 const loginBodyBaseSchema = z
   .object({
-    email: z.string().min(3),
-    password: z.string().min(6),
+    email: z.string().trim().min(1),
+    password: z.string().min(1),
   })
   .strict();
 
 export const loginBodySchema = z.preprocess((raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
-  return deepSanitizeStrings(raw);
+  const sanitized = deepSanitizeStrings(raw) as Record<string, unknown>;
+  if (sanitized.email === undefined && typeof sanitized.username === "string") {
+    const { username, ...rest } = sanitized;
+    return { ...rest, email: username };
+  }
+  return sanitized;
 }, loginBodyBaseSchema);
 
 const challengeCodeBodyBaseSchema = z

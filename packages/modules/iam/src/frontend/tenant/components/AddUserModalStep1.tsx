@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { m } from "framer-motion";
-import { Phone, Mail, X } from "lucide-react";
+import { Phone, X } from "lucide-react";
 import {
   getDisplayName,
   getPrimaryEmail,
@@ -112,26 +112,22 @@ export function Step1({ form, setForm, errors }: AddUserStepProps): React.JSX.El
             </Button>
           </div>
 
-          <div className="space-y-1.5 pt-1 border-t border-primary/15 text-xs text-muted-foreground">
-            {form.email ? (
-              <p className="flex items-center gap-1.5 truncate">
-                <Mail className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
-                <span>{form.email}</span>
-              </p>
-            ) : (
-              <Field id="add-user-email" label={t("auth.emailAddress")} error={errors.email}>
-                <Input
-                  id="add-user-email"
-                  name="email"
-                  type="email"
-                  placeholder={t("auth.emailAddress")}
-                  value={form.email}
-                  onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
-                  className="h-8 text-xs bg-background"
-                />
+          <div className="space-y-2 pt-1 border-t border-primary/15 text-xs text-muted-foreground">
+            <Field id="add-user-email" label={t("auth.emailAddress")} error={errors.email}>
+              <Input
+                id="add-user-email"
+                name="email"
+                type="text"
+                autoComplete="username"
+                placeholder={t("auth.emailAddress")}
+                value={form.email}
+                onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
+                className="h-9 text-xs bg-background"
+              />
+              {!form.email.trim() ? (
                 <p className="text-3xs text-muted-foreground">{t("users.addErrorContactEmail")}</p>
-              </Field>
-            )}
+              ) : null}
+            </Field>
 
             {form.phone ? (
               <p className="flex items-center gap-1.5 truncate">

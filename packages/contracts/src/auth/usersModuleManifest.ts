@@ -81,12 +81,17 @@ export type ResetTenantPasswordInput = z.infer<typeof resetTenantPasswordSchema>
 export const createWorkspaceUserSchema = z
   .object({
     contactId: userFormContactIdSchema,
+    email: z.string().optional(),
+    username: z.string().optional(),
+    name: z.string().optional(),
+    phone: z.string().optional(),
     role: z.string().min(1, "users.errorRoleRequired"),
     status: userStatusSchema,
     temporaryRole: z.boolean().optional(),
     roleExpiry: z.string().optional(),
     setupMethod: z.enum(["invite", "password"]),
     password: z.string().optional(),
+    temporaryPassword: z.string().optional(),
     forceReset: z.boolean().optional(),
     twoFactorEnabled: z.boolean(),
   })
@@ -94,7 +99,8 @@ export const createWorkspaceUserSchema = z
   .superRefine((value, ctx) => {
     // A password-method account without a password would be created with an empty
     // credential hash (unloggable), so the contract rejects it outright.
-    if (value.setupMethod === "password" && !value.password?.trim()) {
+    const effectivePassword = value.password ?? value.temporaryPassword;
+    if (value.setupMethod === "password" && !effectivePassword?.trim()) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["password"],

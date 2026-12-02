@@ -29,7 +29,7 @@ export function resolveTenantUserSetup(input: Record<string, unknown>): TenantUs
     );
   }
 
-  const password = input.password;
+  const password = input.password ?? input.temporaryPassword;
   if (setupMethod === "password") {
     if (typeof password !== "string" || !password.trim()) {
       throw new HttpDomainError(400, "validation_error", "Temporary password is required");
