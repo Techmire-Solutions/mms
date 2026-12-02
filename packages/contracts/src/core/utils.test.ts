@@ -858,7 +858,7 @@ describe("getDisplayName", () => {
     ).toBe("John Doe");
   });
 
-  it("prefixes Syed for male isSyed contacts", () => {
+  it("does not prepend Syed for male isSyed contacts", () => {
     expect(
       getDisplayName({
         id: "c1",
@@ -866,7 +866,51 @@ describe("getDisplayName", () => {
         isSyed: true,
         gender: "male",
       } as Contact),
-    ).toBe("Syed Ahmed");
+    ).toBe("Ahmed");
+  });
+
+  it("does not prepend Syeda for female isSyed contacts", () => {
+    expect(
+      getDisplayName({
+        id: "c2",
+        name: "Fatima",
+        isSyed: true,
+        gender: "female",
+      } as Contact),
+    ).toBe("Fatima");
+  });
+
+  it("preserves names that already include Syed/Syeda verbatim without duplicating", () => {
+    expect(
+      getDisplayName({
+        id: "c3",
+        name: "Syed Ali",
+        isSyed: true,
+        gender: "male",
+      } as Contact),
+    ).toBe("Syed Ali");
+  });
+
+  it("composes firstName and lastName without prefix when name is empty and isSyed is true", () => {
+    expect(
+      getDisplayName({
+        id: "c4",
+        firstName: "Ahmed",
+        lastName: "Raza",
+        isSyed: true,
+        gender: "male",
+      } as Contact),
+    ).toBe("Ahmed Raza");
+  });
+
+  it("returns empty string when all name fields are empty even when isSyed is true", () => {
+    expect(
+      getDisplayName({
+        id: "c5",
+        isSyed: true,
+        gender: "male",
+      } as Contact),
+    ).toBe("");
   });
 });
 

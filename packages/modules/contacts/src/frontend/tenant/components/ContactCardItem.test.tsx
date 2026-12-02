@@ -81,6 +81,7 @@ describe("ContactCardItem", () => {
     );
 
     expect(html).toContain("Sayyida Fatima");
+    expect(html).not.toContain("Syeda Sayyida Fatima");
     expect(html).toContain("fatima@madrasa.com");
     expect(html).toContain("Female");
     expect(html).toContain("contacts.table.yesSyed");
