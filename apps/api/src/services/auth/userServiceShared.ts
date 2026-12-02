@@ -59,6 +59,7 @@ export async function getRawUsers(options?: {
   const subdomain = requireTenantSubdomain();
   const fromTable = await listTenantUsersByWorkspace(subdomain, {
     includeDeleted: options?.includeDeleted === true,
+    limit: 5000,
   });
   return fromTable as PersistedUser[];
 }
@@ -69,6 +70,9 @@ export function hydratedEmail(user: PersistedUser): string {
 
 export function asAuthUser(user: PersistedUser): StoredUser | null {
   if (user.deletedAt) return null;
+  if (typeof user.status === "string" && user.status.trim().toLowerCase() === "suspended") {
+    return null;
+  }
   const loginEmail = resolveTenantLoginEmail(user, hydratedEmail(user));
   const workspaceSubdomain =
     typeof user.workspaceSubdomain === "string" ? user.workspaceSubdomain.trim() : "";

@@ -47,7 +47,14 @@ export function Step3({ form, setForm, errors }: AddUserStepProps): React.JSX.El
                 variant="ghost"
                 key={setupOption.id}
                 onClick={() =>
-                  setForm((previousForm) => ({ ...previousForm, setupMethod: setupOption.id }))
+                  setForm((previousForm) => ({
+                    ...previousForm,
+                    setupMethod: setupOption.id,
+                    status:
+                      setupOption.id === "password" && previousForm.status === "inactive"
+                        ? "active"
+                        : previousForm.status,
+                  }))
                 }
                 className={`p-3 rounded-xl border-2 text-start transition-all h-auto flex flex-col items-start shadow-none ${
                   active

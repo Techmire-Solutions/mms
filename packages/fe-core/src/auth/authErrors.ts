@@ -15,6 +15,7 @@ export interface AuthError {
 
 const TENANT_AUTH_ERROR_KEYS: Partial<Record<TenantAuthErrorType, AppTranslationKey>> = {
   invalid_credentials: "auth.invalidCredentials",
+  validation_error: "auth.invalidCredentials",
   email_not_verified: "auth.emailNotVerified",
   workspace_disabled: "errors.state.permission",
   connection_error: "errors.state.network",
@@ -90,6 +91,10 @@ export function getAuthErrorMessage(error: unknown, t: TranslationFunction): str
   }
 
   if (error instanceof Error) {
+    const trimmed = error.message.trim();
+    if (!trimmed || trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      return t("auth.invalidCredentials");
+    }
     return error.message;
   }
   return t("auth.invalidCredentials");

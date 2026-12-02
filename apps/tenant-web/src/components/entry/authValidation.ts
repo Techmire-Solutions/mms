@@ -14,6 +14,22 @@ export function validateAuthEmail(email: string, t: TranslationFunction): string
   return undefined;
 }
 
+/** Shared email/username identifier validation for tenant sign-in forms. */
+export function validateSignInIdentifier(
+  identifier: string,
+  t: TranslationFunction,
+): string | undefined {
+  const trimmed = identifier.trim();
+  if (!trimmed) return t("auth.emailRequired");
+  if (trimmed.includes("@")) {
+    return isValidEmail(trimmed) ? undefined : t("auth.emailInvalid");
+  }
+  if (trimmed.length < 3 || /\s/.test(trimmed)) {
+    return t("auth.emailInvalid");
+  }
+  return undefined;
+}
+
 /** Shared email/password validation for platform and tenant sign-in forms. */
 export function validateSignInCredentials(
   email: string,
@@ -21,7 +37,7 @@ export function validateSignInCredentials(
   t: TranslationFunction,
 ): SignInFieldErrors {
   const errors: SignInFieldErrors = {};
-  const emailError = validateAuthEmail(email, t);
+  const emailError = validateSignInIdentifier(email, t);
   if (emailError) errors.email = emailError;
   if (!password) {
     errors.password = t("auth.passwordRequired");

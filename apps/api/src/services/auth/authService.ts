@@ -93,8 +93,9 @@ export async function loginUser(
   jwtSigner: JWT,
   reply: FastifyReply,
 ): Promise<AuthResult | null> {
+  const normalizedSubdomain = workspaceSubdomain.trim().toLowerCase();
   try {
-    await assertWorkspaceActive(workspaceSubdomain);
+    await assertWorkspaceActive(normalizedSubdomain);
   } catch (error: unknown) {
     const err = error as Error & { statusCode?: number; type?: string };
     if (err.statusCode === 403 && err.type === "workspace_disabled") {
@@ -103,29 +104,31 @@ export async function loginUser(
     return null;
   }
 
-  const user = await validateCredentials(email, password, workspaceSubdomain);
-  if (!user) return null;
+  return runWithTenant(normalizedSubdomain, async () => {
+    const user = await validateCredentials(email, password, normalizedSubdomain);
+    if (!user) return null;
 
-  const { getTenantUsersSettings } =
-    await import("@mms/mod-iam/backend/tenant/services/usersSettingsService");
-  const usersSettings = await getTenantUsersSettings();
-  if (usersSettings.requireEmailVerification && !user.emailVerifiedAt) {
-    const err = new Error("Verify your email before signing in") as Error & {
-      statusCode?: number;
-      type?: string;
-    };
-    err.statusCode = 403;
-    err.type = "email_not_verified";
-    throw err;
-  }
+    const { getTenantUsersSettings } =
+      await import("@mms/mod-iam/backend/tenant/services/usersSettingsService");
+    const usersSettings = await getTenantUsersSettings();
+    if (usersSettings.requireEmailVerification && !user.emailVerifiedAt) {
+      const err = new Error("Verify your email before signing in") as Error & {
+        statusCode?: number;
+        type?: string;
+      };
+      err.statusCode = 403;
+      err.type = "email_not_verified";
+      throw err;
+    }
 
-  const settings = await loadGlobalSettings();
-  if (requiresTwoFactor(settings, user)) {
-    const challengeId = await createTwoFactorChallenge(user);
-    return { user, requires2FA: true, challengeId };
-  }
+    const settings = await loadGlobalSettings(normalizedSubdomain);
+    if (requiresTwoFactor(settings, user)) {
+      const challengeId = await createTwoFactorChallenge(user);
+      return { user, requires2FA: true, challengeId };
+    }
 
-  return establishSession(user, jwtSigner, reply, true);
+    return establishSession(user, jwtSigner, reply, true);
+  });
 }
 
 export async function completeTwoFactorLogin(
