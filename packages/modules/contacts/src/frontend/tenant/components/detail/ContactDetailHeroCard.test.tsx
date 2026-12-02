@@ -37,6 +37,7 @@ describe("ContactDetailHeroCard Component", () => {
     const html = renderToStaticMarkup(<ContactDetailHeroCard contact={mockContact} />);
 
     expect(html).toContain("Dr. Hassan Reza");
+    expect(html).not.toContain("Syed Dr. Hassan Reza");
     expect(html).toContain("Male");
     expect(html).toContain("Syed");
     expect(html).toContain("VIP");
