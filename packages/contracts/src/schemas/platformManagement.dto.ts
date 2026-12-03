@@ -145,6 +145,8 @@ const platformCreateAdminBodyBaseSchema = z
     /** Platform operator password step-up. */
     currentPassword: z.string().min(1),
     permissions: platformAdminPermissionsSchema.default(DEFAULT_PLATFORM_ADMIN_PERMISSIONS),
+    /** Temporary-password accounts require rotation on first login by default. */
+    mustChangePassword: z.boolean().optional(),
   })
   .strict();
 

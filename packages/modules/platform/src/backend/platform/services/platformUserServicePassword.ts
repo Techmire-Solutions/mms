@@ -28,6 +28,7 @@ async function applyPlatformUserPasswordUpdate(
 ): Promise<StoredPlatformUser> {
   const updated = await updatePlatformUserRow(existing.id, {
     passwordHash,
+    mustChangePassword: false,
     sessionVersion: existing.sessionVersion + 1,
   });
   if (!updated) throw new PlatformError("user_not_found", "Platform user not found");

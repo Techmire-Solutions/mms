@@ -202,4 +202,36 @@ describe("createTenantAuthGuard", () => {
       (request as unknown as { jwtVerify: () => Promise<void> }).jwtVerify,
     ).not.toHaveBeenCalled();
   });
+
+  it("blocks protected tenant routes when mustChangePassword is true while allowing change-password and GET /me", async () => {
+    const mustChangePorts = makePorts({
+      resolveAuthoritativeRole: async () => ({
+        role: "admin",
+        deletedAt: null,
+        mustChangePassword: true,
+      }),
+    });
+
+    const blockedReq = makeRequest(USER);
+    (blockedReq as { method?: string; url?: string }).method = "GET";
+    (blockedReq as { method?: string; url?: string }).url = "/api/contacts";
+    const blocked = await run(mustChangePorts, blockedReq);
+    expect(blocked.reply.statusCode).toBe(403);
+    expect(blocked.reply.body).toMatchObject({
+      type: "password_change_required",
+      requirePasswordChange: true,
+    });
+
+    const changePwdReq = makeRequest(USER);
+    (changePwdReq as { method?: string; url?: string }).method = "POST";
+    (changePwdReq as { method?: string; url?: string }).url = "/api/auth/change-password";
+    const allowedChange = await run(mustChangePorts, changePwdReq);
+    expect(allowedChange.reply.sent).toBe(false);
+
+    const meReq = makeRequest(USER);
+    (meReq as { method?: string; url?: string }).method = "GET";
+    (meReq as { method?: string; url?: string }).url = "/api/auth/me";
+    const allowedMe = await run(mustChangePorts, meReq);
+    expect(allowedMe.reply.sent).toBe(false);
+  });
 });

@@ -1940,6 +1940,13 @@
       "when": 1797850801413,
       "tag": "0276_platform_soft_delete_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 277,
+      "version": "7",
+      "when": 1797850801414,
+      "tag": "0277_platform_users_must_change_password",
+      "breakpoints": true
     }
   ]
 }

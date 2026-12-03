@@ -26,6 +26,7 @@ export async function createVerifiedPlatformUser(input: {
   passwordHash: string;
   role?: PlatformRole;
   permissions?: PlatformAdminPermissions;
+  mustChangePassword?: boolean;
 }): Promise<StoredPlatformUser> {
   const normalizedEmail = input.email.trim().toLowerCase();
   const trimmedName = input.name.trim();
@@ -52,6 +53,7 @@ export async function createVerifiedPlatformUser(input: {
     passwordHash: input.passwordHash,
     role,
     permissions,
+    mustChangePassword: role === "super_user" ? false : (input.mustChangePassword ?? true),
     sessionVersion: 0,
     createdAt: new Date().toISOString(),
     emailVerifiedAt: new Date().toISOString(),

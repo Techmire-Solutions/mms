@@ -200,7 +200,10 @@ export const platformContract = c.router({
     path: "/api/platform/auth/change-password",
     body: platformChangePasswordBodySchema,
     responses: {
-      200: z.object({ success: z.literal(true) }),
+      200: z.object({
+        success: z.literal(true),
+        user: platformUserProfileSchema.optional(),
+      }),
       400: platformErrorSchema,
       401: platformErrorSchema,
     },

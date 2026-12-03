@@ -30,6 +30,7 @@ export const ROUTES = {
   settings: TENANT_PATHS.settings,
   // Platform apex + auth entry paths.
   forcePasswordChange: "/force-password-change",
+  platformForcePasswordChange: "/platform/force-password-change",
   institutionSetup: "/institution-setup",
   login: "/login",
   platformLogin: "/platform/login",

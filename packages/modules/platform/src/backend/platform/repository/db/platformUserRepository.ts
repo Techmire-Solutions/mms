@@ -46,6 +46,7 @@ export async function insertPlatformUser(user: StoredPlatformUser): Promise<void
       name: processedUser.name,
       passwordHash: processedUser.passwordHash,
       role: processedUser.role,
+      mustChangePassword: Boolean(processedUser.mustChangePassword),
       sessionVersion: processedUser.sessionVersion ?? 0,
       emailVerifiedAt: processedUser.emailVerifiedAt
         ? new Date(processedUser.emailVerifiedAt)
@@ -70,6 +71,7 @@ export async function updatePlatformUserRow(
       | "emailVerifiedAt"
       | "role"
       | "permissions"
+      | "mustChangePassword"
       | "sessionVersion"
       | "disabledAt"
     >
@@ -87,6 +89,10 @@ export async function updatePlatformUserRow(
       processedPatch.permissions !== undefined
         ? normalizePlatformAdminPermissions(processedPatch.permissions)
         : existing.permissions,
+    mustChangePassword:
+      processedPatch.mustChangePassword !== undefined
+        ? Boolean(processedPatch.mustChangePassword)
+        : Boolean(existing.mustChangePassword),
     sessionVersion: processedPatch.sessionVersion ?? existing.sessionVersion,
     disabledAt:
       processedPatch.disabledAt !== undefined ? processedPatch.disabledAt : existing.disabledAt,
@@ -106,6 +112,7 @@ export async function updatePlatformUserRow(
         phone: next.phone ?? null,
         passwordHash: next.passwordHash,
         role: next.role,
+        mustChangePassword: Boolean(next.mustChangePassword),
         sessionVersion: next.sessionVersion,
         emailVerifiedAt: next.emailVerifiedAt ? new Date(next.emailVerifiedAt) : null,
         disabledAt: next.disabledAt ? new Date(next.disabledAt) : null,

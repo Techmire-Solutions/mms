@@ -5,7 +5,11 @@ export * from "../lib/rbacCanHelpers.js";
 import { getOrSetMultiTier, invalidateMultiTierCache } from "@mms/be-core/cache";
 
 export interface TenantRoleMatrix {
-  [userId: string]: { role: string; deletedAt: string | null };
+  [userId: string]: {
+    role: string;
+    deletedAt: string | null;
+    mustChangePassword?: boolean;
+  };
 }
 
 /**
@@ -23,7 +27,11 @@ export async function getTenantRoleMatrix(tenantId: string): Promise<TenantRoleM
       const users = await listAllTenantUsersByWorkspace(tenantId);
       const matrix: TenantRoleMatrix = {};
       for (const u of users) {
-        matrix[u.id] = { role: u.role ?? "user", deletedAt: u.deletedAt ?? null };
+        matrix[u.id] = {
+          role: u.role ?? "user",
+          deletedAt: u.deletedAt ?? null,
+          mustChangePassword: Boolean(u.mustChangePassword),
+        };
       }
       return matrix;
     },

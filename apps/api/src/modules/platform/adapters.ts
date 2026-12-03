@@ -24,6 +24,7 @@ import * as llmModelsMod from "../../services/llmModelsService.js";
 import * as llmServiceMod from "../../services/llmService.js";
 import * as sendSmsMod from "../../services/sms/sendSmsViaProvider.js";
 import * as workspaceServiceMod from "../../services/workspaceService.js";
+import * as rbacServiceMod from "../../services/rbacService.js";
 import * as cryptoAtRestMod from "@mms/be-core/audit/cryptoAtRest";
 import * as beCoreAuth from "@mms/be-core/auth";
 import * as sessionClockMod from "@mms/be-core/auth/sessionClock";
@@ -217,10 +218,26 @@ export function configurePlatformAdapters(): void {
       return iamTenantRepo.findTenantUserRowById;
     },
     get createWorkspaceAdminUser() {
-      return iamTenantRepo.createWorkspaceAdminUser;
+      return async (
+        ...args: Parameters<typeof iamTenantRepo.createWorkspaceAdminUser>
+      ): ReturnType<typeof iamTenantRepo.createWorkspaceAdminUser> => {
+        const res = await iamTenantRepo.createWorkspaceAdminUser(...args);
+        if (res.success) {
+          await rbacServiceMod.invalidateTenantRbac(res.subdomain);
+        }
+        return res;
+      };
     },
     get resetWorkspaceAdminPassword() {
-      return iamTenantRepo.resetWorkspaceAdminPassword;
+      return async (
+        ...args: Parameters<typeof iamTenantRepo.resetWorkspaceAdminPassword>
+      ): ReturnType<typeof iamTenantRepo.resetWorkspaceAdminPassword> => {
+        const res = await iamTenantRepo.resetWorkspaceAdminPassword(...args);
+        if (res) {
+          await rbacServiceMod.invalidateTenantRbac(res.subdomain);
+        }
+        return res;
+      };
     },
     get setPlatformSettingsCache() {
       return platformServices.setPlatformSettingsCache;

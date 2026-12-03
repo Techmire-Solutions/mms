@@ -136,12 +136,14 @@ export const tenantLoginResponseSchema = z.object({
   user: workspaceUserRecordSchema,
   requires2FA: z.boolean(),
   challengeId: z.string().optional(),
+  requirePasswordChange: z.boolean().optional(),
 });
 
 export interface TenantLoginResponse {
   user: User;
   requires2FA: boolean;
   challengeId?: string;
+  requirePasswordChange?: boolean;
 }
 
 export const platformLoginResponseSchema = z.object({
@@ -149,6 +151,7 @@ export const platformLoginResponseSchema = z.object({
   requires2FA: z.boolean().optional(),
   challengeId: z.string().optional(),
   channel: z.enum(NOTIFICATION_CHANNELS).optional(),
+  requirePasswordChange: z.boolean().optional(),
 });
 
 export interface PlatformLoginResponse {
@@ -156,4 +159,5 @@ export interface PlatformLoginResponse {
   requires2FA?: boolean;
   challengeId?: string;
   channel?: NotificationChannel;
+  requirePasswordChange?: boolean;
 }

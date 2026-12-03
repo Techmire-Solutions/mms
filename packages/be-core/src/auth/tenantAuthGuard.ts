@@ -14,6 +14,7 @@ import {
 } from "./session.js";
 import {
   sendForbidden,
+  sendPasswordChangeRequired,
   sendTwoFactorRequired,
   sendUnauthorized,
   sendWorkspaceDisabled,
@@ -59,7 +60,7 @@ export interface TenantAuthSessionPorts {
   resolveAuthoritativeRole(
     tenant: string,
     userId: string,
-  ): Promise<{ role?: string; deletedAt?: unknown } | null>;
+  ): Promise<{ role?: string; deletedAt?: unknown; mustChangePassword?: boolean } | null>;
   /** Attaches tenant-authored role catalogs for custom/composite roles. */
   attachRoleCatalog?(user: TenantClaims, tenant: string): Promise<void>;
   /** Faculty soft-delete check (account must not retain access). */
@@ -182,6 +183,9 @@ export function createTenantAuthGuard(ports: TenantAuthSessionPorts): TenantAuth
         if (userStatus.role) {
           user.role = userStatus.role;
         }
+        if (userStatus.mustChangePassword !== undefined) {
+          user.mustChangePassword = userStatus.mustChangePassword;
+        }
         await ports.attachRoleCatalog?.(user, tenant);
         if (await ports.isAccountSoftDeleted(tenant, String(user.id))) {
           await sendUnauthorized(reply, "Session revoked");
@@ -262,6 +266,20 @@ export function createTenantAuthGuard(ports: TenantAuthSessionPorts): TenantAuth
     if (user.twoFactorVerified === false) {
       await sendTwoFactorRequired(reply);
       return;
+    }
+
+    if (user.mustChangePassword) {
+      const pathname = (request.url ?? "").split("?")[0];
+      const allowedDuringForcedChange =
+        pathname === "/api/auth/change-password" ||
+        pathname === "/api/auth/logout" ||
+        pathname === "/api/auth/session/extend" ||
+        (request.method === "GET" &&
+          (pathname === "/api/auth/me" || pathname === "/api/auth/session"));
+      if (!allowedDuringForcedChange) {
+        await sendPasswordChangeRequired(reply);
+        return;
+      }
     }
 
     // Route handlers read `request.tenant?.id` to open tenant-scoped work.

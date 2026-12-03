@@ -75,6 +75,7 @@ export function PlatformAddAdminForm({
         password,
         currentPassword,
         permissions,
+        mustChangePassword: true,
       });
       if (!parsed.success) {
         setSubmitError(translateValidationMessage(parsed.error.issues[0]?.message, t));
