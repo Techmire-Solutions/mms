@@ -303,4 +303,21 @@ describe("ContactsListDesktopTable Component", () => {
     });
     container.remove();
   });
+
+  it("keeps the first Name column header pinned at top-0 and inset-inline-start with z-raised and opaque bg-card matching sibling headers", () => {
+    const html = renderTable();
+    const nameMatch = /<th[^>]*data-column-id="name"[^>]*>/i.exec(html)?.[0] ?? "";
+    const phoneMatch = /<th[^>]*data-column-id="phone"[^>]*>/i.exec(html)?.[0] ?? "";
+
+    expect(nameMatch).toContain("sticky");
+    expect(nameMatch).toContain("top-0");
+    expect(nameMatch).toContain("z-raised");
+    expect(nameMatch).toContain("bg-card");
+    expect(nameMatch).toContain("inset-inline-start:48px");
+
+    expect(phoneMatch).toContain("sticky");
+    expect(phoneMatch).toContain("top-0");
+    expect(phoneMatch).toContain("z-sticky");
+    expect(phoneMatch).toContain("bg-card");
+  });
 });

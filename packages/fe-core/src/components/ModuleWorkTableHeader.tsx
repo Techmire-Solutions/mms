@@ -136,8 +136,8 @@ export function ModuleWorkTableHeader<
       {renderDragOverlay()}
       {/* `shadow-none` at rest; the scroll-state rule in index.css adds a shadow only
           when the header is stuck, signalling that content scrolls beneath it. */}
-      <TableHeader sticky className="shadow-none">
-        <TableRow className="border-b border-border bg-muted/30 hover:bg-muted/30">
+      <TableHeader sticky className="z-raised bg-card backdrop-blur-none shadow-none">
+        <TableRow className="border-b border-border bg-card hover:bg-card">
           {selection && (
             <TableHead
               noWrap
@@ -148,7 +148,7 @@ export function ModuleWorkTableHeader<
                 }
               }}
               className={cn(
-                "w-12 min-w-12 sticky start-0 z-sticky border-e border-border/30 h-auto cursor-pointer",
+                "w-12 min-w-12 sticky top-0 start-0 z-raised border-e border-border/30 h-auto cursor-pointer",
                 headerPaddingClass,
                 WORK_STICKY_HEAD,
               )}
@@ -176,11 +176,11 @@ export function ModuleWorkTableHeader<
             const stickyClass =
               isStickyStart || isStickyEnd
                 ? cn(
-                    "sticky z-sticky",
+                    "sticky top-0 z-raised",
                     isStickyStart ? "border-e border-border/30" : "border-s border-border/30",
                     WORK_STICKY_HEAD,
                   )
-                : "";
+                : cn("sticky top-0 z-sticky", WORK_STICKY_HEAD);
 
             const width = getColumnWidth(col.id) ?? col.width;
             const thDragProps = getThDragProps(col.id, col.label);
@@ -207,8 +207,8 @@ export function ModuleWorkTableHeader<
                 className={cn(
                   headerPaddingClass,
                   "text-wrap break-words",
-                  stickyClass,
                   col.headerClassName,
+                  stickyClass,
                 )}
                 thProps={thDragProps}
                 dropIndicator={dropIndicator}
@@ -226,7 +226,7 @@ export function ModuleWorkTableHeader<
                 MODULE_TABLE_HEAD_TYPOGRAPHY_CLASS,
                 // Sticky end-edge keeps the Actions column reachable during horizontal
                 // scroll; border-s + opaque head separate it from the last data column.
-                "text-end h-auto sticky end-0 z-sticky border-s border-border/30",
+                "text-end h-auto sticky top-0 end-0 z-raised border-s border-border/30",
                 headerPaddingClass,
                 WORK_STICKY_HEAD,
                 actionsClassName,

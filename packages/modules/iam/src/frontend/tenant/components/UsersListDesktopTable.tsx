@@ -146,6 +146,7 @@ export function UsersListDesktopTable({
     <WorkBatchTable
       data={users}
       columns={columns}
+      stickyColumnId="user"
       className="table-fixed"
       tableBodyClassName="divide-y divide-border"
       selection={

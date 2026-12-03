@@ -108,4 +108,21 @@ describe("StudentsListDesktopTable Component", () => {
     expect(html).toContain("max-h-150 overflow-y-auto");
     expect(html).toContain("35 Students");
   });
+
+  it("keeps the first Student Name column header pinned at top-0 and inset-inline-start with z-raised and opaque bg-card matching sibling headers", () => {
+    const html = renderToStaticMarkup(<StudentsListDesktopTable {...defaultProps} />);
+    const nameMatch = /<th[^>]*data-column-id="name"[^>]*>/i.exec(html)?.[0] ?? "";
+    const grMatch = /<th[^>]*data-column-id="grNumber"[^>]*>/i.exec(html)?.[0] ?? "";
+
+    expect(nameMatch).toContain("sticky");
+    expect(nameMatch).toContain("top-0");
+    expect(nameMatch).toContain("z-raised");
+    expect(nameMatch).toContain("bg-card");
+    expect(nameMatch).toContain("inset-inline-start:48px");
+
+    expect(grMatch).toContain("sticky");
+    expect(grMatch).toContain("top-0");
+    expect(grMatch).toContain("z-sticky");
+    expect(grMatch).toContain("bg-card");
+  });
 });
