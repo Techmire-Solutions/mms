@@ -18,6 +18,7 @@ import {
 /** Routes rendered outside the tenant app shell (auth flows, platform apex). */
 const OUTSIDE_APP_SHELL = new Set<string>([
   ROUTES.forcePasswordChange,
+  ROUTES.platformForcePasswordChange,
   ROUTES.institutionSetup,
   ROUTES.login,
   ROUTES.forgotPassword,

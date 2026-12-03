@@ -5,13 +5,14 @@ import PlatformSignIn from "@/platform/features/auth/components/PlatformSignIn";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+const mockNavigate = vi.fn();
 const mockPlatformLogin = vi.fn();
 const mockPlatformVerify2FA = vi.fn();
 const mockPlatformResend2FA = vi.fn();
 let mockIsSubmitting = false;
 
 vi.mock("react-router-dom", () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => mockNavigate,
   Link: ({
     to,
     children,
@@ -162,6 +163,33 @@ describe("PlatformSignIn", () => {
     });
 
     expect(mockPlatformLogin).toHaveBeenCalledWith("admin@platform.test", "SuperSecret123");
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("redirects to /platform/force-password-change when login returns requirePasswordChange", async () => {
+    mockPlatformLogin.mockResolvedValueOnce({
+      requires2FA: false,
+      requirePasswordChange: true,
+    });
+    await renderComponent();
+
+    const emailInput = container.querySelector('input[name="email"]') as HTMLInputElement;
+    const passwordInput = container.querySelector('input[name="password"]') as HTMLInputElement;
+    const form = container.querySelector("form") as HTMLFormElement;
+
+    await act(async () => {
+      changeInput(emailInput, "temp@platform.test");
+      changeInput(passwordInput, "TempPassword123!");
+    });
+
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    expect(mockPlatformLogin).toHaveBeenCalledWith("temp@platform.test", "TempPassword123!");
+    expect(mockNavigate).toHaveBeenCalledWith("/platform/force-password-change", {
+      replace: true,
+    });
   });
 
   it("transitions to 2FA step when credentials require two-factor", async () => {

@@ -10,7 +10,7 @@ import { ROUTES } from "@/lib/config/routes";
  * 2. Otherwise → redirect to `/platform/login`
  */
 export default function ApexHome(): React.JSX.Element {
-  const { isPlatformAuthenticated, platformAuthChecked, isCheckingPlatformAuth } =
+  const { platformUser, isPlatformAuthenticated, platformAuthChecked, isCheckingPlatformAuth } =
     usePlatformAuth();
 
   if (!platformAuthChecked || isCheckingPlatformAuth) {
@@ -18,7 +18,16 @@ export default function ApexHome(): React.JSX.Element {
   }
 
   if (isPlatformAuthenticated) {
-    return <Navigate to={ROUTES.platformDashboard} replace />;
+    return (
+      <Navigate
+        to={
+          platformUser?.mustChangePassword
+            ? ROUTES.platformForcePasswordChange
+            : ROUTES.platformDashboard
+        }
+        replace
+      />
+    );
   }
 
   return <Navigate to={ROUTES.platformLogin} replace />;

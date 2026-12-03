@@ -17,6 +17,7 @@ export function toPlatformUserProfile(stored: StoredPlatformUser): PlatformUserP
     phone: stored.phone,
     role: stored.role,
     permissions: stored.permissions,
+    mustChangePassword: Boolean(stored.mustChangePassword),
     createdAt: stored.createdAt,
     emailVerifiedAt: stored.emailVerifiedAt,
     disabledAt: stored.disabledAt ?? null,
@@ -31,5 +32,6 @@ export function toPublicPlatformUser(user: StoredPlatformUser): PlatformUser {
     phone: user.phone,
     role: user.role,
     permissions: user.permissions,
+    mustChangePassword: Boolean(user.mustChangePassword),
   };
 }

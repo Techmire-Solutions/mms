@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { NotificationChannel } from "@mms/contracts";
 import PlatformAuthLayout from "@/platform/features/auth/components/PlatformAuthLayout";
 import EntryPageHead, { formatEntryTitle } from "@/components/entry/EntryPageHead";
@@ -10,6 +11,7 @@ import {
   type PlatformLoginOutcome,
 } from "@/platform/features/auth/lib/PlatformAuthContext";
 import { getPlatformErrorMessage } from "@/platform/features/auth/lib/platformAuthErrors";
+import { ROUTES } from "@/lib/config/routes";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useReducedMotion } from "@mms/ui/app/useReducedMotion";
 import { PlatformCredentialsStep } from "@/platform/features/auth/steps/PlatformCredentialsStep";
@@ -20,6 +22,7 @@ type SignInStep = "credentials" | "twoFactor";
 /** Apex-only sign-in for platform super-users who can provision and manage madrasas. */
 export default function PlatformSignIn(): React.JSX.Element {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const reducedMotion = useReducedMotion();
   const { platformLogin, platformVerify2FA, platformResend2FA, isPlatformLoginSubmitting } =
     usePlatformAuth();
@@ -67,6 +70,10 @@ export default function PlatformSignIn(): React.JSX.Element {
         setError(null);
         setResendCycle((c) => c + 1);
         setStep("twoFactor");
+        return;
+      }
+      if (outcome.requirePasswordChange) {
+        navigate(ROUTES.platformForcePasswordChange, { replace: true });
       }
     } catch (err) {
       setError(getPlatformErrorMessage(err, t));
@@ -82,7 +89,10 @@ export default function PlatformSignIn(): React.JSX.Element {
     }
     setCodeError(undefined);
     try {
-      await platformVerify2FA(challengeId, code.join(""));
+      const outcome = await platformVerify2FA(challengeId, code.join(""));
+      if (outcome && outcome.requirePasswordChange) {
+        navigate(ROUTES.platformForcePasswordChange, { replace: true });
+      }
     } catch (err) {
       setError(getPlatformErrorMessage(err, t));
       setCode(createEmptyOtp());

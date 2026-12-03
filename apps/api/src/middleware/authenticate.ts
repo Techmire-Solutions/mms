@@ -46,7 +46,13 @@ const guard: TenantAuthGuard = createTenantAuthGuard({
     const { getTenantRoleMatrix } = await import("../services/rbacService.js");
     const matrix = await getTenantRoleMatrix(tenant);
     const entry = matrix[userId];
-    return entry ? { role: entry.role, deletedAt: entry.deletedAt } : null;
+    return entry
+      ? {
+          role: entry.role,
+          deletedAt: entry.deletedAt,
+          mustChangePassword: entry.mustChangePassword,
+        }
+      : null;
   },
   attachRoleCatalog: (user, tenant) => attachTenantRoleCatalog(user as User, tenant),
   // Bound by the composition root (modules/faculty/adapters.ts → routes/index.ts).

@@ -84,6 +84,7 @@ describe("PlatformAddAdminForm", () => {
         email: "zayd@example.com",
         password: "StrongAdminPass123!",
         currentPassword: "MyOperatorSecret123!",
+        mustChangePassword: true,
       }),
     );
     expect(window.location.search).toBe("");

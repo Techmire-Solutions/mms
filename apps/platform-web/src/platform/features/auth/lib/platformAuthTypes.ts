@@ -9,7 +9,10 @@ export interface PlatformAuthContextType {
   isPlatformLoginSubmitting: boolean;
   platformAuthChecked: boolean;
   platformLogin: (email: string, password: string) => Promise<PlatformLoginOutcome>;
-  platformVerify2FA: (challengeId: string, code: string) => Promise<void>;
+  platformVerify2FA: (
+    challengeId: string,
+    code: string,
+  ) => Promise<{ requirePasswordChange?: boolean } | void>;
   platformResend2FA: (challengeId: string) => Promise<{ success: boolean }>;
   /** Sliding-extension: posts to the platform session extend endpoint (idle reset). */
   extendPlatformSession: () => Promise<void>;
@@ -23,4 +26,4 @@ export interface PlatformAuthContextType {
  *  established until the code is verified via `platformVerify2FA`. */
 export type PlatformLoginOutcome =
   | { requires2FA: true; challengeId: string; channel?: NotificationChannel }
-  | { requires2FA: false };
+  | { requires2FA: false; requirePasswordChange?: boolean };

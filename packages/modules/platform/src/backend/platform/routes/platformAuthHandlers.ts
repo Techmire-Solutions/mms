@@ -15,7 +15,7 @@ import {
   verifyPlatformTwoFactorChallenge,
   resendPlatformTwoFactorChallenge,
 } from "../services/platformTwoFactorService.js";
-import { toPublicPlatformUser } from "../services/platformUserService.js";
+import { toPlatformUserProfile, toPublicPlatformUser } from "../services/platformUserService.js";
 import {
   loginBodySchema as platformLoginBodySchema,
   challengeCodeBodySchema,
@@ -61,7 +61,10 @@ export async function handlePlatformLogin(
     };
     return reply.send(payload);
   }
-  const payload: PlatformLoginResponse = { user: result.user };
+  const payload: PlatformLoginResponse = {
+    user: result.user,
+    ...(result.user.mustChangePassword ? { requirePasswordChange: true } : {}),
+  };
   return reply.send(payload);
 }
 
@@ -81,13 +84,17 @@ export async function handlePlatform2FAVerify(
       message: "Invalid or expired verification code",
     });
   }
-  const user = await issuePlatformSession(
+  await issuePlatformSession(
     toPublicPlatformUser(stored),
     fastify.jwt,
     reply,
     stored.sessionVersion,
   );
-  return reply.send({ user });
+  const profile = toPlatformUserProfile(stored);
+  return reply.send({
+    user: profile,
+    ...(profile.mustChangePassword ? { requirePasswordChange: true } : {}),
+  });
 }
 
 export async function handlePlatform2FAResend(

@@ -16,7 +16,7 @@ import PlatformSetup from "@/platform/features/auth/components/PlatformSetup";
  */
 export default function PlatformLoginPage(): React.JSX.Element {
   const { t } = useTranslation();
-  const { isPlatformAuthenticated, platformAuthChecked, isCheckingPlatformAuth } =
+  const { platformUser, isPlatformAuthenticated, platformAuthChecked, isCheckingPlatformAuth } =
     usePlatformAuth();
   const { setupStatus, isLoadingSetup, isError, refetch } = usePlatformSetupStatus();
 
@@ -25,7 +25,16 @@ export default function PlatformLoginPage(): React.JSX.Element {
   }
 
   if (isPlatformAuthenticated) {
-    return <Navigate to={ROUTES.platformDashboard} replace />;
+    return (
+      <Navigate
+        to={
+          platformUser?.mustChangePassword
+            ? ROUTES.platformForcePasswordChange
+            : ROUTES.platformDashboard
+        }
+        replace
+      />
+    );
   }
 
   if (isLoadingSetup) {

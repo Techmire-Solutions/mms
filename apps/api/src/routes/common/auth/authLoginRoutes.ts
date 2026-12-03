@@ -65,7 +65,11 @@ export const authLoginRoutes: FastifyPluginAsync = async (fastify) => {
             };
             return reply.send(payload);
           }
-          const payload: TenantLoginResponse = { user: result.user, requires2FA: false };
+          const payload: TenantLoginResponse = {
+            user: result.user,
+            requires2FA: false,
+            ...(result.user.mustChangePassword ? { requirePasswordChange: true } : {}),
+          };
           return reply.send(payload);
         }
       } catch (error: unknown) {
@@ -196,7 +200,11 @@ export const authLoginRoutes: FastifyPluginAsync = async (fastify) => {
         };
         return reply.status(401).send(error);
       }
-      const payload: TenantLoginResponse = { user: result.user, requires2FA: false };
+      const payload: TenantLoginResponse = {
+        user: result.user,
+        requires2FA: false,
+        ...(result.user.mustChangePassword ? { requirePasswordChange: true } : {}),
+      };
       return reply.send(payload);
     });
 

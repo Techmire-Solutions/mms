@@ -8,7 +8,12 @@ import {
   type SessionClockOutcome,
   type SessionTimeoutPolicy,
 } from "./session.js";
-import { sendForbidden, sendServiceUnavailable, sendUnauthorized } from "./responses.js";
+import {
+  sendForbidden,
+  sendPasswordChangeRequired,
+  sendServiceUnavailable,
+  sendUnauthorized,
+} from "./responses.js";
 
 export interface PlatformAuthenticatedRequest extends FastifyRequest {
   platformUser: PlatformUser;
@@ -128,6 +133,19 @@ export function createPlatformAdminGuard(ports: PlatformAuthPorts): PlatformAdmi
       isDependencyUnavailable: ports.isDependencyUnavailable,
     });
     if (!clockOk) return;
+
+    if (resolved.user.mustChangePassword) {
+      const pathname = (request.url ?? "").split("?")[0];
+      const allowedDuringForcedChange =
+        pathname === "/api/platform/auth/change-password" ||
+        pathname === "/api/platform/auth/logout" ||
+        pathname === "/api/platform/auth/session/extend" ||
+        (request.method === "GET" && pathname === "/api/platform/auth/me");
+      if (!allowedDuringForcedChange) {
+        await sendPasswordChangeRequired(reply);
+        return;
+      }
+    }
 
     (request as PlatformAuthenticatedRequest).platformUser = resolved.user;
   }

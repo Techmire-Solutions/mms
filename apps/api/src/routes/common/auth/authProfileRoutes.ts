@@ -27,6 +27,8 @@ import {
 import { ContactUniqueFieldError } from "@mms/mod-contacts/backend/services";
 import { parseRequest, replyValidationError } from "../../../lib/zodRequest.js";
 import { sendNotFound } from "../../../lib/httpErrors.js";
+import { getRequestTenant } from "../../../lib/tenantContext.js";
+import { invalidateTenantRbac } from "../../../services/rbacService.js";
 
 /** Tenant profile, linked contact, password, and login-email routes. */
 export const authProfileRoutes: FastifyPluginAsync = async (fastify) => {
@@ -88,6 +90,10 @@ export const authProfileRoutes: FastifyPluginAsync = async (fastify) => {
           parsed.data.currentPassword,
           parsed.data.newPassword,
         );
+        const tenant = getRequestTenant() ?? user.workspaceSubdomain;
+        if (tenant) {
+          await invalidateTenantRbac(tenant);
+        }
         // A self-service change is the action a user takes when they suspect
         // compromise: every other access token, refresh token, and server-side
         // session clock entry must die with it (mirrors the admin reset path).
