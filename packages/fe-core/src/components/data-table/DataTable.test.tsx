@@ -122,4 +122,21 @@ describe("DataTable", () => {
     await renderTable({ data: [], emptyState: <p>nothing yet</p> });
     expect(container.textContent).toContain("nothing yet");
   });
+
+  it("keeps the pinned first column header sticky at top-0 with z-raised and opaque bg-card matching sibling headers", async () => {
+    await renderTable({ stickyColumnId: "name" });
+    const nameTh = container.querySelector('th[data-column-id="name"]') as HTMLElement;
+    const statusTh = container.querySelector('th[data-column-id="status"]') as HTMLElement;
+
+    expect(nameTh.classList.contains("sticky")).toBe(true);
+    expect(nameTh.classList.contains("top-0")).toBe(true);
+    expect(nameTh.classList.contains("z-raised")).toBe(true);
+    expect(nameTh.classList.contains("bg-card")).toBe(true);
+    expect(nameTh.style.insetInlineStart).toBe("0");
+
+    expect(statusTh.classList.contains("sticky")).toBe(true);
+    expect(statusTh.classList.contains("top-0")).toBe(true);
+    expect(statusTh.classList.contains("z-sticky")).toBe(true);
+    expect(statusTh.classList.contains("bg-card")).toBe(true);
+  });
 });

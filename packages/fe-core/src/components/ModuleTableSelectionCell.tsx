@@ -66,7 +66,7 @@ export const ModuleTableSelectionCell = React.memo(function ModuleTableSelection
       className={cn(
         "w-12 min-w-12 transition-colors cursor-pointer",
         paddingClassName,
-        sticky && "sticky start-0 z-sticky border-e border-border/30",
+        sticky && "sticky start-0 z-elevated border-e border-border/30",
         sticky ? workTableStickyCellBg(checked) : undefined,
         className,
       )}

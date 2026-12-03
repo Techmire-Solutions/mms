@@ -262,7 +262,7 @@ describe("table SSOT system", () => {
         </Table>,
       );
       expect(html).toContain("sticky top-0");
-      expect(html).toContain("z-10");
+      expect(html).toContain("z-sticky");
       expect(html).toContain("backdrop-blur-xs");
     });
 

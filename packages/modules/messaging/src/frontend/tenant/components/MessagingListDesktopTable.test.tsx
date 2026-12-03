@@ -258,4 +258,50 @@ describe("MessagingListDesktopTable", () => {
     });
     expect(onViewLog).toHaveBeenCalledWith(mockLogs[0]);
   });
+
+  it("keeps the first Recipient column header pinned at top-0 and inset-inline-start with z-raised and opaque bg-card matching sibling headers", async () => {
+    await act(async () => {
+      root.render(
+        <TranslationContext.Provider
+          value={{
+            language: "en",
+            t: ((key: string) => key) as TranslationFunction,
+            isLoading: false,
+            dir: "ltr",
+            isRtl: false,
+          }}
+        >
+          <MessagingListDesktopTable
+            logs={mockLogs}
+            selectedIds={{}}
+            allVisibleSelected={false}
+            someVisibleSelected={false}
+            canWrite={true}
+            logStatusConfig={mockStatusConfig}
+            getRecipientName={(id) => (id === "contact-1" ? "Ahmad Khan" : "Fatima Noor")}
+            getColumnWidth={() => undefined}
+            isColumnVisible={() => true}
+            setColumnWidth={vi.fn()}
+            onToggleLog={vi.fn()}
+            onToggleAllVisible={vi.fn()}
+            onResendLog={vi.fn()}
+          />
+        </TranslationContext.Provider>,
+      );
+    });
+
+    const recipientTh = container.querySelector('th[data-column-id="recipient"]') as HTMLElement;
+    const channelTh = container.querySelector('th[data-column-id="channel"]') as HTMLElement;
+
+    expect(recipientTh.classList.contains("sticky")).toBe(true);
+    expect(recipientTh.classList.contains("top-0")).toBe(true);
+    expect(recipientTh.classList.contains("z-raised")).toBe(true);
+    expect(recipientTh.classList.contains("bg-card")).toBe(true);
+    expect(recipientTh.style.insetInlineStart).toBe("48px");
+
+    expect(channelTh.classList.contains("sticky")).toBe(true);
+    expect(channelTh.classList.contains("top-0")).toBe(true);
+    expect(channelTh.classList.contains("z-sticky")).toBe(true);
+    expect(channelTh.classList.contains("bg-card")).toBe(true);
+  });
 });
