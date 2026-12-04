@@ -37,6 +37,7 @@ export function CustomReportBuilderPreviewVisualizer({
             {previewData.map((previewRow: any, rowIndex: any) => (
               <article key={rowIndex} className={`${WORK_SURFACE_INNER} space-y-2 p-3`}>
                 <StatGrid columns="1">
+                  <StatRow label="#" value={String(rowIndex + 1)} ddClassName="font-mono font-semibold" />
                   {selectedFields.map((selectedField: any) => {
                     const fieldLabel = resolveFieldLabel(selectedField);
                     const cellValue = previewRow[fieldLabel];
@@ -66,6 +67,9 @@ export function CustomReportBuilderPreviewVisualizer({
               </caption>
               <TableHeader>
                 <TableRow className="border-b border-border bg-muted/30 hover:bg-muted/30">
+                  <ModuleTableHeaderCell columnKey="__serial" noWrap className="px-4 py-3.5 w-12">
+                    #
+                  </ModuleTableHeaderCell>
                   {selectedFields.map((selectedField: any) => (
                     <ModuleTableHeaderCell
                       key={selectedField}
@@ -81,6 +85,9 @@ export function CustomReportBuilderPreviewVisualizer({
               <TableBody className="divide-y divide-border/50">
                 {previewData.map((previewRow: any, rowIndex: any) => (
                   <TableRow key={rowIndex} className="hover:bg-primary/5 transition-colors group">
+                    <TableCell className="px-4 py-3 text-muted-foreground font-mono text-xs tabular-nums">
+                      {rowIndex + 1}
+                    </TableCell>
                     {selectedFields.map((selectedField: any) => {
                       const fieldLabel = resolveFieldLabel(selectedField);
                       const cellValue = previewRow[fieldLabel];
