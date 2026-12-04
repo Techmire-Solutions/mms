@@ -1,5 +1,5 @@
 import { translateValidationMessage } from "@mms/fe-core/forms/translateValidationMessage";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import {
   DEFAULT_MESSAGING_PREFERENCES,
@@ -10,6 +10,7 @@ import {
   type MessagingDispatchSpeed,
 } from "@mms/contracts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@mms/ui";
+import { ErrorState } from "@mms/fe-core/components/ErrorState";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { Input } from "@mms/ui";
@@ -25,10 +26,12 @@ import { MessagingGatewayStatusOverview } from "./MessagingGatewayStatusOverview
 
 export interface MessagingSetupPreferencesProps {
   canWrite: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function MessagingSetupPreferences({
   canWrite,
+  onDirtyChange,
 }: MessagingSetupPreferencesProps): React.JSX.Element {
   const { t } = useTranslation();
   const query = useMessagingPreferencesQuery();
@@ -40,6 +43,16 @@ export function MessagingSetupPreferences({
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyChange?.(false);
+    };
+  }, [onDirtyChange]);
+
   if (query.data && query.data !== prevData) {
     setPrevData(query.data);
     // A background refetch must not discard what the user is editing.
@@ -47,6 +60,18 @@ export function MessagingSetupPreferences({
       setDraft(query.data);
       setDirty(false);
     }
+  }
+
+  if (query.isError) {
+    return (
+      <ErrorState
+        title={t("messaging.loadFailed")}
+        description={t("messaging.loadFailedHint")}
+        onRetry={() => {
+          void query.refetch();
+        }}
+      />
+    );
   }
 
   const update = <K extends keyof MessagingPreferences>(key: K, value: MessagingPreferences[K]) => {

@@ -40,6 +40,7 @@ interface UseMessageComposerDispatchParams {
   user?: unknown;
   useServerGateway?: boolean;
   defaultDispatchSpeed?: DispatchSpeed;
+  defaultCountryCode?: string;
 }
 
 export function useMessageComposerDispatch({
@@ -55,6 +56,7 @@ export function useMessageComposerDispatch({
   user,
   useServerGateway,
   defaultDispatchSpeed,
+  defaultCountryCode,
 }: UseMessageComposerDispatchParams) {
   const { t } = useTranslation();
   const { recordDispatches, dispatchServerSms, dispatchServerEmail, dispatchServerWhatsApp } =
@@ -85,7 +87,7 @@ export function useMessageComposerDispatch({
 
   const personalizeOptions = { madrasaName: madrasaName || undefined };
   const { validatedRecipients, eligibleRecipients, skippedRecipients } =
-    useComposerRecipientValidation(recipients, channel);
+    useComposerRecipientValidation(recipients, channel, defaultCountryCode);
 
   const executeSend = (recipient: MessagingRecipient, text: string): boolean =>
     executeRecipientSend({
@@ -95,6 +97,7 @@ export function useMessageComposerDispatch({
       subject,
       personalizeOptions,
       defaultSubject: t("messaging.defaultSubject"),
+      defaultCountryCode,
     });
 
   const saveHistory = (sentRecords: SentDispatchRecord[]): Promise<boolean> =>

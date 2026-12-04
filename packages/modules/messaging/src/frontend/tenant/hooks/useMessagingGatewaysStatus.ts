@@ -31,7 +31,7 @@ export function useMessagingGatewaysStatus(): MessagingGatewaysStatus {
 
   const whatsappQuery = useQuery({
     queryKey: ["whatsapp-integration"],
-    queryFn: fetchWhatsappIntegration,
+    queryFn: ({ signal }) => fetchWhatsappIntegration(signal),
     staleTime: 60_000,
   });
 

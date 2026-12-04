@@ -19,6 +19,8 @@ export interface OnboardInput {
   secondaryColor?: string;
   logoUrl?: string;
   adminPhone?: string;
+  /** Optional Platform Contact ID linked to the provisioned super admin. */
+  platformContactId?: string;
   /** Gender collected by the platform wizard; stored on the linked tenant contact. */
   adminGender: "male" | "female";
   website?: string;

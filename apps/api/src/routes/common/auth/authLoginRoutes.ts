@@ -132,6 +132,7 @@ export const authLoginRoutes: FastifyPluginAsync = async (fastify) => {
             secondaryColor: body.secondaryColor,
             logoUrl: body.logoUrl,
             adminPhone: body.adminPhone,
+            platformContactId: body.platformContactId,
             adminGender: body.adminGender,
             website: body.website,
             footerText: body.footerText,

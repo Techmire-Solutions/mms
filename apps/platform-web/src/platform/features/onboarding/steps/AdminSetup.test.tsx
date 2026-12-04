@@ -11,6 +11,53 @@ vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+vi.mock("@/platform/features/contacts/components/PlatformContactPicker", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("@/platform/features/contacts/components/PlatformContactPicker")
+    >();
+  return {
+    ...actual,
+    PlatformContactPicker: ({
+      onSelect,
+    }: {
+      onSelect: (
+        contact: {
+          id: string;
+          name: string;
+          email: string;
+          phone: string;
+          gender: "male" | "female";
+          kind: "workspace_admin";
+          tags: [];
+          createdAt: string;
+          updatedAt: string;
+        } | null,
+      ) => void;
+    }) => (
+      <button
+        type="button"
+        data-testid="mock-pick-platform-contact"
+        onClick={() =>
+          onSelect({
+            id: "pc-1",
+            name: "Abdullah Al-Mansoor",
+            email: "abdullah@madrasa.org",
+            phone: "+923001234567",
+            gender: "male",
+            kind: "workspace_admin",
+            tags: [],
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+          })
+        }
+      >
+        Pick Contact
+      </button>
+    ),
+  };
+});
+
 vi.mock("@/components/entry", () => ({
   AuthEmailField: (props: {
     id: string;
@@ -115,5 +162,28 @@ describe("AdminSetup (platform onboarding step)", () => {
 
     const updater = onChange.mock.calls[0]![0] as (prev: OnboardingData) => OnboardingData;
     expect(updater({ ...ONBOARDING_INITIAL_DATA }).adminPasswordMode).toBe("temporary");
+  });
+
+  it("auto-fills super admin details when a platform contact is selected", () => {
+    const onChange = vi.fn();
+    const el = renderStep({ ...ONBOARDING_INITIAL_DATA }, onChange);
+
+    const pickButton = el.querySelector<HTMLButtonElement>(
+      '[data-testid="mock-pick-platform-contact"]',
+    );
+    expect(pickButton).not.toBeNull();
+    act(() => {
+      pickButton!.click();
+    });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const updater = onChange.mock.calls[0]![0] as (prev: OnboardingData) => OnboardingData;
+    const next = updater({ ...ONBOARDING_INITIAL_DATA });
+    expect(next.platformContactId).toBe("pc-1");
+    expect(next.firstName).toBe("Abdullah");
+    expect(next.lastName).toBe("Al-Mansoor");
+    expect(next.email).toBe("abdullah@madrasa.org");
+    expect(next.adminPhone).toBe("+923001234567");
+    expect(next.adminGender).toBe("male");
   });
 });

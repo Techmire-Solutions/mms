@@ -111,7 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const logout = useCallback(
-    (shouldRedirect = true): void => {
+    (shouldRedirect = true, options?: { skipServerLogout?: boolean }): void => {
       clear2FAState();
 
       if (user?.id) {
@@ -130,7 +130,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAuthError(null);
       setAuthChecked(true);
 
-      void apiFetch(AUTH_PATHS.logout, { method: "POST" });
+      if (!options?.skipServerLogout) {
+        void apiFetch(AUTH_PATHS.logout, { method: "POST" });
+      }
 
       if (shouldRedirect) {
         appNavigate(ROUTES.login, { replace: true });

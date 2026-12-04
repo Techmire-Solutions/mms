@@ -25,6 +25,10 @@ vi.mock("@/platform/features/auth/lib/platformAuthErrors", () => ({
   getPlatformErrorMessage: (err: Error) => err.message,
 }));
 
+vi.mock("@/platform/features/contacts/components/PlatformContactPicker", () => ({
+  PlatformContactPicker: () => <div data-testid="platform-contact-picker" />,
+}));
+
 const WORKSPACE: PlatformWorkspaceRow = {
   subdomain: "alnoor",
   madrasaName: "Al Noor",

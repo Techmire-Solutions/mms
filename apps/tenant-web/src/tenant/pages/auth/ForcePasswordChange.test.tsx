@@ -201,7 +201,7 @@ describe("ForcePasswordChange", () => {
         newPassword: "StrongPassword123!@#",
       },
     });
-    expect(mockLogout).toHaveBeenCalledWith(false);
+    expect(mockLogout).toHaveBeenCalledWith(false, { skipServerLogout: true });
     expect(mockNavigate).toHaveBeenCalledWith(ROUTES.login, {
       replace: true,
       state: { passwordChanged: true },

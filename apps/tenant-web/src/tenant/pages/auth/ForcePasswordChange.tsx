@@ -69,7 +69,10 @@ export default function ForcePasswordChange(): React.ReactElement {
           (body as { message?: string; error?: string })?.error || t("account.wrongPassword");
         throw apiContractError({ status, body }, fallback);
       }
-      logout(false);
+      // Server `/api/auth/change-password` already revoked all sessions and cleared
+      // auth cookies; skip firing a redundant background `/api/auth/logout` that
+      // could race with the user's immediate re-signin.
+      logout(false, { skipServerLogout: true });
       navigate(ROUTES.login, { replace: true, state: { passwordChanged: true } });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("account.wrongPassword"));

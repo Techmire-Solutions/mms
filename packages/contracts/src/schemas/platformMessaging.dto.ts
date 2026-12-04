@@ -18,6 +18,8 @@ export const platformMessageRecipientSchema = z
     name: z.string(),
     channel: platformMessageChannelSchema,
     address: z.string(),
+    status: z.enum(["sent", "failed"]).optional(),
+    error: z.string().nullable().optional(),
   })
   .strict();
 
@@ -31,6 +33,7 @@ export const platformMessageDtoSchema = z
     recipientSnapshot: z.array(platformMessageRecipientSchema),
     scheduledAt: z.string().nullable().optional(),
     sentAt: z.string().nullable().optional(),
+    deletedAt: z.string().nullable().optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
   })
@@ -44,7 +47,16 @@ export const platformMessageSendInputSchema = z
     contactIds: z.array(z.string()).min(1),
     scheduledAt: z.string().nullable().optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.channel === "email" && !value.subject?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["subject"],
+        message: "Subject is required for email messages",
+      });
+    }
+  });
 
 export const platformMessageTemplateDtoSchema = z
   .object({

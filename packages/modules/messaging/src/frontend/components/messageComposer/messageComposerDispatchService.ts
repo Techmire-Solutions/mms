@@ -28,9 +28,10 @@ export type ValidatedMessagingRecipient = MessagingRecipient & {
 export function validateMessagingRecipients(
   recipients: MessagingRecipient[],
   channel: "sms" | "whatsapp" | "email",
+  defaultCountryCode?: string,
 ): ValidatedMessagingRecipient[] {
   return recipients.map((recipient) => {
-    const validation = validateRecipientAddress(recipient, channel);
+    const validation = validateRecipientAddress(recipient, channel, defaultCountryCode);
     return {
       ...recipient,
       isValid: validation.isValid,
@@ -64,6 +65,7 @@ export interface ExecuteRecipientSendParams {
   subject: string;
   personalizeOptions: { madrasaName?: string };
   defaultSubject: string;
+  defaultCountryCode?: string;
 }
 
 export function executeRecipientSend({
@@ -73,6 +75,7 @@ export function executeRecipientSend({
   subject,
   personalizeOptions,
   defaultSubject,
+  defaultCountryCode,
 }: ExecuteRecipientSendParams): boolean {
   const personalizedBody = personalizeMessage(text, recipient, personalizeOptions);
   if (channel === "email") {
@@ -93,7 +96,7 @@ export function executeRecipientSend({
   }
   if (!recipient.phone) return false;
   if (channel === "sms") return openDeviceSmsComposer(recipient.phone, personalizedBody);
-  const numberId = PuppeteerWhatsAppProvider.getNumberId(recipient.phone);
+  const numberId = PuppeteerWhatsAppProvider.getNumberId(recipient.phone, defaultCountryCode);
   if (!numberId) return false;
   window.open(
     `https://wa.me/${numberId}?text=${encodeURIComponent(personalizedBody)}`,

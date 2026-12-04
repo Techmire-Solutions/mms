@@ -47,6 +47,10 @@ export default function CompleteStep({ data, onChange }: CompleteStepProps): Rea
           label={t("onboarding.stepAdminLabel")}
           value={`${data.firstName} ${data.lastName}`.trim() || "—"}
         />
+        <SummaryRow label={t("onboarding.admin.email")} value={data.email || "—"} />
+        {data.adminPhone?.trim() ? (
+          <SummaryRow label={t("onboarding.admin.phone")} value={data.adminPhone.trim()} />
+        ) : null}
         <SummaryRow
           label={t("onboarding.admin.passwordModeLabel")}
           value={t(

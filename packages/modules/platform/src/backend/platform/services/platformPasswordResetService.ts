@@ -103,13 +103,19 @@ function assertResetDeliverable(dispatch: OtpDispatchResult): void {
   if (isDevCredentialLoggingEnabled() && dispatch.devCode) return;
   throw new PlatformError(
     "email_send_failed",
-    "Failed to send password reset code. Configure notification providers in Platform Settings.",
+    "Failed to send password reset code. Configure notification providers in Platform Messaging Preferences.",
   );
 }
 
 function assertPlatformSmtpReady(): void {
   const channel = resolvePlatformNotificationChannel(getPlatformSettings());
-  if (channel === "both" || channel === "email" || channel === "none") {
+  if (
+    channel === "all" ||
+    channel === "both" ||
+    channel === "email" ||
+    channel === "whatsapp" ||
+    channel === "none"
+  ) {
     if (process.env.NODE_ENV === "production" && !isPlatformSmtpConfigured()) {
       throwPlatformSmtpRequiredError();
     }

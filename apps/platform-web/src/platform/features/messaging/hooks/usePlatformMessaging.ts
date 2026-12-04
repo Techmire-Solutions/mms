@@ -74,6 +74,7 @@ export function useSendPlatformMessage() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["platform", "messages"] });
+      void queryClient.invalidateQueries({ queryKey: PLATFORM_QUERY_KEYS.messagingMetrics });
     },
     onError: (error) => notify.error(getPlatformErrorMessage(error, t)),
   });
@@ -92,6 +93,7 @@ export function useDeletePlatformMessage() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["platform", "messages"] });
+      void queryClient.invalidateQueries({ queryKey: PLATFORM_QUERY_KEYS.messagingMetrics });
     },
     onError: (error) => notify.error(getPlatformErrorMessage(error, t)),
   });
@@ -110,6 +112,7 @@ export function useRestorePlatformMessage() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["platform", "messages"] });
+      void queryClient.invalidateQueries({ queryKey: PLATFORM_QUERY_KEYS.messagingMetrics });
     },
     onError: (error) => notify.error(getPlatformErrorMessage(error, t)),
   });

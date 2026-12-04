@@ -30,6 +30,8 @@ const onboardBodyBaseSchema = z
     secondaryColor: z.string().optional(),
     logoUrl: z.string().optional(),
     adminPhone: z.string().optional(),
+    /** Optional Platform Contact ID selected in the onboarding wizard. */
+    platformContactId: z.string().min(1).max(100).optional(),
     /** Provisioning admin gender — stored on the tenant's linked first contact. */
     adminGender: z.enum(["male", "female"]),
     website: z.string().optional(),

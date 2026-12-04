@@ -1947,6 +1947,20 @@
       "when": 1797850801414,
       "tag": "0277_platform_users_must_change_password",
       "breakpoints": true
+    },
+    {
+      "idx": 278,
+      "version": "7",
+      "when": 1797850801415,
+      "tag": "0278_platform_contacts_gender",
+      "breakpoints": true
+    },
+    {
+      "idx": 279,
+      "version": "7",
+      "when": 1797850801416,
+      "tag": "0279_platform_whatsapp_integrations",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,8 @@ export * from "./platformSettingsService.js";
 export * from "./platformSetupService.js";
 export * from "./platformSmsIntegrationService.js";
 export * from "./platformSmsService.js";
+export * from "./platformWhatsappIntegrationService.js";
+export * from "./platformWhatsappService.js";
 export * from "./platformSuperUserTenantSyncService.js";
 export * from "./platformTelemetryService.js";
 export * from "./platformTwoFactorService.js";

@@ -10,17 +10,25 @@ vi.mock("@mms/fe-core/i18n", () => ({
 }));
 
 const mockMutateAsync = vi.fn();
+const mockRefetch = vi.fn();
 let mockPreferences = DEFAULT_MESSAGING_PREFERENCES;
+let mockIsError = false;
 
 vi.mock("../hooks/useMessagingSetupConfig", () => ({
   useMessagingPreferencesQuery: () => ({
     data: mockPreferences,
     isLoading: false,
+    isError: mockIsError,
+    refetch: mockRefetch,
   }),
   useMessagingPreferencesMutation: () => ({
     mutateAsync: mockMutateAsync,
     isPending: false,
   }),
+}));
+
+vi.mock("@mms/fe-core/components/ErrorState", () => ({
+  ErrorState: ({ title }: { title: string }) => <div data-testid="error-state">{title}</div>,
 }));
 
 let mockGateways = {
@@ -78,5 +86,16 @@ describe("MessagingSetupPreferences Component", () => {
 
     const html = renderToStaticMarkup(<MessagingSetupPreferences canWrite={true} />);
     expect(html).toContain("messaging.gateways.smsUnconfiguredWarning");
+  });
+
+  it("renders ErrorState when preferences query fails instead of silently showing defaults", () => {
+    mockIsError = true;
+    try {
+      const html = renderToStaticMarkup(<MessagingSetupPreferences canWrite={true} />);
+      expect(html).toContain('data-testid="error-state"');
+      expect(html).not.toContain("messaging.preferences.defaultChannel");
+    } finally {
+      mockIsError = false;
+    }
   });
 });

@@ -17,6 +17,7 @@ const contactColumns = {
   name: platformContacts.name,
   email: platformContacts.email,
   phone: platformContacts.phone,
+  gender: platformContacts.gender,
   kind: platformContacts.kind,
   workspaceId: platformContacts.workspaceId,
   tags: platformContacts.tags,
@@ -32,6 +33,9 @@ function toDto(row: typeof platformContacts.$inferSelect): PlatformContactDto {
     name: row.name,
     email: row.email ?? null,
     phone: row.phone ?? null,
+    gender: (row.gender === "male" || row.gender === "female"
+      ? row.gender
+      : null) as PlatformContactDto["gender"],
     kind: row.kind as PlatformContactDto["kind"],
     workspaceId: row.workspaceId ?? null,
     tags: (row.tags ?? []) as PlatformContactDto["tags"],
@@ -81,6 +85,7 @@ export async function createPlatformContact(input: {
   name: string;
   email?: string | null;
   phone?: string | null;
+  gender?: "male" | "female" | null;
   kind: string;
   workspaceId?: string | null;
   tags: Array<{ id: string; label: string }>;
@@ -95,6 +100,7 @@ export async function createPlatformContact(input: {
         name: input.name,
         email: input.email ?? null,
         phone: input.phone ?? null,
+        gender: input.gender ?? null,
         kind: input.kind,
         workspaceId: input.workspaceId ?? null,
         tags: input.tags,
@@ -111,6 +117,9 @@ export async function updatePlatformContact(
     name?: string;
     email?: string | null;
     phone?: string | null;
+    gender?: "male" | "female" | null;
+    kind?: string;
+    workspaceId?: string | null;
     tags?: Array<{ id: string; label: string }>;
     notes?: string | null;
   },
@@ -122,6 +131,9 @@ export async function updatePlatformContact(
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.email !== undefined ? { email: input.email } : {}),
         ...(input.phone !== undefined ? { phone: input.phone } : {}),
+        ...(input.gender !== undefined ? { gender: input.gender } : {}),
+        ...(input.kind !== undefined ? { kind: input.kind } : {}),
+        ...(input.workspaceId !== undefined ? { workspaceId: input.workspaceId } : {}),
         ...(input.tags !== undefined ? { tags: input.tags } : {}),
         ...(input.notes !== undefined ? { notes: input.notes } : {}),
         updatedAt: new Date(),

@@ -3,16 +3,26 @@ import type { Dispatch, SetStateAction } from "react";
 import type { OnboardingData } from "@/platform/features/onboarding/components/OnboardingWizard";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { Mail } from "lucide-react";
-import { DEFAULT_GLOBAL_SETTINGS, getPasswordPolicyHintKey } from "@mms/contracts";
+import {
+  DEFAULT_GLOBAL_SETTINGS,
+  getPasswordPolicyHintKey,
+  type PlatformContactDto,
+} from "@mms/contracts";
 import { Alert, CompactSegmentedControl, Field, FormSelect, Input } from "@mms/ui";
 import { AuthEmailField, AuthPasswordField } from "@/components/entry";
 import { PasswordStrengthMeter } from "@mms/fe-core/components/PasswordStrengthMeter";
+import {
+  PlatformContactPicker,
+  splitContactName,
+} from "@/platform/features/contacts/components/PlatformContactPicker";
 
 /** The subset of onboarding data used by this step. */
 export interface AdminSetupData {
+  platformContactId?: string;
   firstName?: string;
   lastName?: string;
   email?: string;
+  adminPhone?: string;
   password?: string;
   adminGender?: string;
   adminPasswordMode?: string;
@@ -45,8 +55,31 @@ export default function AdminSetup({ data, onChange }: AdminSetupProps) {
     onChange((prev) => ({ ...prev, [field]: fieldValue }) as OnboardingData);
   };
 
+  const handleSelectContact = (contact: PlatformContactDto | null): void => {
+    if (!contact) {
+      update("platformContactId", undefined);
+      return;
+    }
+    const { firstName, lastName } = splitContactName(contact.name);
+    onChange((prev) => ({
+      ...prev,
+      platformContactId: contact.id,
+      firstName,
+      lastName,
+      email: contact.email ?? prev.email,
+      adminPhone: contact.phone ?? prev.adminPhone ?? "",
+      ...(contact.gender ? { adminGender: contact.gender } : {}),
+    }));
+  };
+
   return (
     <div className="space-y-4">
+      <PlatformContactPicker
+        id="onboarding-admin-contact"
+        value={data.platformContactId ?? ""}
+        onSelect={handleSelectContact}
+      />
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field id="firstName" label={t("onboarding.admin.firstName")} required>
           <Input
@@ -84,6 +117,19 @@ export default function AdminSetup({ data, onChange }: AdminSetupProps) {
         placeholder={t("onboarding.admin.emailPlaceholder")}
         onChange={(value) => update("email", value)}
       />
+
+      <Field id="adminPhone" label={t("onboarding.admin.phone")}>
+        <Input
+          id="adminPhone"
+          name="adminPhone"
+          type="tel"
+          autoComplete="tel"
+          value={data.adminPhone || ""}
+          onChange={(event) => update("adminPhone", event.target.value)}
+          placeholder={t("onboarding.admin.phonePlaceholder")}
+          className="h-11"
+        />
+      </Field>
 
       <Field id="gender" label={t("onboarding.admin.gender")} required>
         <FormSelect

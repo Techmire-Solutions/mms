@@ -13,6 +13,7 @@ import platformModules from "./routes/platformModules.js";
 import platformSchemaRoutes from "./routes/platformSchemaRoutes.js";
 import platformSettings from "./routes/platformSettings.js";
 import platformSmsIntegrationRoutes from "./routes/platformSmsIntegrationRoutes.js";
+import platformWhatsappIntegrationRoutes from "./routes/platformWhatsappIntegrationRoutes.js";
 import platformUsers from "./routes/platformUsers.js";
 import platformWorkspaces from "./routes/platformWorkspaces.js";
 
@@ -31,6 +32,7 @@ export const platformRoutes: FastifyPluginAsync = async (app) => {
   await app.register(platformSchemaRoutes, { prefix: "/api/platform/schema" });
   await app.register(platformSettings);
   await app.register(platformSmsIntegrationRoutes, { prefix: "/api/platform/sms" });
+  await app.register(platformWhatsappIntegrationRoutes, { prefix: "/api/platform/whatsapp" });
   await app.register(platformUsers);
   await app.register(platformWorkspaces);
 };

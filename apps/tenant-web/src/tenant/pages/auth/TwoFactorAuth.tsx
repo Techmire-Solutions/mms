@@ -39,6 +39,7 @@ export default function TwoFactorAuth(): React.JSX.Element {
   const twoFactorSubtitleKey = (() => {
     switch (resolveNotificationChannel(settings)) {
       case "both":
+      case "all":
         return "auth.twoFactorSubtitleBoth" as const;
       case "sms":
         return "auth.twoFactorSubtitleSms" as const;

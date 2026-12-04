@@ -193,4 +193,27 @@ describe("InstitutionSetup server-authoritative save", () => {
 
     act(() => root.unmount());
   });
+
+  it("persists pre-filled default tagline when server tagline is blank", async () => {
+    mockFetchBrandingFromServer.mockResolvedValue({
+      ...serverBranding,
+      tagline: "",
+    });
+    const { container, root } = await mount();
+    // Fill every required field EXCEPT tagline (leaving the pre-filled default tagline as-is)
+    for (const field of Object.keys(FILLED) as Array<keyof typeof FILLED>) {
+      if (field === "tagline") continue;
+      const button = container.querySelector(`[data-testid="fill-${field}"]`);
+      await act(async () => {
+        button!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+    }
+    await submit(container);
+
+    expect(mockSaveBrandingSettings).toHaveBeenCalledTimes(1);
+    const saved = mockSaveBrandingSettings.mock.calls[0]![0] as Record<string, unknown>;
+    expect(saved.tagline).toBe(DEFAULT_BRANDING_SETTINGS.tagline);
+
+    act(() => root.unmount());
+  });
 });

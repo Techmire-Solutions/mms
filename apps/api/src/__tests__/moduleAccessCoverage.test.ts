@@ -156,6 +156,8 @@ const NON_MODULE_ROUTES: ReadonlyArray<{
       "/api/platform/backup/import",
       "/api/platform/sms/integration",
       "/api/platform/sms/integration/test",
+      "/api/platform/whatsapp/integration",
+      "/api/platform/whatsapp/integration/test",
       "/api/platform/iam/impersonations",
       "/api/platform/iam/organizations",
       "/api/platform/iam/users",

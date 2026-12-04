@@ -31,6 +31,7 @@ export interface MessageComposerProps {
   user?: unknown;
   useServerGateway?: boolean;
   defaultDispatchSpeed?: DispatchSpeed;
+  defaultCountryCode?: string;
   renderRecipientPicker?: (props: RecipientPickerSlotProps) => React.ReactNode;
 }
 

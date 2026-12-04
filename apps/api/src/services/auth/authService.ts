@@ -34,6 +34,7 @@ import { createTwoFactorChallenge, issueRefreshToken } from "./twoFactorService.
 import { setAuthCookies } from "./authCookieService.js";
 import { clearPlatformAccessCookie } from "@mms/mod-platform/backend/platform/services";
 import { unblockTenant } from "@mms/be-core/auth/sessionRevocation";
+import { syncOnboardedAdminPlatformContact } from "./syncOnboardedAdminPlatformContact.js";
 
 /** Public user shape re-exported for route usage. */
 export type { PublicUser as User };
@@ -290,8 +291,7 @@ export async function onboardUser(input: OnboardInput): Promise<OnboardResult> {
     inviteEmailError = dispatch.error;
   }
 
-  // Organization blueprints removed — industryType retained for module recommendations only.
-  void input.industryType;
+  await syncOnboardedAdminPlatformContact(input, workspace.subdomain);
 
   return { user, workspace, inviteEmailSent, inviteEmailError };
 }
