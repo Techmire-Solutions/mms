@@ -130,4 +130,47 @@ describe("mergeContacts — existing collection behaviour stays intact", () => {
     });
     expect(mergeBodyResult.success).toBe(true);
   });
+
+  it("strips read-only metadata, systemTags, null nested fields, and derives firstName from name", async () => {
+    const { sanitizeMergedContactForWrite } = await import("./contactMergeSanitizer.js");
+    const { buildContactMergeBodySchema } = await import("../schemas/contacts.dto.js");
+
+    const fullHydratedContact = {
+      id: "c-1",
+      firstName: "",
+      name: "Syed Arham Raza Zaidi",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+      createdBy: "u-admin",
+      updatedBy: "u-admin",
+      deletedWithCascade: false,
+      tenantId: "demo",
+      workspaceSubdomain: "demo",
+      systemTags: [{ name: "Student", source: "student", systemKey: "", archived: false }],
+      dob: "not-a-date",
+      cnic: "—",
+      email: "—",
+      phone: "—",
+      phones: [{ number: "—" }],
+      emails: [{ address: "—" }],
+      relationshipContacts: [{ name: "Father", phone: null, email: null, contactId: "c-parent" }],
+      education: [{ institution: "Madrasa", degree: null, year: "—" }],
+    };
+
+    const sanitized = sanitizeMergedContactForWrite(fullHydratedContact as Record<string, unknown>);
+    expect(sanitized.firstName).toBe("Syed Arham Raza Zaidi");
+    expect("createdAt" in sanitized).toBe(false);
+    expect("updatedAt" in sanitized).toBe(false);
+    expect("deletedWithCascade" in sanitized).toBe(false);
+    expect("systemTags" in sanitized).toBe(false);
+    expect("tenantId" in sanitized).toBe(false);
+    expect("dob" in sanitized).toBe(false);
+
+    const parsed = buildContactMergeBodySchema().safeParse({
+      keepId: "c-1",
+      deleteId: "c-2",
+      merged: fullHydratedContact,
+    });
+    expect(parsed.success).toBe(true);
+  });
 });

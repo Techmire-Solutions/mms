@@ -25,9 +25,22 @@ export interface BatchMergeResult {
 
 /** Extracts a concise, user-readable message from an unknown merge error. */
 export function extractMergeErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message.trim()) return error.message.trim();
   if (typeof error === "object" && error !== null) {
-    const obj = error as { message?: unknown; body?: { message?: unknown; error?: unknown } };
+    const obj = error as {
+      message?: unknown;
+      details?: { issues?: Array<{ path?: string; message?: string }> };
+      body?: {
+        message?: unknown;
+        error?: unknown;
+        details?: { issues?: Array<{ path?: string; message?: string }> };
+      };
+    };
+    const firstIssue = obj.body?.details?.issues?.[0] ?? obj.details?.issues?.[0];
+    if (firstIssue?.message) {
+      return firstIssue.path && firstIssue.path !== "(root)"
+        ? `${firstIssue.path}: ${firstIssue.message}`
+        : firstIssue.message;
+    }
     if (typeof obj.body?.message === "string" && obj.body.message.trim()) {
       return obj.body.message.trim();
     }
@@ -38,6 +51,7 @@ export function extractMergeErrorMessage(error: unknown): string {
       return obj.message.trim();
     }
   }
+  if (error instanceof Error && error.message.trim()) return error.message.trim();
   return "Merge failed";
 }
 

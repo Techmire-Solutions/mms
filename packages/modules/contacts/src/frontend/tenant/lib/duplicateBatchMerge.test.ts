@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Contact } from "@mms/contracts";
 import {
+  extractMergeErrorMessage,
   fetchDuplicatePairPages,
   remapDuplicatePairsAfterMerge,
   runBatchMerge,
@@ -154,5 +155,23 @@ describe("fetchDuplicatePairPages", () => {
     expect(result.pairs).toHaveLength(73);
     expect(result.total).toBe(73);
     expect(result.hasMore).toBe(false);
+  });
+});
+
+describe("extractMergeErrorMessage", () => {
+  it("surfaces field-level backend validation issues instead of generic Invalid request", () => {
+    const err = {
+      status: 400,
+      body: {
+        type: "validation_error",
+        message: "Invalid request",
+        details: {
+          issues: [{ path: "merged.phones.0.number", message: "Invalid phone number for +92" }],
+        },
+      },
+    };
+    expect(extractMergeErrorMessage(err)).toBe(
+      "merged.phones.0.number: Invalid phone number for +92",
+    );
   });
 });

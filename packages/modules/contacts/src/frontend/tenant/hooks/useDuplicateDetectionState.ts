@@ -256,12 +256,17 @@ export function useDuplicateDetectionState({
     );
     setConfirming(true);
     try {
-      const savedSurvivor = await onMerge(keep.id, other.id, mergedResult, keep.updatedAt);
+      const savedSurvivor = await onMerge(keep.id, other.id, mergedResult, keep.updatedAt, {
+        silent: true,
+      });
       setTotalMergedCount((count) => count + 1);
       setLoadedPairs((prev) =>
         remapDuplicatePairsAfterMerge(prev, keep.id, other.id, savedSurvivor ?? mergedResult),
       );
       setMerging(null);
+      notify.success(t("contacts.mergeSuccessTitle"), {
+        description: t("contacts.mergeSuccessDesc"),
+      });
       await resyncDuplicatePagesAfterMutation();
     } catch (err) {
       notify.error(extractMergeErrorMessage(err) || t("contacts.saveFailed"));
