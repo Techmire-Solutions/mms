@@ -37,7 +37,11 @@ export function CustomReportBuilderPreviewVisualizer({
             {previewData.map((previewRow: any, rowIndex: any) => (
               <article key={rowIndex} className={`${WORK_SURFACE_INNER} space-y-2 p-3`}>
                 <StatGrid columns="1">
-                  <StatRow label="#" value={String(rowIndex + 1)} ddClassName="font-mono font-semibold" />
+                  <StatRow
+                    label="#"
+                    value={String(rowIndex + 1)}
+                    ddClassName="font-mono font-semibold"
+                  />
                   {selectedFields.map((selectedField: any) => {
                     const fieldLabel = resolveFieldLabel(selectedField);
                     const cellValue = previewRow[fieldLabel];
