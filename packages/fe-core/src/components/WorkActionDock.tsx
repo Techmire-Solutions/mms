@@ -6,7 +6,7 @@ import {
   BulkSelectionExportAction,
   BulkSelectionMessagingActions,
   BulkSelectionStatusAction,
-} from "@mms/fe-core/components/BulkActionDock";
+} from "./BulkActionDock";
 import { Button } from "@mms/ui";
 import { Loader2 } from "lucide-react";
 import { cn } from "@mms/ui";

@@ -7,7 +7,7 @@ import { usePlatformWorkspaces } from "@/platform/features/workspaces/hooks/useP
 import { usePlatformWorkspaceMetrics } from "@/platform/features/workspaces/hooks/usePlatformWorkspaceMetrics";
 import { useWorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { usePlatformWorkspaceDescriptor } from "@/platform/features/workspaces/hooks/usePlatformWorkspaceDescriptor";
-import { useDescriptorColumnLayout } from "@/hooks/useDescriptorColumnLayout";
+import { useDescriptorColumnLayout } from "@mms/fe-core/hooks/useDescriptorColumnLayout";
 import { Button, EmptyState } from "@mms/ui";
 import { ModuleWorkListStateShell } from "@mms/fe-core/components/ModuleWorkListStateShell";
 import { PlatformWorkspaceDialogs } from "@/platform/features/workspaces/components/PlatformWorkspaceDialogs";

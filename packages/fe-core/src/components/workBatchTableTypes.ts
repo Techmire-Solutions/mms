@@ -175,3 +175,7 @@ export interface WorkBatchTableProps<TData extends { id: string | number }> {
   tableBodyClassName?: string;
   containerClassName?: string;
 }
+
+/** Shared interactive row hover and keyboard focus-ring styling for Platform & Tenant tables. */
+export const WORK_TABLE_INTERACTIVE_ROW_CLASS =
+  "group hover:bg-muted/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-inset";

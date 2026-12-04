@@ -8,7 +8,7 @@ import {
   WORK_TABLE_ACTIONS_WIDTH,
   WORK_TABLE_SELECTION_WIDTH,
   WORK_TABLE_UNSIZED_COLUMN_FLOOR,
-} from "@mms/fe-core/components/workBatchTableWidths";
+} from "./workBatchTableWidths";
 
 describe("workBatchTableWidths", () => {
   it("given a stored width, should prefer it over the column default", () => {

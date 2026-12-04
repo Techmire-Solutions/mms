@@ -1,8 +1,8 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { WorkQueue, type WorkQueuePriority } from "@/components/common/work/WorkQueue";
-import { TranslationContext, type TranslationFunction } from "@/lib/contexts/TranslationContext";
+import { WorkQueue, type WorkQueuePriority } from "./WorkQueue";
+import { TranslationContext, type TranslationFunction } from "../i18n/index.js";
 import { translateAppParams } from "@mms/contracts";
 
 const mockContext = {

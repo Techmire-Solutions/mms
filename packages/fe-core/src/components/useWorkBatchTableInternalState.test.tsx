@@ -1,8 +1,8 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
-import { useWorkBatchTableInternalState } from "@mms/fe-core/components/useWorkBatchTableInternalState";
-import type { WorkBatchTableColumn } from "@mms/fe-core/components/workBatchTableTypes";
+import { useWorkBatchTableInternalState } from "./useWorkBatchTableInternalState";
+import type { WorkBatchTableColumn } from "./workBatchTableTypes";
 
 interface TestRow {
   id: string;
