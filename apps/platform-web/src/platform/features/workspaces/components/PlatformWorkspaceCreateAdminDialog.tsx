@@ -5,12 +5,14 @@ import {
   type PlatformContactDto,
   type PlatformWorkspaceRow as PlatformWorkspaceRowData,
 } from "@mms/contracts";
-import { UserPlus, User, Mail } from "lucide-react";
+import { UserPlus, Mail } from "lucide-react";
 import { FormModal } from "@mms/fe-core/components/FormModal";
-import { Field, FieldErrorMessage, Input, LeadingIconInput } from "@mms/ui";
+import { PasswordInput } from "@mms/fe-core/components/PasswordInput";
+import { Field, FieldErrorMessage, LeadingIconInput } from "@mms/ui";
 import { WorkspaceSummary } from "@/platform/features/workspaces/components/WorkspaceSummary";
 import { WorkspacePasswordField } from "@/platform/features/workspaces/components/WorkspacePasswordField";
 import { PlatformContactPicker } from "@/platform/features/contacts/components/PlatformContactPicker";
+import { PlatformContactSummaryCard } from "@/platform/features/contacts/components/PlatformContactSummaryCard";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useIdentityReset } from "@/lib/forms/useIdentityReset";
 import { useDirtySnapshot } from "@/lib/forms/useDirtySnapshot";
@@ -38,10 +40,11 @@ export function PlatformWorkspaceCreateAdminDialog({
   onConfirm,
 }: PlatformWorkspaceCreateAdminDialogProps): React.JSX.Element | null {
   const { t } = useTranslation();
-  const nameId = useId();
   const emailId = useId();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [gender, setGender] = useState<"male" | "female" | "">("");
   const [selectedContactId, setSelectedContactId] = useState("");
   const [password, setPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -55,6 +58,8 @@ export function PlatformWorkspaceCreateAdminDialog({
   useIdentityReset(`${open}:${workspace?.subdomain ?? "none"}`, () => {
     setName("");
     setEmail("");
+    setPhone("");
+    setGender("");
     setSelectedContactId("");
     setPassword("");
     setCurrentPassword("");
@@ -65,11 +70,17 @@ export function PlatformWorkspaceCreateAdminDialog({
   const handleSelectContact = (contact: PlatformContactDto | null): void => {
     if (!contact) {
       setSelectedContactId("");
+      setName("");
+      setEmail("");
+      setPhone("");
+      setGender("");
       return;
     }
     setSelectedContactId(contact.id);
     setName(contact.name);
-    if (contact.email) setEmail(contact.email);
+    setEmail(contact.email ?? "");
+    setPhone(contact.phone ?? "");
+    setGender(contact.gender ?? "");
     if (error) setError("");
   };
 
@@ -175,50 +186,36 @@ export function PlatformWorkspaceCreateAdminDialog({
             id={`create-admin-contact-${workspace.subdomain}`}
             value={selectedContactId}
             disabled={createPending}
+            required
             onSelect={handleSelectContact}
           />
 
-          <Field
-            id={nameId}
-            label={t("platform.adminNameLabel")}
-            required
-            error={error === t("platform.validationEnterName") ? error : undefined}
-          >
-            <LeadingIconInput
-              icon={User}
-              type="text"
-              id={nameId}
-              placeholder={t("platform.adminNamePlaceholder")}
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                if (error) setError("");
-              }}
-              className="h-11 text-sm"
-              disabled={createPending}
-            />
-          </Field>
-
-          <Field
-            id={emailId}
-            label={t("platform.adminEmailLabel")}
-            required
-            error={error === t("platform.validationEnterValidEmail") ? error : undefined}
-          >
-            <LeadingIconInput
-              icon={Mail}
-              type="email"
-              id={emailId}
-              placeholder={t("platform.adminEmailPlaceholder")}
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (error) setError("");
-              }}
-              className="h-11 text-sm"
-              disabled={createPending}
-            />
-          </Field>
+          {selectedContactId ? (
+            <PlatformContactSummaryCard name={name} email={email} phone={phone} gender={gender}>
+              {!email.trim() ? (
+                <Field
+                  id={emailId}
+                  label={t("platform.adminEmailLabel")}
+                  required
+                  error={error === t("platform.validationEnterValidEmail") ? error : undefined}
+                >
+                  <LeadingIconInput
+                    icon={Mail}
+                    type="email"
+                    id={emailId}
+                    placeholder={t("platform.adminEmailPlaceholder")}
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (error) setError("");
+                    }}
+                    className="h-11 text-sm"
+                    disabled={createPending}
+                  />
+                </Field>
+              ) : null}
+            </PlatformContactSummaryCard>
+          ) : null}
 
           <WorkspacePasswordField
             label={t("platform.initialPasswordLabel")}
@@ -238,10 +235,9 @@ export function PlatformWorkspaceCreateAdminDialog({
             required
             error={error === t("platform.validationConfirmPlatformPassword") ? error : undefined}
           >
-            <Input
+            <PasswordInput
               id={`create-step-up-${workspace.subdomain}`}
               name="platformPassword"
-              type="password"
               autoComplete="current-password"
               placeholder={t("platform.confirmPlatformPasswordHint")}
               value={currentPassword}

@@ -6623,23 +6623,9 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "onboarding.stepModulesTitle": "ماڈیولز",
   "onboarding.stepModulesSubtitle":
     "تجویز کردہ ماڈیولز پہلے سے منتخب ہیں — ضرورت کے مطابق تبدیل کریں",
-  "onboarding.stepStructureLabel": "ڈھانچہ",
-  "onboarding.stepStructureTitle": "تنظیمی ڈھانچہ",
-  "onboarding.stepStructureSubtitle": "تجویز کردہ سانچہ لگائیں یا خالی چارٹ سے شروع کریں",
   "onboarding.stepCompleteLabel": "مکمل",
   "onboarding.stepCompleteTitle": "جائزہ اور تخلیق",
   "onboarding.stepCompleteSubtitle": "خلاصہ کی تصدیق کریں، پھر ورک اسپیس بنائیں",
-  "onboarding.structureTitle": "تنظیمی ڈھانچہ",
-  "onboarding.structureSubtitle": "عہدے، محکمے اور مقامات کیسے شامل کریں منتخب کریں",
-  "onboarding.structureApplyRecommended": "تجویز کردہ ڈھانچہ لگائیں",
-  "onboarding.structureApplyRecommendedDesc":
-    "صنعتی خاکہ اس ورک اسپیس میں کاپی کریں (بعد میں محفوظ apply-missing)",
-  "onboarding.structureStartBlank": "خالی سے شروع کریں",
-  "onboarding.structureStartBlankDesc": "سانچہ چھوڑیں — لاگ اِن کے بعد عہدے اور مقامات بنائیں",
-  "onboarding.structurePreviewCounts":
-    "{positions} عہدے · {departments} محکمے · {locations} مقامات",
-  "onboarding.structureRecommendedRolesAdvisory":
-    "تجویز کردہ رول لیبلز (بعد میں Users میں ترتیب دیں؛ خودکار نہیں بنتے): {roles}",
   "onboarding.completeTitle": "تخلیق کے لیے تیار",
   "onboarding.completeSubtitle": "ورک اسپیس بنانے سے پہلے اپنے انتخاب کا جائزہ لیں",
   "onboarding.completeModuleCount": "{count} ماڈیولز فعال",

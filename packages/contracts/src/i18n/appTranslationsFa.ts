@@ -6650,23 +6650,9 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "onboarding.stepModulesTitle": "ماژول‌ها",
   "onboarding.stepModulesSubtitle":
     "ماژول‌های پیشنهادی از پیش انتخاب شده‌اند — در صورت نیاز سفارشی کنید",
-  "onboarding.stepStructureLabel": "ساختار",
-  "onboarding.stepStructureTitle": "ساختار سازمانی",
-  "onboarding.stepStructureSubtitle": "الگوی پیشنهادی را اعمال کنید یا با نمودار خالی شروع کنید",
   "onboarding.stepCompleteLabel": "پایان",
   "onboarding.stepCompleteTitle": "بازبینی و ایجاد",
   "onboarding.stepCompleteSubtitle": "خلاصه را تأیید کنید سپس فضای کار را ایجاد کنید",
-  "onboarding.structureTitle": "ساختار سازمانی",
-  "onboarding.structureSubtitle": "نحوه ایجاد موقعیت‌ها، بخش‌ها و مکان‌ها را انتخاب کنید",
-  "onboarding.structureApplyRecommended": "اعمال ساختار پیشنهادی",
-  "onboarding.structureApplyRecommendedDesc":
-    "الگوی صنعت را در این فضای کار کپی کنید (اعمال امن موارد ناقص بعداً)",
-  "onboarding.structureStartBlank": "شروع خالی",
-  "onboarding.structureStartBlankDesc":
-    "الگو را رد کنید — پس از ورود موقعیت‌ها و مکان‌ها را بسازید",
-  "onboarding.structurePreviewCounts": "{positions} موقعیت · {departments} بخش · {locations} مکان",
-  "onboarding.structureRecommendedRolesAdvisory":
-    "برچسب نقش‌های پیشنهادی (بعداً در Users پیکربندی کنید؛ خودکار ایجاد نمی‌شوند): {roles}",
   "onboarding.completeTitle": "آماده ایجاد",
   "onboarding.completeSubtitle": "قبل از راه‌اندازی فضای کار انتخاب‌های خود را مرور کنید",
   "onboarding.completeModuleCount": "{count} ماژول فعال",

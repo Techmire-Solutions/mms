@@ -2,19 +2,20 @@ import React from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { OnboardingData } from "@/platform/features/onboarding/components/OnboardingWizard";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { Mail, UserCheck } from "lucide-react";
+import { Mail } from "lucide-react";
 import {
   DEFAULT_GLOBAL_SETTINGS,
   getPasswordPolicyHintKey,
   type PlatformContactDto,
 } from "@mms/contracts";
-import { Alert, Badge, CompactSegmentedControl, Field, FormSelect } from "@mms/ui";
+import { Alert, CompactSegmentedControl, Field, FormSelect } from "@mms/ui";
 import { AuthEmailField, AuthPasswordField } from "@/components/entry";
 import { PasswordStrengthMeter } from "@mms/fe-core/components/PasswordStrengthMeter";
 import {
   PlatformContactPicker,
   splitContactName,
 } from "@/platform/features/contacts/components/PlatformContactPicker";
+import { PlatformContactSummaryCard } from "@/platform/features/contacts/components/PlatformContactSummaryCard";
 
 /** The subset of onboarding data used by this step. */
 export interface AdminSetupData {
@@ -90,39 +91,17 @@ export default function AdminSetup({ data, onChange }: AdminSetupProps) {
       <PlatformContactPicker
         id="onboarding-admin-contact"
         value={data.platformContactId ?? ""}
+        required
         onSelect={handleSelectContact}
       />
 
       {hasSelectedContact ? (
-        <div
-          data-testid="selected-admin-contact-summary"
-          className="space-y-3 rounded-lg border border-border bg-card p-4"
+        <PlatformContactSummaryCard
+          name={fullName}
+          email={data.email}
+          phone={data.adminPhone}
+          gender={data.adminGender}
         >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <UserCheck className="h-4 w-4 text-primary" aria-hidden />
-              <span>{fullName || "—"}</span>
-            </div>
-            {data.adminGender ? (
-              <Badge tone="muted" size="sm">
-                {data.adminGender === "female"
-                  ? t("contacts.gender.female")
-                  : t("contacts.gender.male")}
-              </Badge>
-            ) : null}
-          </div>
-
-          <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-            <div>
-              <dt className="text-muted-foreground">{t("onboarding.admin.email")}</dt>
-              <dd className="font-medium text-foreground">{data.email?.trim() || "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{t("onboarding.admin.phone")}</dt>
-              <dd className="font-medium text-foreground">{data.adminPhone?.trim() || "—"}</dd>
-            </div>
-          </dl>
-
           {missingEmail ? (
             <AuthEmailField
               id="email"
@@ -150,60 +129,62 @@ export default function AdminSetup({ data, onChange }: AdminSetupProps) {
               />
             </Field>
           ) : null}
-        </div>
+        </PlatformContactSummaryCard>
       ) : null}
 
-      <Field
-        id="admin-password-mode"
-        label={t("onboarding.admin.passwordModeLabel")}
-        required
-        hint={t(
-          passwordMode === "temporary"
-            ? "onboarding.admin.passwordModeTemporaryDesc"
-            : "onboarding.admin.passwordModeEmailDesc",
-        )}
-      >
-        <CompactSegmentedControl
-          options={PASSWORD_MODES.map((mode) => ({ value: mode.value, label: t(mode.labelKey) }))}
-          value={passwordMode}
-          onChange={(value) => update("adminPasswordMode", value)}
-          tone="card"
-          layout="chips"
-          fill
-          ariaLabel={t("onboarding.admin.passwordModeLabel")}
-        />
-      </Field>
+      <div className="space-y-4 border-t border-border/50 pt-4">
+        <Field
+          id="admin-password-mode"
+          label={t("onboarding.admin.passwordModeLabel")}
+          required
+          hint={t(
+            passwordMode === "temporary"
+              ? "onboarding.admin.passwordModeTemporaryDesc"
+              : "onboarding.admin.passwordModeEmailDesc",
+          )}
+        >
+          <CompactSegmentedControl
+            options={PASSWORD_MODES.map((mode) => ({ value: mode.value, label: t(mode.labelKey) }))}
+            value={passwordMode}
+            onChange={(value) => update("adminPasswordMode", value)}
+            tone="card"
+            layout="chips"
+            fill
+            ariaLabel={t("onboarding.admin.passwordModeLabel")}
+          />
+        </Field>
 
-      {passwordMode === "temporary" ? (
-        <div className="space-y-3">
-          <AuthPasswordField
-            id="admin-password"
-            name="password"
-            label={t("users.addTempPassword")}
-            value={data.password || ""}
-            onChange={(value) => update("password", value)}
-            autoComplete="new-password"
-            enterKeyHint="next"
-            placeholder={passwordHint}
-            describedBy="admin-password-policy"
-          />
-          <p id="admin-password-policy" className="text-xs text-muted-foreground">
-            {passwordHint}
-          </p>
-          <PasswordStrengthMeter password={data.password || ""} showChecks />
-          <AuthPasswordField
-            id="admin-password-confirm"
-            name="passwordConfirm"
-            label={t("onboarding.admin.confirmPassword")}
-            value={data.passwordConfirm || ""}
-            onChange={(value) => update("passwordConfirm", value)}
-            autoComplete="new-password"
-            enterKeyHint="done"
-          />
-        </div>
-      ) : (
-        <Alert icon={Mail} tone="info" description={t("onboarding.admin.passwordEmailNotice")} />
-      )}
+        {passwordMode === "temporary" ? (
+          <div className="space-y-3">
+            <AuthPasswordField
+              id="admin-password"
+              name="password"
+              label={t("users.addTempPassword")}
+              value={data.password || ""}
+              onChange={(value) => update("password", value)}
+              autoComplete="new-password"
+              enterKeyHint="next"
+              placeholder={passwordHint}
+              describedBy="admin-password-policy"
+            />
+            <p id="admin-password-policy" className="text-xs text-muted-foreground">
+              {passwordHint}
+            </p>
+            <PasswordStrengthMeter password={data.password || ""} showChecks />
+            <AuthPasswordField
+              id="admin-password-confirm"
+              name="passwordConfirm"
+              label={t("onboarding.admin.confirmPassword")}
+              value={data.passwordConfirm || ""}
+              onChange={(value) => update("passwordConfirm", value)}
+              autoComplete="new-password"
+              enterKeyHint="done"
+            />
+          </div>
+        ) : (
+          <Alert icon={Mail} tone="info" description={t("onboarding.admin.passwordEmailNotice")} />
+        )}
+      </div>
     </div>
   );
 }

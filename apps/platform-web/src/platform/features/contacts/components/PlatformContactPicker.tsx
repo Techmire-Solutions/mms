@@ -32,6 +32,7 @@ export interface PlatformContactPickerProps {
   id?: string;
   value?: string;
   disabled?: boolean;
+  required?: boolean;
   onSelect: (contact: PlatformContactDto | null) => void;
 }
 
@@ -43,6 +44,7 @@ export function PlatformContactPicker({
   id = "platform-contact-picker",
   value = "",
   disabled = false,
+  required = false,
   onSelect,
 }: PlatformContactPickerProps): React.JSX.Element | null {
   const { t } = useTranslation();
@@ -113,6 +115,7 @@ export function PlatformContactPicker({
             onSearchChange={setSearch}
             isLoading={isLoading}
             disabled={disabled}
+            required={required}
             error={isError ? t("platform.contacts.loadFailed") : undefined}
             onRetry={isError ? () => void refetch() : undefined}
             retryLabel={t("common.retry")}

@@ -6550,23 +6550,9 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "onboarding.stepModulesLabel": "الوحدات",
   "onboarding.stepModulesTitle": "الوحدات",
   "onboarding.stepModulesSubtitle": "الوحدات الموصى بها محددة مسبقًا — خصّص ما تحتاجه مساحة العمل",
-  "onboarding.stepStructureLabel": "الهيكل",
-  "onboarding.stepStructureTitle": "الهيكل التنظيمي",
-  "onboarding.stepStructureSubtitle": "طبّق قالبًا موصى به أو ابدأ بمخطط فارغ",
   "onboarding.stepCompleteLabel": "إكمال",
   "onboarding.stepCompleteTitle": "مراجعة وإنشاء",
   "onboarding.stepCompleteSubtitle": "أكد الملخص ثم أنشئ مساحة العمل",
-  "onboarding.structureTitle": "الهيكل التنظيمي",
-  "onboarding.structureSubtitle": "اختر كيفية تهيئة المناصب والأقسام والمواقع",
-  "onboarding.structureApplyRecommended": "تطبيق الهيكل الموصى به",
-  "onboarding.structureApplyRecommendedDesc":
-    "انسخ قالب القطاع إلى مساحة العمل (تطبيق آمن للنواقص لاحقًا)",
-  "onboarding.structureStartBlank": "البدء فارغًا",
-  "onboarding.structureStartBlankDesc": "تخطَّ القالب — ابنِ المناصب والمواقع بعد تسجيل الدخول",
-  "onboarding.structurePreviewCounts":
-    "{positions} مناصب · {departments} أقسام · {locations} مواقع",
-  "onboarding.structureRecommendedRolesAdvisory":
-    "تسميات أدوار مقترحة (يُضبط لاحقاً في المستخدمين؛ لا تُنشأ تلقائياً): {roles}",
   "onboarding.completeTitle": "جاهز للإنشاء",
   "onboarding.completeSubtitle": "راجع اختياراتك قبل تجهيز مساحة العمل",
   "onboarding.completeModuleCount": "{count} وحدات مفعّلة",
