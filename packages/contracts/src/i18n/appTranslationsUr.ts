@@ -2245,12 +2245,23 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "contacts.duplicates.batchMerging": "{count} جوڑے ضم ہو رہے ہیں...",
   "contacts.duplicates.batchMergePartial":
     "{total} میں سے {merged} جوڑے ضم ہو گئے — {failed} کا جائزہ لینا ہے۔",
+  "contacts.duplicates.batchMergePartialDetail":
+    "{total} میں سے {merged} جوڑے ضم ہو گئے — {failed} ناکام: {error}",
   "contacts.duplicates.mergeAll": "سب ضم کریں ({count})",
+  "contacts.duplicates.mergeLoaded": "لوڈ شدہ ضم کریں ({count})",
   "contacts.duplicates.mergingAll": "{count} جوڑے ضم ہو رہے ہیں...",
   "contacts.duplicates.mergeAllConfirmTitle": "تمام ڈپلیکیٹ جوڑے ضم کریں؟",
   "contacts.duplicates.mergeAllConfirmDescription":
     "یہ موجودہ فہرست میں موجود تمام {count} ڈپلیکیٹ رابطوں کو ان کے منتخب بنیادی ریکارڈز میں ضم کر دے گا۔ اس عمل کو واپس نہیں لایا جا سکتا۔",
+  "contacts.duplicates.mergeLoadedConfirmTitle": "لوڈ شدہ ڈپلیکیٹ جوڑے ضم کریں؟",
+  "contacts.duplicates.mergeLoadedConfirmDescription":
+    "یہ فی الحال لوڈ شدہ {count} ڈپلیکیٹ جوڑوں (کل {total} میں سے) کو ان کے منتخب بنیادی ریکارڈز میں ضم کر دے گا۔ تمام {total} کو ضم کرنے کے لیے پہلے باقی جوڑے لوڈ کریں۔ اس عمل کو واپس نہیں لایا جا سکتا۔",
   "contacts.duplicates.mergeAllSuccess": "{count} ڈپلیکیٹ جوڑے کامیابی سے ضم ہو گئے",
+  "contacts.duplicates.loadRemaining": "باقی لوڈ کریں ({count})",
+  "contacts.duplicates.loadingAll": "تمام جوڑے لوڈ ہو رہے ہیں...",
+  "contacts.duplicates.potentialFoundLoaded":
+    "{total} ممکنہ ڈپلیکیٹ ملے · {loaded} لوڈ شدہ دکھائے جا رہے ہیں",
+  "contacts.duplicates.showingLoadedSummary": "کل {total} میں سے {loaded} ڈپلیکیٹ جوڑے دکھائے جا رہے ہیں",
   "contacts.duplicates.confidenceHigh": "اعلی اعتماد",
   "contacts.duplicates.confidenceLow": "کم اعتماد",
   "contacts.duplicates.confidenceMedium": "درمیانی اعتماد",

@@ -2259,12 +2259,23 @@ export const APP_TRANSLATIONS_EN = {
   "contacts.duplicates.batchMerging": "Merging {count} pairs...",
   "contacts.duplicates.batchMergePartial":
     "Merged {merged} of {total} pairs — {failed} need review.",
+  "contacts.duplicates.batchMergePartialDetail":
+    "Merged {merged} of {total} pairs — {failed} failed: {error}",
   "contacts.duplicates.mergeAll": "Merge All ({count})",
+  "contacts.duplicates.mergeLoaded": "Merge Loaded ({count})",
   "contacts.duplicates.mergingAll": "Merging {count} pairs...",
   "contacts.duplicates.mergeAllConfirmTitle": "Merge All Duplicate Pairs?",
   "contacts.duplicates.mergeAllConfirmDescription":
     "This will merge all {count} duplicate contact pair(s) in the current list into their selected primary records. This operation cannot be undone.",
+  "contacts.duplicates.mergeLoadedConfirmTitle": "Merge Loaded Duplicate Pairs?",
+  "contacts.duplicates.mergeLoadedConfirmDescription":
+    "This will merge the {count} currently loaded duplicate pair(s) (of {total} total) into their selected primary records. Load remaining pairs first to merge all {total}. This operation cannot be undone.",
   "contacts.duplicates.mergeAllSuccess": "Merged {count} duplicate pairs successfully",
+  "contacts.duplicates.loadRemaining": "Load remaining ({count})",
+  "contacts.duplicates.loadingAll": "Loading all pairs...",
+  "contacts.duplicates.potentialFoundLoaded":
+    "{total} potential duplicates found · Showing {loaded} loaded",
+  "contacts.duplicates.showingLoadedSummary": "Showing {loaded} of {total} duplicate pairs",
   "contacts.duplicates.confidenceHigh": "High confidence",
   "contacts.duplicates.confidenceLow": "Low confidence",
   "contacts.duplicates.confidenceMedium": "Medium confidence",

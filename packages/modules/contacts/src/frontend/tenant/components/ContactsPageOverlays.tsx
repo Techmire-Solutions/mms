@@ -33,7 +33,8 @@ export interface ContactsPageOverlaysProps {
     deleteId: string | number,
     mergedData: Contact,
     keepUpdatedAt?: string,
-  ) => Promise<void>;
+    options?: { silent?: boolean },
+  ) => Promise<Contact | void>;
   importOpen: boolean;
   onCloseImport: () => void;
   onImportContacts: (

@@ -2254,12 +2254,23 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "contacts.duplicates.batchMerging": "در حال ادغام {count} جفت...",
   "contacts.duplicates.batchMergePartial":
     "{merged} از {total} جفت ادغام شد — {failed} نیاز به بررسی دارد.",
+  "contacts.duplicates.batchMergePartialDetail":
+    "{merged} از {total} جفت ادغام شد — {failed} ناموفق: {error}",
   "contacts.duplicates.mergeAll": "ادغام همه ({count})",
+  "contacts.duplicates.mergeLoaded": "ادغام بارگذاری‌شده‌ها ({count})",
   "contacts.duplicates.mergingAll": "در حال ادغام {count} جفت...",
   "contacts.duplicates.mergeAllConfirmTitle": "ادغام همه جفت‌های تکراری؟",
   "contacts.duplicates.mergeAllConfirmDescription":
     "این عمل همه {count} جفت مخاطب تکراری در فهرست فعلی را در سوابق اصلی انتخاب‌شده ادغام می‌کند. این عملیات قابل بازگشت نیست.",
+  "contacts.duplicates.mergeLoadedConfirmTitle": "ادغام جفت‌های بارگذاری‌شده؟",
+  "contacts.duplicates.mergeLoadedConfirmDescription":
+    "این عمل {count} جفت مخاطب تکراری بارگذاری‌شده (از مجموع {total}) را در سوابق اصلی انتخاب‌شده ادغام می‌کند. برای ادغام همه {total} مورد ابتدا باقی‌مانده را بارگذاری کنید. این عملیات قابل بازگشت نیست.",
   "contacts.duplicates.mergeAllSuccess": "{count} جفت تکراری با موفقیت ادغام شدند",
+  "contacts.duplicates.loadRemaining": "بارگذاری باقی‌مانده ({count})",
+  "contacts.duplicates.loadingAll": "در حال بارگذاری همه جفت‌ها...",
+  "contacts.duplicates.potentialFoundLoaded":
+    "{total} مورد تکراری بالقوه یافت شد · نمایش {loaded} مورد بارگذاری‌شده",
+  "contacts.duplicates.showingLoadedSummary": "نمایش {loaded} از {total} جفت تکراری",
   "contacts.duplicates.confidenceHigh": "اطمینان بالا",
   "contacts.duplicates.confidenceLow": "اطمینان پایین",
   "contacts.duplicates.confidenceMedium": "اطمینان متوسط",

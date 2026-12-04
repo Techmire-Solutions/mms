@@ -1,52 +1,158 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Contact } from "@mms/contracts";
-import { runBatchMerge, type BatchMergePair } from "./duplicateBatchMerge.js";
+import {
+  fetchDuplicatePairPages,
+  remapDuplicatePairsAfterMerge,
+  runBatchMerge,
+  type BatchMergePair,
+} from "./duplicateBatchMerge.js";
 
-const contact = (id: string): Contact => ({ id, name: `Contact ${id}` }) as Contact;
+const contact = (id: string, updatedAt = "2026-01-01T00:00:00.000Z"): Contact =>
+  ({ id, name: `Syed Arham Raza Zaidi (${id})`, updatedAt }) as Contact;
 
-const pair = (id: string, keep: string, other: string): BatchMergePair => ({
+const pair = (id: string, keep: string, other: string, confidence = 85): BatchMergePair => ({
   id,
+  confidence,
   contacts: [contact(keep), contact(other)],
 });
 
 describe("runBatchMerge", () => {
-  it("keeps merging after one pair fails, reports counts, and forwards the error", async () => {
+  it("keeps merging after one pair fails, reports counts and failure details, and forwards the error", async () => {
     const pairs = [pair("p1", "a", "b"), pair("p2", "c", "d"), pair("p3", "e", "f")];
     const failure = new Error("409 stale version");
     const onMerge = vi
       .fn()
-      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(contact("a", "2026-01-02T00:00:00.000Z"))
       .mockRejectedValueOnce(failure)
-      .mockResolvedValueOnce(undefined);
+      .mockResolvedValueOnce(contact("e", "2026-01-02T00:00:00.000Z"));
     const onPairError = vi.fn();
 
     const result = await runBatchMerge(pairs, {}, onMerge, onPairError);
 
-    expect(result).toEqual({ merged: 2, failed: 1, mergedPairIds: ["p1", "p3"] });
+    expect(result).toEqual({
+      merged: 2,
+      failed: 1,
+      skippedAlreadyMerged: 0,
+      mergedPairIds: ["p1", "p3"],
+      failures: [{ pairId: "p2", message: "409 stale version" }],
+    });
     expect(onMerge).toHaveBeenCalledTimes(3);
     expect(onPairError).toHaveBeenCalledWith(failure, pairs[1]);
   });
 
-  it("merges a contact that appears in two pairs only once", async () => {
-    const pairs = [pair("p1", "a", "b"), pair("p2", "a", "c")];
-    const onMerge = vi.fn().mockResolvedValue(undefined);
+  it("merges 3+ duplicate contacts cleanly (A<->B, A<->C, B<->C) using refreshed survivor snapshots and pruning transitive pairs", async () => {
+    const pairs = [pair("p1", "a", "b"), pair("p2", "a", "c"), pair("p3", "b", "c")];
+    const onMerge = vi
+      .fn()
+      .mockResolvedValueOnce(contact("a", "2026-01-02T00:00:00.000Z"))
+      .mockResolvedValueOnce(contact("a", "2026-01-03T00:00:00.000Z"));
 
     const result = await runBatchMerge(pairs, {}, onMerge);
 
-    expect(result).toEqual({ merged: 1, failed: 1, mergedPairIds: ["p1"] });
-    expect(onMerge).toHaveBeenCalledTimes(1);
-    // The first pair's keep/other pair is forwarded to the caller.
-    expect(onMerge.mock.calls[0]?.[0]).toMatchObject({ id: "a" });
+    expect(result).toEqual({
+      merged: 2,
+      failed: 0,
+      skippedAlreadyMerged: 1,
+      mergedPairIds: ["p1", "p2", "p3"],
+      failures: [],
+    });
+    expect(onMerge).toHaveBeenCalledTimes(2);
+    expect(onMerge.mock.calls[0]?.[0]).toMatchObject({
+      id: "a",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    });
     expect(onMerge.mock.calls[0]?.[1]).toMatchObject({ id: "b" });
+    // Second merge receives the refreshed survivor snapshot from the first merge (no 409 conflict).
+    expect(onMerge.mock.calls[1]?.[0]).toMatchObject({
+      id: "a",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+    });
+    expect(onMerge.mock.calls[1]?.[1]).toMatchObject({ id: "c" });
+  });
+
+  it("remaps transitive survivors across 4 duplicate contacts in non-adjacent order (A<->B, C<->D, B<->D)", async () => {
+    const pairs = [pair("p1", "a", "b"), pair("p2", "c", "d"), pair("p3", "b", "d")];
+    const onMerge = vi
+      .fn()
+      .mockResolvedValueOnce(contact("a", "2026-01-02T00:00:00.000Z"))
+      .mockResolvedValueOnce(contact("c", "2026-01-02T00:00:00.000Z"))
+      .mockResolvedValueOnce(contact("a", "2026-01-03T00:00:00.000Z"));
+
+    const result = await runBatchMerge(pairs, {}, onMerge);
+
+    expect(result.merged).toBe(3);
+    expect(result.failed).toBe(0);
+    expect(onMerge.mock.calls[2]?.[0]).toMatchObject({
+      id: "a",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+    });
+    expect(onMerge.mock.calls[2]?.[1]).toMatchObject({
+      id: "c",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+    });
   });
 
   it("honours the per-pair keep selection", async () => {
     const pairs = [pair("p1", "a", "b")];
-    const onMerge = vi.fn().mockResolvedValue(undefined);
+    const onMerge = vi.fn().mockResolvedValue(contact("b", "2026-01-02T00:00:00.000Z"));
 
     await runBatchMerge(pairs, { p1: 1 }, onMerge);
 
     expect(onMerge.mock.calls[0]?.[0]).toMatchObject({ id: "b" });
     expect(onMerge.mock.calls[0]?.[1]).toMatchObject({ id: "a" });
+  });
+});
+
+describe("remapDuplicatePairsAfterMerge", () => {
+  it("prunes merged pair, remaps stale deleteId references, refreshes survivor updatedAt, and deduplicates pairs", () => {
+    const pairs = [pair("p1", "a", "b", 88), pair("p2", "a", "c", 82), pair("p3", "b", "c", 86)];
+    const survivor = contact("a", "2026-01-05T00:00:00.000Z");
+
+    const next = remapDuplicatePairsAfterMerge(pairs, "a", "b", survivor);
+
+    expect(next).toHaveLength(1);
+    expect(next[0]?.contacts[0]).toMatchObject({ id: "a", updatedAt: "2026-01-05T00:00:00.000Z" });
+    expect(next[0]?.contacts[1]).toMatchObject({ id: "c" });
+    expect(next[0]?.confidence).toBe(86);
+  });
+});
+
+describe("fetchDuplicatePairPages", () => {
+  it("loads remaining pages (50 loaded + 23 remaining = 73 total) until hasMore is false", async () => {
+    const page1Pairs = Array.from({ length: 50 }, (_, i) => pair(`p-${i}`, `a-${i}`, `b-${i}`));
+    const page2Pairs = Array.from({ length: 23 }, (_, i) =>
+      pair(`p-${50 + i}`, `a-${50 + i}`, `b-${50 + i}`),
+    );
+    const fetchPage = vi.fn().mockResolvedValueOnce({
+      pairs: page2Pairs.map((p) => ({
+        id: p.id,
+        confidence: 85,
+        reasonKey: "name",
+        contacts: p.contacts,
+      })),
+      total: 73,
+      page: 2,
+      limit: 50,
+      hasMore: false,
+    });
+
+    const result = await fetchDuplicatePairPages({
+      startPage: 2,
+      maxPages: 10,
+      limit: 50,
+      seedPairs: page1Pairs,
+      initialTotal: 73,
+      fetchPage,
+      mapPair: (raw) => ({
+        id: raw.id,
+        confidence: raw.confidence,
+        contacts: raw.contacts as [Contact, Contact],
+      }),
+    });
+
+    expect(fetchPage).toHaveBeenCalledWith(2, 50);
+    expect(result.pairs).toHaveLength(73);
+    expect(result.total).toBe(73);
+    expect(result.hasMore).toBe(false);
   });
 });
