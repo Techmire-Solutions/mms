@@ -1216,6 +1216,62 @@ describe("contacts REST routes", () => {
     await app.close();
   });
 
+  it("POST /api/contacts/merge accepts full hydrated contact payloads with metadata and empty optional fields", async () => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/contacts/merge",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${adminToken(app)}`,
+      },
+      payload: {
+        keepId: "c1",
+        deleteId: "c2",
+        merged: {
+          id: "c1",
+          firstName: "",
+          name: "Syed Arham Raza Zaidi",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-02T00:00:00.000Z",
+          deletedWithCascade: false,
+          tenantId: "demo",
+          workspaceSubdomain: "demo",
+          systemTags: [{ name: "Student", source: "student", systemKey: "", archived: false }],
+          cnic: "—",
+          email: "—",
+          phone: "—",
+          phones: [{ number: "—" }],
+          emails: [{ address: "—" }],
+          relationshipContacts: [{ name: "Guardian", phone: null, contactId: "c-g1" }],
+        },
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(mockMergeContactsById).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
+  it("POST /api/contacts/merge returns field-level validation issues instead of generic Invalid request", async () => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/contacts/merge",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${adminToken(app)}`,
+      },
+      payload: { deleteId: "c2" },
+    });
+    expect(res.statusCode).toBe(400);
+    const body = res.json();
+    expect(body.type).toBe("validation_error");
+    expect(body.message).not.toBe("Invalid request");
+    expect(Array.isArray(body.details?.issues)).toBe(true);
+    expect(body.details.issues[0]?.path).toBe("keepId");
+    await app.close();
+  });
+
   it("POST /api/contacts/saved-reports creates preset", async () => {
     const app = await buildApp();
     const res = await app.inject({

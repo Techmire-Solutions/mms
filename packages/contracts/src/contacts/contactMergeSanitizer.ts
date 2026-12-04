@@ -1,6 +1,37 @@
 import type { Contact } from "./contactEntityTypes.js";
+import { isValidDobIsoDate } from "../core/ageUtils.js";
 
 const PLACEHOLDER_DASH_RE = /^[—–-]+$/;
+
+/** Read-only / server-owned metadata keys that must never be sent in a merged write payload. */
+const STRIPPED_MERGE_METADATA_KEYS = new Set([
+  "createdAt",
+  "updatedAt",
+  "createdBy",
+  "updatedBy",
+  "deletedAt",
+  "deletedBy",
+  "deletionReason",
+  "restoredAt",
+  "restoredBy",
+  "deletedWithCascade",
+  "systemTags",
+  "tenantId",
+  "workspaceSubdomain",
+  "workspaceId",
+]);
+
+const NESTED_ARRAY_KEYS = [
+  "socials",
+  "education",
+  "experience",
+  "skills",
+  "bankDetails",
+  "relationshipContacts",
+  "relationships",
+  "activities",
+  "attachments",
+] as const;
 
 function isPlaceholderOrEmpty(value: unknown): boolean {
   if (value === null || value === undefined) return true;
@@ -12,9 +43,11 @@ function isPlaceholderOrEmpty(value: unknown): boolean {
 function stripNullishAndPlaceholders<T extends Record<string, unknown>>(
   obj: T,
   protectedKeys: ReadonlySet<string> = new Set(),
+  dropKeys: ReadonlySet<string> = new Set(),
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(obj)) {
+    if (dropKeys.has(key)) continue;
     if (value === null || value === undefined) {
       if (protectedKeys.has(key) && value === null) {
         result[key] = null;
@@ -30,15 +63,31 @@ function stripNullishAndPlaceholders<T extends Record<string, unknown>>(
 }
 
 /**
- * Normalizes a merged Contact object before write-schema validation by removing
- * null/undefined optional fields, placeholder dashes ("—"), and empty nested
- * phone/email/address entries.
+ * Normalizes a merged Contact object before write-schema validation by stripping
+ * read-only/server-owned metadata, null/undefined optional fields, placeholder dashes ("—"),
+ * and empty or null-valued nested collection entries.
  */
 export function sanitizeMergedContactForWrite<T extends Record<string, unknown>>(raw: T): T {
   const cleaned = stripNullishAndPlaceholders(
     raw,
     new Set(["firstName", "name", "avatar", "lastCheckedAt"]),
+    STRIPPED_MERGE_METADATA_KEYS,
   );
+
+  // `firstName` is required by the contact write schema; fall back to `name` when blank.
+  if (isPlaceholderOrEmpty(cleaned.firstName)) {
+    if (typeof cleaned.name === "string" && !isPlaceholderOrEmpty(cleaned.name)) {
+      cleaned.firstName = cleaned.name.trim();
+    } else {
+      delete cleaned.firstName;
+    }
+  }
+  if (isPlaceholderOrEmpty(cleaned.name)) {
+    delete cleaned.name;
+  }
+  if (typeof cleaned.dob === "string" && !isValidDobIsoDate(cleaned.dob)) {
+    delete cleaned.dob;
+  }
 
   if (Array.isArray(cleaned.phones)) {
     cleaned.phones = cleaned.phones
@@ -80,6 +129,16 @@ export function sanitizeMergedContactForWrite<T extends Record<string, unknown>>
         );
       })
       .map((entry) => stripNullishAndPlaceholders(entry));
+  }
+
+  for (const key of NESTED_ARRAY_KEYS) {
+    if (Array.isArray(cleaned[key])) {
+      cleaned[key] = (cleaned[key] as unknown[])
+        .filter(
+          (entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === "object",
+        )
+        .map((entry) => stripNullishAndPlaceholders(entry));
+    }
   }
 
   return cleaned as T & Contact;
