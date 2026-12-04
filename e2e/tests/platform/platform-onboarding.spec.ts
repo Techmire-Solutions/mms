@@ -115,11 +115,7 @@ test.describe.serial(
       await page.click('button:has-text("Continue")');
       await expect(page.locator("#wizard-step-title")).toContainText("Modules");
 
-      // Step 3 Structure (keep recommended)
-      await page.click('button:has-text("Continue")');
-      await expect(page.locator("#wizard-step-title")).toContainText("Organization structure");
-
-      // Step 4 Admin
+      // Step 3 Admin
       await page.click('button:has-text("Continue")');
       await createOnboardingAdminContact(page, {
         name: adminName,
