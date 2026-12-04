@@ -2,13 +2,13 @@ import React from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { OnboardingData } from "@/platform/features/onboarding/components/OnboardingWizard";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { Mail } from "lucide-react";
+import { Mail, UserCheck } from "lucide-react";
 import {
   DEFAULT_GLOBAL_SETTINGS,
   getPasswordPolicyHintKey,
   type PlatformContactDto,
 } from "@mms/contracts";
-import { Alert, CompactSegmentedControl, Field, FormSelect, Input } from "@mms/ui";
+import { Alert, Badge, CompactSegmentedControl, Field, FormSelect } from "@mms/ui";
 import { AuthEmailField, AuthPasswordField } from "@/components/entry";
 import { PasswordStrengthMeter } from "@mms/fe-core/components/PasswordStrengthMeter";
 import {
@@ -41,10 +41,10 @@ const PASSWORD_MODES = [
 /**
  * AdminSetup step component for onboarding.
  *
- * The madrasa is created by a platform operator, so no terms acceptance is
- * collected here; the operator chooses how the super admin receives their first
- * credential (activation email vs temporary password) and the admin's gender is
- * captured for the tenant contact record.
+ * Platform Contacts is the single source of truth for the madrasa super admin:
+ * the operator picks (or quick-creates) a contact from `PlatformContactPicker`,
+ * reviews the read-only summary card (completing email/gender only if missing
+ * on the contact), and selects the credential delivery mode.
  */
 export default function AdminSetup({ data, onChange }: AdminSetupProps) {
   const { t } = useTranslation();
@@ -57,7 +57,15 @@ export default function AdminSetup({ data, onChange }: AdminSetupProps) {
 
   const handleSelectContact = (contact: PlatformContactDto | null): void => {
     if (!contact) {
-      update("platformContactId", undefined);
+      onChange((prev) => ({
+        ...prev,
+        platformContactId: undefined,
+        firstName: "",
+        lastName: "",
+        email: "",
+        adminPhone: "",
+        adminGender: "",
+      }));
       return;
     }
     const { firstName, lastName } = splitContactName(contact.name);
@@ -66,11 +74,16 @@ export default function AdminSetup({ data, onChange }: AdminSetupProps) {
       platformContactId: contact.id,
       firstName,
       lastName,
-      email: contact.email ?? prev.email,
-      adminPhone: contact.phone ?? prev.adminPhone ?? "",
-      ...(contact.gender ? { adminGender: contact.gender } : {}),
+      email: contact.email ?? "",
+      adminPhone: contact.phone ?? "",
+      adminGender: contact.gender ?? "",
     }));
   };
+
+  const hasSelectedContact = Boolean(data.platformContactId);
+  const fullName = [data.firstName, data.lastName].filter(Boolean).join(" ").trim();
+  const missingEmail = hasSelectedContact && !data.email?.trim();
+  const missingGender = hasSelectedContact && !data.adminGender;
 
   return (
     <div className="space-y-4">
@@ -80,72 +93,65 @@ export default function AdminSetup({ data, onChange }: AdminSetupProps) {
         onSelect={handleSelectContact}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field id="firstName" label={t("onboarding.admin.firstName")} required>
-          <Input
-            id="firstName"
-            name="firstName"
-            type="text"
-            autoComplete="given-name"
-            autoFocus
-            required
-            value={data.firstName || ""}
-            onChange={(event) => update("firstName", event.target.value)}
-            placeholder={t("onboarding.admin.firstNamePlaceholder")}
-            className="h-11"
-          />
-        </Field>
-        <Field id="lastName" label={t("onboarding.admin.lastName")} required>
-          <Input
-            id="lastName"
-            name="lastName"
-            type="text"
-            autoComplete="family-name"
-            required
-            value={data.lastName || ""}
-            onChange={(event) => update("lastName", event.target.value)}
-            placeholder={t("onboarding.admin.lastNamePlaceholder")}
-            className="h-11"
-          />
-        </Field>
-      </div>
+      {hasSelectedContact ? (
+        <div
+          data-testid="selected-admin-contact-summary"
+          className="space-y-3 rounded-lg border border-border bg-card p-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <UserCheck className="h-4 w-4 text-primary" aria-hidden />
+              <span>{fullName || "—"}</span>
+            </div>
+            {data.adminGender ? (
+              <Badge tone="muted" size="sm">
+                {data.adminGender === "female"
+                  ? t("contacts.gender.female")
+                  : t("contacts.gender.male")}
+              </Badge>
+            ) : null}
+          </div>
 
-      <AuthEmailField
-        id="email"
-        label={t("onboarding.admin.email")}
-        value={data.email || ""}
-        placeholder={t("onboarding.admin.emailPlaceholder")}
-        onChange={(value) => update("email", value)}
-      />
+          <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">{t("onboarding.admin.email")}</dt>
+              <dd className="font-medium text-foreground">{data.email?.trim() || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("onboarding.admin.phone")}</dt>
+              <dd className="font-medium text-foreground">{data.adminPhone?.trim() || "—"}</dd>
+            </div>
+          </dl>
 
-      <Field id="adminPhone" label={t("onboarding.admin.phone")}>
-        <Input
-          id="adminPhone"
-          name="adminPhone"
-          type="tel"
-          autoComplete="tel"
-          value={data.adminPhone || ""}
-          onChange={(event) => update("adminPhone", event.target.value)}
-          placeholder={t("onboarding.admin.phonePlaceholder")}
-          className="h-11"
-        />
-      </Field>
+          {missingEmail ? (
+            <AuthEmailField
+              id="email"
+              label={t("onboarding.admin.email")}
+              value={data.email || ""}
+              placeholder={t("onboarding.admin.emailPlaceholder")}
+              onChange={(value) => update("email", value)}
+            />
+          ) : null}
 
-      <Field id="gender" label={t("onboarding.admin.gender")} required>
-        <FormSelect
-          id="gender"
-          name="gender"
-          required
-          value={data.adminGender || ""}
-          onChange={(value) => update("adminGender", value)}
-          options={[
-            { value: "male", label: t("contacts.gender.male") },
-            { value: "female", label: t("contacts.gender.female") },
-          ]}
-          placeholder={t("onboarding.admin.gender")}
-          className="h-11"
-        />
-      </Field>
+          {missingGender ? (
+            <Field id="gender" label={t("onboarding.admin.gender")} required>
+              <FormSelect
+                id="gender"
+                name="gender"
+                required
+                value={data.adminGender || ""}
+                onChange={(value) => update("adminGender", value)}
+                options={[
+                  { value: "male", label: t("contacts.gender.male") },
+                  { value: "female", label: t("contacts.gender.female") },
+                ]}
+                placeholder={t("onboarding.admin.gender")}
+                className="h-11"
+              />
+            </Field>
+          ) : null}
+        </div>
+      ) : null}
 
       <Field
         id="admin-password-mode"
