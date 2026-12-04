@@ -114,4 +114,24 @@ describe("DuplicateDetectionToolbar Component", () => {
     expect(mergingHtml).toContain("contacts.duplicates.mergingAll:18");
     expect(mergingHtml).toContain("disabled");
   });
+
+  it("labels bulk merge button Merge Loaded when isPartialLoad is true", () => {
+    const html = renderToStaticMarkup(
+      <DuplicateDetectionToolbar
+        searchQuery=""
+        onSearchChange={vi.fn()}
+        tierFilter="all"
+        onTierFilterChange={vi.fn()}
+        filterTabs={filterTabs}
+        searchPlaceholder="Search duplicates..."
+        canWrite={true}
+        activePairsCount={50}
+        isPartialLoad={true}
+        onMergeAllClick={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain("contacts.duplicates.mergeLoaded:50");
+    expect(html).not.toContain("contacts.duplicates.mergeAll:50");
+  });
 });

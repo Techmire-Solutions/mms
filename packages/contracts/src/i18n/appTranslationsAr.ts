@@ -2226,12 +2226,23 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "contacts.duplicates.batchMerging": "جارٍ دمج {count} من الأزواج...",
   "contacts.duplicates.batchMergePartial":
     "تم دمج {merged} من {total} زوجًا — {failed} بحاجة إلى مراجعة.",
+  "contacts.duplicates.batchMergePartialDetail":
+    "تم دمج {merged} من {total} زوجًا — فشل {failed}: {error}",
   "contacts.duplicates.mergeAll": "دمج الكل ({count})",
+  "contacts.duplicates.mergeLoaded": "دمج المحمّلة ({count})",
   "contacts.duplicates.mergingAll": "جارٍ دمج {count} من الأزواج...",
   "contacts.duplicates.mergeAllConfirmTitle": "هل تريد دمج جميع الأزواج المكررة؟",
   "contacts.duplicates.mergeAllConfirmDescription":
     "سيتم دمج جميع {count} من أزواج جهات الاتصال المكررة في القائمة الحالية في سجلاتها الأساسية المحددة. لا يمكن التراجع عن هذه العملية.",
+  "contacts.duplicates.mergeLoadedConfirmTitle": "هل تريد دمج الأزواج المحمّلة؟",
+  "contacts.duplicates.mergeLoadedConfirmDescription":
+    "سيتم دمج {count} من الأزواج المكررة المحمّلة حاليًا (من أصل {total}) في سجلاتها الأساسية المحددة. حمّل الأزواج المتبقية أولًا لدمج الكل ({total}). لا يمكن التراجع عن هذه العملية.",
   "contacts.duplicates.mergeAllSuccess": "تم دمج {count} من الأزواج المكررة بنجاح",
+  "contacts.duplicates.loadRemaining": "تحميل المتبقي ({count})",
+  "contacts.duplicates.loadingAll": "جارٍ تحميل جميع الأزواج...",
+  "contacts.duplicates.potentialFoundLoaded":
+    "تم العثور على {total} تكرار محتمل · يتم عرض {loaded} محمّل",
+  "contacts.duplicates.showingLoadedSummary": "عرض {loaded} من أصل {total} زوج مكرر",
   "contacts.duplicates.confidenceHigh": "ثقة عالية",
   "contacts.duplicates.confidenceLow": "ثقة منخفضة",
   "contacts.duplicates.confidenceMedium": "ثقة متوسطة",

@@ -140,11 +140,12 @@ export function useContactsPageWriteActions({
       deleteId: string | number,
       mergedData: Contact,
       keepUpdatedAt?: string,
-    ) => {
+      options?: { silent?: boolean },
+    ): Promise<Contact> => {
       if (!canWrite) {
         throw new Error(t("contacts.form.writeDenied"));
       }
-      await mergeContacts(keepId, deleteId, mergedData, keepUpdatedAt);
+      return mergeContacts(keepId, deleteId, mergedData, keepUpdatedAt, options);
     },
     [canWrite, t, mergeContacts],
   );

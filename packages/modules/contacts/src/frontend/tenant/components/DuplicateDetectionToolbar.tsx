@@ -18,6 +18,7 @@ export interface DuplicateDetectionToolbarProps {
   batchMerging?: boolean;
   onBatchMergeClick?: () => void;
   activePairsCount?: number;
+  isPartialLoad?: boolean;
   mergeAllMerging?: boolean;
   onMergeAllClick?: () => void;
 }
@@ -34,6 +35,7 @@ export function DuplicateDetectionToolbar({
   batchMerging = false,
   onBatchMergeClick,
   activePairsCount = 0,
+  isPartialLoad = false,
   mergeAllMerging = false,
   onMergeAllClick,
 }: DuplicateDetectionToolbarProps): React.JSX.Element {
@@ -112,7 +114,12 @@ export function DuplicateDetectionToolbar({
                 <span>
                   {mergeAllMerging
                     ? t("contacts.duplicates.mergingAll", { count: activePairsCount })
-                    : t("contacts.duplicates.mergeAll", { count: activePairsCount })}
+                    : t(
+                        isPartialLoad
+                          ? "contacts.duplicates.mergeLoaded"
+                          : "contacts.duplicates.mergeAll",
+                        { count: activePairsCount },
+                      )}
                 </span>
               </Button>
             )}

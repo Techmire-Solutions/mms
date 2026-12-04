@@ -214,3 +214,98 @@ describe("bulkTagContacts", () => {
     });
   });
 });
+
+describe("mergeContactsById multi-duplicate & placeholder sanitization", () => {
+  beforeEach(() => {
+    mockReconcile.mockReset().mockResolvedValue(0);
+    mockRemoveSystemTags.mockReset().mockResolvedValue(undefined);
+    mockInvalidateCache.mockReset().mockResolvedValue(undefined);
+    mockInvalidateDuplicateScanCache.mockReset().mockResolvedValue(undefined);
+    mockAuditMerged.mockReset().mockResolvedValue(undefined);
+    mockValidateContactDynamic.mockReset().mockResolvedValue(undefined);
+    mockPrepareContactRecord.mockReset().mockImplementation(async (c: Contact) => c);
+  });
+
+  it("strips placeholder dashes from optional fields and supports sequential 3-way merge using refreshed updatedAt", async () => {
+    const store = new Map<string, Contact>([
+      [
+        "c-a",
+        {
+          id: "c-a",
+          firstName: "Syed Arham Raza",
+          lastName: "Zaidi",
+          name: "Syed Arham Raza Zaidi",
+          cnic: "—",
+          email: "—",
+          phones: [{ label: "Mobile", number: "—", countryCode: "+92", isPrimary: true }],
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        } as Contact,
+      ],
+      [
+        "c-b",
+        {
+          id: "c-b",
+          firstName: "Syed Arham Raza",
+          lastName: "Zaidi",
+          name: "Syed Arham Raza Zaidi",
+          cnic: "—",
+          email: "—",
+          phones: [],
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        } as Contact,
+      ],
+      [
+        "c-c",
+        {
+          id: "c-c",
+          firstName: "Syed Arham Raza",
+          lastName: "Zaidi",
+          name: "Syed Arham Raza Zaidi",
+          phones: [{ label: "Mobile", number: "3001234567", countryCode: "+92", isPrimary: true }],
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        } as Contact,
+      ],
+    ]);
+
+    let saveTick = 1;
+    const repo = {
+      findById: vi.fn(async (_tenant: string, id: string) => store.get(id) ?? null),
+      save: vi.fn(async (_tenant: string, next: Contact) => {
+        const ts = `2026-01-0${++saveTick}T00:00:00.000Z`;
+        store.set(String(next.id), { ...next, updatedAt: ts });
+        return ts;
+      }),
+      saveIfVersionMatches: vi.fn(async (_tenant: string, next: Contact, expected: string) => {
+        const current = store.get(String(next.id));
+        if (!current || current.updatedAt !== expected) return null;
+        const ts = `2026-01-0${++saveTick}T00:00:00.000Z`;
+        store.set(String(next.id), { ...next, updatedAt: ts });
+        return ts;
+      }),
+      reparentContactReferences: vi.fn().mockResolvedValue(undefined),
+    } as unknown as ContactsRepository;
+
+    // 1st merge: B into A
+    const afterFirst = await runWithTenant("demo", () =>
+      mergeContactsById("c-a", "c-b", undefined, "u-admin", repo, {
+        expectedKeepUpdatedAt: "2026-01-01T00:00:00.000Z",
+      }),
+    );
+    expect(afterFirst.cnic).toBeUndefined();
+    expect(afterFirst.email).toBeUndefined();
+    expect(afterFirst.phones).toEqual([]);
+    expect(afterFirst.updatedAt).toBe("2026-01-03T00:00:00.000Z");
+
+    // 2nd merge: C into A using refreshed updatedAt from 1st merge
+    const afterSecond = await runWithTenant("demo", () =>
+      mergeContactsById("c-a", "c-c", undefined, "u-admin", repo, {
+        expectedKeepUpdatedAt: afterFirst.updatedAt,
+      }),
+    );
+    expect(afterSecond.updatedAt).toBe("2026-01-05T00:00:00.000Z");
+    expect(afterSecond.phones).toEqual([
+      { label: "Mobile", number: "3001234567", countryCode: "+92", isPrimary: true },
+    ]);
+    expect(mockInvalidateDuplicateScanCache).toHaveBeenCalledTimes(2);
+  });
+});
