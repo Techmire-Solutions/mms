@@ -53,7 +53,7 @@ describe("contacts buildOrderBy", () => {
   });
 
   it("keeps empty values last in both directions for optional columns", () => {
-    for (const field of ["cnic", "dob", "city", "tag", "gender"]) {
+    for (const field of ["cnic", "dob", "city", "tag", "gender", "phone", "email", "whatsapp"]) {
       expect(renderOrderBy(field, "asc"), field).toContain("nulls last");
       expect(renderOrderBy(field, "desc"), field).toContain("nulls last");
     }
