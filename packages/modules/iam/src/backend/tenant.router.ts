@@ -6,7 +6,7 @@ import {
   inviteWorkspaceUserSchema,
   usersListQuerySchema,
 } from "@mms/contracts";
-import { getRequestTenant } from "@mms/be-core/http";
+import { getRequestTenant, resolveRequestOrigin } from "@mms/be-core/http";
 import type { IamService } from "./iam.service.js";
 export { createIamService } from "./iam.service.js";
 export type { IamPorts, TenantIamPort, PlatformIamPort } from "./ports.js";
@@ -26,6 +26,7 @@ function tenantContext(request: FastifyRequest): IamTenantContext | null {
     tenantId: tenant,
     actor: { id: user.id, role: user.role, name: user.name },
     ip: request.ip,
+    origin: resolveRequestOrigin(request),
     requestId: request.id,
   };
 }

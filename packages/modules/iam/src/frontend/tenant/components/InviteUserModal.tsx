@@ -5,6 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 import {
   filterAssignableRoles,
   inviteWorkspaceUserSchema,
+  normalizeAssignableRoleId,
   toTitleCase,
   type InviteWorkspaceUserInput,
   type SystemUser,
@@ -63,7 +64,8 @@ export function InviteUserModal({
   );
 
   const handleSave = form.handleSubmit(async (values) => {
-    if (!assignableRoles.some((role) => role.id === values.role)) {
+    const resolvedRole = normalizeAssignableRoleId(values.role, workspaceRoles);
+    if (!assignableRoles.some((role) => role.id === resolvedRole)) {
       form.setError("role", { type: "manual", message: t("users.addErrorRole") });
       return;
     }
@@ -76,13 +78,15 @@ export function InviteUserModal({
     const name = toTitleCase(contact.name.trim()) as string;
     const email = (getPrimaryEmail(contact) || "").toLowerCase();
     const phone = getPrimaryPhone(contact) || "";
+    const activeWorkspace = authUser?.workspaceSubdomain?.trim().toLowerCase();
     const user = {
       id: `u${crypto.randomUUID()}`,
       contactId: contact.id,
       name,
       email,
       phone,
-      role: values.role,
+      role: resolvedRole,
+      ...(activeWorkspace ? { workspaceSubdomain: activeWorkspace } : {}),
       status: values.status,
       avatarInitials: getInitials(name),
       lastLogin: "",

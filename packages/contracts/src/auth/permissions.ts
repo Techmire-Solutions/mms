@@ -96,11 +96,27 @@ export function isValidPermission(permission: unknown): permission is Permission
   return typeof permission === "string" && PERMISSIONS_SET.has(permission);
 }
 
+function normalizePermissionRoleSlug(role: string | undefined): string {
+  return (role ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+}
+
+function isUnrestrictedPermissionRole(normalizedSlug: string): boolean {
+  return (
+    normalizedSlug === "admin" ||
+    normalizedSlug === "super_admin" ||
+    normalizedSlug === "super_user" ||
+    normalizedSlug === "owner"
+  );
+}
+
 /**
  * Evaluates whether a WorkspaceRole object grants a specific dot-notation permission.
  */
 export function roleObjectHasPermission(role: WorkspaceRole, permission: Permission): boolean {
-  if (role.id === "admin" || role.id === "super_admin") {
+  if (isUnrestrictedPermissionRole(normalizePermissionRoleSlug(role.id))) {
     return true;
   }
 
@@ -127,7 +143,7 @@ export function roleObjectHasPermission(role: WorkspaceRole, permission: Permiss
  * Returns all permissions granted to a dynamic WorkspaceRole object.
  */
 export function getPermissionsForRoleObject(role: WorkspaceRole): readonly Permission[] {
-  if (role.id === "admin" || role.id === "super_admin" || role.id === "super_user") {
+  if (isUnrestrictedPermissionRole(normalizePermissionRoleSlug(role.id))) {
     return ALL_PERMISSIONS;
   }
   return ALL_PERMISSIONS.filter((p) => roleObjectHasPermission(role, p));
@@ -141,14 +157,14 @@ export function roleHasPermission(
   permission: Permission,
   customRoles?: readonly WorkspaceRole[],
 ): boolean {
-  const normalized = (role ?? "").trim().toLowerCase();
-  if (normalized === "admin" || normalized === "super_admin" || normalized === "super_user") {
+  const normalized = normalizePermissionRoleSlug(role);
+  if (isUnrestrictedPermissionRole(normalized)) {
     return true;
   }
 
   // Check custom workspace roles
   if (customRoles && customRoles.length > 0) {
-    const matched = customRoles.find((r) => r.id.toLowerCase() === normalized);
+    const matched = customRoles.find((r) => normalizePermissionRoleSlug(r.id) === normalized);
     if (matched) {
       return roleObjectHasPermission(matched, permission);
     }
@@ -194,13 +210,13 @@ export function getPermissionsForRole(
   role: string | undefined,
   customRoles?: readonly WorkspaceRole[],
 ): readonly Permission[] {
-  const normalized = (role ?? "").trim().toLowerCase();
-  if (normalized === "admin" || normalized === "super_admin" || normalized === "super_user") {
+  const normalized = normalizePermissionRoleSlug(role);
+  if (isUnrestrictedPermissionRole(normalized)) {
     return ALL_PERMISSIONS;
   }
 
   if (customRoles && customRoles.length > 0) {
-    const matched = customRoles.find((r) => r.id.toLowerCase() === normalized);
+    const matched = customRoles.find((r) => normalizePermissionRoleSlug(r.id) === normalized);
     if (matched) {
       return getPermissionsForRoleObject(matched);
     }

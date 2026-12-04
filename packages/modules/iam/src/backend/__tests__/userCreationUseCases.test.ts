@@ -147,4 +147,46 @@ describe("createWorkspaceUserHelper", () => {
     ).rejects.toMatchObject({ statusCode: 403, type: "platform_managed_role" });
     expect(mocks.saveUsers).not.toHaveBeenCalled();
   });
+
+  it("allows workspace Super User variants (SUPER_USER / owner) to create an Admin and normalizes role to admin", async () => {
+    await runWithTenant("demo", () =>
+      createWorkspaceUserHelper(
+        repo,
+        {
+          ...baseInput,
+          email: "newadmin@demo.local",
+          role: "ADMIN",
+          workspaceSubdomain: "demo",
+          setupMethod: "password",
+          password: "AdminTemp123!",
+        },
+        "actor-su",
+        "SUPER_USER",
+      ),
+    );
+
+    const record = savedRecord();
+    expect(record.role).toBe("admin");
+    expect(record.workspaceSubdomain).toBe("demo");
+  });
+
+  it("rejects cross-workspace user creation when payload workspaceSubdomain mismatches active tenant", async () => {
+    await expect(
+      runWithTenant("demo", () =>
+        createWorkspaceUserHelper(
+          repo,
+          {
+            ...baseInput,
+            email: "newadmin@other.local",
+            role: "admin",
+            workspaceSubdomain: "other",
+            setupMethod: "invite",
+          },
+          "actor-su",
+          "super_user",
+        ),
+      ),
+    ).rejects.toMatchObject({ statusCode: 403, type: "cross_workspace_forbidden" });
+    expect(mocks.saveUsers).not.toHaveBeenCalled();
+  });
 });

@@ -28,6 +28,7 @@ import {
   upsertUserModulePreferences,
 } from "@mms/mod-iam/backend/tenant/repository";
 import { clearModuleAvailabilityCache } from "../lib/moduleAvailabilityService.js";
+import { invalidateTenantRbac } from "./rbacService.js";
 import { broadcastTenantUpdate } from "../lib/livePush.js";
 
 export {
@@ -78,7 +79,7 @@ export async function invalidateWorkspaceCache(subdomain: string): Promise<void>
 /** Permanently removes a workspace registry entry and all tenant-scoped data. */
 export async function deleteWorkspace(subdomain: string): Promise<Workspace | null> {
   const normalized = normalizeSubdomainInput(subdomain);
-  return runInGlobalTransaction(async () => {
+  const removed = await runInGlobalTransaction(async () => {
     const ws = await getWorkspaceBySubdomain(normalized);
     if (!ws) return null;
     await purgeTenantDataBySubdomain(normalized, {
@@ -88,6 +89,11 @@ export async function deleteWorkspace(subdomain: string): Promise<Workspace | nu
     await deleteWorkspaceRow(normalized);
     return ws;
   });
+  if (removed) {
+    await invalidateWorkspaceCache(normalized);
+    await invalidateTenantRbac(normalized);
+  }
+  return removed;
 }
 
 export async function setWorkspaceEnabled(
@@ -232,10 +238,7 @@ export async function createWorkspace(workspaceInput: {
       provisionedAdmin: workspaceInput.provisionedAdmin,
     });
 
-    // A new workspace is never seeded with a platform user: the admin created by
-    // provisioning (`provisionWorkspaceAdmin`) is the tenant's only super_admin.
-    // The opt-in `PLATFORM_SYNC_SUPERUSER_TO_TENANTS` mirror intentionally does not
-    // cover creation — see platformSuperUserTenantSyncService.ts.
+    // Provisioning (`provisionWorkspaceAdmin`) creates the tenant's sole super_admin.
 
     const created: Workspace = {
       id: newWs.id,
@@ -250,17 +253,12 @@ export async function createWorkspace(workspaceInput: {
   });
 }
 
-/**
- * Returns granted module IDs for the specified workspace.
- */
+/** Returns granted module IDs for the specified workspace. */
 export async function getWorkspaceGrantedModules(subdomain: string): Promise<string[]> {
-  const normalized = normalizeSubdomainInput(subdomain);
-  return getWorkspaceGrantedModulesRepo(normalized);
+  return getWorkspaceGrantedModulesRepo(normalizeSubdomainInput(subdomain));
 }
 
-/**
- * Updates granted and enabled modules for the specified workspace.
- */
+/** Updates granted and enabled modules for the specified workspace. */
 export async function updateWorkspaceModules(
   subdomain: string,
   modules: string[],

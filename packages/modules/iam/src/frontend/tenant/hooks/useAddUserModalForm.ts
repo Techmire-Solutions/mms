@@ -5,6 +5,7 @@ import {
   filterAssignableRoles,
   getInitials,
   isValidEmail,
+  normalizeAssignableRoleId,
   toTitleCase,
   todayISO,
   validatePasswordPolicy,
@@ -73,8 +74,9 @@ export function useAddUserModalForm({ onAdd, existingEmails }: UseAddUserModalFo
         validationErrors.email = t("users.addErrorContactExists");
     }
     if (step === 2) {
-      if (!form.role) validationErrors.role = t("users.addErrorRole");
-      else if (!assignableRoles.some((role) => role.id === form.role)) {
+      const resolvedRole = normalizeAssignableRoleId(form.role, workspaceRoles);
+      if (!resolvedRole) validationErrors.role = t("users.addErrorRole");
+      else if (!assignableRoles.some((role) => role.id === resolvedRole)) {
         validationErrors.role = t("users.addErrorRole");
       }
       if (form.temporaryRole) {
@@ -121,7 +123,8 @@ export function useAddUserModalForm({ onAdd, existingEmails }: UseAddUserModalFo
   const handleSubmit = async (): Promise<void> => {
     if (!validate()) return;
 
-    if (!assignableRoles.some((role) => role.id === form.role)) {
+    const resolvedRole = normalizeAssignableRoleId(form.role, workspaceRoles);
+    if (!assignableRoles.some((role) => role.id === resolvedRole)) {
       setErrors({ role: t("users.addErrorRole") });
       setFormError(t("common.formPleaseFixErrors"));
       return;
@@ -135,7 +138,7 @@ export function useAddUserModalForm({ onAdd, existingEmails }: UseAddUserModalFo
     // for per-step UX; this is the final gate.
     const parsed = createWorkspaceUserSchema.safeParse({
       contactId: form.contactId,
-      role: form.role,
+      role: resolvedRole,
       status: form.status,
       temporaryRole: form.temporaryRole,
       roleExpiry: form.roleExpiry,
@@ -154,13 +157,15 @@ export function useAddUserModalForm({ onAdd, existingEmails }: UseAddUserModalFo
 
     setSubmitting(true);
     setFormError(null);
+    const activeWorkspace = authUser?.workspaceSubdomain?.trim().toLowerCase();
     const newUser = {
       id: `u${crypto.randomUUID()}`,
       contactId: form.contactId!,
       name: toTitleCase(form.name.trim()) as string,
       email: form.email.trim().toLowerCase(),
       phone: form.phone.trim(),
-      role: form.role,
+      role: resolvedRole,
+      ...(activeWorkspace ? { workspaceSubdomain: activeWorkspace } : {}),
       status:
         form.setupMethod === "invite"
           ? "inactive"
