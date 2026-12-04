@@ -68,12 +68,34 @@ export function useBackgroundJobs() {
     );
   };
 
+  const dismiss = async (id: string) => {
+    queryClient.setQueryData<BackgroundJobRecord[]>(BACKGROUND_JOBS_QUERY_KEY, (prev) =>
+      prev ? prev.filter((j) => j.id !== id) : prev,
+    );
+    await dismissBackgroundJob(id);
+    void queryClient.invalidateQueries(
+      { queryKey: BACKGROUND_JOBS_QUERY_KEY },
+      { cancelRefetch: false },
+    );
+  };
+
+  const clearFinished = async () => {
+    queryClient.setQueryData<BackgroundJobRecord[]>(BACKGROUND_JOBS_QUERY_KEY, (prev) =>
+      prev ? prev.filter((j) => j.status === "running") : prev,
+    );
+    await clearFinishedBackgroundJobs();
+    void queryClient.invalidateQueries(
+      { queryKey: BACKGROUND_JOBS_QUERY_KEY },
+      { cancelRefetch: false },
+    );
+  };
+
   return {
     jobs,
     activeJobs,
     activeCount: activeJobs.length,
-    dismiss: dismissBackgroundJob,
-    clearFinished: clearFinishedBackgroundJobs,
+    dismiss,
+    clearFinished,
     refresh,
   };
 }
