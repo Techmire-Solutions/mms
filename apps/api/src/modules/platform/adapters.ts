@@ -23,6 +23,7 @@ import * as passwordMod from "../../services/auth/passwordService.js";
 import * as llmModelsMod from "../../services/llmModelsService.js";
 import * as llmServiceMod from "../../services/llmService.js";
 import * as sendSmsMod from "../../services/sms/sendSmsViaProvider.js";
+import * as sendWhatsAppMod from "../../services/whatsapp/sendWhatsAppViaProvider.js";
 import * as workspaceServiceMod from "../../services/workspaceService.js";
 import * as rbacServiceMod from "../../services/rbacService.js";
 import * as cryptoAtRestMod from "@mms/be-core/audit/cryptoAtRest";
@@ -123,6 +124,9 @@ export function configurePlatformAdapters(): void {
     },
     get sendSmsViaProvider() {
       return sendSmsMod.sendSmsViaProvider;
+    },
+    get sendWhatsAppViaProvider() {
+      return sendWhatsAppMod.sendWhatsAppViaProvider;
     },
     get deleteWorkspace() {
       return workspaceServiceMod.deleteWorkspace;

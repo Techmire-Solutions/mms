@@ -133,6 +133,8 @@ export function useOnboardingWizardController() {
         tagline: DEFAULT_BRANDING_SETTINGS.tagline,
         adminName: `${data.firstName} ${data.lastName}`.trim(),
         email: data.email,
+        adminPhone: data.adminPhone?.trim() || undefined,
+        platformContactId: data.platformContactId || undefined,
         adminGender: data.adminGender,
         adminPasswordMode: data.adminPasswordMode,
         password: data.adminPasswordMode === "temporary" ? data.password : undefined,
@@ -159,6 +161,7 @@ export function useOnboardingWizardController() {
       }
       void queryClient.invalidateQueries({ queryKey: PLATFORM_QUERY_KEYS.workspaces });
       void queryClient.invalidateQueries({ queryKey: PLATFORM_QUERY_KEYS.workspaceRegistry });
+      void queryClient.invalidateQueries({ queryKey: ["platform", "contacts"] });
 
       navigate(ROUTES.platformWorkspaces, { replace: true });
     } catch (err: unknown) {

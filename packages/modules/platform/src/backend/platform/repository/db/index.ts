@@ -5,6 +5,7 @@ export * from "./platformEmailIntegrationRepository.js";
 export * from "./platformMessagingRepository.js";
 export * from "./platformSettingsRepository.js";
 export * from "./platformSmsIntegrationRepository.js";
+export * from "./platformWhatsappIntegrationRepository.js";
 export * from "./platformUserQueries.js";
 export * from "./platformUserRepository.js";
 export * from "./repositoryFxMappers.js";

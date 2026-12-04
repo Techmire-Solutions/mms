@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useRef } from "react";
 import { MESSAGING_MODULE_MANIFEST, mergeMessageTemplates } from "@mms/contracts";
 import { Plus } from "lucide-react";
 import { Button } from "@mms/ui";
@@ -58,10 +58,24 @@ export const MessagingSetupTier = function MessagingSetupTier({
     handleCopy,
   } = editor;
 
+  const prefsDirtyRef = useRef(false);
+  const handlePrefsDirtyChange = useCallback((isDirty: boolean): void => {
+    prefsDirtyRef.current = isDirty;
+  }, []);
+
   const subTabs = useModuleSetupSubTabs({
     initialKey: MESSAGING_MODULE_MANIFEST.setupSubTabs[0] || "templates",
-    isDirty: () => isFormDirty,
-    onDiscard: resetForm,
+    isDirty: (currentKey) => {
+      if (currentKey === "preferences") return prefsDirtyRef.current;
+      return isFormDirty;
+    },
+    onDiscard: (leavingKey) => {
+      if (leavingKey === "preferences") {
+        prefsDirtyRef.current = false;
+        return;
+      }
+      resetForm();
+    },
   });
 
   const setupTabs = MESSAGING_MODULE_MANIFEST.setupSubTabs.map((key) => ({
@@ -88,9 +102,10 @@ export const MessagingSetupTier = function MessagingSetupTier({
         <div className="space-y-3">
           {/* Setup is split across two sub-tabs with different permissions: templates
               are messaging content (`canWrite`), preferences/integrations are setup
-              (`canEditSetup`). Show the read-only notice only when the viewer can edit
-              neither. */}
-          {!canEditSetup && !canWrite ? (
+              (`canEditSetup`). Show the read-only notice whenever the active sub-tab
+              cannot be edited by the current viewer. */}
+          {(subTabs.sub === "preferences" && !canEditSetup) ||
+          (subTabs.sub === "templates" && !canWrite) ? (
             <SetupReadOnlyMessage title={t("messaging.setup.readOnly")} />
           ) : null}
           {setupTabs.length > 1 && (
@@ -140,7 +155,12 @@ export const MessagingSetupTier = function MessagingSetupTier({
               />
             </div>
           )}
-          {subTabs.sub === "preferences" && <MessagingSetupPreferences canWrite={canEditSetup} />}
+          {subTabs.sub === "preferences" && (
+            <MessagingSetupPreferences
+              canWrite={canEditSetup}
+              onDirtyChange={handlePrefsDirtyChange}
+            />
+          )}
 
           <ConfirmAlertDialog
             open={subTabs.discardConfirmOpen}
@@ -148,7 +168,11 @@ export const MessagingSetupTier = function MessagingSetupTier({
               if (!open) subTabs.clearPendingSubTab();
             }}
             title={t("settings.unsavedChanges")}
-            description={t("messaging.setup.discardUnsavedTemplateConfirm")}
+            description={
+              subTabs.sub === "preferences"
+                ? t("common.discardUnsavedDescription")
+                : t("messaging.setup.discardUnsavedTemplateConfirm")
+            }
             confirmLabel={t("common.yes")}
             cancelLabel={t("common.cancel")}
             destructive

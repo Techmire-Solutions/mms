@@ -194,6 +194,23 @@ export const platformSmsIntegrations = pgTable("platform_sms_integrations", {
   updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
+/** Platform-wide WhatsApp provider config & credentials — singleton row, mirrors tenant `whatsapp_integrations`. */
+export const platformWhatsappIntegrations = pgTable("platform_whatsapp_integrations", {
+  id: text("id").primaryKey().default("global"),
+  providerId: varchar("provider_id", { length: 40 }).notNull().default("meta"),
+  accountId: varchar("account_id", { length: 255 }).notNull().default(""),
+  phoneNumberId: varchar("phone_number_id", { length: 255 }),
+  senderId: varchar("sender_id", { length: 255 }).notNull().default(""),
+  apiBaseUrl: varchar("api_base_url", { length: 255 }),
+  accountSecret: text("account_secret"),
+  connected: boolean("connected").notNull().default(false),
+  hasCredentials: boolean("has_credentials").notNull().default(false),
+  lastTestAt: timestamp("last_test_at", { withTimezone: true, mode: "date" }),
+  lastTestOk: boolean("last_test_ok"),
+  lastError: text("last_error"),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+});
+
 export const platformActivityLogs = pgTable(
   "platform_activity_logs",
   {
@@ -275,5 +292,7 @@ export type PlatformEmailIntegrationRow = typeof platformEmailIntegrations.$infe
 export type InsertPlatformEmailIntegrationRow = typeof platformEmailIntegrations.$inferInsert;
 export type PlatformSmsIntegrationRow = typeof platformSmsIntegrations.$inferSelect;
 export type InsertPlatformSmsIntegrationRow = typeof platformSmsIntegrations.$inferInsert;
+export type PlatformWhatsappIntegrationRow = typeof platformWhatsappIntegrations.$inferSelect;
+export type InsertPlatformWhatsappIntegrationRow = typeof platformWhatsappIntegrations.$inferInsert;
 export type PlatformActivityLogRow = typeof platformActivityLogs.$inferSelect;
 export type InsertPlatformActivityLogRow = typeof platformActivityLogs.$inferInsert;

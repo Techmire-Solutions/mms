@@ -16,9 +16,12 @@ export interface OnboardingData {
   name: string;
   subdomain: string;
   subdomainTouched: boolean;
+  /** Optional Platform Contact ID selected to pre-fill super admin details. */
+  platformContactId?: string;
   firstName: string;
   lastName: string;
   email: string;
+  adminPhone?: string;
   adminGender: AdminGender | "";
   adminPasswordMode: AdminPasswordMode;
   /** Temporary-password mode only. */
@@ -106,9 +109,11 @@ export const ONBOARDING_INITIAL_DATA: OnboardingData = {
   name: "",
   subdomain: "",
   subdomainTouched: false,
+  platformContactId: undefined,
   firstName: "",
   lastName: "",
   email: "",
+  adminPhone: "",
   adminGender: "",
   adminPasswordMode: "email",
   password: "",

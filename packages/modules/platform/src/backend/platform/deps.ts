@@ -116,6 +116,8 @@ export const resolveSmtpTransportOptions = (...args: any[]): any =>
 export const secureCookieBase = (...args: any[]): any => callPort("secureCookieBase", args);
 export const sendMailViaSmtp = (...args: any[]): any => callPort("sendMailViaSmtp", args);
 export const sendSmsViaProvider = (...args: any[]): any => callPort("sendSmsViaProvider", args);
+export const sendWhatsAppViaProvider = (...args: any[]): any =>
+  callPort("sendWhatsAppViaProvider", args);
 export const setCsrfCookie = (...args: any[]): any => callPort("setCsrfCookie", args);
 export const setWorkspaceEmailVerification = (...args: any[]): any =>
   callPort("setWorkspaceEmailVerification", args);

@@ -4,7 +4,7 @@ import { FormModal } from "@mms/fe-core/components/FormModal";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { useTranslation } from "@mms/fe-core/i18n";
-import type { PlatformContactDto } from "@mms/contracts";
+import type { PlatformContactDto, PlatformContactGender } from "@mms/contracts";
 import {
   PLATFORM_CONTACT_KINDS,
   PLATFORM_CONTACT_KIND_LABEL_KEYS,
@@ -15,6 +15,7 @@ export interface ContactFormState {
   name: string;
   email: string;
   phone: string;
+  gender: PlatformContactGender | "";
   kind: PlatformContactDto["kind"];
   notes: string;
 }
@@ -23,6 +24,7 @@ const EMPTY_FORM: ContactFormState = {
   name: "",
   email: "",
   phone: "",
+  gender: "",
   kind: "external",
   notes: "",
 };
@@ -30,11 +32,13 @@ const EMPTY_FORM: ContactFormState = {
 /** Create/edit platform contact (shared FormModal lifecycle). */
 export function ContactFormModal({
   initial,
+  defaultKind,
   saving,
   onClose,
   onSave,
 }: {
   initial: PlatformContactDto | null;
+  defaultKind?: PlatformContactKind;
   saving: boolean;
   onClose: () => void;
   onSave: (form: ContactFormState) => Promise<void>;
@@ -46,10 +50,11 @@ export function ContactFormModal({
           name: initial.name,
           email: initial.email ?? "",
           phone: initial.phone ?? "",
+          gender: initial.gender ?? "",
           kind: initial.kind,
           notes: initial.notes ?? "",
         }
-      : EMPTY_FORM,
+      : { ...EMPTY_FORM, ...(defaultKind ? { kind: defaultKind } : {}) },
   );
 
   return (
@@ -84,6 +89,19 @@ export function ContactFormModal({
             id="c-phone"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          />
+        </Field>
+        <Field id="c-gender" label={t("platform.contacts.gender")}>
+          <FormSelect
+            id="c-gender"
+            name="gender"
+            value={form.gender}
+            onChange={(value) => setForm({ ...form, gender: value as PlatformContactGender | "" })}
+            placeholder={t("platform.contacts.gender")}
+            options={[
+              { value: "male", label: t("contacts.gender.male") },
+              { value: "female", label: t("contacts.gender.female") },
+            ]}
           />
         </Field>
         <Field id="c-kind" label={t("platform.contacts.kind")}>

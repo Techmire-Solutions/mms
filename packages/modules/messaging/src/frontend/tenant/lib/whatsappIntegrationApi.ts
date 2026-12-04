@@ -1,9 +1,14 @@
 import type { WhatsappIntegrationConfig } from "@mms/contracts";
 import { apiJson } from "@mms/fe-core/api/client";
 
-export async function fetchWhatsappIntegration(): Promise<WhatsappIntegrationConfig | null> {
+export async function fetchWhatsappIntegration(
+  signal?: AbortSignal,
+): Promise<WhatsappIntegrationConfig | null> {
   try {
-    return await apiJson<WhatsappIntegrationConfig>("/api/whatsapp/integration");
+    return await apiJson<WhatsappIntegrationConfig>(
+      "/api/whatsapp/integration",
+      signal ? { signal } : undefined,
+    );
   } catch {
     return null;
   }

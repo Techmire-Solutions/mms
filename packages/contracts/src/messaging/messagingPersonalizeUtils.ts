@@ -229,6 +229,7 @@ export function insertVariableTokenAt(
 export function validateRecipientAddress(
   recipient: PersonalizeRecipient,
   channel: "sms" | "whatsapp" | "email",
+  defaultCountryCode?: string,
 ): {
   isValid: boolean;
   address: string;
@@ -249,7 +250,7 @@ export function validateRecipientAddress(
   if (!phone) return { isValid: false, address: "", reason: "missing_phone" };
 
   if (channel === "whatsapp") {
-    const numberId = PuppeteerWhatsAppProvider.getNumberId(phone);
+    const numberId = PuppeteerWhatsAppProvider.getNumberId(phone, defaultCountryCode);
     return {
       isValid: numberId != null,
       address: numberId ?? phone,

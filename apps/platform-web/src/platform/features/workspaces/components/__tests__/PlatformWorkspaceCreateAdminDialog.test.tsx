@@ -40,6 +40,10 @@ vi.mock("@mms/fe-core/i18n", () => ({
   }),
 }));
 
+vi.mock("@/platform/features/contacts/components/PlatformContactPicker", () => ({
+  PlatformContactPicker: () => <div data-testid="platform-contact-picker" />,
+}));
+
 const mockWorkspace: PlatformWorkspaceRow = {
   subdomain: "darul-ulum",
   madrasaName: "Darul Ulum",

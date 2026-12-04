@@ -143,7 +143,7 @@ async function sendViaDbConfig(input: PlatformEmailInput): Promise<PlatformEmail
   return { sent: true };
 }
 
-/** Sends apex platform email: DB-configured provider first (Settings → Platform Notifications), then falls back to env Resend/SMTP. */
+/** Sends apex platform email: DB-configured provider first (Messaging → Setup → Preferences), then falls back to env Resend/SMTP. */
 export async function sendPlatformEmail(input: PlatformEmailInput): Promise<PlatformEmailResult> {
   const viaDb = await sendViaDbConfig(input);
   if (viaDb.sent || viaDb.reason === "transport_error") return viaDb;

@@ -36,12 +36,15 @@ describe("settingsGlobalDraft", () => {
     vi.clearAllMocks();
   });
 
-  it("globalSettingsPreviewPatch excludes enabledModules and theme", () => {
+  it("globalSettingsPreviewPatch excludes enabledModules, theme, and messaging channel toggles", () => {
     const draft: GlobalSettings = {
       ...DEFAULT_GLOBAL_SETTINGS,
       language: "ar",
       timezone: "Asia/Karachi",
       theme: "dark",
+      emailNotifications: false,
+      smsNotifications: true,
+      whatsAppNotifications: true,
       enabledModules: { dashboard: false },
     };
     const patch = globalSettingsPreviewPatch(draft);
@@ -49,18 +52,27 @@ describe("settingsGlobalDraft", () => {
     expect(patch.timezone).toBe("Asia/Karachi");
     expect(patch).not.toHaveProperty("enabledModules");
     expect(patch).not.toHaveProperty("theme");
+    expect(patch).not.toHaveProperty("emailNotifications");
+    expect(patch).not.toHaveProperty("smsNotifications");
+    expect(patch).not.toHaveProperty("whatsAppNotifications");
   });
 
-  it("mergeGlobalSettingsDraft preserves persisted modules and theme", () => {
+  it("mergeGlobalSettingsDraft preserves persisted modules, theme, and messaging channel toggles", () => {
     const draft: GlobalSettings = {
       ...DEFAULT_GLOBAL_SETTINGS,
       language: "ur",
       theme: "dark",
+      emailNotifications: false,
+      smsNotifications: true,
+      whatsAppNotifications: true,
       enabledModules: { dashboard: false },
     };
     const merged = mergeGlobalSettingsDraft(draft);
     expect(merged.language).toBe("ur");
     expect(merged.theme).toBe("system");
+    expect(merged.emailNotifications).toBe(DEFAULT_GLOBAL_SETTINGS.emailNotifications);
+    expect(merged.smsNotifications).toBe(DEFAULT_GLOBAL_SETTINGS.smsNotifications);
+    expect(merged.whatsAppNotifications).toBe(DEFAULT_GLOBAL_SETTINGS.whatsAppNotifications);
     expect(merged.enabledModules.dashboard).toBe(true);
     expect(merged.enabledModules.students).toBe(true);
   });

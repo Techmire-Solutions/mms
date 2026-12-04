@@ -2,6 +2,9 @@ import { randomBytes } from "node:crypto";
 import type { JWT } from "@fastify/jwt";
 import type { User } from "@mms/contracts";
 import {
+  canSendEmailNotifications,
+  canSendSmsNotifications,
+  canSendWhatsAppNotifications,
   REFRESH_TOKEN_TTL_SECONDS,
   resolveNotificationChannel,
   TENANT_OTP_MAX_ATTEMPTS,
@@ -27,6 +30,7 @@ import { getPublicUserById } from "./userService.js";
 import { loadGlobalSettings } from "../globalSettingsService.js";
 import { sendTenantEmail } from "../email/emailService.js";
 import { sendTenantSms } from "../sms/smsService.js";
+import { sendTenantWhatsApp } from "../whatsapp/whatsappService.js";
 import { getContactById } from "@mms/mod-contacts/backend/use-cases";
 import { runWithTenant } from "../../lib/tenantContext.js";
 import { logger } from "../../lib/logger.js";
@@ -146,8 +150,9 @@ async function dispatchTwoFactorCode(
 
   let emailSent = false;
   let smsSent = false;
+  let whatsappSent = false;
 
-  if (channel === "both" || channel === "email") {
+  if (canSendEmailNotifications(settings)) {
     const emailResult = await sendTenantEmail({
       to: email,
       subject: "MMS verification code",
@@ -156,25 +161,39 @@ async function dispatchTwoFactorCode(
     emailSent = Boolean(emailResult.sent);
   }
 
-  if (channel === "both" || channel === "sms") {
+  const sendSms = canSendSmsNotifications(settings);
+  const sendWhatsApp = canSendWhatsAppNotifications(settings);
+  if (sendSms || sendWhatsApp) {
     // Users have no phone field of their own — resolve it via the linked contact
     // (Contacts Canonical: profile fields, including phone, live on the contact).
     const contact = contactId != null ? await getContactById(String(contactId)) : null;
     if (contact?.phone) {
-      const result = await sendTenantSms({ to: contact.phone, body: text }, settings);
-      smsSent = Boolean(result.sent);
-      if (!result.sent) {
-        logger.warn({ channel, reason: result.reason }, "2FA SMS dispatch failed");
+      if (sendSms) {
+        const result = await sendTenantSms({ to: contact.phone, body: text }, settings);
+        smsSent = Boolean(result.sent);
+        if (!result.sent) {
+          logger.warn({ channel, reason: result.reason }, "2FA SMS dispatch failed");
+        }
+      }
+      if (sendWhatsApp) {
+        const result = await sendTenantWhatsApp({ to: contact.phone, body: text }, settings);
+        whatsappSent = Boolean(result.sent);
+        if (!result.sent) {
+          logger.warn({ channel, reason: result.reason }, "2FA WhatsApp dispatch failed");
+        }
       }
     } else {
-      logger.warn({ channel }, "2FA SMS channel active but the admin has no phone number on file");
+      logger.warn(
+        { channel },
+        "2FA phone channel active but the admin has no phone number on file",
+      );
     }
   }
 
   // Never log a live credential by default: the log stream is shipped, indexed
   // and retained. Local development can opt in with MMS_LOG_DEV_CREDENTIALS=true;
   // the code is also filtered out by lib/logRedaction.ts as a backstop.
-  if (!emailSent && !smsSent) {
+  if (!emailSent && !smsSent && !whatsappSent) {
     if (isDevCredentialLoggingEnabled()) {
       logger.info({ channel, code }, "2FA code generated (dev credential logging enabled)");
     } else {
@@ -182,7 +201,7 @@ async function dispatchTwoFactorCode(
     }
   }
 
-  return { sent: emailSent || smsSent };
+  return { sent: emailSent || smsSent || whatsappSent };
 }
 
 export async function issueRefreshToken(user: User): Promise<string> {

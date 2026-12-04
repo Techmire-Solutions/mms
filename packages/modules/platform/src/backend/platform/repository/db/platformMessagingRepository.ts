@@ -1,10 +1,10 @@
-import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type {
   PlatformMessageDto,
   PlatformMessageRecipient,
   PlatformMessageTemplateDto,
 } from "@mms/contracts";
-import { platformMessages, platformMessageTemplates } from "@mms/db/schema";
+import { platformContacts, platformMessages, platformMessageTemplates } from "@mms/db/schema";
 import { withGlobalTenant } from "@mms/db/context";
 import { randomUUID } from "node:crypto";
 
@@ -42,6 +42,7 @@ function toMessageDto(row: typeof platformMessages.$inferSelect): PlatformMessag
     recipientSnapshot: (row.recipientSnapshot ?? []) as PlatformMessageRecipient[],
     scheduledAt: row.scheduledAt?.toISOString() ?? null,
     sentAt: row.sentAt?.toISOString() ?? null,
+    deletedAt: row.deletedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -69,17 +70,36 @@ export async function listPlatformMessages(filters: {
   includeDeleted?: boolean;
 }): Promise<PlatformMessageDto[]> {
   return withGlobalTenant(async (tx) => {
-    const conditions = filters.includeDeleted ? [] : [isNull(platformMessages.deletedAt)];
+    const conditions = filters.includeDeleted
+      ? [isNotNull(platformMessages.deletedAt)]
+      : [isNull(platformMessages.deletedAt)];
     if (filters.channel) conditions.push(eq(platformMessages.channel, filters.channel));
     if (filters.status) conditions.push(eq(platformMessages.status, filters.status));
     const rows = await tx
       .select(messageColumns)
       .from(platformMessages)
       .where(and(...conditions))
-      .orderBy(platformMessages.createdAt)
+      .orderBy(desc(platformMessages.createdAt))
       .limit(filters.limit)
       .offset(filters.offset);
     return rows.map(toMessageDto);
+  });
+}
+
+export async function listPlatformContactsByIds(
+  ids: string[],
+): Promise<Array<{ id: string; name: string; email: string | null; phone: string | null }>> {
+  if (ids.length === 0) return [];
+  return withGlobalTenant(async (tx) => {
+    return tx
+      .select({
+        id: platformContacts.id,
+        name: platformContacts.name,
+        email: platformContacts.email,
+        phone: platformContacts.phone,
+      })
+      .from(platformContacts)
+      .where(and(inArray(platformContacts.id, ids), isNull(platformContacts.deletedAt)));
   });
 }
 
@@ -87,6 +107,7 @@ export async function insertPlatformMessage(input: {
   channel: string;
   subject?: string | null;
   body: string;
+  status?: PlatformMessageDto["status"];
   recipientSnapshot: PlatformMessageRecipient[];
   scheduledAt?: string | null;
 }): Promise<PlatformMessageDto> {
@@ -99,10 +120,33 @@ export async function insertPlatformMessage(input: {
         channel: input.channel,
         subject: input.subject ?? null,
         body: input.body,
-        status: "queued",
+        status: input.status ?? "queued",
         recipientSnapshot: input.recipientSnapshot,
         scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : null,
       })
+      .returning();
+    return toMessageDto(rows[0]);
+  });
+}
+
+export async function updatePlatformMessageDelivery(
+  id: string,
+  input: {
+    status: PlatformMessageDto["status"];
+    sentAt: Date | null;
+    recipientSnapshot: PlatformMessageRecipient[];
+  },
+): Promise<PlatformMessageDto> {
+  return withGlobalTenant(async (tx) => {
+    const rows = await tx
+      .update(platformMessages)
+      .set({
+        status: input.status,
+        sentAt: input.sentAt,
+        recipientSnapshot: input.recipientSnapshot,
+        updatedAt: new Date(),
+      })
+      .where(eq(platformMessages.id, id))
       .returning();
     return toMessageDto(rows[0]);
   });
@@ -197,10 +241,8 @@ export async function platformMessagingMetrics(): Promise<{
       .groupBy(platformMessages.channel);
     return {
       total: byStatusRows.reduce((sum, row) => sum + Number(row.value), 0),
-      byStatus: Object.fromEntries(byStatusRows.map((row: any) => [row.status, Number(row.value)])),
-      byChannel: Object.fromEntries(
-        byChannelRows.map((row: any) => [row.channel, Number(row.value)]),
-      ),
+      byStatus: Object.fromEntries(byStatusRows.map((row) => [row.status, Number(row.value)])),
+      byChannel: Object.fromEntries(byChannelRows.map((row) => [row.channel, Number(row.value)])),
     };
   });
 }

@@ -21,6 +21,7 @@ export const platformContacts = pgTable(
     name: varchar("name", { length: 160 }).notNull(),
     email: varchar("email", { length: 320 }),
     phone: varchar("phone", { length: 32 }),
+    gender: varchar("gender", { length: 20 }),
     kind: varchar("kind", { length: 32 }).notNull(),
     workspaceId: text("workspace_id"),
     tags: jsonb("tags")

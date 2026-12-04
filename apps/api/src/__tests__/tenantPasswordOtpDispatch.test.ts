@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   sendTenantEmail: vi.fn(),
   sendPlatformEmail: vi.fn(),
   sendTenantSms: vi.fn(),
+  sendTenantWhatsApp: vi.fn(),
   getContactById: vi.fn(),
 }));
 
@@ -25,6 +26,10 @@ vi.mock("@mms/mod-platform/backend/platform/services", () => ({
 
 vi.mock("../services/sms/smsService.js", () => ({
   sendTenantSms: mocks.sendTenantSms,
+}));
+
+vi.mock("../services/whatsapp/whatsappService.js", () => ({
+  sendTenantWhatsApp: mocks.sendTenantWhatsApp,
 }));
 
 vi.mock("@mms/mod-contacts/backend/use-cases", async (importOriginal) => ({
@@ -67,12 +72,14 @@ describe("tenantPasswordOtpDispatch", () => {
     mocks.sendTenantEmail.mockReset();
     mocks.sendPlatformEmail.mockReset();
     mocks.sendTenantSms.mockReset();
+    mocks.sendTenantWhatsApp.mockReset();
     mocks.getContactById.mockReset();
 
     mocks.getContactById.mockResolvedValue({ id: "c-100", phone: "+1234567890" });
     mocks.sendTenantEmail.mockResolvedValue({ sent: true });
     mocks.sendPlatformEmail.mockResolvedValue({ sent: true });
     mocks.sendTenantSms.mockResolvedValue({ sent: true });
+    mocks.sendTenantWhatsApp.mockResolvedValue({ sent: true });
   });
 
   afterEach(() => {
@@ -143,6 +150,27 @@ describe("tenantPasswordOtpDispatch", () => {
       );
     });
 
+    it("dispatches email, SMS, and WhatsApp when all three channels are enabled", async () => {
+      mocks.loadGlobalSettings.mockResolvedValue({
+        emailNotifications: true,
+        smsNotifications: true,
+        whatsAppNotifications: true,
+      });
+
+      await dispatchTenantPasswordOtp("teacher@mms.local", mockUser, "654321");
+
+      expect(mocks.sendTenantEmail).toHaveBeenCalledTimes(1);
+      expect(mocks.sendTenantSms).toHaveBeenCalledTimes(1);
+      expect(mocks.sendTenantWhatsApp).toHaveBeenCalledTimes(1);
+      expect(mocks.sendTenantWhatsApp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: "+1234567890",
+          body: expect.stringContaining("654321"),
+        }),
+        expect.anything(),
+      );
+    });
+
     it("falls back to platform email if tenant email is not configured", async () => {
       mocks.loadGlobalSettings.mockResolvedValue({
         emailNotifications: true,
@@ -183,6 +211,34 @@ describe("tenantPasswordOtpDispatch", () => {
       expect(mocks.sendTenantEmail).toHaveBeenCalledTimes(1);
       expect(mocks.sendTenantSms).toHaveBeenCalledTimes(1);
       expect(mocks.sendTenantSms).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: "+9876543210",
+          body: expect.stringContaining("https://demo.mms.local/forgot-password?activate=1"),
+        }),
+        expect.anything(),
+      );
+    });
+
+    it("sends email, SMS, and WhatsApp invite when all three channels are enabled", async () => {
+      mocks.loadGlobalSettings.mockResolvedValue({
+        emailNotifications: true,
+        smsNotifications: true,
+        whatsAppNotifications: true,
+      });
+
+      const result = await sendTenantWelcomeEmail({
+        workspaceSubdomain: "demo",
+        email: "invited@mms.local",
+        name: "Invited User",
+        origin: "https://demo.mms.local",
+        phone: "+9876543210",
+      });
+
+      expect(result.sent).toBe(true);
+      expect(mocks.sendTenantEmail).toHaveBeenCalledTimes(1);
+      expect(mocks.sendTenantSms).toHaveBeenCalledTimes(1);
+      expect(mocks.sendTenantWhatsApp).toHaveBeenCalledTimes(1);
+      expect(mocks.sendTenantWhatsApp).toHaveBeenCalledWith(
         expect.objectContaining({
           to: "+9876543210",
           body: expect.stringContaining("https://demo.mms.local/forgot-password?activate=1"),

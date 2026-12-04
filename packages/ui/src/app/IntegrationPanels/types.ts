@@ -2,6 +2,7 @@ import type {
   AppTranslationKey,
   EmailIntegrationConfig,
   SmsIntegrationConfig,
+  WhatsappIntegrationConfig,
 } from "@mms/contracts";
 
 /** Console-specific resolution of a failed save/test action. */
@@ -33,4 +34,13 @@ export interface SmsIntegrationApi {
     config: SmsIntegrationConfig & { accountSecret?: string },
   ) => Promise<SmsIntegrationConfig>;
   testConfig: (testPhone: string) => Promise<SmsIntegrationConfig>;
+}
+
+export interface WhatsappIntegrationApi {
+  /** Optional abort signal — the panel aborts in-flight loads on unmount/reload. */
+  fetchConfig: (signal?: AbortSignal) => Promise<WhatsappIntegrationConfig | null | undefined>;
+  saveConfig: (
+    config: WhatsappIntegrationConfig & { accountSecret?: string },
+  ) => Promise<WhatsappIntegrationConfig>;
+  testConfig: (testPhone: string) => Promise<WhatsappIntegrationConfig>;
 }

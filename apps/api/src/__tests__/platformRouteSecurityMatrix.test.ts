@@ -136,7 +136,7 @@ const ROUTE_AREAS: ReadonlyArray<{ pattern: RegExp; area: Area }> = [
   { pattern: /^\/api\/platform\/modules\/catalog$/, area: "settings_or_onboard" },
   {
     pattern:
-      /^\/api\/platform\/(email|sms|settings|branding|llm|backup|modules(?!\/catalog))(\/|$)/,
+      /^\/api\/platform\/(email|sms|whatsapp|settings|branding|llm|backup|modules(?!\/catalog))(\/|$)/,
     area: "settings",
   },
   { pattern: /^\/api\/platform\/(admin\/system|schema|ai|audit)(\/|$)/, area: "system" },

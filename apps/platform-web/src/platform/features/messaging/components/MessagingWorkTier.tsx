@@ -104,7 +104,10 @@ export function MessagingWorkTier(): React.JSX.Element {
       id: "createdAt",
       kind: "date",
       label: t("platform.messaging.createdAt"),
-      render: (row) => row.createdAt,
+      render: (row) => {
+        const d = new Date(row.createdAt);
+        return Number.isNaN(d.getTime()) ? row.createdAt : d.toLocaleString();
+      },
     },
     {
       id: "actions",
@@ -246,8 +249,14 @@ export function MessagingWorkTier(): React.JSX.Element {
       {selected ? (
         <MessagingDetailDrawer
           message={selected}
+          viewingDeleted={viewingDeleted}
           onClose={() => setSelected(null)}
-          onDelete={(id) => void remove.mutateAsync(id)}
+          onDelete={(id) => {
+            void remove.mutateAsync(id).then(() => setSelected(null));
+          }}
+          onRestore={(id) => {
+            void restore.mutateAsync(id).then(() => setSelected(null));
+          }}
         />
       ) : null}
 
@@ -256,8 +265,12 @@ export function MessagingWorkTier(): React.JSX.Element {
           saving={send.isPending}
           onClose={() => setComposeOpen(false)}
           onSend={async (input) => {
-            await send.mutateAsync(input);
-            notify.success(t("platform.messaging.sent"));
+            const result = await send.mutateAsync(input);
+            if (result.status === "failed") {
+              notify.error(t("platform.messaging.status.failed"));
+            } else {
+              notify.success(t("platform.messaging.sent"));
+            }
             setComposeOpen(false);
           }}
         />

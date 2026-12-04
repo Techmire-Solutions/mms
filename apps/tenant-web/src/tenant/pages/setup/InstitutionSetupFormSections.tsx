@@ -109,7 +109,7 @@ export function InstitutionSetupFormSections({
           </Field>
 
           <div className="sm:col-span-2">
-            <Field id="setup-website" label={t("branding.website")}>
+            <Field id="setup-website" label={t("branding.website")} error={errors.website}>
               <Input
                 id="setup-website"
                 name="website"

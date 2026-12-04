@@ -7,7 +7,8 @@ import { ToggleRow } from "@mms/ui";
 import { SEMANTIC_BADGE } from "@mms/fe-core/ui/semanticTone";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useGlobalSettings } from "@mms/fe-core/lib/useGlobalSettings";
-import { getGlobalSettings, saveGlobalSettingsAsync } from "../globalSettings";
+import { getGlobalSettings, saveGlobalSettingsAsync } from "@mms/fe-core/lib/dbObjects";
+import { writeObjectLocal } from "@mms/fe-core/lib/dbObjectStorage";
 import { notify } from "@mms/fe-core/notify";
 import { useMessagingGatewaysStatus } from "../hooks/useMessagingGatewaysStatus";
 import { MessagingGatewayChannelCard } from "./MessagingGatewayChannelCard";
@@ -44,18 +45,20 @@ export function MessagingGatewayStatusOverview({
     field: "emailNotifications" | "smsNotifications" | "whatsAppNotifications",
     val: boolean,
   ): Promise<void> => {
-    if (!canWrite) return;
+    if (!canWrite || toggling !== null) return;
     setToggling(field);
+    const current = getGlobalSettings();
     try {
-      const current = getGlobalSettings();
       const updated = { ...current, [field]: val };
       const res = await saveGlobalSettingsAsync(updated);
       if (res.ok) {
         notify.success(t("settings.savedBadge"));
       } else {
+        writeObjectLocal("global_settings", current);
         notify.error(t("messaging.preferences.saveFailed"));
       }
     } catch {
+      writeObjectLocal("global_settings", current);
       notify.error(t("messaging.preferences.saveFailed"));
     } finally {
       setToggling(null);
@@ -105,7 +108,7 @@ export function MessagingGatewayStatusOverview({
             item={gateways.sms}
             isEnabled={smsEnabled}
             isSelected={selectedChannel === "sms"}
-            canWrite={canWrite && toggling !== "smsNotifications"}
+            canWrite={canWrite && toggling === null}
             onSelect={() => setSelectedChannel("sms")}
             onToggleDelivery={(val) => void handleToggleChannel("smsNotifications", val)}
           />
@@ -116,7 +119,7 @@ export function MessagingGatewayStatusOverview({
             item={gateways.whatsapp}
             isEnabled={whatsappEnabled}
             isSelected={selectedChannel === "whatsapp"}
-            canWrite={canWrite && toggling !== "whatsAppNotifications"}
+            canWrite={canWrite && toggling === null}
             onSelect={() => setSelectedChannel("whatsapp")}
             onToggleDelivery={(val) => void handleToggleChannel("whatsAppNotifications", val)}
           />
@@ -127,7 +130,7 @@ export function MessagingGatewayStatusOverview({
             item={gateways.email}
             isEnabled={emailEnabled}
             isSelected={selectedChannel === "email"}
-            canWrite={canWrite && toggling !== "emailNotifications"}
+            canWrite={canWrite && toggling === null}
             onSelect={() => setSelectedChannel("email")}
             onToggleDelivery={(val) => void handleToggleChannel("emailNotifications", val)}
           />
@@ -142,7 +145,7 @@ export function MessagingGatewayStatusOverview({
                 description={t("global.smsNotificationsDesc")}
                 checked={smsEnabled}
                 onCheckedChange={(val) => void handleToggleChannel("smsNotifications", val)}
-                disabled={!canWrite || toggling === "smsNotifications"}
+                disabled={!canWrite || toggling !== null}
               />
               <SmsIntegrationPanel canWrite={canWrite} />
             </div>
@@ -156,7 +159,7 @@ export function MessagingGatewayStatusOverview({
                 description={t("global.whatsAppNotificationsDesc")}
                 checked={whatsappEnabled}
                 onCheckedChange={(val) => void handleToggleChannel("whatsAppNotifications", val)}
-                disabled={!canWrite || toggling === "whatsAppNotifications"}
+                disabled={!canWrite || toggling !== null}
               />
               <WhatsAppIntegrationPanel canWrite={canWrite} />
             </div>
@@ -170,7 +173,7 @@ export function MessagingGatewayStatusOverview({
                 description={t("global.emailNotificationsDesc")}
                 checked={emailEnabled}
                 onCheckedChange={(val) => void handleToggleChannel("emailNotifications", val)}
-                disabled={!canWrite || toggling === "emailNotifications"}
+                disabled={!canWrite || toggling !== null}
               />
               <EmailIntegrationPanel canWrite={canWrite} />
             </div>

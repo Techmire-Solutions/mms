@@ -50,6 +50,7 @@ export interface UseMessageComposerModelProps {
   user?: unknown;
   useServerGateway?: boolean;
   defaultDispatchSpeed?: DispatchSpeed;
+  defaultCountryCode?: string;
 }
 
 export function useMessageComposerModel(props: UseMessageComposerModelProps) {
@@ -174,6 +175,7 @@ export function useMessageComposerModel(props: UseMessageComposerModelProps) {
     user,
     useServerGateway,
     defaultDispatchSpeed: props.defaultDispatchSpeed,
+    defaultCountryCode: props.defaultCountryCode,
   });
   const isEmail = channel === "email";
   const isSms = channel === "sms";

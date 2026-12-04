@@ -14,14 +14,15 @@ import {
 export function useComposerRecipientValidation(
   recipients: MessagingRecipient[],
   channel: "sms" | "whatsapp" | "email",
+  defaultCountryCode?: string,
 ): {
   validatedRecipients: ValidatedMessagingRecipient[];
   eligibleRecipients: ValidatedMessagingRecipient[];
   skippedRecipients: ValidatedMessagingRecipient[];
 } {
   const validatedRecipients = useMemo(
-    () => validateMessagingRecipients(recipients, channel),
-    [recipients, channel],
+    () => validateMessagingRecipients(recipients, channel, defaultCountryCode),
+    [recipients, channel, defaultCountryCode],
   );
   const eligibleRecipients = useMemo(
     () => validatedRecipients.filter((recipient) => recipient.isValid),

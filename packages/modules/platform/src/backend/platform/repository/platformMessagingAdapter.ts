@@ -2,11 +2,13 @@ import {
   deletePlatformMessage,
   deletePlatformMessageTemplate,
   insertPlatformMessage,
+  listPlatformContactsByIds,
   listPlatformMessageTemplates,
   listPlatformMessages,
   platformMessagingMetrics,
   restorePlatformMessage,
   savePlatformMessageTemplate,
+  updatePlatformMessageDelivery,
 } from "./db/platformMessagingRepository.js";
 import { listPlatformContacts } from "../deps.js";
 import { insertPlatformActivityLog } from "./db/platformActivityLogsRepository.js";
@@ -22,9 +24,14 @@ export interface PlatformMessagingRepository {
   send(
     input: Parameters<typeof insertPlatformMessage>[0],
   ): ReturnType<typeof insertPlatformMessage>;
+  updateDelivery(
+    id: string,
+    input: Parameters<typeof updatePlatformMessageDelivery>[1],
+  ): ReturnType<typeof updatePlatformMessageDelivery>;
   listContacts(
     input: Parameters<typeof listPlatformContacts>[0],
   ): ReturnType<typeof listPlatformContacts>;
+  listContactsByIds(ids: string[]): ReturnType<typeof listPlatformContactsByIds>;
   listTemplates(): ReturnType<typeof listPlatformMessageTemplates>;
   saveTemplate(
     id: string,
@@ -42,7 +49,9 @@ export interface PlatformMessagingRepository {
 export const platformMessagingRepository: PlatformMessagingRepository = {
   listMessages: listPlatformMessages,
   send: insertPlatformMessage,
+  updateDelivery: updatePlatformMessageDelivery,
   listContacts: listPlatformContacts,
+  listContactsByIds: listPlatformContactsByIds,
   listTemplates: listPlatformMessageTemplates,
   saveTemplate: savePlatformMessageTemplate,
   deleteTemplate: deletePlatformMessageTemplate,

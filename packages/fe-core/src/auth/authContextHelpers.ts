@@ -72,6 +72,8 @@ export interface OnboardPayload {
   secondaryColor?: string;
   logoUrl?: string;
   adminPhone?: string;
+  /** Optional Platform Contact ID linked to the super admin. */
+  platformContactId?: string;
   /** Gender collected by the wizard; stored on the tenant's linked first contact. */
   adminGender: "male" | "female";
   /** How the super admin receives their first credential. */
@@ -95,7 +97,7 @@ export interface AuthContextType {
   login: (email: string, password: string) => Promise<TenantLoginResponse>;
   verify2FA: (code: string) => Promise<{ user: User }>;
   resend2FA: (challengeId?: string) => Promise<boolean>;
-  logout: (shouldRedirect?: boolean) => void;
+  logout: (shouldRedirect?: boolean, options?: { skipServerLogout?: boolean }) => void;
   /** Sliding-extension: posts to the session extend endpoint so inactivity is reset. */
   extendSession: () => Promise<void>;
   /** True while an extend request is in flight. */

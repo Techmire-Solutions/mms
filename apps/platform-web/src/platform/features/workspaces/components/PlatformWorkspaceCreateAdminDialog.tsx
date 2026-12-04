@@ -2,6 +2,7 @@ import { translateValidationMessage } from "@/lib/forms/translateValidationMessa
 import React, { useId, useState } from "react";
 import {
   workspaceCreateAdminUserBodySchema,
+  type PlatformContactDto,
   type PlatformWorkspaceRow as PlatformWorkspaceRowData,
 } from "@mms/contracts";
 import { UserPlus, User, Mail } from "lucide-react";
@@ -9,6 +10,7 @@ import { FormModal } from "@mms/fe-core/components/FormModal";
 import { Field, FieldErrorMessage, Input, LeadingIconInput } from "@mms/ui";
 import { WorkspaceSummary } from "@/platform/features/workspaces/components/WorkspaceSummary";
 import { WorkspacePasswordField } from "@/platform/features/workspaces/components/WorkspacePasswordField";
+import { PlatformContactPicker } from "@/platform/features/contacts/components/PlatformContactPicker";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useIdentityReset } from "@/lib/forms/useIdentityReset";
 import { useDirtySnapshot } from "@/lib/forms/useDirtySnapshot";
@@ -40,6 +42,7 @@ export function PlatformWorkspaceCreateAdminDialog({
   const emailId = useId();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [selectedContactId, setSelectedContactId] = useState("");
   const [password, setPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [result, setResult] = useState<{
@@ -52,11 +55,23 @@ export function PlatformWorkspaceCreateAdminDialog({
   useIdentityReset(`${open}:${workspace?.subdomain ?? "none"}`, () => {
     setName("");
     setEmail("");
+    setSelectedContactId("");
     setPassword("");
     setCurrentPassword("");
     setResult(null);
     setError("");
   });
+
+  const handleSelectContact = (contact: PlatformContactDto | null): void => {
+    if (!contact) {
+      setSelectedContactId("");
+      return;
+    }
+    setSelectedContactId(contact.id);
+    setName(contact.name);
+    if (contact.email) setEmail(contact.email);
+    if (error) setError("");
+  };
 
   const identity = `${open}:${workspace?.subdomain ?? "none"}`;
   const { isDirty } = useDirtySnapshot(
@@ -155,6 +170,13 @@ export function PlatformWorkspaceCreateAdminDialog({
           className="space-y-3"
         >
           <WorkspaceSummary workspace={workspace} />
+
+          <PlatformContactPicker
+            id={`create-admin-contact-${workspace.subdomain}`}
+            value={selectedContactId}
+            disabled={createPending}
+            onSelect={handleSelectContact}
+          />
 
           <Field
             id={nameId}

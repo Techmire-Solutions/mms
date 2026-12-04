@@ -120,4 +120,31 @@ describe("useWhatsAppIntegrationPanel", () => {
 
     expect(api.testWhatsappIntegration).toHaveBeenCalledWith("+923001234567");
   });
+
+  it("forwards AbortSignal on load and clears stale actionError before running handleTest", async () => {
+    api.fetchWhatsappIntegration.mockResolvedValueOnce({
+      ...DEFAULT_WHATSAPP_INTEGRATION,
+      senderId: "+923001234567",
+    });
+    api.saveWhatsappIntegration
+      .mockRejectedValueOnce(new Error("Initial save error"))
+      .mockResolvedValueOnce({ ...DEFAULT_WHATSAPP_INTEGRATION, senderId: "+923001234567" });
+    api.testWhatsappIntegration.mockResolvedValueOnce({
+      ...DEFAULT_WHATSAPP_INTEGRATION,
+      senderId: "+923001234567",
+      connected: true,
+    });
+
+    const { root, get } = renderPanel();
+    roots.push(root);
+    await flushAsync();
+
+    expect(api.fetchWhatsappIntegration).toHaveBeenCalledWith(expect.any(AbortSignal));
+
+    await act(async () => get()?.handleSave());
+    expect(get()?.actionError).toBeTruthy();
+
+    await act(async () => get()?.handleTest());
+    expect(get()?.actionError).toBeNull();
+  });
 });
