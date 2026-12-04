@@ -38,11 +38,15 @@ export async function getObject(
   }
 }
 
-export async function saveObject(key: string, data: unknown): Promise<void> {
+export async function saveObject(
+  key: string,
+  data: unknown,
+  options: { skipTitleCase?: boolean } = {},
+): Promise<void> {
   try {
     const storageKey = resolveObjectStorageKey(key);
     const tenant = getRequestTenant();
-    const processedData = applyTitleCaseRecursive(data);
+    const processedData = options.skipTitleCase ? data : applyTitleCaseRecursive(data);
 
     await withTenant(
       tenant,

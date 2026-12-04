@@ -83,6 +83,11 @@ const SYSTEM_EXCLUDED_KEYS = new Set([
   "filterfield",
   "switchcollection",
   "switchfield",
+  // Export artifact metadata: preserve storage provider enum, MIME type, filename, and ISO TTL.
+  "storagetype",
+  "contenttype",
+  "filename",
+  "expiresat",
 ]);
 
 function isKeyIgnored(k?: string): boolean {

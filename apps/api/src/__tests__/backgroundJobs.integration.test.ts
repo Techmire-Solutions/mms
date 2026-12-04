@@ -334,4 +334,31 @@ describe("background jobs REST routes", () => {
     }
     await app.close();
   });
+
+  it("GET /api/background-jobs/:id/download returns 404 when the local artifact file is missing", async () => {
+    mockGetUserBackgroundJob.mockResolvedValueOnce({ ...sampleJob, moduleId: "students" });
+    mockGetExportArtifact.mockResolvedValueOnce({
+      filename: "contacts.csv",
+      storageType: "local",
+      key: "tenants/demo/exports/nonexistent-missing-export.csv",
+      contentType: "text/csv; charset=utf-8",
+    });
+
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/background-jobs/job-1/download",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${teacherToken(app)}`,
+      },
+    });
+
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({
+      type: "not_found",
+      message: "Export file not found or expired",
+    });
+    await app.close();
+  });
 });

@@ -8,7 +8,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { type Readable, type PassThrough } from "node:stream";
-import { mkdir, writeFile, unlink, rm } from "node:fs/promises";
+import { access, mkdir, writeFile, unlink, rm } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { createReadStream, createWriteStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
@@ -155,6 +155,10 @@ export async function uploadBufferToStorage(
   };
 }
 
+function isS3StorageType(storageType: string): boolean {
+  return storageType.trim().toLowerCase() === "s3";
+}
+
 /**
  * Opens a readable stream for a previously streamed storage object (S3 body or
  * local file). Used to serve export artifacts as true streams instead of
@@ -164,7 +168,7 @@ export async function readStreamFromStorage(
   key: string,
   storageType: "s3" | "local",
 ): Promise<Readable> {
-  if (storageType === "s3" && isS3Configured) {
+  if (isS3StorageType(storageType) && isS3Configured) {
     const data = await s3Client.send(new GetObjectCommand({ Bucket: s3Bucket, Key: key }));
     const body = data.Body as Readable | undefined;
     if (!body) {
@@ -172,7 +176,9 @@ export async function readStreamFromStorage(
     }
     return body;
   }
-  return createReadStream(resolveLocalArtifactPath(key));
+  const localPath = resolveLocalArtifactPath(key);
+  await access(localPath);
+  return createReadStream(localPath);
 }
 
 /** Deletes every object under a storage prefix (S3 or local directory). */
@@ -211,7 +217,7 @@ export async function deleteStoragePrefix(prefix: string): Promise<void> {
  * idempotent (missing files are ignored); S3 deletes are best-effort.
  */
 export async function deleteStorageObject(key: string, storageType: "s3" | "local"): Promise<void> {
-  if (storageType === "s3" && isS3Configured) {
+  if (isS3StorageType(storageType) && isS3Configured) {
     await s3Client.send(new DeleteObjectCommand({ Bucket: s3Bucket, Key: key }));
     return;
   }
