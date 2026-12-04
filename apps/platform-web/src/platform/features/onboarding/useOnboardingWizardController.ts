@@ -90,7 +90,10 @@ export function useOnboardingWizardController() {
       return t("onboarding.errorModules");
     }
     if (step === 4) {
-      if (!data.firstName.trim() || !data.lastName.trim()) return t("onboarding.errorAdminName");
+      const hasName = data.platformContactId
+        ? Boolean(data.firstName.trim() || data.lastName.trim())
+        : Boolean(data.firstName.trim() && data.lastName.trim());
+      if (!hasName) return t("onboarding.errorAdminName");
       if (!isValidEmail(data.email)) return t("onboarding.errorAdminEmail");
       if (!data.adminGender) return t("onboarding.errorAdminGender");
       const passwordError = validateTemporaryPassword();

@@ -121,9 +121,51 @@ describe("AdminSetup (platform onboarding step)", () => {
     expect(el.textContent).not.toContain("onboarding.agreeTerms");
   });
 
-  it("collects the administrator gender with the tenant contact lookup values", () => {
+  it("hides old manual identity inputs when no platform contact is selected", () => {
+    const el = renderStep({ ...ONBOARDING_INITIAL_DATA }, vi.fn());
+    expect(el.querySelector("#firstName")).toBeNull();
+    expect(el.querySelector("#lastName")).toBeNull();
+    expect(el.querySelector("#email")).toBeNull();
+    expect(el.querySelector("#adminPhone")).toBeNull();
+    expect(el.querySelector("#gender")).toBeNull();
+    expect(el.querySelector('[data-testid="selected-admin-contact-summary"]')).toBeNull();
+  });
+
+  it("renders a read-only summary card when a complete contact is selected and only prompts for missing fields", () => {
+    const el = renderStep(
+      {
+        ...ONBOARDING_INITIAL_DATA,
+        platformContactId: "pc-1",
+        firstName: "Abdullah",
+        lastName: "Al-Mansoor",
+        email: "abdullah@madrasa.org",
+        adminPhone: "+923001234567",
+        adminGender: "male",
+      },
+      vi.fn(),
+    );
+
+    expect(el.querySelector('[data-testid="selected-admin-contact-summary"]')).not.toBeNull();
+    expect(el.textContent).toContain("Abdullah Al-Mansoor");
+    expect(el.textContent).toContain("abdullah@madrasa.org");
+    expect(el.textContent).toContain("+923001234567");
+    expect(el.querySelector("#email")).toBeNull();
+    expect(el.querySelector("#gender")).toBeNull();
+  });
+
+  it("prompts for gender when the selected contact is missing gender", () => {
     const onChange = vi.fn();
-    const el = renderStep({ ...ONBOARDING_INITIAL_DATA }, onChange);
+    const el = renderStep(
+      {
+        ...ONBOARDING_INITIAL_DATA,
+        platformContactId: "pc-1",
+        firstName: "Abdullah",
+        lastName: "Al-Mansoor",
+        email: "abdullah@madrasa.org",
+        adminGender: "",
+      },
+      onChange,
+    );
 
     const gender = el.querySelector<HTMLSelectElement>("#gender");
     expect(gender).not.toBeNull();
