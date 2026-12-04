@@ -1241,7 +1241,11 @@ describe("contacts REST routes", () => {
           cnic: "—",
           email: "—",
           phone: "—",
-          phones: [{ number: "—" }],
+          phones: [
+            { number: "—" },
+            { label: "Mobile", countryCode: "+92", number: "3158013082" },
+            { label: "Mobile", countryCode: "+92", number: "31580130823122392870" },
+          ],
           emails: [{ address: "—" }],
           relationshipContacts: [{ name: "Guardian", phone: null, contactId: "c-g1" }],
         },

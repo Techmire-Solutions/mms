@@ -3,7 +3,7 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import { AlertTriangle, GitMerge, Loader2 } from "lucide-react";
 import {
-  buildContactWriteSchema,
+  buildContactMergeWriteSchema,
   collectContactWriteExtraFieldKeys,
   mergeContacts,
   sanitizeMergedContactForWrite,
@@ -110,7 +110,7 @@ export function MergePreview({
   }, [keep, other]);
 
   const handleConfirm = (): void => {
-    const schema = buildContactWriteSchema(
+    const schema = buildContactMergeWriteSchema(
       collectContactWriteExtraFieldKeys({
         version: fieldConfigVersion ?? 1,
         enabledTabs: [...(enabledTabIds ?? [])],
@@ -121,7 +121,13 @@ export function MergePreview({
     const sanitized = sanitizeMergedContactForWrite(customMerged as Record<string, unknown>);
     const parsed = schema.safeParse(sanitized);
     if (!parsed.success) {
-      setMergeError(translateValidationMessage(parsed.error.issues[0]?.message, t));
+      const issue = parsed.error.issues[0];
+      const translated = translateValidationMessage(issue?.message, t);
+      const pathPrefix = issue?.path?.length ? `${issue.path.join(".")}: ` : "";
+      const fallback = translateValidationMessage(undefined, t);
+      setMergeError(
+        issue?.message && translated === fallback ? `${pathPrefix}${issue.message}` : translated,
+      );
       return;
     }
     setMergeError(null);

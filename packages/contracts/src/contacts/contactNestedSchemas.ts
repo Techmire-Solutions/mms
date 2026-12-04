@@ -20,7 +20,8 @@ export const whatsappStatusOptionalSchema = z
   )
   .optional();
 
-export const phoneNumberSchema = z
+/** Phone object shape for contact merge (accepts already-persisted legacy numbers without blocking merge). */
+export const mergePhoneNumberSchema = z
   .object({
     id: z.string().optional(),
     _localId: z.string().optional(),
@@ -30,18 +31,19 @@ export const phoneNumberSchema = z
     isPrimary: z.boolean().optional(),
     whatsappStatus: whatsappStatusOptionalSchema,
   })
-  .strict()
-  .superRefine((data, ctx) => {
-    if (!data.number || !data.number.trim()) return;
-    const res = validatePhoneNumberByCountry(data.number, data.countryCode);
-    if (!res.isValid) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: res.error,
-        path: ["number"],
-      });
-    }
-  });
+  .strict();
+
+export const phoneNumberSchema = mergePhoneNumberSchema.superRefine((data, ctx) => {
+  if (!data.number || !data.number.trim()) return;
+  const res = validatePhoneNumberByCountry(data.number, data.countryCode);
+  if (!res.isValid) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: res.error,
+      path: ["number"],
+    });
+  }
+});
 
 export const emailAddressSchema = z
   .object({

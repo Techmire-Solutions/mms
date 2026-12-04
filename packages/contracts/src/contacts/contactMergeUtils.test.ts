@@ -173,4 +173,45 @@ describe("mergeContacts — existing collection behaviour stays intact", () => {
     });
     expect(parsed.success).toBe(true);
   });
+
+  it("drops corrupted concatenated legacy phone when valid phone exists and tolerates legacy phones during merge", async () => {
+    const { sanitizeMergedContactForWrite } = await import("./contactMergeSanitizer.js");
+    const { buildContactMergeBodySchema, buildContactMergeWriteSchema } =
+      await import("../schemas/contacts.dto.js");
+
+    const keep = contact({
+      id: "c-a",
+      firstName: "Syeda Urooj Fatima",
+      lastName: "Zaidi",
+      name: "Syeda Urooj Fatima Zaidi",
+      phones: [{ label: "Mobile", countryCode: "+92", number: "3158013082", isPrimary: true }],
+    });
+    const other = contact({
+      id: "c-b",
+      firstName: "Syeda Urooj Fatima",
+      lastName: "Zaidi",
+      name: "Syeda Urooj Fatima Zaidi",
+      phones: [
+        { label: "Mobile", countryCode: "+92", number: "31580130823122392870", isPrimary: true },
+      ],
+    });
+
+    const merged = mergeContacts(keep, other);
+    const sanitized = sanitizeMergedContactForWrite(merged as Record<string, unknown>);
+    expect(sanitized.phones).toHaveLength(1);
+    expect((sanitized.phones as Array<{ number: string }>)[0]?.number).toBe("3158013082");
+    expect(buildContactMergeWriteSchema().safeParse(sanitized).success).toBe(true);
+
+    // Even when ONLY a legacy malformed phone exists on a contact, merge validation still succeeds.
+    const legacyOnly = buildContactMergeBodySchema().safeParse({
+      keepId: "c-a",
+      deleteId: "c-b",
+      merged: {
+        firstName: "Syeda Urooj Fatima",
+        name: "Syeda Urooj Fatima Zaidi",
+        phones: [{ label: "Mobile", countryCode: "+92", number: "31580130823122392870" }],
+      },
+    });
+    expect(legacyOnly.success).toBe(true);
+  });
 });
