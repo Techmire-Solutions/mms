@@ -8,6 +8,7 @@ import { WorkBatchTable, type WorkBatchTableColumn } from "@mms/fe-core/componen
 import {
   deriveSelectionState,
   WORK_TABLE_CONTAINER_CLASS,
+  WORK_TABLE_INTERACTIVE_ROW_CLASS,
 } from "@mms/fe-core/components/workBatchTableTypes";
 import { WORK_TABLE_ACTIONS_WIDTH_WIDE } from "@mms/fe-core/components/workBatchTableWidths";
 import {
@@ -17,7 +18,7 @@ import {
 import { PlatformAdminActionButtons } from "@/platform/features/users/components/admin/PlatformAdminActionButtons";
 import type { usePlatformUserDescriptor } from "@/platform/features/users/hooks/usePlatformUserDescriptor";
 import { toColumnResize, type DataTableColumnLayout } from "@mms/fe-core/components/data-table";
-import { resolveVisibleDescriptorColumns } from "@/hooks/useDescriptorColumnLayout";
+import { resolveVisibleDescriptorColumns } from "@mms/fe-core/hooks/useDescriptorColumnLayout";
 
 export type DangerMode = "disable" | "enable" | "delete";
 
@@ -132,9 +133,7 @@ export function PlatformAdminsTableView({
           onVerifyEmail={onVerifyEmail}
         />
       )}
-      rowClassName={() =>
-        "group hover:bg-muted/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-inset"
-      }
+      rowClassName={() => WORK_TABLE_INTERACTIVE_ROW_CLASS}
       columnResize={toColumnResize(columnLayout)}
       containerClassName={WORK_TABLE_CONTAINER_CLASS}
     />

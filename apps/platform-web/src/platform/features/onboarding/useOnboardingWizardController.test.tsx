@@ -97,11 +97,11 @@ describe("useOnboardingWizardController", () => {
     expect(ONBOARDING_INITIAL_DATA.industryType).toBe("madrasa");
   });
 
-  it("contains five onboarding wizard steps", () => {
-    expect(ONBOARDING_STEP_DEFS.length).toBe(5);
-    expect(ONBOARDING_STEP_DEFS.map((step) => step.id)).toEqual([1, 2, 3, 4, 5]);
+  it("contains four purposeful onboarding wizard steps", () => {
+    expect(ONBOARDING_STEP_DEFS.length).toBe(4);
+    expect(ONBOARDING_STEP_DEFS.map((step) => step.id)).toEqual([1, 2, 3, 4]);
     expect(ONBOARDING_STEP_DEFS[0]?.labelKey).toBe("onboarding.stepOrgLabel");
-    expect(ONBOARDING_STEP_DEFS[4]?.labelKey).toBe("onboarding.stepCompleteLabel");
+    expect(ONBOARDING_STEP_DEFS[3]?.labelKey).toBe("onboarding.stepCompleteLabel");
   });
 
   it("seeds the module step from platform defaults and excludes disabled modules", async () => {
@@ -212,7 +212,7 @@ describe("useOnboardingWizardController", () => {
         adminGender: "male",
         currentPassword: "operator-stepup-password",
       });
-      controller.setStep(5);
+      controller.setStep(4);
     });
 
     await act(async () => {
@@ -257,7 +257,7 @@ describe("useOnboardingWizardController", () => {
         adminGender: "male",
         currentPassword: "",
       });
-      controller.setStep(5);
+      controller.setStep(4);
     });
 
     await act(async () => {
@@ -291,7 +291,7 @@ describe("useOnboardingWizardController", () => {
         adminGender: "",
         currentPassword: "operator-stepup-password",
       });
-      controller.setStep(5);
+      controller.setStep(4);
     });
 
     await act(async () => {
@@ -326,7 +326,7 @@ describe("useOnboardingWizardController", () => {
         passwordConfirm: "",
         currentPassword: "operator-password",
       });
-      controller.setStep(5);
+      controller.setStep(4);
     });
 
     await act(async () => {
@@ -361,7 +361,7 @@ describe("useOnboardingWizardController", () => {
         passwordConfirm: "Different123!",
         currentPassword: "operator-password",
       });
-      controller.setStep(5);
+      controller.setStep(4);
     });
 
     await act(async () => {
@@ -397,7 +397,7 @@ describe("useOnboardingWizardController", () => {
         passwordConfirm: "TempPassword123!",
         currentPassword: "operator-password",
       });
-      controller.setStep(5);
+      controller.setStep(4);
     });
 
     await act(async () => {
@@ -441,7 +441,7 @@ describe("useOnboardingWizardController", () => {
         adminPasswordMode: "email",
         currentPassword: "operator-password",
       });
-      controller.setStep(5);
+      controller.setStep(4);
     });
 
     await act(async () => {

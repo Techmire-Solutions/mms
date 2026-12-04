@@ -19,6 +19,7 @@ interface WizardLayoutProps {
   children: ReactNode;
   title: string;
   subtitle?: string;
+  onStepSelect?: (stepNumber: number) => void;
 }
 
 /**
@@ -30,6 +31,7 @@ export default function WizardLayout({
   children,
   title,
   subtitle,
+  onStepSelect,
 }: WizardLayoutProps): React.JSX.Element {
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
@@ -46,16 +48,19 @@ export default function WizardLayout({
     >
       <AuthPageBackdrop />
 
-      <header className="sticky top-0 z-sticky flex h-14 items-center justify-between border-b border-border bg-background px-4 shadow-2xs sm:px-6">
-        <div className="flex items-center gap-2.5">
+      <header className="sticky top-0 z-sticky flex h-14 items-center justify-between gap-3 border-b border-border bg-background px-4 shadow-2xs sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5">
           <PlatformLogoMark size="sm" />
-          <span className="text-sm font-semibold uppercase tracking-wider text-foreground">
+          <span className="truncate text-sm font-semibold uppercase tracking-wider text-foreground">
             {t("entry.productName")}
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-muted-foreground" aria-live="polite">
+        <div className="flex shrink-0 items-center gap-3">
+          <span
+            className="hidden text-xs font-semibold text-muted-foreground sm:inline"
+            aria-live="polite"
+          >
             {stepLabel}
           </span>
           <Button asChild variant="ghost" size="sm" className="min-h-11 gap-1.5 rounded-lg">
@@ -77,7 +82,7 @@ export default function WizardLayout({
         aria-valuetext={stepLabel}
       >
         <m.div
-          className="h-full rounded-xs bg-gradient-to-r from-primary to-secondary"
+          className="h-full rounded-xs bg-linear-to-r from-primary to-secondary"
           initial={false}
           animate={{ width: `${(currentStep / steps.length) * 100}%` }}
           transition={reducedMotion ? { duration: 0 } : { duration: 0.45, ease: "easeOut" }}
@@ -90,7 +95,13 @@ export default function WizardLayout({
         className="relative z-elevated flex flex-1 flex-col items-center px-4 py-8 sm:px-6 sm:py-10"
       >
         <nav aria-label={stepLabel} className="mb-8 flex justify-center w-full max-w-2xl sm:mb-10">
-          <WizardStepIndicator steps={steps} current={currentStep} ariaLabel={stepLabel} />
+          <WizardStepIndicator
+            steps={steps}
+            current={currentStep}
+            ariaLabel={stepLabel}
+            isStepClickable={onStepSelect ? (_item, index) => index + 1 < currentStep : undefined}
+            onStepClick={onStepSelect ? (_item, index) => onStepSelect(index + 1) : undefined}
+          />
         </nav>
 
         <m.section
@@ -98,10 +109,10 @@ export default function WizardLayout({
           initial={reducedMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={reducedMotion ? { duration: 0 } : { duration: 0.18, ease: "easeOut" }}
-          className="relative w-full max-w-2xl overflow-hidden rounded-2xl surface-raised"
+          className="relative w-full max-w-2xl overflow-visible rounded-2xl surface-raised"
           aria-labelledby="wizard-step-title"
         >
-          <header className="border-b border-border/50 bg-muted/10 px-6 py-5 sm:px-8">
+          <header className="rounded-t-2xl border-b border-border/50 bg-muted/10 px-6 py-5 sm:px-8">
             <h1
               id="wizard-step-title"
               className="m-0 text-lg font-bold tracking-tight text-foreground sm:text-xl text-balance"

@@ -8,13 +8,13 @@ export {
   WorkListFiltersScaffold,
   type WorkListFiltersScaffoldProps,
   type WorkListFilterChip,
-} from "./WorkListFiltersScaffold";
+} from "@mms/fe-core/components/WorkListFiltersScaffold";
 
 export {
   WorkActionDock,
   type WorkActionDockProps,
   type WorkActionTransition,
-} from "./WorkActionDock";
+} from "@mms/fe-core/components/WorkActionDock";
 
 export {
   WorkBatchTable,
@@ -44,7 +44,7 @@ export {
   type WorkQueueProps,
   type WorkQueuePriority,
   type WorkQueueItemStatus,
-} from "./WorkQueue";
+} from "@mms/fe-core/components/WorkQueue";
 
 export {
   BulkActionDock,

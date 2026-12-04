@@ -19,6 +19,7 @@ export default function OnboardingWizard(): React.JSX.Element {
     currentStep,
     isLastStep,
     handleNext,
+    handleStepSelect,
     showSignInLink,
   } = useOnboardingWizardController();
 
@@ -30,6 +31,7 @@ export default function OnboardingWizard(): React.JSX.Element {
       steps={wizardSteps}
       title={t(currentStep.titleKey)}
       subtitle={t(currentStep.subtitleKey)}
+      onStepSelect={handleStepSelect}
     >
       <form
         id="onboarding-wizard-form"
@@ -39,7 +41,7 @@ export default function OnboardingWizard(): React.JSX.Element {
           handleNext();
         }}
       >
-        <StepComponent data={data} onChange={setData} />
+        <StepComponent data={data} onChange={setData} onEditStep={handleStepSelect} />
       </form>
 
       <OnboardingWizardFooter

@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   WorkListFiltersScaffold,
   type WorkListFiltersScaffoldProps,
-} from "@/components/common/work/WorkListFiltersScaffold";
+} from "./WorkListFiltersScaffold";
 
 describe("WorkListFiltersScaffold", () => {
   const baseProps: WorkListFiltersScaffoldProps = {

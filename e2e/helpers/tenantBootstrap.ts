@@ -180,13 +180,7 @@ export async function bootstrapAuthenticatedTenant(
   await page.getByRole("button", { name: /Continue/i }).click();
   await expect(page.locator("#wizard-step-title")).toContainText(/Modules/i);
 
-  // Step 3 Structure (keep recommended)
-  await page.getByRole("button", { name: /Continue/i }).click();
-  await expect(page.locator("#wizard-step-title")).toContainText(
-    /Organization structure|structure/i,
-  );
-
-  // Step 4 Admin
+  // Step 3 Admin
   await page.getByRole("button", { name: /Continue/i }).click();
   await createOnboardingAdminContact(page, {
     name: "Resp Admin",

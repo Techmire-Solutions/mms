@@ -2,8 +2,8 @@ import React, { type JSX } from "react";
 import { AnimatePresence } from "framer-motion";
 import { Checkbox } from "@mms/ui";
 import { ModuleTableFooterCount } from "@mms/ui/app/ModuleTableFooterCount";
-import { useListRowMotion } from "@mms/fe-core/hooks";
-import { useTranslation } from "@mms/fe-core/i18n";
+import { useListRowMotion } from "../hooks/index.js";
+import { useTranslation } from "../i18n/index.js";
 import { cn } from "@mms/ui";
 import {
   type WorkQueueItemStatus,

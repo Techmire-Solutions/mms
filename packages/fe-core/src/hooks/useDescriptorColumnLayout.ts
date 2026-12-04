@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { ModuleColumnRegistryEntry } from "@mms/contracts";
-import type { TableColumnDescriptor } from "@mms/fe-core/components/entityRegistryTypes";
-import { useModuleColumnLayout } from "@mms/fe-core/hooks/useModuleColumnLayout";
+import type { TableColumnDescriptor } from "../components/entityRegistryTypes";
+import { useModuleColumnLayout } from "./useModuleColumnLayout";
 
 /** Default column registry for an entity descriptor's table columns. */
 export function descriptorColumnsToRegistry(

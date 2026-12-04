@@ -1,10 +1,7 @@
 import type React from "react";
-import type { BulkSelectionMessageChannel } from "@mms/fe-core/components/BulkActionDock";
-import type {
-  BulkActionDockPlacement,
-  BulkActionDockTone,
-} from "@mms/fe-core/components/BulkActionDock";
-import type { StatusBadgeConfigItem } from "@mms/fe-core/components/StatusBadge";
+import type { BulkSelectionMessageChannel } from "./BulkActionDock";
+import type { BulkActionDockPlacement, BulkActionDockTone } from "./BulkActionDock";
+import type { StatusBadgeConfigItem } from "./StatusBadge";
 
 export type BulkSelectionPlacement = BulkActionDockPlacement;
 export type BulkSelectionTone = BulkActionDockTone;

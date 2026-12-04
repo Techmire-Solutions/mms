@@ -3,7 +3,7 @@ import { Download } from "lucide-react";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { SubTabBar } from "@mms/ui/app/SubTabBar";
 import { Button } from "@mms/ui";
-import { WorkTaskToolbar } from "@/components/common/work";
+import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
 import type { AdminRoleFilter } from "@/platform/features/users/components/PlatformAdminsList";
 import { toColumnCustomizer, type DataTableColumnLayout } from "@mms/fe-core/components/data-table";
 

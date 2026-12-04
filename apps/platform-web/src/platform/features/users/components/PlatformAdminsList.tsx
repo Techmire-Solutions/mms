@@ -17,7 +17,7 @@ import { PlatformAdminsDialogs } from "@/platform/features/users/components/admi
 import { usePlatformAdminSelection } from "@/platform/features/users/components/admin/usePlatformAdminSelection";
 import { useVerifyPlatformAdminEmail } from "@/platform/features/users/hooks/usePlatformAdmins";
 import { usePlatformUserDescriptor } from "@/platform/features/users/hooks/usePlatformUserDescriptor";
-import { useDescriptorColumnLayout } from "@/hooks/useDescriptorColumnLayout";
+import { useDescriptorColumnLayout } from "@mms/fe-core/hooks/useDescriptorColumnLayout";
 
 export type AdminRoleFilter = "all" | "super_user" | "admin";
 

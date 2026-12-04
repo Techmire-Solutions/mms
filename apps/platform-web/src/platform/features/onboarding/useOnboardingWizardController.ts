@@ -17,6 +17,7 @@ import { notify } from "@/lib/notify";
 import { getPlatformErrorMessage } from "@/platform/features/auth/lib/platformAuthErrors";
 import { PLATFORM_QUERY_KEYS } from "@/platform/features/shell/lib/platformQueryKeys";
 import { usePlatformModuleCatalogQuery } from "@/platform/features/settings/hooks/usePlatformModules";
+import { resolveDefaultPlatformModuleIds } from "@/platform/features/onboarding/steps/useCreateMadrasaController";
 import {
   ONBOARDING_INITIAL_DATA,
   ONBOARDING_STEP_DEFS,
@@ -43,14 +44,7 @@ export function useOnboardingWizardController() {
     modulesSeededRef.current = true;
     setData((prev) => {
       if (prev.modulesTouched) return prev;
-      const platformEnabled = moduleCatalog.filter((entry) => entry.platformEnabled);
-      const requiredIds = platformEnabled
-        .filter((entry) => entry.required)
-        .map((entry) => entry.id);
-      const defaultIds = platformEnabled
-        .filter((entry) => entry.defaultEnabled)
-        .map((entry) => entry.id);
-      return { ...prev, modules: [...new Set([...requiredIds, ...defaultIds])] };
+      return { ...prev, modules: resolveDefaultPlatformModuleIds(moduleCatalog) };
     });
   }, [moduleCatalog]);
 
@@ -89,7 +83,7 @@ export function useOnboardingWizardController() {
     if (step === 2 && data.modules.length === 0) {
       return t("onboarding.errorModules");
     }
-    if (step === 4) {
+    if (step === 3) {
       const hasName = data.platformContactId
         ? Boolean(data.firstName.trim() || data.lastName.trim())
         : Boolean(data.firstName.trim() && data.lastName.trim());
@@ -186,6 +180,13 @@ export function useOnboardingWizardController() {
     setStep((value) => Math.max(1, value - 1));
   };
 
+  const handleStepSelect = (targetStep: number): void => {
+    if (loading || targetStep >= step || targetStep < 1) return;
+    setSubmitError(null);
+    setShowSignInLink(false);
+    setStep(targetStep);
+  };
+
   const handleNext = (): void => {
     const stepError = validateCurrentStep();
     if (stepError) {
@@ -216,6 +217,7 @@ export function useOnboardingWizardController() {
     isLastStep,
     handleNext,
     handleBack,
+    handleStepSelect,
     showSignInLink,
   };
 }

@@ -3,9 +3,9 @@ import { m } from "framer-motion";
 import { Checkbox } from "@mms/ui";
 import { Badge } from "@mms/ui";
 import { cn } from "@mms/ui";
-import { useTranslation } from "@mms/fe-core/i18n";
+import { useTranslation } from "../i18n/index.js";
 import type { AppTranslationKey } from "@mms/contracts";
-import type { ListRowMotionProps } from "@mms/fe-core/hooks";
+import type { ListRowMotionProps } from "../hooks/index.js";
 import {
   PRIORITY_BADGES,
   type WorkQueuePriority,

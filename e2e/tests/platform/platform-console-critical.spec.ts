@@ -274,13 +274,7 @@ test.describe("Platform Console Critical Workspace Lifecycle", () => {
       await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.locator("#wizard-step-title")).toContainText(/Modules/i);
 
-      // Step 3 Structure (keep recommended)
-      await page.getByRole("button", { name: "Continue" }).click();
-      await expect(page.locator("#wizard-step-title")).toContainText(
-        /Organization structure|structure/i,
-      );
-
-      // Step 4 Admin
+      // Step 3 Admin
       await page.getByRole("button", { name: "Continue" }).click();
       await createOnboardingAdminContact(page, {
         name: "Platform E2E",

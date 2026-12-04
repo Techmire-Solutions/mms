@@ -1,6 +1,6 @@
 import React from "react";
 import { LayoutDashboard } from "lucide-react";
-import { SectionCard } from "@mms/ui";
+import { Badge, SectionCard } from "@mms/ui";
 import { PlatformModuleSelectCard } from "@/platform/features/shell/components/PlatformModuleSelectCard";
 import { PlatformModulePresetsBar } from "@/platform/features/workspaces/components/PlatformModulePresetsBar";
 import type { CreateMadrasaController } from "@/platform/features/onboarding/steps/useCreateMadrasaController";
@@ -27,6 +27,8 @@ export function CreateMadrasaModulesSection({
     setModules(moduleIds.filter((id) => availableIds.has(id)));
   };
 
+  const selectedCount = data.modules.filter((id) => availableIds.has(id)).length;
+
   return (
     <SectionCard
       title={t("platform.modulesTitle")}
@@ -34,8 +36,14 @@ export function CreateMadrasaModulesSection({
       icon={LayoutDashboard}
     >
       <div className="space-y-4 text-start">
-        {/* Preset Archetype Chips */}
-        <PlatformModulePresetsBar onApplyPreset={applyPreset} />
+        {/* Preset Archetype Chips + Selected Count */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <PlatformModulePresetsBar onApplyPreset={applyPreset} />
+          <Badge tone="primary" size="sm" aria-live="polite">
+            {t("onboarding.completeModuleCount", { count: selectedCount })} /{" "}
+            {availableModules.length}
+          </Badge>
+        </div>
 
         {/* Module Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">

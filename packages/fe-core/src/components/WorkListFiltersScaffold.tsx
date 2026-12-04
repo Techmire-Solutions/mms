@@ -1,11 +1,8 @@
 import React from "react";
-import type { ModuleColumnCustomizerProps } from "@mms/fe-core/components/ModuleColumnCustomizer";
-import type {
-  WorkToolbarTrashToggle,
-  WorkToolbarViewModeToggle,
-} from "@mms/fe-core/components/moduleWorkToolbarTypes";
-import { FilterChips } from "@mms/fe-core/components/FilterChips";
-import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
+import type { ModuleColumnCustomizerProps } from "./ModuleColumnCustomizer";
+import type { WorkToolbarTrashToggle, WorkToolbarViewModeToggle } from "./moduleWorkToolbarTypes";
+import { FilterChips } from "./FilterChips";
+import { WorkTaskToolbar } from "./WorkTaskToolbar";
 
 export interface WorkListFilterChip {
   key: string;

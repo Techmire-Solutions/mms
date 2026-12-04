@@ -6693,25 +6693,9 @@ export const APP_TRANSLATIONS_EN = {
   "onboarding.stepModulesTitle": "Modules",
   "onboarding.stepModulesSubtitle":
     "Recommended modules are preselected — customize what this workspace needs",
-  "onboarding.stepStructureLabel": "Structure",
-  "onboarding.stepStructureTitle": "Organization structure",
-  "onboarding.stepStructureSubtitle":
-    "Apply a recommended structure template or start with a blank chart",
   "onboarding.stepCompleteLabel": "Complete",
   "onboarding.stepCompleteTitle": "Review and create",
   "onboarding.stepCompleteSubtitle": "Confirm the summary, then create the workspace",
-  "onboarding.structureTitle": "Organization structure",
-  "onboarding.structureSubtitle": "Choose how to seed positions, departments, and locations",
-  "onboarding.structureApplyRecommended": "Apply recommended structure",
-  "onboarding.structureApplyRecommendedDesc":
-    "Copy the industry blueprint into this workspace (safe apply-missing later)",
-  "onboarding.structureStartBlank": "Start blank",
-  "onboarding.structureStartBlankDesc":
-    "Skip the template — build positions and locations after login",
-  "onboarding.structurePreviewCounts":
-    "{positions} positions · {departments} departments · {locations} locations",
-  "onboarding.structureRecommendedRolesAdvisory":
-    "Suggested role labels (configure in Users later; not auto-created): {roles}",
   "onboarding.completeTitle": "Ready to create",
   "onboarding.completeSubtitle": "Review your choices before provisioning the workspace",
   "onboarding.completeModuleCount": "{count} modules enabled",

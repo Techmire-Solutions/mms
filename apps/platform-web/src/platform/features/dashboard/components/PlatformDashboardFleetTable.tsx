@@ -6,6 +6,10 @@ import { BiDiText } from "@mms/ui/app/BiDiText";
 import { usePlatformInspector } from "@/platform/features/shell/lib/PlatformInspectorContext";
 import { EmptyState, ListPagination } from "@mms/ui";
 import { WorkBatchTable, type WorkBatchTableColumn } from "@mms/fe-core/components/WorkBatchTable";
+import {
+  WORK_TABLE_CONTAINER_CLASS,
+  WORK_TABLE_INTERACTIVE_ROW_CLASS,
+} from "@mms/fe-core/components/workBatchTableTypes";
 import { WorkspaceStatusBadge } from "@/platform/features/workspaces/components/WorkspaceStatusBadge";
 import { PlatformDashboardFleetRowMenu } from "@/platform/features/dashboard/components/PlatformDashboardFleetRowMenu";
 
@@ -139,6 +143,8 @@ export function PlatformDashboardFleetTable({
             adminGender: row.adminGender,
           })
         }
+        rowClassName={() => WORK_TABLE_INTERACTIVE_ROW_CLASS}
+        containerClassName={WORK_TABLE_CONTAINER_CLASS}
         tableFooter={footer}
       />
     </div>
