@@ -150,20 +150,20 @@ export function patchLocalBackgroundJobOnly(id: string, patch: Partial<Backgroun
   return false;
 }
 
-export function dismissBackgroundJob(id: string): void {
+export async function dismissBackgroundJob(id: string): Promise<void> {
   const store = readStore();
   for (const moduleId of Object.keys(store)) {
     store[moduleId] = (store[moduleId] ?? []).filter((job) => job.id !== id);
   }
   writeStore(store);
-  void dismissBackgroundJobRemote(id).catch(() => {});
+  await dismissBackgroundJobRemote(id).catch(() => {});
 }
 
-export function clearFinishedBackgroundJobs(): void {
+export async function clearFinishedBackgroundJobs(): Promise<void> {
   const store = readStore();
   for (const moduleId of Object.keys(store)) {
     store[moduleId] = (store[moduleId] ?? []).filter((job) => job.status === "running");
   }
   writeStore(store);
-  void clearFinishedBackgroundJobsRemote().catch(() => {});
+  await clearFinishedBackgroundJobsRemote().catch(() => {});
 }
