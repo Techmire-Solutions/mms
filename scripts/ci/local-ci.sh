@@ -38,6 +38,18 @@ RAN=""
 SKIPPED=""
 note_ran() { RAN="${RAN:+$RAN }$1"; }
 note_skip() { SKIPPED="${SKIPPED:+$SKIPPED }$1"; }
+# Runs a REQUIRED step so a failing gate fails the run. A bare `cmd && note_ran`
+# is exempt from `set -e` (bash ignores failures inside && lists), which let a
+# broken module suite or gate end with "Local CI passed." and a green exit code.
+run_required() {
+  local label="$1"
+  shift
+  if ! "$@"; then
+    echo "✗ ${label} failed — see output above" >&2
+    exit 1
+  fi
+  note_ran "$label"
+}
 
 resolve_base() {
   local base="" ref
@@ -167,17 +179,17 @@ fi
 echo ""
 echo "Phase B: buckets frontend=$NEED_FE backend_unit=$NEED_BE_UNIT backend_db=$NEED_BE_DB e2e=$NEED_E2E"
 
-pnpm run check:module-boundaries && note_ran "module-boundaries"
-pnpm run check:topology && note_ran "topology"
-pnpm run check:web-app-isolation && note_ran "web-app-isolation"
-pnpm run check:package-boundaries && note_ran "package-boundaries"
-pnpm run check:routes-inventory && note_ran "routes-inventory"
-pnpm run check:module-exports && note_ran "module-exports"
+run_required "module-boundaries" pnpm run check:module-boundaries
+run_required "topology" pnpm run check:topology
+run_required "web-app-isolation" pnpm run check:web-app-isolation
+run_required "package-boundaries" pnpm run check:package-boundaries
+run_required "routes-inventory" pnpm run check:routes-inventory
+run_required "module-exports" pnpm run check:module-exports
 if [[ "$NEED_FE" -eq 1 || "$NEED_BE_UNIT" -eq 1 ]]; then
   for mod_dir in packages/modules/*/; do
     [[ -f "${mod_dir}package.json" ]] || continue
     mod_slice="$(basename "$mod_dir")"
-    pnpm --filter "@mms/mod-${mod_slice}" test && note_ran "mod-${mod_slice}-test"
+    run_required "mod-${mod_slice}-test" pnpm --filter "@mms/mod-${mod_slice}" test
   done
 fi
 
@@ -188,8 +200,8 @@ if [[ "$NEED_FE" -eq 1 ]]; then
   note_ran "frontend-vitest"
   run_vitest mms-platform-web 'packages/contracts/*' 'apps/platform-web/vite*.config.ts' 'apps/platform-web/src/test/*'
   note_ran "platform-vitest"
-  pnpm --filter @mms/ui test && note_ran "ui-test"
-  pnpm --filter @mms/fe-core test && note_ran "fe-core-test"
+  run_required "ui-test" pnpm --filter @mms/ui test
+  run_required "fe-core-test" pnpm --filter @mms/fe-core test
 else
   note_skip "frontend-vitest"
 fi
@@ -204,8 +216,8 @@ if [[ "$NEED_BE_UNIT" -eq 1 ]]; then
   fi
   run_vitest mms-api 'packages/contracts/*' 'apps/api/vitest.config.ts'
   note_ran "backend-vitest"
-  pnpm --filter @mms/db test && note_ran "db-test"
-  pnpm --filter @mms/be-core test && note_ran "be-core-test"
+  run_required "db-test" pnpm --filter @mms/db test
+  run_required "be-core-test" pnpm --filter @mms/be-core test
 else
   note_skip "shared+backend-unit"
 fi
@@ -213,14 +225,14 @@ fi
 if [[ "$FULL" -eq 1 ]]; then
   echo ""
   echo "Phase D: --full extras"
-  pnpm run check:i18n && note_ran "check:i18n"
-  pnpm build && note_ran "build"
-  pnpm run check:bundle && note_ran "check:bundle"
-  pnpm run check:examinations-tests && note_ran "check:examinations-tests"
-  pnpm run check:obligations-tests && note_ran "check:obligations-tests"
-  pnpm run check:obligations-route-injection && note_ran "check:obligations-route-injection"
-  pnpm run check:examinations-route-injection && note_ran "check:examinations-route-injection"
-  pnpm run check:examinations-route-security && note_ran "check:examinations-route-security"
+  run_required "check:i18n" pnpm run check:i18n
+  run_required "build" pnpm build
+  run_required "check:bundle" pnpm run check:bundle
+  run_required "check:examinations-tests" pnpm run check:examinations-tests
+  run_required "check:obligations-tests" pnpm run check:obligations-tests
+  run_required "check:obligations-route-injection" pnpm run check:obligations-route-injection
+  run_required "check:examinations-route-injection" pnpm run check:examinations-route-injection
+  run_required "check:examinations-route-security" pnpm run check:examinations-route-security
 fi
 
 # Lighthouse CI (mobile + desktop) — runs with --full (reusing its build) or
