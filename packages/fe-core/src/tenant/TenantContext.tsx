@@ -52,6 +52,9 @@ export const TenantProvider: React.FC<TenantProviderProps> = ({ children, cacheB
     typeof window !== "undefined" ? parseTenantFromHost(hostname, appDomain) : null)();
   const isApex = (() => (typeof window !== "undefined" ? isApexHost(hostname, appDomain) : true))();
 
+  // Configure synchronously so initial queries/mutations attach X-Tenant-Id before effects run.
+  configureApiClient({ getTenantId: () => subdomain });
+
   useEffect(() => {
     configureApiClient({ getTenantId: () => subdomain });
   }, [subdomain]);

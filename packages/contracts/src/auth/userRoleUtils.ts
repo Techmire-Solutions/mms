@@ -28,6 +28,36 @@ export function computeUserInitials(name?: string | null, fallback = "U"): strin
   return ((parts[0]?.[0] || "") + (parts[parts.length - 1]?.[0] || "")).toUpperCase() || fallback;
 }
 
+/** Normalizes a role identifier/slug for case- and separator-insensitive RBAC matching. */
+export function normalizeRoleSlug(role: string | undefined): string {
+  return (role ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+}
+
+/**
+ * Resolves a role input to its canonical assignable ID (matching custom roles
+ * case-insensitively or built-in system roles like `"ADMIN"` -> `"admin"`).
+ */
+export function normalizeAssignableRoleId(
+  roleId: string | undefined,
+  customRoles: readonly WorkspaceRole[] = [],
+): string {
+  const trimmed = (roleId ?? "").trim();
+  if (!trimmed) return "";
+  const slug = normalizeRoleSlug(trimmed);
+  const customMatch = customRoles.find((r) => r.id === trimmed || normalizeRoleSlug(r.id) === slug);
+  if (customMatch) return customMatch.id;
+  if (Object.prototype.hasOwnProperty.call(DEFAULT_WORKSPACE_ROLES_MAP, slug)) {
+    return slug;
+  }
+  if (slug === "super_user" || slug === "owner") {
+    return slug;
+  }
+  return trimmed;
+}
+
 /**
  * Normalizes stored/API user payloads to the workspace UI model (singular `role`).
  */
@@ -35,12 +65,13 @@ export function normalizeWorkspaceUser(
   raw?: (Partial<WorkspaceUser> & { roles?: string[]; role?: string; createdAt?: string }) | null,
 ): WorkspaceUser {
   const data = raw || {};
-  const role =
+  const rawRole =
     typeof data.role === "string" && data.role.trim()
       ? data.role.trim()
       : Array.isArray(data.roles) && data.roles[0]
         ? data.roles[0]
         : "teacher";
+  const role = normalizeAssignableRoleId(rawRole);
 
   const email =
     (typeof data.email === "string" && data.email.trim()) ||
@@ -156,10 +187,10 @@ export function activityActionMeta(
   return ACTIVITY_ACTION_MAP[action];
 }
 
-/** Whether the given role ID corresponds to Super Admin. */
+/** Whether the given role ID corresponds to Super Admin / workspace Super User / Owner. */
 export function isSuperAdminRole(role: string | undefined): boolean {
-  const normalized = (role ?? "").trim().toLowerCase();
-  return normalized === "super_admin" || normalized === "super_user";
+  const normalized = normalizeRoleSlug(role);
+  return normalized === "super_admin" || normalized === "super_user" || normalized === "owner";
 }
 
 /**
@@ -175,16 +206,15 @@ export function isPlatformManagedRole(role: string | undefined): boolean {
 
 /** Whether the given role ID corresponds to standard Admin. */
 export function isAdminRole(role: string | undefined): boolean {
-  return (role ?? "").trim().toLowerCase() === "admin";
+  return normalizeRoleSlug(role) === "admin";
 }
 
 /**
  * Whether the actor role is allowed to view and access Roles & Permissions administration.
- * Strictly restricted to Super Admin and Admin. All other roles return false.
+ * Strictly restricted to Super Admin / Super User and Admin. All other roles return false.
  */
 export function canAccessRolesAndPermissions(actorRole: string | undefined): boolean {
-  const normalized = (actorRole ?? "").trim().toLowerCase();
-  return normalized === "super_admin" || normalized === "super_user" || normalized === "admin";
+  return isSuperAdminRole(actorRole) || isAdminRole(actorRole);
 }
 
 /**

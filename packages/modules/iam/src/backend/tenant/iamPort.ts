@@ -1,59 +1,82 @@
 import { DEFAULT_WORKSPACE_ROLES, type WorkspaceRole } from "@mms/contracts";
+import { getRequestTenant, runWithTenant } from "@mms/be-core/http";
 import type { IamTenantContext } from "../../shared/types.js";
 import type { TenantIamPort } from "../ports.js";
 import { usersUseCases } from "./use-cases/usersUseCases.js";
 import { getTenantUsersSettings } from "./services/usersSettingsService.js";
 
+function withIamTenantScope<T>(ctx: IamTenantContext, fn: () => Promise<T>): Promise<T> {
+  const target = ctx.tenantId.trim().toLowerCase();
+  if (getRequestTenant() === target) return fn();
+  return runWithTenant(target, fn);
+}
+
 /** In-module tenant IAM port backed by the moved users use-cases. */
 export function createTenantIamPort(): TenantIamPort {
   return {
-    listMembers: async (_ctx: IamTenantContext, query) =>
-      usersUseCases.loadUsersPage(query as Parameters<typeof usersUseCases.loadUsersPage>[0]),
-    inviteMember: (_ctx, input) =>
-      usersUseCases.inviteWorkspaceUser(
-        input,
-        String(_ctx.actor.id),
-        _ctx.actor.role,
-        _ctx.ip,
-        _ctx.origin,
+    listMembers: (ctx: IamTenantContext, query) =>
+      withIamTenantScope(ctx, () =>
+        usersUseCases.loadUsersPage(query as Parameters<typeof usersUseCases.loadUsersPage>[0]),
       ),
-    createMember: (_ctx, input) =>
-      usersUseCases.createWorkspaceUser(
-        input,
-        String(_ctx.actor.id),
-        _ctx.actor.role,
-        _ctx.ip,
-        _ctx.origin,
+    inviteMember: (ctx, input) =>
+      withIamTenantScope(ctx, () =>
+        usersUseCases.inviteWorkspaceUser(
+          input,
+          String(ctx.actor.id),
+          ctx.actor.role,
+          ctx.ip,
+          ctx.origin,
+        ),
       ),
-    updateMember: (_ctx, id, input) =>
-      usersUseCases.updateWorkspaceUser(id, input, String(_ctx.actor.id), _ctx.actor.role, _ctx.ip),
-    removeMember: (_ctx, id) =>
-      usersUseCases.deleteUserById(id, String(_ctx.actor.id), _ctx.actor.role, _ctx.ip),
-    restoreMember: (_ctx, id) =>
-      usersUseCases.restoreUserById(id, _ctx.actor.role, String(_ctx.actor.id), _ctx.ip),
-    resetMemberPassword: (_ctx, id, temporaryPassword) =>
-      usersUseCases.resetUserPasswordById(
-        id,
-        temporaryPassword,
-        _ctx.actor.role,
-        String(_ctx.actor.id),
-        _ctx.ip,
+    createMember: (ctx, input) =>
+      withIamTenantScope(ctx, () =>
+        usersUseCases.createWorkspaceUser(
+          input,
+          String(ctx.actor.id),
+          ctx.actor.role,
+          ctx.ip,
+          ctx.origin,
+        ),
       ),
-    loadMembers: async () => {
-      const users = await usersUseCases.loadWorkspaceUsers();
-      return users.map((user) => ({
-        id: String(user.id),
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        status: user.status ?? "active",
-        contactId: user.contactId,
-        deletedAt: user.deletedAt ?? null,
-      }));
-    },
-    listRoles: async (): Promise<WorkspaceRole[]> => {
-      const settings = await getTenantUsersSettings();
-      return settings.workspaceRoles ?? [...DEFAULT_WORKSPACE_ROLES];
-    },
+    updateMember: (ctx, id, input) =>
+      withIamTenantScope(ctx, () =>
+        usersUseCases.updateWorkspaceUser(id, input, String(ctx.actor.id), ctx.actor.role, ctx.ip),
+      ),
+    removeMember: (ctx, id) =>
+      withIamTenantScope(ctx, () =>
+        usersUseCases.deleteUserById(id, String(ctx.actor.id), ctx.actor.role, ctx.ip),
+      ),
+    restoreMember: (ctx, id) =>
+      withIamTenantScope(ctx, () =>
+        usersUseCases.restoreUserById(id, ctx.actor.role, String(ctx.actor.id), ctx.ip),
+      ),
+    resetMemberPassword: (ctx, id, temporaryPassword) =>
+      withIamTenantScope(ctx, () =>
+        usersUseCases.resetUserPasswordById(
+          id,
+          temporaryPassword,
+          ctx.actor.role,
+          String(ctx.actor.id),
+          ctx.ip,
+        ),
+      ),
+    loadMembers: (ctx) =>
+      withIamTenantScope(ctx, async () => {
+        const users = await usersUseCases.loadWorkspaceUsers();
+        return users.map((user) => ({
+          id: String(user.id),
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          status: user.status ?? "active",
+          contactId: user.contactId,
+          deletedAt: user.deletedAt ?? null,
+        }));
+      }),
+    listRoles: (ctx): Promise<WorkspaceRole[]> =>
+      withIamTenantScope(ctx, async () => {
+        const settings = await getTenantUsersSettings();
+        return settings.workspaceRoles ?? [...DEFAULT_WORKSPACE_ROLES];
+      }),
   };
 }

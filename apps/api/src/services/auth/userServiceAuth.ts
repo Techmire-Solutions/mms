@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { resolveTenantLoginEmail, type Contact, type TenantUserProfile } from "@mms/contracts";
 import { getContactById } from "@mms/mod-contacts/backend/services";
 import { assertPasswordMeetsPolicy } from "../globalSettingsService.js";
+import { invalidateTenantRbac } from "../rbacService.js";
 import { hashPassword, verifyPassword, DUMMY_PASSWORD_HASH } from "./passwordService.js";
 import {
   asAuthUser,
@@ -134,6 +135,7 @@ export async function createUser(
   const users = await getRawUsers();
   users.push(user);
   await saveUsers(users);
+  await invalidateTenantRbac(workspaceSubdomain);
 
   const authUser = asAuthUser(user);
   if (!authUser) {
@@ -167,6 +169,7 @@ export async function validateCredentials(
         const validSuper = await verifyPassword(password, superUser.passwordHash);
         if (validSuper) {
           await syncPlatformSuperUserToTenant(workspaceSubdomain, superUser);
+          await invalidateTenantRbac(workspaceSubdomain);
           user = await findUserByLoginEmailAndWorkspace(email, workspaceSubdomain);
           valid = user ? await verifyPassword(password, user.passwordHash) : false;
         }

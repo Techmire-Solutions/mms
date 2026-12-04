@@ -148,6 +148,8 @@ export async function resetTenantUserPasswordRow(
       })
       .where(tenantUserIdWhere(id, tenant));
   });
+  await invalidateMultiTierCache({ tenantId: tenant, domain: "users", key: id });
+  await invalidateTenantRbac(tenant);
   return true;
 }
 
@@ -172,5 +174,7 @@ export async function activateInvitedTenantUserRow(
       })
       .where(tenantUserIdWhere(id, tenant));
   });
+  await invalidateMultiTierCache({ tenantId: tenant, domain: "users", key: id });
+  await invalidateTenantRbac(tenant);
   return true;
 }

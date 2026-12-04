@@ -20,6 +20,7 @@ import {
   type WorkspaceUser,
   type CreateWorkspaceUserInput,
   type InviteWorkspaceUserInput,
+  normalizeAssignableRoleId,
   normalizeWorkspaceUser,
   canAssignRole,
   isPlatformManagedRole,
@@ -104,6 +105,18 @@ export async function createWorkspaceUserHelper(
   loadWorkspaceUsers?: () => Promise<WorkspaceUser[]>,
 ): Promise<{ user: WorkspaceUser; inviteEmailSent?: boolean; inviteEmailError?: string }> {
   const tenant = requireTenant();
+  const claimedTenant =
+    (typeof input.workspaceSubdomain === "string" && input.workspaceSubdomain.trim()) ||
+    (typeof input.tenantId === "string" && input.tenantId.trim()) ||
+    (typeof input.workspaceId === "string" && input.workspaceId.trim()) ||
+    "";
+  if (claimedTenant && claimedTenant.toLowerCase() !== tenant.toLowerCase()) {
+    throw new HttpDomainError(
+      403,
+      "cross_workspace_forbidden",
+      "Cannot create a user in another workspace",
+    );
+  }
 
   const setup = resolveTenantUserSetup(input);
   const { setupMethod } = setup;
@@ -115,7 +128,7 @@ export async function createWorkspaceUserHelper(
     .toLowerCase();
   let phone = String(input.phone || "").trim();
   const contactId = input.contactId;
-  let effectiveRole = input.role;
+  let effectiveRole = normalizeAssignableRoleId(input.role) || input.role;
   let roleSource: "faculty_designations" | "manual" = "manual";
 
   if (contactId != null && contactId !== "") {

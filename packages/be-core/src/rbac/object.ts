@@ -1,5 +1,5 @@
 import type { User } from "@mms/contracts";
-import { PLATFORM_SUPER_USERS_OBJECT_KEY } from "@mms/contracts";
+import { normalizeRoleSlug, PLATFORM_SUPER_USERS_OBJECT_KEY } from "@mms/contracts";
 import {
   OBJECT_READ_PERMISSION,
   OBJECT_WRITE_PERMISSION,
@@ -24,7 +24,7 @@ function computeCanReadObject(user: User, key: string): boolean {
     return userHasPermission(user, mapped);
   }
   if (isStaffWriteObjectKey(key)) {
-    return WRITE_ROLES.has(user.role);
+    return WRITE_ROLES.has(normalizeRoleSlug(user.role));
   }
   // Allowed but unmapped and not an explicit staff key — deny (fail closed).
   return false;
@@ -62,7 +62,7 @@ function computeCanWriteObject(user: User, key: string): boolean {
     return userHasPermission(user, mapped);
   }
   if (isStaffWriteObjectKey(key)) {
-    return WRITE_ROLES.has(user.role);
+    return WRITE_ROLES.has(normalizeRoleSlug(user.role));
   }
   // Allowed but unmapped and not an explicit staff key — deny (fail closed).
   return false;

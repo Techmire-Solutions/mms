@@ -203,7 +203,7 @@ export async function createWorkspaceAdminUser(
 
     // A tenant's first admin is its ONLY super_admin; admins created later from the
     // platform console stay plain `admin` so the apex tenant identity stays singular.
-    const role = liveUsers.some((row) => row.role === "super_admin") ? "admin" : "super_admin";
+    const role = liveUsers.some((row) => isSuperAdminRole(row.role)) ? "admin" : "super_admin";
 
     const initialPassword = input.password?.trim() || generateTemporaryAdminPassword();
     const passwordHash = await hashPassword(initialPassword);
@@ -251,7 +251,7 @@ export async function listWorkspaceSuperAdminIds(subdomain: string): Promise<str
       .from(tenantUsers)
       .where(and(eq(tenantUsers.workspaceSubdomain, normalized), isNull(tenantUsers.deletedAt)));
     return rows
-      .filter((row) => !row.deletedAt && row.role === "super_admin")
+      .filter((row) => !row.deletedAt && isSuperAdminRole(row.role))
       .map((row) => String(row.id));
   });
 }

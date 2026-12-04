@@ -17,14 +17,15 @@ export interface TenantRoleMatrix {
  * Used for ultra-fast L1/L2 evaluation of user status and role assignments without hitting the DB.
  */
 export async function getTenantRoleMatrix(tenantId: string): Promise<TenantRoleMatrix> {
+  const normalizedTenant = tenantId.trim().toLowerCase();
   return getOrSetMultiTier(
-    tenantId,
+    normalizedTenant,
     "rbac",
     "matrix",
     async () => {
       const { listAllTenantUsersByWorkspace } =
         await import("@mms/mod-iam/backend/tenant/repository");
-      const users = await listAllTenantUsersByWorkspace(tenantId);
+      const users = await listAllTenantUsersByWorkspace(normalizedTenant);
       const matrix: TenantRoleMatrix = {};
       for (const u of users) {
         matrix[u.id] = {
@@ -45,9 +46,11 @@ export async function getTenantRoleMatrix(tenantId: string): Promise<TenantRoleM
  * and when the workspace role catalog is edited.
  */
 export async function invalidateTenantRbac(tenantId: string): Promise<void> {
+  const normalizedTenant = tenantId.trim().toLowerCase();
+  if (!normalizedTenant) return;
   // Evict explicit keys via direct DEL in addition to domain-wide pattern eviction
   // so environments without Redis SCAN never retain a stale 1-hour role matrix.
-  await invalidateMultiTierCache({ tenantId, domain: "rbac" });
-  await invalidateMultiTierCache({ tenantId, domain: "rbac", key: "matrix" });
-  await invalidateMultiTierCache({ tenantId, domain: "rbac", key: "catalog" });
+  await invalidateMultiTierCache({ tenantId: normalizedTenant, domain: "rbac" });
+  await invalidateMultiTierCache({ tenantId: normalizedTenant, domain: "rbac", key: "matrix" });
+  await invalidateMultiTierCache({ tenantId: normalizedTenant, domain: "rbac", key: "catalog" });
 }

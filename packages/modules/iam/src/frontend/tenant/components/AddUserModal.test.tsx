@@ -18,8 +18,13 @@ vi.mock("framer-motion", () => {
   };
 });
 
+const mockAuthUser = vi.hoisted(() => ({
+  role: "admin",
+  workspaceSubdomain: "demo",
+}));
+
 vi.mock("@mms/fe-core/auth/AuthContext", () => ({
-  useAuth: () => ({ user: { role: "admin" } }),
+  useAuth: () => ({ user: mockAuthUser }),
 }));
 
 vi.mock("../host/useGlobalSettings", () => ({
@@ -115,6 +120,12 @@ vi.mock("./AddUserModalStep2", () => ({
       >
         Pick Role
       </button>
+      <button
+        data-testid="pick-admin-role-btn"
+        onClick={() => setForm((prev: Record<string, unknown>) => ({ ...prev, role: "ADMIN" }))}
+      >
+        Pick Admin Role
+      </button>
     </div>
   ),
 }));
@@ -130,6 +141,8 @@ vi.mock("./AddUserModalStep3", () => ({
 describe("AddUserModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAuthUser.role = "admin";
+    mockAuthUser.workspaceSubdomain = "demo";
   });
 
   it("validates step 1 contact selection before allowing next step", () => {
@@ -266,6 +279,63 @@ describe("AddUserModal", () => {
       doneBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     expect(onClose).toHaveBeenCalled();
+
+    act(() => {
+      root.unmount();
+    });
+  });
+
+  it("allows a workspace Super User (SUPER_USER) to add a new Admin with normalized role and workspaceSubdomain", async () => {
+    mockAuthUser.role = "SUPER_USER";
+    mockAuthUser.workspaceSubdomain = "demo";
+    const onClose = vi.fn();
+    const onAdd = vi.fn().mockResolvedValue(undefined);
+
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    act(() => {
+      root.render(<AddUserModal onClose={onClose} onAdd={onAdd} />);
+    });
+
+    const pickContactBtn = container.querySelector('[data-testid="pick-contact-btn"]');
+    act(() => {
+      pickContactBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    let nextBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("users.addNext"),
+    );
+    act(() => {
+      nextBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const pickAdminBtn = container.querySelector('[data-testid="pick-admin-role-btn"]');
+    act(() => {
+      pickAdminBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    nextBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("users.addNext"),
+    );
+    act(() => {
+      nextBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const createBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("users.addCreate"),
+    );
+    await act(async () => {
+      createBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(onAdd).toHaveBeenCalledWith(
+      expect.objectContaining({
+        contactId: "c1",
+        email: "john@example.com",
+        role: "admin",
+        workspaceSubdomain: "demo",
+      }),
+    );
 
     act(() => {
       root.unmount();
