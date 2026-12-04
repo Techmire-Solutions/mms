@@ -7,17 +7,58 @@ function slugifyTitle(title: string): string {
   return title.toLowerCase().replace(/\s+/g, "-");
 }
 
-export async function exportVisualizerPng(options: {
-  chartElement: HTMLElement;
-  title: string;
-}): Promise<void> {
+async function renderChartToDataUrl(chartElement: HTMLElement): Promise<string> {
+  const svg = chartElement.querySelector("svg");
+  if (svg) {
+    const rect = svg.getBoundingClientRect();
+    const width = Math.max(Math.round(rect.width), 300);
+    const height = Math.max(Math.round(rect.height), 200);
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.setAttribute("width", String(width));
+    clone.setAttribute("height", String(height));
+
+    const svgData = new XMLSerializer().serializeToString(clone);
+    const svgBlob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Failed to load serialized chart SVG"));
+        image.src = url;
+      });
+      const scale = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas 2D context unavailable");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0, width, height);
+      return canvas.toDataURL("image/png");
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
   const html2canvas = (await import("html2canvas")).default;
-  const canvas = await html2canvas(options.chartElement, {
+  const canvas = await html2canvas(chartElement, {
     backgroundColor: "rgba(255, 255, 255, 1)",
     scale: 2,
     logging: false,
   });
-  const dataUrl = canvas.toDataURL("image/png");
+  return canvas.toDataURL("image/png");
+}
+
+export async function exportVisualizerPng(options: {
+  chartElement: HTMLElement;
+  title: string;
+}): Promise<void> {
+  const dataUrl = await renderChartToDataUrl(options.chartElement);
   const link = document.createElement("a");
   link.download = `${slugifyTitle(options.title)}-chart.png`;
   link.href = dataUrl;
@@ -51,21 +92,13 @@ export async function exportVisualizerPdf(options: {
   pdfFormat: string;
   pdfOrientation: "p" | "l";
 }): Promise<void> {
-  const [html2canvasModule, jsPDFModule, autoTableModule] = await Promise.all([
-    import("html2canvas"),
+  const [jsPDFModule, autoTableModule, dataUrl] = await Promise.all([
     import("jspdf"),
     import("jspdf-autotable"),
+    renderChartToDataUrl(options.chartElement),
   ]);
-  const html2canvas = html2canvasModule.default;
   const jsPDF = jsPDFModule.default;
   const autoTable = autoTableModule.default;
-
-  const canvas = await html2canvas(options.chartElement, {
-    backgroundColor: "rgba(255, 255, 255, 1)",
-    scale: 2,
-    logging: false,
-  });
-  const dataUrl = canvas.toDataURL("image/png");
   const { formatWidth } = getPdfPageDimensions(options.pdfFormat, options.pdfOrientation);
 
   const doc = new jsPDF({
