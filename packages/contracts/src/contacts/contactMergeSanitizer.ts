@@ -1,5 +1,6 @@
 import type { Contact } from "./contactEntityTypes.js";
 import { isValidDobIsoDate } from "../core/ageUtils.js";
+import { validatePhoneNumberByCountry } from "../core/phoneCountryRules.js";
 
 const PLACEHOLDER_DASH_RE = /^[—–-]+$/;
 
@@ -90,7 +91,7 @@ export function sanitizeMergedContactForWrite<T extends Record<string, unknown>>
   }
 
   if (Array.isArray(cleaned.phones)) {
-    cleaned.phones = cleaned.phones
+    const cleanedPhones = cleaned.phones
       .filter(
         (entry): entry is Record<string, unknown> =>
           Boolean(entry) &&
@@ -98,6 +99,26 @@ export function sanitizeMergedContactForWrite<T extends Record<string, unknown>>
           !isPlaceholderOrEmpty((entry as { number?: unknown }).number),
       )
       .map((entry) => stripNullishAndPlaceholders(entry, new Set(["number"])));
+
+    // Drop corrupted concatenated legacy duplicates (e.g. `31580130823122392870`)
+    // when a valid phone number (`3158013082`) is already present in the merged list.
+    const validPhoneDigits = cleanedPhones
+      .filter((entry) => {
+        const num = typeof entry.number === "string" ? entry.number : "";
+        const cc = typeof entry.countryCode === "string" ? entry.countryCode : undefined;
+        return validatePhoneNumberByCountry(num, cc).isValid;
+      })
+      .map((entry) => String(entry.number).replace(/\D/g, ""))
+      .filter((digits) => digits.length >= 7);
+
+    cleaned.phones = cleanedPhones.filter((entry) => {
+      if (validPhoneDigits.length === 0) return true;
+      const num = typeof entry.number === "string" ? entry.number : "";
+      const cc = typeof entry.countryCode === "string" ? entry.countryCode : undefined;
+      if (validatePhoneNumberByCountry(num, cc).isValid) return true;
+      const digits = num.replace(/\D/g, "");
+      return !validPhoneDigits.some((validDigits) => digits.includes(validDigits));
+    });
   }
 
   if (Array.isArray(cleaned.emails)) {

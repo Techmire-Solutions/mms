@@ -94,7 +94,9 @@ export async function mergeContactsById(
       viewerRole: options.viewerRole,
       fieldConfig: context.fieldConfig,
     });
-    const prepared = await prepareContactRecord(mergedSource, keepId, context);
+    const prepared = await prepareContactRecord(mergedSource, keepId, context, {
+      allowLegacyPhones: true,
+    });
     assertContactAttachmentUrls(prepared, tenant, [
       ...(keep.attachments ?? []).map((attachment) => attachment.url),
       ...(other.attachments ?? []).map((attachment) => attachment.url),
