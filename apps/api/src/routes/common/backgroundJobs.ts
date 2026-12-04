@@ -21,6 +21,15 @@ import { readStreamFromStorage } from "../../config/storage.js";
 import { enforceModuleAccess } from "../../middleware/requireTenantModule.js";
 import { buildContentDisposition } from "@mms/be-core/http/contentDisposition";
 
+function isMissingStorageObjectError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const code = (err as { code?: unknown }).code;
+  const name = (err as { name?: unknown }).name;
+  const statusCode = (err as { $metadata?: { httpStatusCode?: unknown } }).$metadata
+    ?.httpStatusCode;
+  return code === "ENOENT" || name === "NoSuchKey" || name === "NotFound" || statusCode === 404;
+}
+
 export default async function backgroundJobRoutes(
   fastify: FastifyInstance,
   _options: FastifyPluginOptions,
@@ -96,6 +105,9 @@ export default async function backgroundJobRoutes(
       return reply.send(payload);
     } catch (err) {
       reply.header("Content-Type", "application/json; charset=utf-8");
+      if (isMissingStorageObjectError(err)) {
+        return sendNotFound(reply, "Export file not found or expired");
+      }
       request.log.error(err, "Failed to stream export artifact");
       return sendDatabaseError(reply, "Failed to download export", err);
     }

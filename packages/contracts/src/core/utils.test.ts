@@ -298,6 +298,17 @@ describe("applyTitleCaseRecursive", () => {
     };
     expect(applyTitleCaseRecursive(input)).toEqual(expected);
   });
+
+  it("preserves export artifact metadata fields (storageType, contentType, filename, expiresAt)", () => {
+    const input = {
+      storageType: "s3",
+      contentType: "text/csv; charset=utf-8",
+      filename: "contacts-export.csv",
+      expiresAt: "2026-12-05T14:54:17.123Z",
+      key: "tenants/dq/exports/1700000-contacts.csv",
+    };
+    expect(applyTitleCaseRecursive(input)).toEqual(input);
+  });
 });
 
 describe("formatMoney", () => {
