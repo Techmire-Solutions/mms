@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AlertTriangle, Check } from "lucide-react";
 import type { ContactPreferences } from "@mms/contracts";
@@ -117,6 +117,12 @@ export function DuplicateDetectionModal({
       />
     </div>
   );
+
+  useEffect(() => {
+    if (searchQuery.trim().length > 0 && hasMore && !pairsFetching) {
+      onLoadMore();
+    }
+  }, [searchQuery, hasMore, pairsFetching, onLoadMore]);
 
   const filterTabs: Array<{ id: DuplicateTierFilter; label: string; count: number }> = [
     { id: "all", label: t("contacts.duplicates.filterAll"), count: tierCounts.all },
