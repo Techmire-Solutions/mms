@@ -91,7 +91,7 @@ export function CustomWidgetComfortableLayout({
       layout
       whileHover={{ y: -4, scale: 1.015 }}
       transition={{ type: "spring", stiffness: 350, damping: 25 }}
-      className={`p-5 flex flex-col justify-between shadow-sm relative group hover:shadow-surface-lg transition-all overflow-hidden ${
+      className={`w-full h-full min-w-0 p-5 flex flex-col justify-between shadow-sm relative group hover:shadow-surface-lg transition-all overflow-hidden ${
         alertScheme
           ? `rounded-2xl ${alertScheme.bg} ${alertScheme.border} ${alertScheme.glow} border-2`
           : WORK_SURFACE

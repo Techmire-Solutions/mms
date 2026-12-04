@@ -74,7 +74,7 @@ export function WidgetBuilderPreview({
             )}
             style={{ width: scalerSize, height: scalerSize }}
           >
-            {renderWidget(previewWidget, scalerSize < 140)}
+            {renderWidget(previewWidget, scalerSize < 180)}
           </div>
         </div>
       </div>
