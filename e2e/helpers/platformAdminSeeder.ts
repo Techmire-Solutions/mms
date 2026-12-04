@@ -12,6 +12,8 @@ export const E2E_PLATFORM_PERMISSIONS = [
   "settings",
   "admins",
   "system",
+  "contacts",
+  "messaging",
 ] as const;
 
 function resolveDatabaseUrl(): string {
