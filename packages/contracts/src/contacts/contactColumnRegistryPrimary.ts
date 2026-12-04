@@ -26,7 +26,7 @@ export const CONTACT_PRIMARY_COLUMNS: ColumnRegistryEntry[] = [
     labelKey: "contacts.columns.phone",
     enabled: true,
     order: 2,
-    sortable: false,
+    sortable: true,
     width: 140,
   },
   {
@@ -35,7 +35,7 @@ export const CONTACT_PRIMARY_COLUMNS: ColumnRegistryEntry[] = [
     labelKey: "contacts.columns.whatsapp",
     enabled: true,
     order: 3,
-    sortable: false,
+    sortable: true,
     width: 90,
   },
   {
@@ -44,7 +44,7 @@ export const CONTACT_PRIMARY_COLUMNS: ColumnRegistryEntry[] = [
     labelKey: "contacts.columns.email",
     enabled: true,
     order: 4,
-    sortable: false,
+    sortable: true,
     width: 180,
   },
   {

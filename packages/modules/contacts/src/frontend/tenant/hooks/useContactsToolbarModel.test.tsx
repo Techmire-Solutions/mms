@@ -81,10 +81,11 @@ describe("useContactsToolbarModel Hook", () => {
   it("offers only server-sortable columns, once per sort key, plus system sort options", async () => {
     const { root } = await mount();
 
-    // Custom fields and phone are not server-sortable (they used to sort by id);
-    // Lunar DOB shares Date of Birth's `dob` key, so it is listed once.
+    // Custom fields are not server-sortable; Lunar DOB shares Date of Birth's
+    // `dob` key so it is listed once; `phone` is server-sortable.
     expect(hookResult?.sortOptions).toEqual([
       { field: "name", label: "Name" },
+      { field: "phone", label: "Phone" },
       { field: "dob", label: "Date of Birth" },
       { field: "createdAt", label: "Recently Added" },
     ]);

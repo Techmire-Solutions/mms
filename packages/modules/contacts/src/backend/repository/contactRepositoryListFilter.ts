@@ -1,6 +1,12 @@
 import { eq, inArray, isNotNull, isNull, notInArray, sql, type SQL } from "drizzle-orm";
 import { CONTACT_SORT_FIELDS, isQueryFlagTrue, type ContactsListQuery } from "@mms/contracts";
-import { contacts, contactAddresses, contactTags } from "@mms/db/schema";
+import {
+  contacts,
+  contactAddresses,
+  contactEmails,
+  contactPhones,
+  contactTags,
+} from "@mms/db/schema";
 import { hasEmailSql, hasPhoneSql, hasWhatsAppSql } from "./contactRepositorySql.js";
 import {
   existsActiveStudentLinkSql,
@@ -16,6 +22,28 @@ function primaryAddressSql(column: "line1" | "city" | "state" | "country"): SQL 
       WHERE a.workspace_subdomain = ${contacts.workspaceSubdomain}
         AND a.contact_id = ${contacts.id}
       ORDER BY CASE WHEN a.is_primary THEN 0 ELSE 1 END, a.sort_order ASC
+      LIMIT 1
+    )`;
+}
+
+/** First phone number by primary flag then sort order (matches the Work phone cell). */
+function primaryPhoneSql(): SQL {
+  return sql`(
+      SELECT NULLIF(btrim(p.number), '') FROM ${contactPhones} p
+      WHERE p.workspace_subdomain = ${contacts.workspaceSubdomain}
+        AND p.contact_id = ${contacts.id}
+      ORDER BY CASE WHEN p.is_primary THEN 0 ELSE 1 END, p.sort_order ASC
+      LIMIT 1
+    )`;
+}
+
+/** First email address by primary flag then sort order (matches the Work email cell). */
+function primaryEmailSql(): SQL {
+  return sql`(
+      SELECT NULLIF(lower(btrim(e.address)), '') FROM ${contactEmails} e
+      WHERE e.workspace_subdomain = ${contacts.workspaceSubdomain}
+        AND e.contact_id = ${contacts.id}
+      ORDER BY CASE WHEN e.is_primary THEN 0 ELSE 1 END, e.sort_order ASC
       LIMIT 1
     )`;
 }
@@ -47,6 +75,15 @@ function sortExpression(field: string): { expression: SQL; nullable: boolean } |
       return { expression: sql`${contacts.isSyed}`, nullable: false };
     case "gender":
       return { expression: sql`NULLIF(lower(btrim(${contacts.gender})), '')`, nullable: true };
+    case "phone":
+      return { expression: primaryPhoneSql(), nullable: true };
+    case "email":
+      return { expression: primaryEmailSql(), nullable: true };
+    case "whatsapp":
+      return {
+        expression: sql`NULLIF(lower(btrim(${contacts.whatsappStatus})), '')`,
+        nullable: true,
+      };
     case "cnic":
       return { expression: sql`NULLIF(btrim(${contacts.cnic}), '')`, nullable: true };
     case "dob":

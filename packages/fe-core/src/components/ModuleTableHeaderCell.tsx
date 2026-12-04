@@ -117,13 +117,13 @@ export const ModuleTableHeaderCell = function ModuleTableHeaderCell({
           {children}
           {isSorted ? (
             sortDir === "asc" ? (
-              <ChevronUp className="w-3 h-3 text-primary" aria-hidden="true" />
+              <ChevronUp className="w-3 h-3 shrink-0 text-primary" aria-hidden="true" />
             ) : (
-              <ChevronDown className="w-3 h-3 text-primary" aria-hidden="true" />
+              <ChevronDown className="w-3 h-3 shrink-0 text-primary" aria-hidden="true" />
             )
           ) : (
             <ArrowUpDown
-              className="w-3 h-3 opacity-0 group-hover/sort:opacity-40 group-focus-visible/sort:opacity-40 transition-opacity"
+              className="w-3 h-3 shrink-0 opacity-40 group-hover/sort:opacity-80 group-focus-visible/sort:opacity-80 transition-opacity"
               aria-hidden="true"
             />
           )}

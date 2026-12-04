@@ -149,11 +149,11 @@ describe("ContactsListDesktopTable Component", () => {
     const inactiveSortIndicators = thead.match(/lucide-arrow-up-down/g) ?? [];
 
     // Only the actively sorted column (`name`) renders a directional chevron;
-    // `city` renders the hover-only ArrowUpDown; `phone` and `lunarDob` are not sortable.
+    // `phone` and `city` render visible ArrowUpDown indicators; `lunarDob` is not sortable.
     expect(activeSortIndicators).toHaveLength(1);
-    expect(inactiveSortIndicators).toHaveLength(1);
-    expect(thead).toMatch(/>Phone</);
-    expect(thead).not.toMatch(/<button[^>]*>Phone/);
+    expect(inactiveSortIndicators).toHaveLength(2);
+    expect(thead).toMatch(/<button[^>]*>Phone/);
+    expect(thead).not.toMatch(/<button[^>]*>Lunar DOB/);
   });
 
   it("renders bottom padding and horizontal scrollbar container without clipping", () => {

@@ -13,16 +13,18 @@ describe("Contacts sort field SSOT", () => {
     expect(unsupported).toEqual([]);
   });
 
-  it("maps columns to their declared sortField (lunar DOB does not alias dob to avoid dual sort arrows)", () => {
+  it("maps primary columns including phone, whatsapp, and email to server sort keys", () => {
     expect(resolveContactColumnSortField("lunarDob")).toBeUndefined();
     expect(resolveContactColumnSortField("dob")).toBe("dob");
     expect(resolveContactColumnSortField("name")).toBe("name");
     expect(resolveContactColumnSortField("city")).toBe("city");
+    expect(resolveContactColumnSortField("phone")).toBe("phone");
+    expect(resolveContactColumnSortField("whatsapp")).toBe("whatsapp");
+    expect(resolveContactColumnSortField("email")).toBe("email");
   });
 
   it("returns undefined for non-sortable, custom, and unknown columns", () => {
-    expect(resolveContactColumnSortField("phone")).toBeUndefined();
-    expect(resolveContactColumnSortField("email")).toBeUndefined();
+    expect(resolveContactColumnSortField("socials_platform")).toBeUndefined();
     expect(resolveContactColumnSortField("custom_favouriteColour")).toBeUndefined();
     expect(resolveContactColumnSortField("")).toBeUndefined();
   });
