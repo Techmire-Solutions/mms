@@ -44,6 +44,7 @@ describe("ProgressBar component - Modern Web Guidance: accessibility", () => {
 
     const progress = container.querySelector('[role="progressbar"]');
     expect(progress?.getAttribute("aria-valuetext")).toBe("75% Complete");
+    expect(progress?.getAttribute("aria-label")).toBe("75% Complete");
   });
 
   it("formats aria-valuetext using custom formatValueText function", async () => {

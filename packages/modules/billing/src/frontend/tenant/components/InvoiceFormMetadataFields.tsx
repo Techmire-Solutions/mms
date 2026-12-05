@@ -1,5 +1,5 @@
 import React from "react";
-import { School, Calendar, DollarSign, Tag } from "lucide-react";
+import { School, BookOpen, Coins, Tag } from "lucide-react";
 import { DatePicker } from "@mms/fe-core/components/DatePicker";
 import { FORM_INPUT, FORM_INPUT_ERROR } from "@mms/ui";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
@@ -40,7 +40,7 @@ export function InvoiceFormMetadataFields({
 
       <Field id="invoice-session" label={t("finance.form.session")} required error={errors.session}>
         <div className="relative flex items-center group/input">
-          <Calendar className="absolute start-3.5 w-4 h-4 text-muted-foreground/60 group-focus-within/input:text-primary transition-colors pointer-events-none" />
+          <BookOpen className="absolute start-3.5 w-4 h-4 text-muted-foreground/60 group-focus-within/input:text-primary transition-colors pointer-events-none" />
           <Input
             id="invoice-session"
             name="session"
@@ -59,7 +59,7 @@ export function InvoiceFormMetadataFields({
         error={errors.baseFee}
       >
         <div className="relative flex items-center group/input">
-          <DollarSign className="absolute start-3.5 w-4 h-4 text-muted-foreground/60 group-focus-within/input:text-primary transition-colors pointer-events-none" />
+          <Coins className="absolute start-3.5 w-4 h-4 text-muted-foreground/60 group-focus-within/input:text-primary transition-colors pointer-events-none" />
           <Input
             id="invoice-base-fee"
             name="baseFee"

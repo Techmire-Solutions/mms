@@ -183,6 +183,7 @@ export const EnrollmentWizard = function EnrollmentWizard({
       </div>
       <form
         id="enrollment-wizard-form"
+        className="pb-24"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();

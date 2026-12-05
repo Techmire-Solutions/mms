@@ -99,6 +99,9 @@ export function ProgressBar({
   return (
     <div
       role="progressbar"
+      aria-label={
+        props["aria-label"] ?? (typeof label === "string" && label.trim() ? label : valueText)
+      }
       aria-valuenow={Math.round(pct)}
       aria-valuemin={0}
       aria-valuemax={100}

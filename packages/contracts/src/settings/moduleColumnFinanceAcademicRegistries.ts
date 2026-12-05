@@ -67,7 +67,7 @@ export function buildFinancePaymentWorkColumnRegistry(
     labels,
     true,
     FINANCE_PAYMENT_COLUMN_KINDS,
-  );
+  ).map((column) => ({ ...column, enabled: column.key !== "note" }));
 }
 
 export interface AttendanceWorkColumnLabels {

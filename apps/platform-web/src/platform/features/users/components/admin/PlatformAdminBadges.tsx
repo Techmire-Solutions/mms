@@ -44,6 +44,50 @@ export function PlatformAdminStatusBadges({
   );
 }
 
+/** Role-only badge for the admins table's Role column. */
+export function PlatformAdminRoleBadge({
+  admin,
+}: PlatformAdminStatusBadgesProps): React.JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <StatusBadge
+      status={admin.role}
+      config={{
+        super_user: {
+          label: t("platform.roleSuperUser"),
+          cls: SEMANTIC_BADGE.primary,
+        },
+        admin: { label: t("platform.roleAdmin"), cls: SEMANTIC_BADGE.muted },
+      }}
+      size="sm"
+    />
+  );
+}
+
+/** Account state only (Active / Disabled) for the admins table's Status column. */
+export function PlatformAdminAccountStatusBadge({
+  admin,
+}: PlatformAdminStatusBadgesProps): React.JSX.Element {
+  const { t } = useTranslation();
+  const isDisabled = Boolean(admin.disabledAt);
+  return (
+    <StatusBadge
+      status={isDisabled ? "disabled" : "active"}
+      config={{
+        active: {
+          label: t("platform.adminActive"),
+          cls: SEMANTIC_BADGE.success,
+        },
+        disabled: {
+          label: t("platform.adminDisabled"),
+          cls: SEMANTIC_BADGE.destructive,
+        },
+      }}
+      size="sm"
+    />
+  );
+}
+
 export interface PlatformAdminPermissionsBadgesProps {
   admin: PlatformUserProfile;
 }

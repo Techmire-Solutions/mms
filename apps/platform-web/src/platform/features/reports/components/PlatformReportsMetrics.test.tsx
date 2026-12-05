@@ -2,7 +2,6 @@ import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PlatformReportsMetrics } from "@/platform/features/reports/components/PlatformReportsMetrics";
-import { FULL_PLATFORM_ADMIN_PERMISSIONS } from "@mms/contracts";
 
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({
@@ -17,13 +16,7 @@ describe("PlatformReportsMetrics Component", () => {
         totalWorkspaces={10}
         activeWorkspaces={8}
         activeRate={80}
-        platformUser={{
-          id: "1",
-          name: "Alice Operator",
-          email: "a@mms.local",
-          role: "super_user",
-          permissions: FULL_PLATFORM_ADMIN_PERMISSIONS,
-        }}
+        verificationRequired={3}
         isReady={true}
         isError={false}
       />,
@@ -31,7 +24,8 @@ describe("PlatformReportsMetrics Component", () => {
 
     expect(html).toContain("8 / 10");
     expect(html).toContain("80%");
-    expect(html).toContain("Alice Operator");
+    expect(html).toContain("platform.emailVerificationRequired");
+    expect(html).toContain(">3<");
     expect(html).toContain("platform.workspaceActive");
     expect(html).toContain("platform.activationRate");
   });
@@ -42,6 +36,7 @@ describe("PlatformReportsMetrics Component", () => {
         totalWorkspaces={0}
         activeWorkspaces={0}
         activeRate={0}
+        verificationRequired={0}
         isReady={false}
         isError={true}
       />,

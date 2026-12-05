@@ -49,7 +49,7 @@ export function EnterMarksExamSelector({
               className={cn(
                 "px-3.5 py-2 rounded-lg border text-sm font-semibold transition-all",
                 isSelected
-                  ? "border-primary bg-primary/5 text-primary"
+                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
                   : "border-border bg-card hover:bg-muted text-foreground",
               )}
             >

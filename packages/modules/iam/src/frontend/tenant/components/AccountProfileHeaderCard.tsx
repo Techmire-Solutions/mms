@@ -1,7 +1,12 @@
 import type React from "react";
 import type { ChangeEvent, RefObject } from "react";
 import { Camera } from "lucide-react";
-import { getInitials, type TenantUserProfile } from "@mms/contracts";
+import {
+  DEFAULT_WORKSPACE_ROLES,
+  getInitials,
+  type AppTranslationKey,
+  type TenantUserProfile,
+} from "@mms/contracts";
 import { Button } from "@mms/ui";
 import { Badge } from "@mms/ui";
 import { Card, CardContent } from "@mms/ui";
@@ -26,6 +31,10 @@ export function AccountProfileHeaderCard({
   onFileChange,
 }: AccountProfileHeaderCardProps): React.JSX.Element {
   const { t } = useTranslation();
+  const roleLabelKey = DEFAULT_WORKSPACE_ROLES.find((role) => role.id === profile.role)?.labelKey;
+  const roleLabel = roleLabelKey
+    ? t(roleLabelKey as AppTranslationKey)
+    : profile.role.replace(/_/g, " ");
 
   return (
     // CardContent pads itself; `ps-0` keeps Card from adding the stripe inset on top.
@@ -83,7 +92,7 @@ export function AccountProfileHeaderCard({
             </h1>
             <div className="flex flex-wrap items-center gap-2 justify-center md:justify-start">
               <Badge pill tone="primary" className="capitalize">
-                {profile.role}
+                {roleLabel}
               </Badge>
               <span className="text-xs text-muted-foreground">{profile.loginEmail}</span>
             </div>

@@ -47,8 +47,8 @@
     "@ts-rest/core": "^3.52.1",
     "@ts-rest/fastify": "^3.52.1",
     "drizzle-orm": "catalog:",
-    "zod": "catalog:",
-    "lucide-react": "^1.78.0"
+    "lucide-react": "^1.87.0",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "fastify": "^5.12.8",
@@ -57,16 +57,16 @@
   },
   "devDependencies": {
     "@mms/eslint-config": "workspace:*",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "fastify": "catalog:",
     "happy-dom": "^21.0.4",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "~7.0.2",
     "vite": "catalog:",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }

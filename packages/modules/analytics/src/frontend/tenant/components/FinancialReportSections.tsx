@@ -7,7 +7,6 @@ import { ReportChartCard } from "./ReportChartCard";
 import { Card } from "@mms/ui";
 import { CARD_STRIPE_INSET } from "@mms/fe-core/ui/semanticTone";
 import { cn } from "@mms/ui";
-import { Button } from "@mms/ui";
 import { useFinanceCurrency } from "../host/useCurrency";
 import { chartDirection } from "../host/reportLibs";
 import { EmptyState } from "@mms/ui";
@@ -129,13 +128,12 @@ export const FinancialReportCharts = function FinancialReportCharts({
           </h3>
           <div className="space-y-2">
             {monthlyFeeCollection.map((monthTotals: any) => (
-              <Button
+              <button
                 key={monthTotals.month}
                 type="button"
-                variant="ghost"
                 onClick={() => onToggleMonthFilter(monthTotals.month)}
                 aria-pressed={selectedMonth === monthTotals.month}
-                className={`flex min-h-11 h-auto w-full items-center gap-3 px-2 py-1.5 justify-start ${
+                className={`flex min-h-11 h-auto w-full items-center gap-3 rounded-lg px-2 py-1.5 text-start transition-colors hover:bg-muted ${
                   selectedMonth === monthTotals.month ? "bg-primary/10 text-primary" : ""
                 }`}
               >
@@ -144,13 +142,14 @@ export const FinancialReportCharts = function FinancialReportCharts({
                 </span>
                 <ProgressBar
                   className="flex-1 gap-3"
+                  aria-label={`${t("finance.report.collectionRateTitle")} — ${monthTotals.month}`}
                   value={monthTotals.rate}
                   size="md"
                   fillClassName="bg-primary"
                   label={`${monthTotals.rate}%`}
                   labelClassName="w-10 text-end text-foreground"
                 />
-              </Button>
+              </button>
             ))}
           </div>
         </Card>

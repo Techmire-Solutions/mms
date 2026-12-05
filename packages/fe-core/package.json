@@ -362,21 +362,21 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.8",
+    "@hookform/resolvers": "^7.0.10",
     "@jsquash/webp": "1.5.0",
     "@mms/contracts": "workspace:*",
     "@mms/ui": "workspace:*",
     "@photostructure/tz-lookup": "^11.8.0",
-    "@sentry/react": "^11.17.0",
+    "@sentry/react": "^11.23.0",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-table": "^8.21.3",
-    "@tanstack/react-virtual": "^3.14.28",
+    "@tanstack/react-virtual": "^3.14.32",
     "@ts-rest/core": "^3.52.1",
     "@ts-rest/react-query": "catalog:",
     "framer-motion": "^14.14.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
-    "lucide-react": "^1.78.0",
+    "lucide-react": "^1.87.0",
     "react-day-picker": "^10.0.2",
     "react-hook-form": "^7.92.0",
     "react-router-dom": "catalog:",
@@ -391,15 +391,15 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@mms/eslint-config": "workspace:*",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "happy-dom": "^21.0.4",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "~7.0.2",
     "vite": "catalog:",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }

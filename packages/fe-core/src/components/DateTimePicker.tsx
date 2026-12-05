@@ -58,31 +58,37 @@ export function DateTimePicker({
   };
 
   return (
-    <div className={cn("@container grid grid-cols-1 gap-2 @sm:grid-cols-2", className)}>
-      <DatePicker
-        id={resolvedId}
-        name={resolvedName}
-        value={dateValue}
-        onChange={(nextDate) => emit(nextDate, timeValue)}
-        required={required}
-        disabled={disabled}
-        className={dateErrorClass}
-        aria-label={dateAriaLabel || t("dateTimePicker.dateAria")}
-        aria-invalid={invalid}
-        aria-describedby={ariaDescribedBy}
-      />
-      <TimePicker
-        id={`${resolvedId}-time`}
-        name={`${resolvedName}-time`}
-        value={timeValue}
-        onChange={(nextTime) => emit(dateValue, nextTime)}
-        required={required && Boolean(dateValue)}
-        disabled={disabled || !dateValue}
-        className={timeErrorClass}
-        aria-label={timeAriaLabel || t("dateTimePicker.timeAria")}
-        aria-invalid={invalid}
-        aria-describedby={ariaDescribedBy}
-      />
+    // The `@container` must be an ancestor of the grid: applying it to the grid
+    // itself made `@sm:` resolve against the surrounding form/modal (~670px), so
+    // the date and time inputs were forced side-by-side inside a ~300px field and
+    // the time placeholder clipped.
+    <div className={cn("@container", className)}>
+      <div className="grid grid-cols-1 gap-2 @sm:grid-cols-2">
+        <DatePicker
+          id={resolvedId}
+          name={resolvedName}
+          value={dateValue}
+          onChange={(nextDate) => emit(nextDate, timeValue)}
+          required={required}
+          disabled={disabled}
+          className={dateErrorClass}
+          aria-label={dateAriaLabel || t("dateTimePicker.dateAria")}
+          aria-invalid={invalid}
+          aria-describedby={ariaDescribedBy}
+        />
+        <TimePicker
+          id={`${resolvedId}-time`}
+          name={`${resolvedName}-time`}
+          value={timeValue}
+          onChange={(nextTime) => emit(dateValue, nextTime)}
+          required={required && Boolean(dateValue)}
+          disabled={disabled || !dateValue}
+          className={timeErrorClass}
+          aria-label={timeAriaLabel || t("dateTimePicker.timeAria")}
+          aria-invalid={invalid}
+          aria-describedby={ariaDescribedBy}
+        />
+      </div>
     </div>
   );
 }

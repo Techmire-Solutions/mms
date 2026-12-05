@@ -33,7 +33,7 @@ export const PRINT_COLORS = {
   primaryBlue: "#0369a1",
   skyDivider: "#0284c7",
   accentAmber: "#b45309",
-  successGreen: "#16a34a",
+  successGreen: "#15803d",
   emeraldGreen: "#047857",
   dangerRed: "#dc2626",
   highlightBg: "#f0f9ff",
@@ -43,15 +43,15 @@ export const PRINT_COLORS = {
 
 export const PRINT_NEUTRAL_PALETTE = {
   text: "#222222",
-  muted: "#888888",
+  muted: "#6b7280",
   caption: "#6b7280",
-  subcaption: "#9ca3af",
+  subcaption: "#6b7280",
   body: "#4b5563",
   emphasis: "#374151",
   label: "#555555",
-  labelLight: "#777777",
+  labelLight: "#6b7280",
   border: "#e5e7eb",
-  placeholder: "#cccccc",
+  placeholder: "#6b7280",
   paper: "#ffffff",
 } as const;
 
@@ -60,7 +60,7 @@ export const PRINT_NEUTRAL_PALETTE = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Vibrant emerald used for decorative dividers and brand accents. */
-export const PRINT_EMERALD = "#059669";
+export const PRINT_EMERALD = "#047857";
 /** Lighter emerald highlight used for backgrounds, secondary accents. */
 export const PRINT_EMERALD_LIGHT = "#10b981";
 /** Deep emerald for primary headings, section titles, strong accents. */
@@ -79,7 +79,7 @@ export const PRINT_BLUE_DIVIDER = "#0284c7";
 /** Danger/overdue red for balance due, receipt numbers, negative amounts. */
 export const PRINT_RED_DANGER = "#dc2626";
 /** Success green for paid amounts, cleared balances, passing grades. */
-export const PRINT_GREEN_SUCCESS = "#16a34a";
+export const PRINT_GREEN_SUCCESS = "#15803d";
 /** Deep amber for warnings, conditional grades, secondary status lines. */
 export const PRINT_AMBER_DEEP = "#b45309";
 

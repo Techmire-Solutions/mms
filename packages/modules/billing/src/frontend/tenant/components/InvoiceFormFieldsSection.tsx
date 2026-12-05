@@ -63,8 +63,8 @@ export const InvoiceFormFieldsSection = function InvoiceFormFieldsSection({
               kind="student"
               id="invoice-student-id-select"
               name="studentId"
-              label={t("finance.form.studentId")}
-              searchLabel={t("finance.form.studentId")}
+              label={t("finance.form.student")}
+              searchLabel={t("finance.form.student")}
               searchPlaceholder={t("registryPerson.searchPlaceholder")}
               value={draft.studentId}
               onPick={(id: any, name: any) => {

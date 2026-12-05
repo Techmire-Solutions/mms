@@ -31,8 +31,8 @@ vi.mock("@/platform/hooks/usePlatformPermissions", () => ({
   }),
 }));
 
-vi.mock("@/platform/features/workspaces/hooks/usePlatformWorkspaces", () => ({
-  usePlatformWorkspaces: () => ({
+vi.mock("@/platform/features/workspaces/hooks/useAllPlatformWorkspaces", () => ({
+  useAllPlatformWorkspaces: () => ({
     data: [
       {
         subdomain: "demo",
@@ -43,8 +43,10 @@ vi.mock("@/platform/features/workspaces/hooks/usePlatformWorkspaces", () => ({
         createdAt: "2026-01-01T00:00:00Z",
       },
     ],
+    total: 1,
     isLoading: false,
     isError: false,
+    refetch: vi.fn(),
   }),
 }));
 

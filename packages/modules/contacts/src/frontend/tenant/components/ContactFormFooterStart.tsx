@@ -1,7 +1,7 @@
 import type React from "react";
 import { getDisplayName, type AppTranslationKey, type Contact } from "@mms/contracts";
 import type { useContactFormDraft } from "../hooks/useContactFormDraft";
-import { FormFooterEntityChip, FormFooterErrorChip } from "@mms/ui/app/FormFooterChip";
+import { FormFooterEntityChip, FormFooterHintChip } from "@mms/ui/app/FormFooterChip";
 import { Badge } from "@mms/ui";
 
 type FormDraft = ReturnType<typeof useContactFormDraft>;
@@ -29,13 +29,13 @@ export function ContactFormFooterStart({
   const missingFirstName = requireFirstName && !contactDraft.firstName?.trim();
   const missingGender = requireGender && !contactDraft.gender?.trim();
   if (missingFirstName && missingGender) {
-    return <FormFooterErrorChip>{t("contacts.form.requiredFieldsHint")}</FormFooterErrorChip>;
+    return <FormFooterHintChip>{t("contacts.form.requiredFieldsHint")}</FormFooterHintChip>;
   }
   if (missingFirstName) {
-    return <FormFooterErrorChip>{t("contacts.form.firstNameRequired")}</FormFooterErrorChip>;
+    return <FormFooterHintChip>{t("contacts.form.firstNameRequired")}</FormFooterHintChip>;
   }
   if (missingGender) {
-    return <FormFooterErrorChip>{t("contacts.form.requiredFieldsHint")}</FormFooterErrorChip>;
+    return <FormFooterHintChip>{t("contacts.form.requiredFieldsHint")}</FormFooterHintChip>;
   }
 
   const pluralize = (

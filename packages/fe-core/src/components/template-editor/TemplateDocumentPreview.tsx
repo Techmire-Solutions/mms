@@ -91,7 +91,11 @@ export function TemplateDocumentPreview<TPayload extends object = object>({
         }
         style={{
           position: "absolute",
-          left: templateElement.x,
+          // Mirror the authored LTR coordinate space when the document renders RTL.
+          left:
+            appDir === "rtl"
+              ? size.width - templateElement.x - templateElement.w
+              : templateElement.x,
           top: templateElement.y,
           width: templateElement.w,
           height: templateElement.h,
@@ -145,7 +149,7 @@ export function TemplateDocumentPreview<TPayload extends object = object>({
         boxShadow: showBoundary ? "0 2px 20px rgba(0,0,0,0.15)" : "none",
         border: showBoundary ? `1px solid ${printTokens.border}` : "none",
         transform: scale !== 1 ? `scale(${scale})` : undefined,
-        transformOrigin: scale !== 1 ? "top left" : undefined,
+        transformOrigin: scale !== 1 ? (appDir === "rtl" ? "top right" : "top left") : undefined,
         overflow: "hidden",
         breakAfter: breakAfter ? "page" : undefined,
         direction: appDir,

@@ -55,10 +55,7 @@ export function OutstandingFeesTableDesktopBody({
             <ModuleTableHeaderCell columnKey="student" className="px-5 py-3 select-none">
               {t("hasanat.columns.redemption.student")}
             </ModuleTableHeaderCell>
-            <ModuleTableHeaderCell
-              columnKey="class"
-              className="px-3 py-3 hidden sm:table-cell select-none"
-            >
+            <ModuleTableHeaderCell columnKey="class" className="hidden px-3 py-3 select-none">
               {t("sessions.report.colClass")}
             </ModuleTableHeaderCell>
             <ModuleTableHeaderCell
@@ -130,7 +127,7 @@ export function OutstandingFeesTableDesktopBody({
                     </TableCell>
                     <TableCell
                       truncate
-                      className="px-3 py-3 text-sm text-muted-foreground font-medium hidden sm:table-cell max-w-36"
+                      className="hidden px-3 py-3 text-sm text-muted-foreground font-medium max-w-36"
                     >
                       {outstandingFee.class}
                     </TableCell>
@@ -193,7 +190,7 @@ export function OutstandingFeesTableDesktopBody({
                 </TableCell>
                 <TableCell
                   truncate
-                  className="px-3 py-3 text-sm text-muted-foreground font-medium hidden sm:table-cell max-w-36"
+                  className="hidden px-3 py-3 text-sm text-muted-foreground font-medium max-w-36"
                 >
                   {outstandingFee.class}
                 </TableCell>

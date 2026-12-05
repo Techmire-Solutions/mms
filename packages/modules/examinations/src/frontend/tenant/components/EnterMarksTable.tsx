@@ -130,7 +130,7 @@ export function EnterMarksTable({
         onKeyDown={handleGridKeyDown}
       >
         {filteredStudents.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
+          <div role="listitem" className="p-8 text-center text-sm text-muted-foreground">
             {t("examinations.empty.results")}
           </div>
         ) : isVirtualized ? (

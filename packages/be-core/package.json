@@ -240,32 +240,32 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fastify/rate-limit": "^11.3.0",
     "@mms/contracts": "workspace:*",
     "@mms/db": "workspace:*",
     "@ts-rest/core": "^3.52.1",
     "@ts-rest/fastify": "^3.52.1",
-    "bullmq": "^6.7.8",
+    "bullmq": "^6.7.12",
     "drizzle-orm": "catalog:",
     "exceljs": "^4.4.0",
-    "ioredis": "^6.1.0",
-    "lru-cache": "^11.5.3",
-    "nodemailer": "^10.6.1",
+    "ioredis": "^6.1.1",
+    "lru-cache": "^11.5.4",
+    "nodemailer": "^10.6.3",
     "pino": "catalog:",
-    "zod": "catalog:",
-    "@fastify/rate-limit": "^11.3.0"
+    "zod": "catalog:"
   },
   "peerDependencies": {
-    "fastify": "^5.12.8",
-    "@fastify/rate-limit": "^10.3.0"
+    "@fastify/rate-limit": "^10.3.0",
+    "fastify": "^5.12.8"
   },
   "devDependencies": {
+    "@fastify/rate-limit": "^10.3.0",
     "@mms/eslint-config": "workspace:*",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "fastify": "catalog:",
     "typescript": "~7.0.2",
-    "vitest": "5.1.1",
-    "@fastify/rate-limit": "^10.3.0"
+    "vitest": "5.1.2"
   }
 }

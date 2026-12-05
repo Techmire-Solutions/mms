@@ -21,13 +21,22 @@ export function WorkshopCertificateTemplateEditor({
   fullscreen = false,
 }: WorkshopCertificateTemplateEditorProps): React.JSX.Element {
   const { t } = useTranslation();
+  // Keep the editor preview realistic — a certificate dated 2099 reads like a bug.
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  const isoDate = (date: Date): string => date.toISOString().slice(0, 10);
   const sampleData = buildWorkshopCertificatePayload(
     {
       contactName: "Amina Rahman",
-      certificateIssuedAt: "2099-03-03T09:00:00.000Z",
-      completedAt: "2099-03-02T10:00:00.000Z",
+      certificateIssuedAt: today.toISOString(),
+      completedAt: yesterday.toISOString(),
     },
-    { title: "Advanced Calligraphy", startDate: "2099-03-01", endDate: "2099-03-02" },
+    {
+      title: "Advanced Calligraphy",
+      startDate: isoDate(yesterday),
+      endDate: isoDate(today),
+    },
     {
       heading: t("workshops.certificate.heading"),
       statement: t("workshops.certificate.statement"),

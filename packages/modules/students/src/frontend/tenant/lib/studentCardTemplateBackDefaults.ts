@@ -18,7 +18,7 @@ export function getDefaultStudentCardBackElements(
       y: 10,
       w: 300,
       h: 14,
-      style: { fontSize: 8, fontWeight: "bold", color: "rgb(2, 132, 199)" },
+      style: { fontSize: 8, fontWeight: "bold", color: "rgb(3, 105, 161)" },
     },
     {
       id: "back_top_divider",
@@ -82,7 +82,7 @@ export function getDefaultStudentCardBackElements(
       y: 112,
       w: 200,
       h: 12,
-      style: { fontSize: 7, color: "rgb(2, 132, 199)", fontWeight: "600" },
+      style: { fontSize: 7, color: "rgb(3, 105, 161)", fontWeight: "600" },
     },
     {
       id: "back_qr",

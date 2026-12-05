@@ -83,7 +83,10 @@ export function OverdueObligationsWidgetList({
               <ModuleTableHeaderCell columnKey="student" className="px-5 py-3 select-none">
                 {t("hasanat.columns.redemption.student")}
               </ModuleTableHeaderCell>
-              <ModuleTableHeaderCell columnKey="obligation" className="px-3 py-3 select-none">
+              <ModuleTableHeaderCell
+                columnKey="obligation"
+                className="hidden px-3 py-3 select-none"
+              >
                 {t("nav.obligations")}
               </ModuleTableHeaderCell>
               <ModuleTableHeaderCell columnKey="dueDate" noWrap className="px-3 py-3 select-none">
@@ -120,7 +123,7 @@ export function OverdueObligationsWidgetList({
           <TableBody className="divide-y divide-border/50">
             {paginatedStudents.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={canWriteMessaging ? 6 : 5} className="p-0">
+                <TableCell colSpan={canWriteMessaging ? 5 : 4} className="p-0">
                   <EmptyState
                     title={t("finance.report.noInvoicesMatch")}
                     compact
@@ -155,7 +158,7 @@ export function OverdueObligationsWidgetList({
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell truncate className="px-3 py-3">
+                    <TableCell truncate className="hidden px-3 py-3">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <Scale
                           className="w-3.5 h-3.5 text-muted-foreground shrink-0"
@@ -171,10 +174,10 @@ export function OverdueObligationsWidgetList({
                     </TableCell>
                     <TableCell noWrap className="px-3 py-3">
                       <div>
-                        <p className="text-xs text-foreground font-semibold m-0 tabular-nums">
+                        <p className="text-xs text-foreground font-semibold m-0 whitespace-nowrap tabular-nums">
                           <DateText>{formatDate(overdueStudent.dueDate)}</DateText>
                         </p>
-                        <p className="text-xs text-destructive font-bold mt-0.5 m-0 uppercase tracking-wide tabular-nums">
+                        <p className="text-xs text-destructive font-bold mt-0.5 m-0 whitespace-nowrap uppercase tracking-wide tabular-nums">
                           {t("dashboard.widgets.daysOverdue", {
                             count: overdueStudent.daysOverdue,
                           })}

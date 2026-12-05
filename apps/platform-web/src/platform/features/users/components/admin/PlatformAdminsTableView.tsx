@@ -1,8 +1,6 @@
 import React from "react";
-import { Mail } from "lucide-react";
 import type { PlatformUserProfile } from "@mms/contracts";
 import { formatDate } from "@mms/contracts";
-import { useTranslation } from "@mms/fe-core/i18n";
 import { BiDiText } from "@mms/ui/app/BiDiText";
 import { WorkBatchTable, type WorkBatchTableColumn } from "@mms/fe-core/components/WorkBatchTable";
 import {
@@ -12,10 +10,12 @@ import {
 } from "@mms/fe-core/components/workBatchTableTypes";
 import { WORK_TABLE_ACTIONS_WIDTH_WIDE } from "@mms/fe-core/components/workBatchTableWidths";
 import {
-  PlatformAdminStatusBadges,
+  PlatformAdminAccountStatusBadge,
+  PlatformAdminRoleBadge,
   PlatformAdminPermissionsBadges,
 } from "@/platform/features/users/components/admin/PlatformAdminBadges";
 import { PlatformAdminActionButtons } from "@/platform/features/users/components/admin/PlatformAdminActionButtons";
+import { usePlatformPermissions } from "@/platform/hooks/usePlatformPermissions";
 import type { usePlatformUserDescriptor } from "@/platform/features/users/hooks/usePlatformUserDescriptor";
 import { toColumnResize, type DataTableColumnLayout } from "@mms/fe-core/components/data-table";
 import { resolveVisibleDescriptorColumns } from "@mms/fe-core/hooks/useDescriptorColumnLayout";
@@ -51,7 +51,10 @@ export function PlatformAdminsTableView({
   onToggleSelect,
   onToggleSelectAll,
 }: PlatformAdminsTableViewProps): React.JSX.Element {
-  const { t } = useTranslation();
+  const { isSuperUser } = usePlatformPermissions();
+  // Viewers without admin-management rights keep selection (bulk export) but
+  // should not get an empty Actions column consuming 224px on every row.
+  const canManageAdmins = isSuperUser;
 
   const selection = React.useMemo(() => {
     if (!selectedIds || !onToggleSelect || !onToggleSelectAll) return undefined;
@@ -77,42 +80,70 @@ export function PlatformAdminsTableView({
           headerClassName: "min-w-64 flex-1",
           cellClassName: "px-4 py-3 align-top min-w-64",
           render: (admin: PlatformUserProfile) => (
-            <div className="space-y-1">
-              <BiDiText as="p" className="font-bold text-foreground" titleFromContent>
-                {admin.name}
-              </BiDiText>
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Mail className="w-3.5 h-3.5" aria-hidden />
-                <span dir="ltr">{admin.email}</span>
-              </div>
-              {admin.createdAt ? (
-                <p className="text-2xs text-muted-foreground font-semibold mt-1">
-                  {t("platform.profileMemberSince")}: {formatDate(admin.createdAt)}
-                </p>
-              ) : null}
-            </div>
+            <BiDiText as="p" className="font-bold text-foreground" titleFromContent>
+              {admin.name}
+            </BiDiText>
           ),
         };
       }
-      if (col.id === "status") {
+      if (col.id === "email") {
         return {
-          id: "status",
-          kind: "status",
+          id: "email",
           label: col.label,
-          headerClassName: "w-40 min-w-40",
-          cellClassName: "px-4 py-3 align-top w-40 min-w-40",
-          render: (admin: PlatformUserProfile) => <PlatformAdminStatusBadges admin={admin} />,
+          width: 200,
+          headerClassName: "w-50 min-w-50",
+          cellClassName: "px-4 py-3 align-top w-50 min-w-50",
+          render: (admin: PlatformUserProfile) => (
+            <span className="text-sm text-muted-foreground" dir="ltr">
+              {admin.email}
+            </span>
+          ),
         };
       }
+      if (col.id === "role") {
+        return {
+          id: "role",
+          label: col.label,
+          width: 120,
+          headerClassName: "w-30 min-w-30",
+          cellClassName: "px-4 py-3 align-top w-30 min-w-30",
+          render: (admin: PlatformUserProfile) => <PlatformAdminRoleBadge admin={admin} />,
+        };
+      }
+      if (col.id === "status" || col.id === "disabledAt") {
+        return {
+          id: col.id,
+          label: col.label,
+          width: 120,
+          headerClassName: "w-30 min-w-30",
+          cellClassName: "px-4 py-3 align-top w-30 min-w-30",
+          render: (admin: PlatformUserProfile) => <PlatformAdminAccountStatusBadge admin={admin} />,
+        };
+      }
+      if (col.id === "createdAt") {
+        return {
+          id: "createdAt",
+          label: col.label,
+          width: 140,
+          headerClassName: "w-35 min-w-35",
+          cellClassName: "px-4 py-3 align-top w-35 min-w-35 whitespace-nowrap",
+          render: (admin: PlatformUserProfile) =>
+            admin.createdAt ? formatDate(admin.createdAt) : "—",
+        };
+      }
+      // Permission capabilities are shown by the cards view and the inspect/edit
+      // dialogs. A table column listing every capability made each row several
+      // hundred pixels tall, so it is not repeated here.
       return {
         id: col.id,
         label: col.label,
-        headerClassName: "w-48 min-w-48",
-        cellClassName: "px-4 py-3 align-top w-48 min-w-48",
+        width: 180,
+        headerClassName: "w-45 min-w-45",
+        cellClassName: "px-4 py-3 align-top w-45 min-w-45",
         render: (admin: PlatformUserProfile) => <PlatformAdminPermissionsBadges admin={admin} />,
       };
     });
-  }, [descriptor, columnLayout, t]);
+  }, [descriptor, columnLayout]);
 
   return (
     <WorkBatchTable
@@ -120,19 +151,23 @@ export function PlatformAdminsTableView({
       columns={columns}
       onRowClick={onInspect}
       selection={selection}
-      actionsHeaderClassName="w-56 min-w-56"
-      actionsCellClassName="w-56 min-w-56 align-top"
-      actionsWidth={WORK_TABLE_ACTIONS_WIDTH_WIDE}
-      renderRowActions={(admin) => (
-        <PlatformAdminActionButtons
-          admin={admin}
-          onEditAccess={onEditAccess}
-          onToggleStatus={onToggleStatus}
-          onDelete={onDelete}
-          verifyPending={verifyPending}
-          onVerifyEmail={onVerifyEmail}
-        />
-      )}
+      actionsHeaderClassName={canManageAdmins ? "w-56 min-w-56" : undefined}
+      actionsCellClassName={canManageAdmins ? "w-56 min-w-56 align-top" : undefined}
+      actionsWidth={canManageAdmins ? WORK_TABLE_ACTIONS_WIDTH_WIDE : undefined}
+      renderRowActions={
+        canManageAdmins
+          ? (admin) => (
+              <PlatformAdminActionButtons
+                admin={admin}
+                onEditAccess={onEditAccess}
+                onToggleStatus={onToggleStatus}
+                onDelete={onDelete}
+                verifyPending={verifyPending}
+                onVerifyEmail={onVerifyEmail}
+              />
+            )
+          : undefined
+      }
       rowClassName={() => WORK_TABLE_INTERACTIVE_ROW_CLASS}
       columnResize={toColumnResize(columnLayout)}
       containerClassName={WORK_TABLE_CONTAINER_CLASS}

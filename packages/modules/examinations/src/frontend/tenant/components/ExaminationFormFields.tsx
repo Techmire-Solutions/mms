@@ -203,35 +203,41 @@ export function ExaminationFormFields({
                 role="group"
                 aria-label={t("examinations.form.aria.assignClassesList")}
               >
-                {(() => {
-                  const classIdSet = new Set(examDraft.classIds ?? []);
-                  return classes.map((sessionClass: any) => {
-                    const active = classIdSet.has(sessionClass.id);
-                    return (
-                      <Button
-                        key={sessionClass.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => {
-                          const next = new Set(examDraft.classIds ?? []);
-                          if (next.has(sessionClass.id)) {
-                            next.delete(sessionClass.id);
-                          } else {
-                            next.add(sessionClass.id);
-                          }
-                          updateDraft({ classIds: [...next] });
-                        }}
-                        className={`px-3 py-1.5 rounded-lg border text-sm font-semibold transition-all ${
-                          active
-                            ? "bg-primary text-primary-foreground border-primary"
-                            : "border-border bg-muted hover:bg-muted/80 text-foreground"
-                        }`}
-                      >
-                        {sessionClass.name}
-                      </Button>
-                    );
-                  });
-                })()}
+                {classes.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {t("examinations.form.noClasses")}
+                  </p>
+                ) : (
+                  (() => {
+                    const classIdSet = new Set(examDraft.classIds ?? []);
+                    return classes.map((sessionClass: any) => {
+                      const active = classIdSet.has(sessionClass.id);
+                      return (
+                        <Button
+                          key={sessionClass.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            const next = new Set(examDraft.classIds ?? []);
+                            if (next.has(sessionClass.id)) {
+                              next.delete(sessionClass.id);
+                            } else {
+                              next.add(sessionClass.id);
+                            }
+                            updateDraft({ classIds: [...next] });
+                          }}
+                          className={`px-3 py-1.5 rounded-lg border text-sm font-semibold transition-all ${
+                            active
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "border-border bg-muted hover:bg-muted/80 text-foreground"
+                          }`}
+                        >
+                          {sessionClass.name}
+                        </Button>
+                      );
+                    });
+                  })()
+                )}
               </div>
             </Field>
           </div>

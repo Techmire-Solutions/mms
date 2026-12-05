@@ -25,6 +25,7 @@ describe("PlatformProfileCard Component", () => {
     expect(html).toContain("platform.profileEmail");
     expect(html).toContain("platform.profileMemberSince");
     expect(html).toContain("platform.profileEmailVerified");
+    expect(html).toContain("break-all");
   });
 
   it("omits verification banner when email is not verified", () => {

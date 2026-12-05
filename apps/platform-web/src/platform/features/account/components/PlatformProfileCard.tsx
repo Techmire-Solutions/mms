@@ -21,12 +21,17 @@ export function PlatformProfileCard({
   return (
     <SectionCard accentColor="primary" className="text-start">
       <div className="space-y-4">
-        <div className="flex items-center gap-3 text-sm">
-          <Mail className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden />
-          <span className="text-muted-foreground">{t("platform.profileEmail")}</span>
-          <span className="font-semibold text-foreground ms-auto truncate max-w-filter-sm">
-            {profile.email}
-          </span>
+        <div className="flex items-start gap-3 text-sm">
+          <Mail className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          <div className="min-w-0">
+            <span className="block text-muted-foreground">{t("platform.profileEmail")}</span>
+            <span
+              className="mt-0.5 block break-all font-semibold text-foreground"
+              title={profile.email}
+            >
+              {profile.email}
+            </span>
+          </div>
         </div>
         {memberSince ? (
           <div className="flex items-center gap-3 text-sm">

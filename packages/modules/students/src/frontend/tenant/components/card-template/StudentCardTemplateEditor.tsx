@@ -229,12 +229,11 @@ export function StudentCardTemplateEditor({
           <TemplateSaveConflictBanner onReload={handleReload} t={t} />
         </div>
       )}
-      {/* Side Switcher Bar */}
-      <div className="flex items-center justify-between px-4 py-2 bg-card border-b border-border text-xs shrink-0">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-foreground">{t("students.cardTemplate.title")}</span>
-          <span className="text-muted-foreground">({sideLabel})</span>
-        </div>
+      {/* Side switcher only — the TemplateEditor toolbar already owns the title. */}
+      <div
+        data-testid="card-side-switcher-bar"
+        className="flex items-center justify-end px-4 py-2 bg-card border-b border-border text-xs shrink-0"
+      >
         <StudentCardSideSwitcher activeSide={activeSide} onSelectSide={setActiveSide} t={t} />
       </div>
 

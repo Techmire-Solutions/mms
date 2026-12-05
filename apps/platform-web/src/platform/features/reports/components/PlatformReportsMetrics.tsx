@@ -3,13 +3,12 @@ import { Globe, TrendingUp, ShieldCheck } from "lucide-react";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { ModuleCommandMetricsGrid } from "@mms/fe-core/components/ModuleCommandMetricsGrid";
 import { StatsSkeleton } from "@mms/ui";
-import type { PlatformUser } from "@mms/contracts";
 
 interface PlatformReportsMetricsProps {
   totalWorkspaces: number;
   activeWorkspaces: number;
   activeRate: number;
-  platformUser?: PlatformUser | null;
+  verificationRequired: number;
   isReady: boolean;
   isError: boolean;
 }
@@ -18,7 +17,7 @@ export function PlatformReportsMetrics({
   totalWorkspaces,
   activeWorkspaces,
   activeRate,
-  platformUser,
+  verificationRequired,
   isReady,
   isError,
 }: PlatformReportsMetricsProps): React.JSX.Element | null {
@@ -44,9 +43,9 @@ export function PlatformReportsMetrics({
         },
         {
           icon: ShieldCheck,
-          label: t("platform.roleSuperUser"),
-          value: platformUser?.name ?? t("platform.operatorRole"),
-          accent: "warning",
+          label: t("platform.emailVerificationRequired"),
+          value: verificationRequired,
+          accent: "info",
         },
       ]}
     />

@@ -171,6 +171,7 @@ export function QuestionBank({
         onColumnResize={onColumnResize}
         onToggleSelectedQuestion={onToggleSelectedQuestion}
         onRowClick={onRowClick}
+        onAddQuestion={openNewQuestion}
         t={t}
       />
 

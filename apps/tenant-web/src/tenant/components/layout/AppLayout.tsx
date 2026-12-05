@@ -108,7 +108,10 @@ export default function AppLayout(): React.JSX.Element {
                       </span>
                     </div>
                   )}
-                  <span className="min-w-0 truncate text-sm font-semibold">
+                  <span
+                    className="min-w-0 truncate text-sm font-semibold"
+                    title={branding.madrasaName || t("entry.productName")}
+                  >
                     {branding.madrasaName || t("entry.productName")}
                   </span>
                 </div>

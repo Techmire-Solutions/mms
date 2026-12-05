@@ -127,6 +127,13 @@ describe("InvoiceReceiptModal", () => {
     expect(container.textContent).toContain("Zaid Khan");
   });
 
+  it("keeps the offscreen print source out of print layout", async () => {
+    const container = await renderModal([invoice("1")]);
+
+    const printSource = container.querySelector('div[class*="print:hidden"]');
+    expect(printSource?.className).toContain("print:hidden");
+  });
+
   it("prints the rendered template, not a hardcoded receipt", async () => {
     const win = fakePrintWindow();
     const openSpy = vi.spyOn(window, "open").mockReturnValue(win as unknown as Window);

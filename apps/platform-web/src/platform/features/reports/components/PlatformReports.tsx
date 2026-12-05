@@ -7,7 +7,7 @@ import { useReducedMotion } from "@mms/ui/app/useReducedMotion";
 import { Button } from "@mms/ui";
 import { ExportToolbar, type ExportColumn } from "@mms/fe-core/components/ExportToolbar";
 import { usePlatformPermissions } from "@/platform/hooks/usePlatformPermissions";
-import { usePlatformWorkspaces } from "@/platform/features/workspaces/hooks/usePlatformWorkspaces";
+import { useAllPlatformWorkspaces } from "@/platform/features/workspaces/hooks/useAllPlatformWorkspaces";
 import { containerVariantsConsole, itemVariants } from "@/lib/motion";
 import { PlatformReportsMetrics } from "@/platform/features/reports/components/PlatformReportsMetrics";
 import { PlatformReportsGrowthChart } from "@/platform/features/reports/components/PlatformReportsGrowthChart";
@@ -41,7 +41,7 @@ export function PlatformReports(): React.JSX.Element {
     data: workspaces,
     isLoading: workspacesLoading,
     isError: workspacesError,
-  } = usePlatformWorkspaces({ limit: 100 });
+  } = useAllPlatformWorkspaces();
 
   const totalWorkspaces = workspaces?.length ?? 0;
   const activeWorkspaces = workspaces?.filter((w) => w.enabled).length ?? 0;
@@ -116,7 +116,7 @@ export function PlatformReports(): React.JSX.Element {
           totalWorkspaces={totalWorkspaces}
           activeWorkspaces={activeWorkspaces}
           activeRate={activeRate}
-          platformUser={platformUser}
+          verificationRequired={verifyRequiredCount}
           isReady={metricsReady}
           isError={workspacesError}
         />

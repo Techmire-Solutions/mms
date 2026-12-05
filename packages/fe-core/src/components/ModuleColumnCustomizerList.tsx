@@ -36,7 +36,7 @@ export const ModuleColumnCustomizerList = function ModuleColumnCustomizerList({
   }
 
   return (
-    <div className="max-h-72 overflow-y-auto pe-1 space-y-3">
+    <div className="max-h-96 overflow-y-auto pe-1 space-y-3">
       {!isSearching && (showAll || hideAll) && (hasNonFixedHidden || hasNonFixedVisible) && (
         <div className="flex items-center justify-between gap-1 pb-1 border-b border-border/40 text-3xs">
           {showAll && hasNonFixedHidden ? (

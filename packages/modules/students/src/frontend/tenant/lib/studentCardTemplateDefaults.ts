@@ -33,7 +33,7 @@ export function getDefaultStudentCardTemplate(branding?: BrandingInfo): StudentC
         y: 25,
         w: 220,
         h: 12,
-        style: { fontSize: 7, fontWeight: "bold", color: "rgb(2, 132, 199)" },
+        style: { fontSize: 7, fontWeight: "bold", color: "rgb(3, 105, 161)" },
       },
       {
         id: "top_divider",
@@ -81,7 +81,7 @@ export function getDefaultStudentCardTemplate(branding?: BrandingInfo): StudentC
         y: 62,
         w: 160,
         h: 13,
-        style: { fontSize: 8, fontWeight: "600", color: "rgb(2, 132, 199)" },
+        style: { fontSize: 8, fontWeight: "600", color: "rgb(3, 105, 161)" },
       },
       {
         id: "guardian_name",

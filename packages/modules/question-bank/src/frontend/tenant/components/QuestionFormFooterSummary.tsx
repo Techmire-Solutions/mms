@@ -1,6 +1,6 @@
 import { type AppTranslationKey } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { FormFooterEntityChip, FormFooterErrorChip } from "@mms/ui/app/FormFooterChip";
+import { FormFooterEntityChip, FormFooterHintChip } from "@mms/ui/app/FormFooterChip";
 import { Badge } from "@mms/ui";
 
 import type { QuestionFormDraft } from "../lib/questionFormTypes";
@@ -15,7 +15,7 @@ export function QuestionFormFooterSummary({
   const { t } = useTranslation();
 
   if (!questionDraft.text) {
-    return <FormFooterErrorChip>{t("questionBank.validation.textRequired")}</FormFooterErrorChip>;
+    return <FormFooterHintChip>{t("questionBank.validation.textRequired")}</FormFooterHintChip>;
   }
 
   return (

@@ -70,11 +70,9 @@ export default function DateFormatSelect({
             disabled={disabled}
             className={cn("h-auto min-h-11 w-full justify-between px-3 py-2 font-normal sm:flex-1")}
           >
-            <span className="truncate text-start text-sm">
-              <span className="font-mono">{selected.pattern}</span>
-              <span className="mx-2 text-muted-foreground">·</span>
-              <span className="text-muted-foreground">{selected.sample}</span>
-            </span>
+            {/* The sample lives in the menu; keeping it in the closed trigger
+                truncated the pattern to "DD/MM/YYYY · 0..." in a half-width field. */}
+            <span className="truncate font-mono text-start text-sm">{selected.pattern}</span>
             <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" aria-hidden />
           </Button>
         </PopoverTrigger>

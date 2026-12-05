@@ -46,6 +46,10 @@ describe("StudentCardTemplateEditor", () => {
 
     expect(html).toContain("students.cardTemplate.title");
     expect(html).toContain("students.cardTemplate.side.front");
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.querySelector('[data-testid="card-side-switcher-bar"]')?.textContent).not.toContain(
+      "students.cardTemplate.title",
+    );
     expect(html).toContain("students.cardTemplate.side.back");
     expect(html).toContain("students.cardTemplate.presetStandard");
     expect(html).toContain("students.cardTemplate.presetBadge");
