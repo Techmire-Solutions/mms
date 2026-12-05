@@ -1,3 +1,4 @@
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { configureSessionTokenRevoker, revokeSession } from "./auth/sessionClock.js";
 import {
@@ -61,10 +62,10 @@ describe("kernel port registries fail closed", () => {
   it("backupAssetService: a configured root resolves paths and blocks traversal", () => {
     configureUploadsRootResolver(() => "/srv/uploads");
     expect(resolveSafeUploadDiskPath("/uploads/tenants/t/attachments/a.png")).toBe(
-      "/srv/uploads/tenants/t/attachments/a.png",
+      path.join("/srv/uploads", "tenants", "t", "attachments", "a.png"),
     );
     expect(resolveSafeUploadDiskPath("/uploads/../etc/passwd")).not.toBe(
-      "/srv/uploads/../etc/passwd",
+      path.join("/srv/uploads", "..", "etc", "passwd"),
     );
     configureUploadsRootResolver(null);
   });
