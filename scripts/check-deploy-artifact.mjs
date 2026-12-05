@@ -45,7 +45,11 @@ function workspaceIndex(root = ROOT) {
       if (!entry.isDirectory() || entry.name === "node_modules") continue;
       const manifest = path.join(base, entry.name, "package.json");
       if (!fs.existsSync(manifest)) continue;
-      index.set(readJson(manifest).name, path.relative(root, path.join(base, entry.name)));
+      // POSIX separators so dist paths match package-dist.sh and tar members on every OS.
+      const relativeDir = path
+        .relative(root, path.join(base, entry.name))
+        .replaceAll(path.sep, "/");
+      index.set(readJson(manifest).name, relativeDir);
     }
   }
   return index;
@@ -121,9 +125,8 @@ function tarballMembers() {
 export function findUncovered(distPaths, packaged) {
   const missing = [];
   for (const distPath of distPaths) {
-    const owner = distPath.replace(/\/dist$/, "");
-    const coveredByLoop =
-      packaged.moduleLoop && owner.startsWith(path.join("packages", "modules") + path.sep);
+    const owner = distPath.replaceAll(path.sep, "/").replace(/\/dist$/, "");
+    const coveredByLoop = packaged.moduleLoop && owner.startsWith("packages/modules/");
     if (packaged.paths.has(distPath) || coveredByLoop) continue;
     missing.push(distPath);
   }
