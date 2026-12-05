@@ -6,9 +6,9 @@
  *   node scripts/check-standards-staged.mjs
  *
  * Canonical → mirrors:
- *   .cursor/rules/<rule>.mdc   → .agent/rules, .claude/rules, .dsh/rules
+ *   .cursor/rules/<rule>.mdc   → .agent/rules, .claude/rules, .dsh/rules, .github/instructions
  *   .cursor/rules/README.md    → .agent/rules/README.md, .claude/rules/README.md, .dsh/rules/README.md
- *   .agent/skills/<path>       → .cursor/skills, .claude/skills, .dsh/skills
+ *   .agent/skills/<path>       → .cursor/skills, .claude/skills, .dsh/skills, .github/skills
  *   .agent/workflows/<file>    → .claude/docs/workflows/<file>
  * AGENTS.md / CLAUDE.md are entry points, not mirrored.
  *
@@ -36,15 +36,25 @@ const mirrorsFor = (file) => {
   }
   if (file.startsWith(".cursor/rules/") && file.endsWith(".mdc")) {
     const base = `${file.slice(".cursor/rules/".length, -4)}.md`;
-    return [`.agent/rules/${base}`, `.claude/rules/${base}`, `.dsh/rules/${base}`];
+    return [
+      `.agent/rules/${base}`,
+      `.claude/rules/${base}`,
+      `.dsh/rules/${base}`,
+      `.github/instructions/${base.replace(/\.md$/, ".instructions.md")}`,
+    ];
   }
   if (file.startsWith(".agent/skills/")) {
     const rel = file.slice(".agent/skills/".length);
     // .dsh/skills intentionally excludes README.md (a flat .md would be parsed by DSH as a broken skill)
     if (rel === "README.md") {
-      return [`.cursor/skills/${rel}`, `.claude/skills/${rel}`];
+      return [`.cursor/skills/${rel}`, `.claude/skills/${rel}`, `.github/skills/${rel}`];
     }
-    return [`.cursor/skills/${rel}`, `.claude/skills/${rel}`, `.dsh/skills/${rel}`];
+    return [
+      `.cursor/skills/${rel}`,
+      `.claude/skills/${rel}`,
+      `.dsh/skills/${rel}`,
+      `.github/skills/${rel}`,
+    ];
   }
   if (file.startsWith(".agent/workflows/")) {
     const rel = file.slice(".agent/workflows/".length);

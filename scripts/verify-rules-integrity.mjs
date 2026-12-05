@@ -19,6 +19,7 @@
  *  13. cited three-part versions resolve to a manifest range (engines/packageManager/catalog/deps)
  *  14. rule/skill inventory claims in canonical docs match frontmatter + disk
  *  15. Claude always-on mirror parity (no-`paths:` set = Cursor always-on ∪ unscoped)
+ *  16. GitHub Copilot instruction scope/body and skill-bundle parity
  *
  * Errors fail the run; warnings never do. Exit code 1 on any error.
  */
@@ -1147,7 +1148,95 @@ for (const [tree, dir, translate] of skillMirrors) {
 if (canonicalMismatch === 0) pass("Canonical mirrors match (.agent, .claude, .cursor)");
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 7e. Coverage floors: rule snapshot ↔ vitest configs
+// 7e. GitHub Copilot mirrors (.github/instructions + .github/skills)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const copilotInstructionsDir = path.join(ROOT, ".github/instructions");
+const copilotInstructionFiles = isDir(copilotInstructionsDir)
+  ? fs
+      .readdirSync(copilotInstructionsDir)
+      .filter((file) => file.endsWith(".instructions.md"))
+      .sort()
+  : [];
+const expectedCopilotInstructionFiles = ruleFiles
+  .map((file) => `${file.replace(/\.mdc$/, "")}.instructions.md`)
+  .sort();
+if (
+  expectedCopilotInstructionFiles.length !== copilotInstructionFiles.length ||
+  expectedCopilotInstructionFiles.some((file, index) => file !== copilotInstructionFiles[index])
+) {
+  fail(
+    ".github/instructions file set disagrees with .cursor/rules (missing: " +
+      expectedCopilotInstructionFiles
+        .filter((file) => !copilotInstructionFiles.includes(file))
+        .join(", ") +
+      "; extra: " +
+      copilotInstructionFiles
+        .filter((file) => !expectedCopilotInstructionFiles.includes(file))
+        .join(", ") +
+      ")",
+  );
+}
+
+for (const file of ruleFiles) {
+  const base = file.replace(/\.mdc$/, "");
+  const sourcePath = path.join(cursorRulesDir, file);
+  const mirrorPath = path.join(copilotInstructionsDir, `${base}.instructions.md`);
+  if (!isFile(mirrorPath)) continue;
+  const sourceFront = frontmatterOf(sourcePath).front;
+  const mirrorFront = frontmatterOf(mirrorPath).front;
+  const alwaysApply = /^alwaysApply:\s*true\s*$/m.test(sourceFront);
+  const sourceGlobs = sourceFront.match(/^globs:\s*(.+)$/m)?.[1]?.trim();
+  const expectedApplyTo = alwaysApply || !sourceGlobs ? "**" : sourceGlobs;
+  const actualApplyTo = mirrorFront
+    .match(/^applyTo:\s*(.+)$/m)?.[1]
+    ?.trim()
+    .replace(/^["']|["']$/g, "");
+  if (actualApplyTo !== expectedApplyTo) {
+    fail(
+      `.github/instructions/${base}.instructions.md applyTo is '${actualApplyTo ?? "(missing)"}'; expected '${expectedApplyTo}'`,
+    );
+  }
+  if (normalizeRuleBody(sourcePath) !== normalizeRuleBody(mirrorPath)) {
+    fail(`.github/instructions/${base}.instructions.md is out of sync with .cursor/rules/${file}`);
+  }
+}
+
+const copilotSkillsDir = path.join(ROOT, ".github/skills");
+const copilotSkillFiles = isDir(copilotSkillsDir) ? walkRepoFiles(copilotSkillsDir) : [];
+const missingCopilotSkills = agentSkillFiles.filter((file) => !copilotSkillFiles.includes(file));
+const extraCopilotSkills = copilotSkillFiles.filter((file) => !agentSkillFiles.includes(file));
+if (missingCopilotSkills.length || extraCopilotSkills.length) {
+  fail(
+    ".github/skills file set disagrees with .agent/skills (missing: " +
+      (missingCopilotSkills.slice(0, 5).join(", ") || "none") +
+      "; extra: " +
+      (extraCopilotSkills.slice(0, 5).join(", ") || "none") +
+      ")",
+  );
+}
+for (const file of agentSkillFiles.filter((file) => copilotSkillFiles.includes(file))) {
+  const source = fs.readFileSync(path.join(agentSkillsRoot, file));
+  const actual = fs.readFileSync(path.join(copilotSkillsDir, file));
+  if (!source.equals(actual)) fail(`.github/skills/${file} is out of sync with .agent/skills`);
+}
+
+const copilotInstructionsPath = path.join(ROOT, ".github/copilot-instructions.md");
+if (!isFile(copilotInstructionsPath)) {
+  fail(".github/copilot-instructions.md is missing");
+} else {
+  const copilotInstructions = fs.readFileSync(copilotInstructionsPath, "utf8");
+  for (const required of ["AGENTS.md", ".github/instructions/", ".github/skills/"]) {
+    if (!copilotInstructions.includes(required)) {
+      fail(`.github/copilot-instructions.md must point Copilot to '${required}'`);
+    }
+  }
+}
+
+if (errors === 0) pass("GitHub Copilot mirrors match (.github/instructions + .github/skills)");
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7f. Coverage floors: rule snapshot ↔ vitest configs
 // ─────────────────────────────────────────────────────────────────────────────
 
 const parseThresholds = (rel) => {

@@ -41,6 +41,9 @@ packages/contracts/src/i18n/appTranslations*.ts
 .cursor/
 .claude/
 .dsh/
+# GitHub Copilot generated mirrors (instructions + skill bundles from .cursor/rules and .agent/skills)
+.github/instructions/
+.github/skills/
 .commandcode/
 .superpowers/
 docs/
