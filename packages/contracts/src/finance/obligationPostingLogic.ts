@@ -24,6 +24,7 @@ export interface ObligationDistributionRule {
 export interface ObligationPostingRevisionSource {
   amount: number;
   payment_mode: string;
+  debit_account_id?: string | null;
   received_date?: string;
   obligation_type_id: string;
   mujtahid_representative_id: string;
@@ -42,6 +43,7 @@ export function buildObligationRevisionKey(source: ObligationPostingRevisionSour
   return [
     moneyToCents(source.amount),
     (source.payment_mode || "").trim().toLowerCase(),
+    (source.debit_account_id || "").trim(),
     source.received_date || "",
     source.obligation_type_id,
     source.mujtahid_representative_id,
@@ -56,6 +58,7 @@ export interface ObligationPostingInput {
   paymentMode: string;
   description: string;
   distributions: ObligationDistributionRule[];
+  debitAccountId?: string | null;
   cashAccountId?: string | null;
   bankAccountId?: string | null;
   defaultIncomeAccountId?: string | null;
@@ -64,47 +67,81 @@ export interface ObligationPostingInput {
   knownAccountIds: ReadonlySet<string>;
 }
 
-/** Resolves the receiving asset account (Cash vs Bank) based on payment mode. */
+const NON_CASH_ASSET_RE = /receiv|prepaid|accumulated|contra|deposit|advance/i;
+
+function isAssetLiquidAccount(account: {
+  type: string;
+  code: string;
+  name: string;
+  subtype?: string | null;
+}): boolean {
+  if (account.type !== "Asset") return false;
+  const haystack = `${account.name} ${account.subtype ?? ""}`.toLowerCase();
+  if (NON_CASH_ASSET_RE.test(haystack)) return false;
+  return account.code.startsWith("10") || haystack.includes("cash") || haystack.includes("bank");
+}
+
+/** True when an Asset account represents a bank account (for Online/Bank obligation receipts). */
+export function isObligationBankAccount(account: {
+  type: string;
+  code: string;
+  name: string;
+  subtype?: string | null;
+}): boolean {
+  if (!isAssetLiquidAccount(account)) return false;
+  const name = account.name.toLowerCase();
+  const subtype = (account.subtype ?? "").toLowerCase();
+  return name.includes("bank") || subtype === "bank" || account.code === "10300";
+}
+
+/** True when an Asset account represents a cash/petty-cash account (for Cash obligation receipts). */
+export function isObligationCashAccount(account: {
+  type: string;
+  code: string;
+  name: string;
+  subtype?: string | null;
+}): boolean {
+  return isAssetLiquidAccount(account) && !isObligationBankAccount(account);
+}
+
+/** True when the chosen debit account is valid for the collection's payment mode. */
+export function isDebitAccountValidForPaymentMode(
+  account: { type: string; code: string; name: string; subtype?: string | null },
+  paymentMode: string,
+): boolean {
+  const mode = (paymentMode || "").trim().toLowerCase();
+  if (mode === "cash") return isObligationCashAccount(account);
+  return isObligationBankAccount(account);
+}
+
+/** Resolves the receiving asset account strictly without cross-mode fallback. */
 export function resolveObligationAssetAccount(
   paymentMode: string,
   accounts: { cashAccountId?: string | null; bankAccountId?: string | null },
 ): string | null {
   const mode = (paymentMode || "").trim().toLowerCase();
-  if (mode === "cash") {
-    return accounts.cashAccountId || accounts.bankAccountId || null;
-  }
-  return accounts.bankAccountId || accounts.cashAccountId || null;
+  if (mode === "cash") return accounts.cashAccountId || null;
+  return accounts.bankAccountId || null;
 }
 
-/** Builds balanced Dr Cash/Bank / Cr Distributions (Income/Liability) journal lines. */
+/** Builds balanced Dr (selected debitAccountId) / Cr Distributions journal lines. */
 export function buildObligationPostingLines(input: ObligationPostingInput): JournalLine[] | null {
-  const {
-    collectionId,
-    amount,
-    paymentMode,
-    description,
-    distributions,
-    cashAccountId,
-    bankAccountId,
-    defaultIncomeAccountId,
-    defaultLiabilityAccountId,
-    knownAccountIds,
-  } = input;
+  const { collectionId, amount, paymentMode, distributions, debitAccountId, knownAccountIds } =
+    input;
 
   if (amount <= 0 || !Number.isFinite(amount)) return null;
 
-  const assetAccountId = resolveObligationAssetAccount(paymentMode, {
-    cashAccountId,
-    bankAccountId,
-  });
+  const assetAccountId = (debitAccountId ?? "").trim();
   if (!assetAccountId || !knownAccountIds.has(assetAccountId)) return null;
 
   const totalCents = moneyToCents(amount);
   if (totalCents <= 0) return null;
 
+  if (distributions.length === 0) return null;
+
   const lines: JournalLine[] = [];
 
-  // Debit: Receiving Cash or Bank account
+  // Debit: Explicitly selected Cash or Bank account
   lines.push({
     id: `oc-dr-${collectionId}`,
     account_id: assetAccountId,
@@ -112,19 +149,6 @@ export function buildObligationPostingLines(input: ObligationPostingInput): Jour
     credit: 0,
     description: `Received via ${paymentMode || "Cash"}`,
   });
-
-  // If no distributions configured, fallback to 100% to default income account if available
-  if (distributions.length === 0) {
-    if (!defaultIncomeAccountId || !knownAccountIds.has(defaultIncomeAccountId)) return null;
-    lines.push({
-      id: `oc-cr-${collectionId}-default`,
-      account_id: defaultIncomeAccountId,
-      debit: 0,
-      credit: amount,
-      description: description || "Obligation Collection",
-    });
-    return isJournalEntryBalanced(lines) ? lines : null;
-  }
 
   // One allocation rule, shared with the frontend summary (obligationSplitAllocation).
   const distCentsList: {
@@ -134,12 +158,9 @@ export function buildObligationPostingLines(input: ObligationPostingInput): Jour
   }[] = [];
 
   for (const dist of distributions) {
-    const targetAccountId =
-      dist.accountId ||
-      (dist.type === "Income" ? defaultIncomeAccountId : defaultLiabilityAccountId);
+    const targetAccountId = (dist.accountId ?? "").trim();
 
-    // An unmapped distribution, or one pointing at an account that no longer
-    // exists in the chart, must not be silently redirected elsewhere.
+    // Every distribution must explicitly map to a known account in the chart; never assume a default.
     if (!targetAccountId || !knownAccountIds.has(targetAccountId)) return null;
 
     distCentsList.push({ rule: dist, cents: 0, targetAccountId });

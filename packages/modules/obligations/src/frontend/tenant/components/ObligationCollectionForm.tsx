@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Receipt } from "lucide-react";
 import {
   type ObligationCollection,
+  type ObligationDistribution,
   type ObligationType,
   type WakalaType,
   type MujtahidRep,
@@ -36,6 +37,7 @@ const EMPTY: ObligationCollectionFormState = {
   amount: "",
   currency_id: "cur1",
   payment_mode: "Cash",
+  debit_account_id: "",
   obligation_type_id: "",
   mujtahid_representative_id: "",
   received_by: "",
@@ -46,6 +48,7 @@ export interface ObligationCollectionFormProps {
   onSave: (collection: ObligationCollection) => void | Promise<void>;
   obligationTypes: ObligationType[];
   wakalaTypes: WakalaType[];
+  distributions?: ObligationDistribution[];
   reps: MujtahidRep[];
   mujtahids: Mujtahid[];
   onChangeTypes?: (types: ObligationType[]) => Promise<void> | void;
@@ -59,6 +62,7 @@ export function ObligationCollectionForm({
   onSave,
   obligationTypes,
   wakalaTypes,
+  distributions,
   reps,
   mujtahids,
   onChangeTypes,
@@ -111,12 +115,18 @@ export function ObligationCollectionForm({
       { key: "sender_id" },
       { key: "amount" },
       { key: "payment_mode" },
+      { key: "debit_account_id" },
       { key: "obligation_type_id" },
       { key: "mujtahid_representative_id" },
       { key: "received_by" },
     ]))();
 
-  const eligibleReps = eligibleRepsForType(form.obligation_type_id, wakalaTypes, reps);
+  const eligibleReps = eligibleRepsForType(
+    form.obligation_type_id,
+    wakalaTypes,
+    reps,
+    distributions,
+  );
 
   // A new obligation type invalidates the chosen representative - clear it during render.
   if (previousObligationTypeId !== form.obligation_type_id) {

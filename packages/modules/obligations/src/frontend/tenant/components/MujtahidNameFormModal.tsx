@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { FormModal } from "@mms/fe-core/components/FormModal";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
+import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { Input } from "@mms/ui";
 import { useDirtySnapshot } from "@mms/fe-core/forms/useDirtySnapshot";
@@ -12,6 +13,7 @@ export interface MujtahidNameFormModalProps {
   onSave: (form: Partial<Mujtahid> | Partial<MujtahidRep>) => Promise<unknown> | void;
   onClose: () => void;
   label: string;
+  mujtahids?: Mujtahid[];
 }
 
 export type NameFormModalProps = MujtahidNameFormModalProps;
@@ -22,6 +24,7 @@ export function MujtahidNameFormModal({
   onClose,
   label,
   title,
+  mujtahids,
 }: MujtahidNameFormModalProps) {
   const { t } = useTranslation();
   const [form, setForm] = useState({ ...initial });
@@ -68,7 +71,23 @@ export function MujtahidNameFormModal({
           event.preventDefault();
           if (!saving) void handleSave();
         }}
+        className="space-y-4"
       >
+        {mujtahids && mujtahids.length > 0 && (
+          <Field id="rep-mujtahid-select" label={t("obligations.form.mujtahidLabel")} required>
+            <FormSelect
+              id="rep-mujtahid-select"
+              name="mujtahid_id"
+              value={(form as Partial<MujtahidRep>).mujtahid_id || ""}
+              onChange={(val: string) =>
+                setForm({ ...form, mujtahid_id: val } as Partial<MujtahidRep>)
+              }
+              options={mujtahids.map((m) => ({ value: m.id, label: m.name }))}
+              disabled={saving}
+              className="w-full"
+            />
+          </Field>
+        )}
         <Field id="name-form-input" label={label} required error={error || undefined}>
           <Input
             id="name-form-input"

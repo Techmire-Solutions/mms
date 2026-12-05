@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { ObligationDistribution, WakalaType } from "@mms/contracts";
 import {
   assertNoCascadingLoss,
+  assertReceiptDebitAccountValid,
   assertReceiptHasWakala,
   assertSplitRulesComplete,
+  assertWakalaCompleteForReceipt,
   findWakalaForReceipt,
   splitRuleTotalBasisPoints,
 } from "@mms/mod-obligations/backend/domain";
@@ -178,5 +180,74 @@ describe("assertNoCascadingLoss", () => {
         receipts: 0,
       }),
     ).toThrow(/\(\+2 more\)/);
+  });
+
+  it("refuses deleting a mujtahid that still has representatives", () => {
+    expect(() =>
+      assertNoCascadingLoss("mujtahid", ["m1"], {
+        reps: 1,
+        wakalaTypes: 0,
+        distributions: 0,
+        receipts: 0,
+      }),
+    ).toThrow(ConflictError);
+  });
+});
+
+describe("assertWakalaCompleteForReceipt", () => {
+  const receipt = { obligation_type_id: "ot-1", mujtahid_representative_id: "rep-1" };
+
+  it("accepts a wakala with 100% distributions and mapped ledger accounts", () => {
+    expect(() =>
+      assertWakalaCompleteForReceipt(
+        receipt,
+        [wakala()],
+        [rule({ percentage: 100, account_id: "acc-inc" })],
+        new Set(["acc-inc"]),
+      ),
+    ).not.toThrow();
+  });
+
+  it("rejects when wakala distributions are empty or do not total 100%", () => {
+    expect(() => assertWakalaCompleteForReceipt(receipt, [wakala()], [])).toThrow(ValidationError);
+    expect(() =>
+      assertWakalaCompleteForReceipt(
+        receipt,
+        [wakala()],
+        [rule({ percentage: 60, account_id: "acc-inc" })],
+      ),
+    ).toThrow(/expected 100%/i);
+  });
+
+  it("rejects when any distribution has no mapped ledger account", () => {
+    expect(() =>
+      assertWakalaCompleteForReceipt(
+        receipt,
+        [wakala()],
+        [rule({ percentage: 100, account_id: null })],
+      ),
+    ).toThrow(/no ledger account mapped/i);
+  });
+});
+
+describe("assertReceiptDebitAccountValid", () => {
+  const accounts = [
+    { id: "acc-cash", code: "10100", name: "Cash", type: "Asset", subtype: "Cash & Bank" },
+    { id: "acc-bank", code: "10300", name: "Bank Accounts", type: "Asset", subtype: "Cash & Bank" },
+  ];
+
+  it("accepts matching cash and bank accounts for Cash and Online modes", () => {
+    expect(() => assertReceiptDebitAccountValid("acc-cash", "Cash", accounts)).not.toThrow();
+    expect(() => assertReceiptDebitAccountValid("acc-bank", "Online", accounts)).not.toThrow();
+  });
+
+  it("rejects missing debit account or mode mismatch", () => {
+    expect(() => assertReceiptDebitAccountValid("", "Cash", accounts)).toThrow(ValidationError);
+    expect(() => assertReceiptDebitAccountValid("acc-bank", "Cash", accounts)).toThrow(
+      /not valid for payment mode/i,
+    );
+    expect(() => assertReceiptDebitAccountValid("acc-cash", "Online", accounts)).toThrow(
+      /not valid for payment mode/i,
+    );
   });
 });

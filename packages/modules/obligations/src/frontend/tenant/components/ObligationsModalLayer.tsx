@@ -97,6 +97,7 @@ export function ObligationsModalLayer({
               reps={reps}
               mujtahids={mujtahids}
               wakalaTypes={wakalaTypes}
+              distributions={distributions}
               onSave={onSaveCollection}
               onChangeTypes={onChangeTypes}
               onChangeMujtahids={onChangeMujtahids}

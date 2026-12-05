@@ -89,6 +89,7 @@ describe("obligationPostingService", () => {
     amount: 1000,
     currency_id: "usd",
     payment_mode: "Cash",
+    debit_account_id: "acc-cash",
     obligation_type_id: "ot-khums",
     mujtahid_representative_id: "rep-1",
     sender_id: "cnt-1",
@@ -134,7 +135,14 @@ describe("obligationPostingService", () => {
       { id: "wt-1", obligation_type_id: "ot-khums", mujtahid_representative_id: "rep-1" },
     ]);
     mockDistributionsRepo.listObligationDistributionsByWorkspace.mockResolvedValue([
-      { id: "d1", name: "Madrassah Share", percentage: 50, type: "Income", wakala_type_id: "wt-1" },
+      {
+        id: "d1",
+        name: "Madrassah Share",
+        percentage: 50,
+        type: "Income",
+        wakala_type_id: "wt-1",
+        account_id: "acc-income",
+      },
       {
         id: "d2",
         name: "Marja Share",
@@ -161,7 +169,7 @@ describe("obligationPostingService", () => {
     expect(saved.lines[0].debit).toBe(1000);
     expect(saved.lines[0].credit).toBe(0);
 
-    // Cr Madrassah 500 (fell back to default income acc-income)
+    // Cr Madrassah 500 (explicitly acc-income)
     expect(saved.lines[1].account_id).toBe("acc-income");
     expect(saved.lines[1].credit).toBe(500);
 
@@ -170,8 +178,12 @@ describe("obligationPostingService", () => {
     expect(saved.lines[2].credit).toBe(500);
   });
 
-  it("routes debit to Bank account when payment_mode is Bank or Online", async () => {
-    const bankCollection = { ...collection, payment_mode: "Online" as const };
+  it("routes debit to selected Bank account when payment_mode is Online", async () => {
+    const bankCollection = {
+      ...collection,
+      payment_mode: "Online" as const,
+      debit_account_id: "acc-bank",
+    };
     await tryPostObligationJournal("tenant-1", bankCollection);
 
     expect(mockAccountingRepo.saveEntry).toHaveBeenCalledTimes(1);
@@ -180,24 +192,31 @@ describe("obligationPostingService", () => {
     expect(saved.lines[0].debit).toBe(1000);
   });
 
-  it("skips silently when workspace has no chart of accounts", async () => {
+  it("rejects posting when workspace has no chart of accounts", async () => {
     mockAccountsRepo.listAccountsByWorkspace.mockResolvedValue([]);
-    await tryPostObligationJournal("tenant-1", collection);
+    await expect(tryPostObligationJournal("tenant-1", collection)).rejects.toThrow(
+      /no chart of accounts/i,
+    );
     expect(mockAccountingRepo.saveEntry).not.toHaveBeenCalled();
   });
 
-  it("given a workspace with no configured cash account, should skip posting when creating", async () => {
-    // Arrange
-    mockLedgerOpsRepo.getPostingRules.mockResolvedValue({ incomeAccountId: "acc-income" });
+  it("given a collection with no debit_account_id, should reject posting instead of assuming an account", async () => {
+    const missingDebit = { ...collection, debit_account_id: null };
 
-    // Act
-    await tryPostObligationJournal("tenant-1", collection);
-
-    // Assert
+    await expect(tryPostObligationJournal("tenant-1", missingDebit)).rejects.toThrow(/not mapped/i);
     expect(mockAccountingRepo.saveEntry).not.toHaveBeenCalled();
   });
 
-  it("given a distribution mapped to an account outside the chart, should skip posting", async () => {
+  it("given a distribution with no mapped account_id, should reject posting instead of assuming a default", async () => {
+    mockDistributionsRepo.listObligationDistributionsByWorkspace.mockResolvedValue([
+      { id: "d1", name: "Unmapped", percentage: 100, type: "Income", wakala_type_id: "wt-1" },
+    ]);
+
+    await expect(tryPostObligationJournal("tenant-1", collection)).rejects.toThrow(/not mapped/i);
+    expect(mockAccountingRepo.saveEntry).not.toHaveBeenCalled();
+  });
+
+  it("given a distribution mapped to an account outside the chart, should reject posting", async () => {
     // Arrange
     mockDistributionsRepo.listObligationDistributionsByWorkspace.mockResolvedValue([
       {
@@ -210,10 +229,8 @@ describe("obligationPostingService", () => {
       },
     ]);
 
-    // Act
-    await tryPostObligationJournal("tenant-1", collection);
-
-    // Assert
+    // Act & Assert
+    await expect(tryPostObligationJournal("tenant-1", collection)).rejects.toThrow(/not mapped/i);
     expect(mockAccountingRepo.saveEntry).not.toHaveBeenCalled();
   });
 

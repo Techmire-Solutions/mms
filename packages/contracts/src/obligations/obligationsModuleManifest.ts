@@ -200,6 +200,7 @@ export const obligationCollectionRecordSchema = z
     payment_mode: obligationPaymentModeSchema,
     obligation_type_id: z.string(),
     mujtahid_representative_id: z.string(),
+    debit_account_id: z.string().nullable().optional(),
     received_by: z.string(),
     /**
      * OCC token (0258). Omitted by legacy payloads so they keep the last-write-wins path;
@@ -232,6 +233,7 @@ export const obligationCollectionInsertSchema = z
     payment_mode: obligationPaymentModeSchema,
     obligation_type_id: z.string().min(1),
     mujtahid_representative_id: z.string().min(1),
+    debit_account_id: z.string().nullable().optional(),
     received_by: z.string().min(1),
     version: z.number().int().positive().optional(),
     created_at: z.string().optional(),
@@ -266,7 +268,7 @@ export const OBLIGATIONS_MODULE_MANIFEST = {
   restBasePath: "/api/obligations",
   analyticsCategory: "obligations",
   tiers: ["work", "reports", "setup"] as const,
-  setupSubTabs: ["wakala", "numbering", "invoice_template"] as const,
+  setupSubTabs: ["wakala", "catalogue", "numbering", "invoice_template"] as const,
   softDelete: {
     workExcludesDeleted: true,
     reportsIncludeDeleted: false,

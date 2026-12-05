@@ -77,6 +77,12 @@ export interface ObligationsRepository {
   listObligationDistributionsByWorkspace(tenant: string): Promise<ObligationDistribution[]>;
   /** Ids of the workspace's active ledger accounts, for validating distribution mappings. */
   listLedgerAccountIds(tenant: string): Promise<string[]>;
+  /** Active ledger accounts with type/subtype metadata, for validating debit accounts. */
+  listLedgerAccounts?: (
+    tenant: string,
+  ) => Promise<
+    Array<{ id: string; code: string; name: string; type: string; subtype?: string | null }>
+  >;
   findObligationDistributionById(
     tenant: string,
     id: string,

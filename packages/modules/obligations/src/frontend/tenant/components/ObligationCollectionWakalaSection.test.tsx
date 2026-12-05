@@ -21,6 +21,7 @@ const form = {
   amount: "",
   currency_id: "cur1",
   payment_mode: "Cash",
+  debit_account_id: "",
   obligation_type_id: "ot1",
   mujtahid_representative_id: "",
   received_by: "u1",
