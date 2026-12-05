@@ -69,7 +69,7 @@ The verifier fails if the manifest, the README index count, or the AGENTS.md ski
 node scripts/verify-rules-integrity.mjs        # the gate CI runs
 bash .agent/scripts/sync-all.sh                # regenerate mirrors (.cursor, .agent, .claude, .dsh)
 bash .agent/scripts/sync-all.sh --dry-run      # preview (prune is destructive)
-git diff --exit-code -- .agent .cursor .claude # exactly what CI checks
+git diff --exit-code -- .agent .cursor .claude .dsh AGENTS.md # exactly what CI checks
 ```
 
 The verifier covers: skill inventory vs manifest, AGENTS.md count, the `@AGENTS.md` import in CLAUDE.md, always-on parity, skill frontmatter limits, description **"Use when"** + **"Do NOT use"** boundaries, body `## When to use` + `## Related skills` (fail), rule citations (`§N` must resolve, including numbered list items like `§6.9`), backticked and bare filenames, example imports, `scripts/`/`references/`/`examples/` reachability and script execute bits, Cursor globs matching real files, cited `pnpm <script>` names and three-part version ranges resolving to a manifest, rule-inventory claims (`Always-on rules (N)`, `rules: X always-on + Y scoped`, `Scoped (N rules, M total)`, `all N descriptions`, and the generated `.dsh/AGENTS.md` line) matching frontmatter and disk, canonical skills citing rules as `.md` with a verification section, and byte parity of the DeepSeek Harness mirror (`.dsh/rules`, `.dsh/skills`, no flat `.md` at the skills root, kebab names matching folders).

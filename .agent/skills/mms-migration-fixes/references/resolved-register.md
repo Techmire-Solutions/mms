@@ -41,7 +41,7 @@ Extracted from `SKILL.md` so the skill body stays loadable in one pass; the owni
 | Students & Teachers soft-delete Work UI | Trash toggle + restore/bulk restore (Contacts-style) |
 | Expanded soft-delete Work trash | Sessions, Attendance, Enrollments, Finance, Accounting, Obligations, Hasanat, Examinations, Question Bank (questions), Users (`tenant_users.deleted_at`) |
 | Module gold-standard parity | Hasanat → Examinations → Users → Messaging → Question Bank: upsert bulk PUT, awaited saves, setupSubTabs, ErrorState, Cmd/Ctrl+N |
-| Onboarding E2E critical path | `e2e/tests/platform-onboarding.spec.ts` |
+| Onboarding E2E critical path | `e2e/tests/platform/platform-onboarding.spec.ts` |
 | Contacts FORCE RLS + typed soft-delete SQL | Squashed `0000_init` (+ journal forward migrations); list filters on `deleted_at` |
 | Contacts entity leave document-store | Removed from `ALLOWED_COLLECTIONS` / FE `BUSINESS_COLLECTIONS`; typed `contacts` table only |
 | Google Contacts OAuth secrets table | `contact_google_sync_credentials` FORCE RLS; not `objects` |

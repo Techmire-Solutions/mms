@@ -19,9 +19,8 @@ alwaysApply: false
 
 ```
 packages/ui/src/          ← @mms/ui (SSOT for ALL reusable UI primitives)
-apps/tenant-web/src/components/ui/  ← typed re-exports only, zero local JSX
-apps/platform-web/src/platform/       ← imports directly from @mms/ui
-apps/tenant-web/src/tenant/         ← imports from @mms/ui or @/components/ui/*
+apps/platform-web/src/platform/  ← imports directly from @mms/ui
+apps/tenant-web/src/tenant/      ← imports directly from @mms/ui (facades retired)
 ```
 
 **Enforcement:** `pnpm run check:shared-ui` · `pnpm run check:frontend-structure`
@@ -33,7 +32,7 @@ apps/tenant-web/src/tenant/         ← imports from @mms/ui or @/components/ui/
 | Zero duplicate UI primitive files in `platform/` or `tenant/` | `pnpm run check:shared-ui` (CI + pre-PR gate) |
 | Platform Console: import directly from `@mms/ui`, never `@/components/ui/*` | `pnpm run check:shared-ui` |
 | Zero cross-console imports (`tenant/` ↔ `platform/`) | `pnpm run check:shared-ui` |
-| UI facades in `components/ui/` re-export only — zero local JSX implementations | `pnpm run check:shared-ui` · `platformUiArchitecture.test.ts` |
+| Zero app-local primitive implementations (the `components/ui/` facades were retired) | `pnpm run check:shared-ui` |
 | Zero orphaned imports referencing deleted/non-existent UI files | `pnpm run check:shared-ui` |
 
 ## 3. Cross-Console Variation Policy

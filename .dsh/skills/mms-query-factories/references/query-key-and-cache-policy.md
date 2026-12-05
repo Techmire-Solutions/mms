@@ -30,17 +30,12 @@ Always forward `{ signal }` from `queryFn` to cancel requests on unmount or quer
 
 ```ts
 import { queryOptions } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api/apiClient";
+import { apiJson } from "@/lib/apiClient";
 
 export function studentDetailQueryOptions(id: string) {
   return queryOptions({
     queryKey: STUDENT_KEYS.detail(id),
-    queryFn: async ({ signal }) => {
-      const response = await apiClient.get<StudentRecord>(`/api/students/${id}`, {
-        signal,
-      });
-      return response.data;
-    },
+    queryFn: ({ signal }) => apiJson<StudentRecord>(`/api/students/${id}`, { signal }),
     enabled: Boolean(id),
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -55,16 +50,18 @@ For instant UI feedback, cancel outgoing refetches, snapshot previous state, opt
 
 ```ts
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api/apiClient";
-import { notify } from "@/components/ui/notify";
+import { apiJson } from "@/lib/apiClient";
+import { notify } from "@mms/fe-core";
 
 export function useUpdateStudentMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (payload: UpdateStudentInput) => {
-      const res = await apiClient.put(`/api/students/${payload.id}`, payload);
-      return res.data;
+      return apiJson<StudentRecord>(`/api/students/${payload.id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
     },
     onMutate: async (newStudent) => {
       // 1. Cancel outgoing queries

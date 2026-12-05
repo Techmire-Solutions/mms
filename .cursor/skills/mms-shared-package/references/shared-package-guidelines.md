@@ -13,7 +13,7 @@ This guide outlines runtime purity invariants, domain organization, schema decla
 - **Zero Database / ORM Code**: No `drizzle-orm` or `pg` imports.
 - **Inversion of Control**: When shared utilities need runtime environment context (e.g., active currency or locale), use dependency injection or provider registration functions (e.g. `registerFinanceCurrencyProvider`).
 
-Machine-enforced by `pnpm run check:shared-purity` and `scripts/check-shared-exports.sh`.
+Machine-enforced by `pnpm run check:shared-purity` and `.agent/skills/mms-shared-package/scripts/check-shared-exports.sh`.
 
 ---
 

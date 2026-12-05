@@ -40,8 +40,8 @@ pnpm test:e2e tests/a11y/a11y-shell.spec.ts
 pnpm test:e2e --headed
 ```
 
-## 3. Storage State & Auth Bootstrap
+## 3. Auth Bootstrap
 
-Specs avoid submitting the login form on every test. Instead, auth state is bootstrapped once via `e2e/helpers/tenantBootstrap.ts`:
-- Storage states persist cookies (`mms_tenant_session`, `mms_platform_session`) into temporary test contexts.
-- Tests declare dependencies on the auth setup project in `playwright.config.ts`.
+Specs avoid submitting the login form on every test. Auth is bootstrapped through the real API login in `e2e/helpers/tenantBootstrap.ts` (→ `loginTenant`), not a committed `storageState`.
+- Cookies are `mms_access` (tenant) and `mms_platform_access` (platform), set by the API.
+- `e2e/playwright.config.ts` defines `chromium`, `platform`, and `a11y` projects; there is no storage-state/auth setup project.

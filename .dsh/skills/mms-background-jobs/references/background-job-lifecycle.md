@@ -15,7 +15,7 @@ Long-running asynchronous tasks (PDF generation, Excel exports, bulk messaging, 
 ```
 Fastify Route Handler                  Redis (BullMQ)                Worker Process
         │                                    │                              │
-        │── queue.add("pdf-render", data) ──►│                              │
+        │── queue.add("render", data) ─────►│                              │
         │                                    │── pops job ─────────────────►│
         │                                    │                              │ (processes job)
         │                                    │◄── job.updateProgress(50) ───│
@@ -66,6 +66,6 @@ export async function processExcelExport(job: Job) {
 
 ## 4. Troubleshooting & Operations
 
-- **Queue Inspection:** Check Redis keys matching `bull:mms-jobs:*`.
+- **Queue Inspection:** Check Redis keys matching `bull:pdf-rendering:*` (or `$QUEUE_PREFIX:<queue>:*` when a prefix is configured).
 - **Worker Recovery:** If worker nodes exit unexpectedly, orphaned jobs are recovered via `apps/api/src/worker/workerOrphanCleanup.ts`.
 - **Related Skill:** `mms-queue-ops` for live BullMQ triage commands and dead-letter analysis.

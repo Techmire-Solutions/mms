@@ -9,11 +9,11 @@ description: Universal module architecture, page tabs (operational + required Re
 
 ## 0. Surface triad (page vs form vs directory)
 - **Work directory:** `DataTable` / `WorkBatchTable` + cards via `mms-module-work` — list/search/bulk only.
-- **Read detail:** `DetailSheet` / `DetailDrawerShell` — inspection, archive, quick actions; never embed edit forms.
+- **Read detail:** `DetailDrawerShell` — inspection, archive, quick actions; never embed edit forms.
 - **Write:** `FormModal` (+ form primitives) — create/edit/builder only; repeatable rows and catalog selects follow `mms-form-architecture.md` (control decision table, `FormCollectionShell` / `FormListFieldCard` / `FormCardTypeSelect`).
 
 ## 1. Monorepo Manifests & Domain Modeling
-- **Single Manifest SSOT:** Declare a single manifest in `packages/contracts/src/*ModuleManifest.ts` defining `moduleId`, entity types, collection/REST keys, default filters, searchable/filterable fields, `setupSubTabs`, and `softDelete` policies.
+- **Single Manifest SSOT:** Declare a single manifest in `packages/contracts/src/**/*ModuleManifest.ts` defining `moduleId`, entity types, collection/REST keys, default filters, searchable/filterable fields, `setupSubTabs`, and `softDelete` policies.
 - **Zero Hardcoding:** UI controls, column registries, query keys, layout hooks, and export services import directly from manifest constants; hardcoded entity configurations are banned.
 
 ## 2. Page Shell & Tab Layout
@@ -23,18 +23,18 @@ description: Universal module architecture, page tabs (operational + required Re
 - **Internal id:** Standard single-ops modules keep persisted id `"work"` for URL/prefs compat; multi-ops modules use entity ids and migrate legacy `"work"` on read.
 - **Order:** operational tab(s) → Reports → Setup.
 - **Shell wiring:** `PageHeader` command centre + `useFilteredModuleTierTabs({ canViewSetup, canViewReports, workLabelKey })` for standard modules; multi-ops pages build peer tabs explicitly (Faculty pattern).
-- **IO placement (single owner):** Create / Import / Export live in the `PageHeader` action cluster for every operational module — mounted through a module-owned `*PageHeaderActions` component gated on capability (`canWrite` / `canExport` + handler), and hidden in trash (`viewingDeleted`). A second per-tab IO row is banned: the converged gold-standard modules (Contacts, Students, Faculty) deliberately keep one owner so a page never renders duplicate Add/Import/Export chrome. Do not put Create/Add in `ModuleWorkToolbar.primaryAction` while the header owns it; when a directory renders empty and `canWrite`, surface Create through the empty state instead (`emptyAction`).
+- **IO placement (single owner):** Create / Import / Export live in the `PageHeader` action cluster for every operational module — mounted through a module-owned `*PageHeaderActions` component gated on capability (`canWrite` / `canExport` + handler), and hidden in trash (`viewingDeleted`). A second per-tab IO row is banned: the converged gold-standard modules (Contacts, Students, Faculty) deliberately keep one owner so a page never renders duplicate Add/Import/Export chrome. Do not put Create/Add in `ModuleWorkToolbar.primaryAction` while the header owns it; when a directory renders empty and `canWrite`, surface Create through the empty state instead (`ModuleWorkDirectoryEmpty` `firstRunAction`).
 - **Setup content:** Fields customizer, Preferences, and other `setupSubTabs` only — not day-to-day peer catalogs unless they are truly rare lookups.
 
 ## 3. Work Directory & Detail Drawer
-- **Filters UI SSOT:** Single Filters dropdown owns Work dimensions (presets, status, sort). Duplicate preset pill bars are banned (`ContactsFilterMenuButton` gold standard). `FilterChips` render active removable selections only.
+- **Filters UI SSOT:** Single Filters dropdown owns Work dimensions (presets, status, sort). Duplicate preset pill bars are banned (`ModuleFiltersMenuTrigger` + `ModuleFilterDropdown` gold standard). `FilterChips` render active removable selections only.
 - **Directory View Mode SSOT:** Single `viewMode` (`table` | `cards`) via `useWorkDirectoryViewMode`. Person directories mandate `directoryViews: ['table','cards']` (never `list`). Default cards `< md`, table `md+`. Dual-rendering via CSS display utilities is banned.
 - **Pagination & Virtualization:** Cards and table share identical server pagination. Virtualize DOM rows via `@tanstack/react-virtual` when rendered items > 30 (`mms-performance.md`). Command KPIs load via `/metrics` endpoint; never compute via client reduction.
 - **Column Layout SSOT:** `useModuleColumnLayout` manages visibility and width. Persist via PUT `/column-preferences` and `localStorage` (`mms_{moduleId}_columns_{userId}`). Local device widths take precedence; debounce server updates. Pass `isColumnVisible` into table/cards; boolean flag bags (`show*`) are banned.
-- **Detail Drawer:** `DetailDrawerShell` renders entity fields in tab/field registry order with enabled custom fields. In trash mode: display `WarningCallout` archive banner + Restore; hide Edit and communication CTAs. Touch targets enforce `min-h-11 min-w-11`.
+- **Detail Drawer:** `DetailDrawerShell` renders entity fields in tab/field registry order with enabled custom fields. In trash mode: display the `DetailDrawerArchivedBanner` / `EntityArchivedBanner` archive chrome + Restore; hide Edit and communication CTAs. Touch targets enforce `min-h-11 min-w-11`.
 - **Selection SSOT:** Selection state is owned by the page controller via shared `useWorkSelection`; list-local selection state is banned. Directory rows, select-all controls, bulk bars, and shortcuts bind to controller selection.
-- **Two-Layer Bulk Chrome:** Presentational `ModuleWorkBulkActionBar` dock with manifest/i18n adapter `ModuleUniversalBulkActionBar`. Mount floating or inline. Escape key clears selection. Never place bulk actions inline with toolbar filters.
-- **Work UX invariants:** List failures render `ErrorState` with retry and the `loadFailedHint` description (never a bare title); empty directories use `EmptyState` with a required `title`; `Cmd/Ctrl+N` opens the create flow when `canWrite`; desktop tables use `WorkBatchTable`; cards use `DirectoryCard` + `useWorkCardAction` (DirectoryCard SSOT); `isColumnVisible` gates every column/card field.
+- **Two-Layer Bulk Chrome:** Presentational `ModuleWorkBulkActionBar` dock over the shared `BulkSelectionBar` action layer. Mount floating or inline. Escape key clears selection. Never place bulk actions inline with toolbar filters.
+- **Work UX invariants:** List failures render `ErrorState` with retry and the `loadFailedHint` description (never a bare title); empty directories use `EmptyState` with a required `title`; `Cmd/Ctrl+N` opens the create flow when `canWrite`; desktop tables use `WorkBatchTable`; cards use `DirectoryEntityCard` + `useWorkCardAction` (`DirectoryEntityCard` SSOT); `isColumnVisible` gates every column/card field.
 
 ## 4. Setup & Module Preferences
 - **Dirty-Gated Persistence:** Draft preferences in local editor state; persist only on explicit Save when dirty. Do not mount Save button enabled by default.
@@ -64,7 +64,7 @@ Align modules with **Contacts, Students, and Faculty**. Each area is owned by th
 - **i18n & RBAC:** `mms-settings-i18n.md` §4 · `mms-auth-security.md` §3.
 
 ## 8. Work Directory Governance
-- **Work Directory Standards:** Enforce controller-owned selection (`useWorkSelection`), unified bulk bar (`ModuleUniversalBulkActionBar`), and single resolved `viewMode`. CI enforces zero regressions via `pnpm run check:work-directory`.
+- **Work Directory Standards:** Enforce controller-owned selection (`useWorkSelection`), the unified `ModuleWorkBulkActionBar` + `BulkSelectionBar` stack, and single resolved `viewMode`. CI enforces zero regressions via `pnpm run check:work-directory`.
 
 ## 9. Audience-separated module topology & composition shells
 - **Module structure:** each vertical module mirrors the `packages/modules/iam/src/` layout (substitute `<domain>` for `iam`) with audience separation — `shared/` (domain types, enums, pure policy/validation; imported by FE and BE), `backend/{tenant.router,platform.router,<domain>.service}.ts` (routes + service + ports/repository adapters; business logic only), `frontend/{components,tenant,platform}` (shared widgets + tenant views + platform views). There is no module root export; consumers always choose an audience subpath.

@@ -102,7 +102,7 @@ pnpm --filter mms-api test src/__tests__/moduleAccessCoverage.test.ts
 pnpm --filter mms-tenant-web test src/lib/config/routeAccess.test.ts
 ```
 
-E2E when touching auth/routing/onboard: `pnpm test:e2e` (critical path: `e2e/tests/platform-onboarding.spec.ts`)
+E2E when touching auth/routing/onboard: `pnpm test:e2e` (critical path: `e2e/tests/platform/platform-onboarding.spec.ts`)
 
 ## Severity
 

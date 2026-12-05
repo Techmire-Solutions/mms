@@ -4,7 +4,7 @@ description: Governs @mms/ui SSOT (ban duplicates, migrate legacy, check orphane
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-11-16
+  last-verified: 2026-12-05
 allowed-tools: Read Grep Glob Write Edit Bash(node scripts/check-shared-ui.mjs) Bash(pnpm typecheck)
 ---
 
@@ -60,8 +60,7 @@ packages/ui/src/                    # @mms/ui (Single Source of Truth)
 3. **UI facades (retired):** the app-local `components/ui/` re-export shims were deleted in the
    monorepo migration; apps import `@mms/ui` directly. This check still flags any local primitive that
    duplicates a package implementation.
-   - Provide backward-compatible, typed re-exports from `@mms/ui`.
-   - Must contain zero local JSX component implementations or duplicate style logic.
+   - Do not create a new app-local primitive or re-export shim.
    - Enforced by `.agent/skills/mms-shared-ui/scripts/check-shared-ui.mjs` (canonical implementation; `scripts/check-shared-ui.mjs` is a thin wrapper).
 
 ## Cross-Console Variation Principles

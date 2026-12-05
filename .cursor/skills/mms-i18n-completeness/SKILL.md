@@ -4,7 +4,7 @@ description: Audits/fixes translation coverage (en/ar/ur/fa): missing keys, RTL,
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-11-02
+  last-verified: 2026-12-05
 ---
 
 # MMS i18n Completeness
@@ -42,13 +42,13 @@ Template fields/presets and other generated labels must keep their key prefix as
 pnpm run check:i18n
 ```
 
-Current implementation (`scripts/i18n/check-translations.ts`) reports missing/English-equal values using a source-text heuristic and an invariant allowlist. It does not exit nonzero for missing translations, so a successful command is not a blocking parity gate. Review the counts and changed keys explicitly; exact meaning, interpolation and Persian fallback behavior still need review.
+Current implementation (`scripts/i18n/check-translations.ts`) reports missing/English-equal values using a source-text heuristic. It **exits non-zero** for any missing or English-fallback key (the invariant allowlist covers keys that are legitimately identical across locales), so a green run is a real parity gate. Still review exact meaning/interpolation and Persian fallback behavior by eye.
 
 ## Procedure
 
 1. **Never write user-facing text inline.** No literal copy in JSX, `notify.*` calls, validation messages, chart labels, export headers, or PDF templates. Every string resolves through `t('...')`.
-2. **Add keys in order:** `appTranslationsEn.ts` → `ar` → `ur` → `fa`. Run the completeness report and inspect its counts before finishing; do not claim CI fails on missing translations.
-3. **Ban the fallback idiom.** `t('key') || 'English default'` hides a missing key forever — the rule forbids it, and it is why missing keys need explicit review until a blocking parity check is implemented.
+2. **Add keys in order:** `appTranslationsEn.ts` → `ar` → `ur` → `fa`. Run the completeness gate and inspect its counts before finishing; missing keys fail the command.
+3. **Ban the fallback idiom.** `t('key') || 'English default'` hides a missing key forever — the rule forbids it, and `check:i18n` fails on the missing key anyway.
 4. **Format through the shared helpers, never inline `Intl`:** dates via `formatDate`, money via `formatMoney`/`formatNumber`, numbers/percentages via the shared formatters. This keeps locale, calendar, and decimal-as-string conventions consistent with the backend DTOs (`mms-settings-i18n.mdc`).
 5. **Dynamic content:** use the translation engine's parameter/interpolation form rather than string concatenation — concatenation breaks word order in Urdu/Farsi and is untranslatable in Arabic.
 6. **Check layout, not just text.** Longer `ar`/`ur`/`fa` strings overflow fixed-width containers and truncate buttons: verify at 375 / 768 / 1440 with the locale switched, and check the RTL mirror (start/end classes, `dir="rtl"`, icons that imply direction).
@@ -56,14 +56,14 @@ Current implementation (`scripts/i18n/check-translations.ts`) reports missing/En
 
 ## RTL/LTR checklist for new copy
 
-- [ ] No hardcoded `left-*`/`right-*`, `text-left`/`text-right`, `border-l-*`, `rounded-l-*` (`mms-ui-ux-design.mdc` §2 table)
+- [ ] No hardcoded `left-*`/`right-*`, `text-left`/`text-right`, `border-l-*`, `rounded-l-*` (`mms-ui-ux-design.mdc` §3 table)
 - [ ] Numbers, dates, and phone numbers render correctly when the paragraph direction flips
 - [ ] Icons that encode direction (chevrons, arrows) are mirrored or direction-agnostic
 - [ ] Truncation/ellipsis does not hide required information in the longer locales
 
 ## Done means
 
-`pnpm run check:i18n` output reviewed (exit status alone is insufficient), relevant locale packs updated in the same change, no hardcoded copy introduced, and the touched surfaces spot-checked in one RTL locale at mobile + desktop widths.
+`pnpm run check:i18n` exits 0 (a real blocking parity gate), relevant locale packs updated in the same change, no hardcoded copy introduced, and the touched surfaces spot-checked in one RTL locale at mobile + desktop widths.
 
 ## Related skills
 

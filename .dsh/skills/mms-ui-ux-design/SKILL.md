@@ -1,10 +1,10 @@
 ---
 name: mms-ui-ux-design
-description: Master Module Scaffold, Tailwind v4 BiDi tokens, directional classes. Use when UI/UX design, logical CSS, layout. Do NOT use for form validation (use mms-form-architecture) or axe testing (use mms-a11y-smoke).
+description: Design tokens, BiDi/RTL logical CSS, responsive shell, and the Master Module Scaffold layout contract. Use when UI/UX design, tokens, logical CSS, or layout. Do NOT use for form validation (use mms-form-architecture), axe testing (use mms-a11y-smoke), or shared-primitive governance (use mms-shared-ui).
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-12-05
 ---
 
 # MMS UI/UX Design System & BiDi Layout Contract
@@ -57,7 +57,7 @@ The standard module scaffolding requires a strict three-tier page structure with
 
 ## 2. Tailwind CSS v4 BiDi Design Tokens
 
-Read `apps/tenant-web/src/index.css` and `apps/tenant-web/src/components/ui/formStyles.ts` before adding styles. Existing semantic colors use HSL channel variables and theme mappings; copying an invented OKLCH palette into the same variables breaks consumers such as `hsl(var(--primary))`. Locale font selection belongs to the existing language/theme helpers, not a generic `[dir="rtl"]` font override.
+Read `apps/tenant-web/src/index.css` and `packages/ui/src/theme/formStyles.ts` before adding styles. Existing semantic colors use HSL channel variables and theme mappings; copying an invented OKLCH palette into the same variables breaks consumers such as `hsl(var(--primary))`. Locale font selection belongs to the existing language/theme helpers, not a generic `[dir="rtl"]` font override.
 
 Advisory: reserve dimensions for media and loading states, verify actual font metrics, and use container queries/subgrid when the embedding layout benefits. Neither those primitives nor a fixed Nastaliq line height guarantees zero layout shift.
 
@@ -86,7 +86,7 @@ Integrate design intelligence from the `ui-ux-pro-max` skill (`.agent/skills/ui-
 - [ ] UI/UX Pro Max design system generated or consulted for visual style, palette, and UX guidelines
 - [ ] No physical spacing classes are used (e.g., used ps- instead of pl-)
 - [ ] No physical positioning classes are used (e.g., used start- instead of left-)
-- [ ] Typography follows language-aware overrides (Geist vs Readex Pro vs Noto Nastaliq Urdu)
+- [ ] Typography follows language-aware overrides (Geist vs Readex Pro vs Vazirmatn vs Noto Nastaliq Urdu)
 - [ ] Headings use text-wrap: balance and body/alerts use text-wrap: pretty
 - [ ] Chips, badges, and labels reflow without clipping or truncation artifacts
 - [ ] Mixed-script user content uses dir="auto" or unicode-bidi: plaintext

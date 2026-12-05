@@ -25,7 +25,7 @@ The repository is a private monorepo deployed from `main` via GitHub Actions →
 | Deployed code | `main` + `DEPLOY_SHA` | every deploy |
 | Dependency versions | `pnpm-workspace.yaml` catalog + package manifests | dependency passes (`.agent/skills/mms-dependency-upgrade/scripts/audit-deps.sh`) |
 | Migration milestones | `docs/migration-milestones.md` | a documented migration closes |
-| Open debt | `.agent/rules/mms-migration-status.md` | debt is opened, closed, or re-scoped |
+| Open debt | `.cursor/rules/mms-migration-status.mdc` (canonical; `.agent/rules` is generated) | debt is opened, closed, or re-scoped |
 | Agent standards | `AGENTS.md` / rules / skills | conventions change (verify with `node scripts/verify-rules-integrity.mjs`) |
 
 ## Procedure
@@ -34,8 +34,8 @@ The repository is a private monorepo deployed from `main` via GitHub Actions →
 2. **Check migrations are release-safe:** no write-blocking `CREATE INDEX`, forward-only, and — for anything that already ran in an environment — remember a rollback does **not** reverse it (`mms-data-layer.mdc` §7).
 3. **Write the changelog entry** in the release/PR description, grouped by Conventional Commit type, and call out explicitly: schema changes, env-var additions (with the `apps/api/.env.example` update), security fixes, and any behaviour change users will notice.
 4. **Update the registers** that the next agent will actually read:
-   - closed migration work → `docs/migration-milestones.md`, and remove the row from the open register in `mms-migration-status.mdc`;
-   - new known debt → a concrete row (paths, counts, owner) in the open register — vague rows are unactionable and were explicitly reworked;
+   - closed migration work → `docs/migration-milestones.md`, and remove the bullet from the open register in `.cursor/rules/mms-migration-status.mdc`;
+   - new known debt → a concrete bullet (paths, counts, owner) in the open register — vague entries are unactionable and were explicitly reworked;
    - convention changes → the owning rule/skill plus `bash .agent/scripts/sync-all.sh`.
 5. **Hand off the deploy SHA** rather than describing the change in prose. The deploy pipeline needs `DEPLOY_SHA`; the rollback path needs the previous release to still exist in `.deploy-releases/`.
 6. **Verify after deploy** with `bash scripts/deploy-verify.sh` and a real tenant login (`mms-ops-deploy`, `mms-incident-response`).

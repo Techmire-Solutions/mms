@@ -51,11 +51,14 @@ export async function executeWipeRestoreTransaction(tenantSubdomain: string, sna
     // 4. Insert restored entities with historical audit timestamps
     await insertRestoredEntities(tx, snapshotData);
 
-    // 5. Append immutable audit trail event
-    await tx.execute(sql`
-      INSERT INTO audit_trail_events (workspace_subdomain, action_type, table_name, details)
-      VALUES (${tenantSubdomain}, 'RESTORE', 'workspace_snapshot', '{"status":"success"}')
-    `);
+    // 5. Append immutable audit trail event (server-owned attribution + hash chain)
+    await recordModernAuditEvent({
+      tableName: "sync",
+      recordId: "sync",
+      actionType: "RESTORE",
+      realUserId: actorId,
+      newState: { status: "success" },
+    });
   });
 }
 ```

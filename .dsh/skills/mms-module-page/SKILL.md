@@ -4,7 +4,7 @@ description: Creates module pages (operational tabs + Reports/Setup, manifest, M
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-12-05
 ---
 
 # MMS Module Page Pattern
@@ -24,7 +24,7 @@ metadata:
 | Surface | Owns | Skill / rule |
 |---------|------|----------------|
 | Work directory | `DataTable` / `WorkBatchTable`, cards, bulk | `mms-module-work` |
-| Detail | `DetailSheet` / `DetailDrawerShell` (read-only) | `mms-module-work` + `mms-ui-ux-design` |
+| Detail | `DetailDrawerShell` (read-only) | `mms-module-work` + `mms-ui-ux-design` |
 | Write | `FormModal` + form chrome SSOT | `mms-form-architecture` |
 
 ## Anti-Patterns & Banned Operations
@@ -42,7 +42,7 @@ metadata:
 
 | Concern | Path / symbol |
 |---------|----------------|
-| Gold pages | `apps/tenant-web/src/tenant/features/accounting/AccountingPage.tsx`, `packages/modules/contacts/src/frontend/tenant/ContactsPage.tsx` |
+| Gold pages | `packages/modules/accounting/src/frontend/tenant/AccountingPage.tsx`, `packages/modules/contacts/src/frontend/tenant/ContactsPage.tsx` |
 | Shell | `packages/fe-core/src/components/ModulePageShell.tsx` |
 | Tier tabs | `packages/fe-core/src/lib/useModuleTierTabs.ts` (`useFilteredModuleTierTabs`) |
 | Permissions | `apps/tenant-web/src/tenant/hooks/usePermissions.ts` (`useModulePermissions`) |
@@ -64,7 +64,7 @@ Derive allowed tabs with `useFilteredModuleTierTabs({ workLabelKey: 'nav.<module
 - [ ] Active tier from usePersistedTabState
 - [ ] Work directory virtualizes > 30 rows (@tanstack/react-virtual)
 - [ ] Trash mode (?view=trash) via useDirectoryTrashState, with restore + bulk restore wired
-- [ ] Write surfaces use FormModal + mms-form-architecture chrome (not DetailSheet embeds)
+- [ ] Write surfaces use FormModal + mms-form-architecture chrome (not DetailDrawerShell embeds)
 - [ ] i18n keys added to en/ar/ur/fa (pnpm run check:i18n)
 - [ ] Verify: pnpm typecheck && pnpm --filter mms-tenant-web lint
 ```

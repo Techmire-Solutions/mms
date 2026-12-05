@@ -90,7 +90,7 @@ Extracted from `SKILL.md` so the skill body stays loadable in one pass; the owni
 - [ ] Session invalidation on user/faculty soft delete + auth resolvers gate on `deleted_at IS NULL`
 - [ ] Active foreign key guarding: write schemas reject references to soft-deleted records
 - [ ] Create/update write schemas strip client soft-delete fields
-- [ ] FE trash UI: URL param sync (`?view=trash`), filter state preserved on toggle, eligible non-financial optimistic 5–10s Undo toast, drawer `ArchivedBanner` (`WarningCallout`) with single restore
+- [ ] FE trash UI: URL param sync (`?view=trash`), filter state preserved on toggle, eligible non-financial optimistic 5–10s Undo toast, drawer archive chrome (`EntityArchivedBanner` / `DetailDrawerArchivedBanner`) with single restore
 - [ ] Soft-delete modules: trash toggle + restore omit Add/messaging/exports in archive mode
 - [ ] Work multi-select uses `BulkSelectionBar` + `BulkSelectionActions` (`BulkSelectionDeleteAction` / `BulkSelectionRestoreAction` / Messaging) on list/parent (no forked selection chrome; no toolbar-inline trash)
 - [ ] Entity merge (if any) is atomic server endpoint with foreign key reparenting in a transaction — not FE dual-write
@@ -103,7 +103,7 @@ Extracted from `SKILL.md` so the skill body stays loadable in one pass; the owni
 - [ ] Setup gated by `canEditSetup` (or `platformUserCan`); Work shows `ErrorState` on list failure **with hint** (`loadFailedHint` — tenant and platform apex)
 - [ ] Directory empties use `EmptyState` (`title` required; `compact` when dense); column gates use `isColumnVisible` (not `show*` fans)
 - [ ] Cmd/Ctrl+N create when `canWrite` (or `platformUserCan`) and not in trash
-- [ ] Prefer shared Work chrome (`EmptyState` / `FieldErrorMessage` / `WarningCallout` / `BulkSelectionBar` / `WORK_SURFACE` / `FORM_CARD` / `ModuleCommandMetricsGrid` for KPI strips; person-module chrome: `LeadingIconInput`, `DetailSectionTitle`, `FormFooterChip`, `ModuleFilterDropdown`, `DrawerSyncStatusFooter`; `h-chart-*` / `z-modal*` / `max-w-toast` over ad-hoc sizes) — `mms-ui-ux-design.md`
+- [ ] Prefer shared Work chrome (`EmptyState` / `FieldErrorMessage` / `PageHelpCallout` / `BulkSelectionBar` / `WORK_SURFACE` / `FORM_CARD` / `ModuleCommandMetricsGrid` for KPI strips; person-module chrome: `LeadingIconInput`, `DetailSectionTitle`, `FormFooterEntityChip` / `FormFooterHintChip`, `ModuleFilterDropdown`, `DrawerSyncStatusFooter`; `h-chart-*` / `z-modal*` / `max-w-toast` over ad-hoc sizes) — `mms-ui-ux-design.md`
 - [ ] UI/UX Pro Max design intelligence alignment (`mms-ui-ux-design.md` §8): semantic HSL token mapping, resilient text layout (`text-wrap: balance`), compact density, state preservation
 
 ### Messaging (when touched)

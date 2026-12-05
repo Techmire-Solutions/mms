@@ -25,10 +25,10 @@ import {
   FormCollectionShell,
   FormListFieldCard,
   FormSelect,
-} from "@/components/app/FormPrimitives";
+} from "@mms/fe-core/components/FormPrimitives";
 import { Input } from "@mms/ui";
-import { useTranslation } from "@/hooks/useTranslation";
-import { useStableRowList } from "@/lib/forms/useStableRowList";
+import { useTranslation } from "@mms/fe-core/i18n";
+import { useStableRowList } from "@mms/fe-core/forms/useStableRowList";
 
 interface ItemRow {
   type: "standard" | "custom";
@@ -163,7 +163,7 @@ When an entity foreign key can be created without leaving the form:
 
 ```tsx
 import { FormSelectWithQuickCreate } from "@/components/app/FormSelectWithQuickCreate";
-import { useTranslation } from "@/hooks/useTranslation";
+import { useTranslation } from "@mms/fe-core/i18n";
 
 const { t } = useTranslation();
 
@@ -192,18 +192,18 @@ affordance with the owning write permission.
 ## 5. Zod and API error mapping
 
 1. Validate on blur or explicit submit — never while typing.
-2. `mapZodFormErrors` (`@/lib/forms/mapZodFormErrors`) turns a `ZodError` into `field → message`.
-3. `mapApiFormError` (`@/lib/forms/serverFormErrors`) turns a contract/domain rejection into
+2. `mapZodFormErrors` (`@mms/fe-core/forms/mapZodFormErrors`) turns a `ZodError` into `field → message`.
+3. `mapApiFormError` (`@mms/fe-core/forms/serverFormErrors`) turns a contract/domain rejection into
    `fieldErrors` + a form-level `message` + `isConflict`. Both use the same field keys.
 4. Activate the tab containing the first invalid field before focusing it.
 5. Close the modal only after `mutateAsync` resolved.
 
 ```tsx
-import { useFormSubmission } from "@/lib/forms/useFormSubmission";
-import { mapZodFormErrors } from "@/lib/forms/mapZodFormErrors";
-import { translateValidationMessage } from "@/lib/forms/translateValidationMessage";
+import { useFormSubmission } from "@mms/fe-core/forms/useFormSubmission";
+import { mapZodFormErrors } from "@mms/fe-core/forms/mapZodFormErrors";
+import { translateValidationMessage } from "@mms/fe-core/forms/translateValidationMessage";
 import { itemWriteSchema } from "@mms/contracts";
-import { useTranslation } from "@/hooks/useTranslation";
+import { useTranslation } from "@mms/fe-core/i18n";
 
 const { t } = useTranslation();
 const [errors, setErrors] = useState<Record<string, string>>({});

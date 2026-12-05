@@ -28,7 +28,7 @@ An export retry can regenerate an artifact, but its source cutoff may change. A 
 | Piece | Location |
 |---|---|
 | Worker entry | `apps/api/src/worker/index.ts` |
-| Queues | `apps/api/src/worker/queues/index.ts` — `QUEUE_PDF_RENDERING`, `QUEUE_BULK_EXPORT`, `QUEUE_MESSAGING_BROADCAST`, `QUEUE_SETTINGS` |
+| Queues | `apps/api/src/worker/queues/index.ts` — `QUEUE_PDF_RENDERING`, `QUEUE_BULK_EXPORT`, `QUEUE_MESSAGING_BROADCAST`, `QUEUE_SESSIONS_ROLLOVER`, `QUEUE_HASANAT_AWARDS`, `QUEUE_EXAMINATIONS`, `QUEUE_QUESTION_BANK`, `QUEUE_WORKSHOPS`; `QUEUE_SETTINGS` in `queueConfig.ts` is the concurrency/priority map |
 | Connection | `apps/api/src/lib/redis.ts` (ioredis, `REDIS_URL`), options in `worker/queues/queueConfig.ts` |
 | Process | docker-compose `worker` service, PM2 `mmsv2-worker`, dev `pnpm --filter mms-api worker` |
 | Row-claiming jobs | `worker/purgeArchivedRecordsJob.ts`, `worker/processors/outboxCdcProcessor.ts` (`FOR UPDATE SKIP LOCKED`) |

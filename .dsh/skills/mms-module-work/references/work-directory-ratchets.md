@@ -2,11 +2,11 @@
 
 Governs compliance with `scripts/check-work-directory.mjs` and `mms-module-architecture.md` §3/§7.
 
-## The Six Invariant Ratchets
+## The Eight Invariant Ratchets
 
 ### 1. Banned Retired Bulk Bar Adapter
-- **Rule:** Never import `ModuleStandardBulkActionBar`.
-- **Standard:** Use `ModuleUniversalBulkActionBar` directly or wrap via `ModuleWorkBulkActionBar`.
+- **Rule:** Never import `ModuleStandardBulkActionBar` or the removed `ModuleUniversalBulkActionBar`.
+- **Standard:** Use `ModuleWorkBulkActionBar` (dock) over `BulkSelectionBar` (shared action layer).
 
 ### 2. Banned Legacy Directory Shells
 - **Rule:** Never import `useWorkDirectoryController` or `ModuleWorkDirectoryShell`.
@@ -27,7 +27,15 @@ Governs compliance with `scripts/check-work-directory.mjs` and `mms-module-archi
 
 ### 6. Directory Card Composites
 - **Rule:** Work-directory card composite items (`*CardItem.tsx`, `*CardsView.tsx`) must never use outer `<EntityCard>` wrappers.
-- **Standard:** Use `DirectoryCard` for directory composites. `<EntityCard>` is a primitive slot element only. Non-Work form cards (such as `MarkAttendanceStudentCard.tsx`) are strictly allowlisted in `ENTITY_CARD_OUTER_ALLOWLIST`.
+- **Standard:** Use `DirectoryEntityCard` for directory composites. `<EntityCard>` is a primitive slot element only. Non-Work form cards (such as `MarkAttendanceStudentCard.tsx`) are strictly allowlisted in `ENTITY_CARD_OUTER_ALLOWLIST`.
+
+### 7. Single IO Owner (Retired Per-Tab IO Row)
+- **Rule:** Never import the retired `ModuleEntityIoToolbar`.
+- **Standard:** `PageHeader` owns Create/Import/Export for every operational module; a second tab-level IO row is banned.
+
+### 8. Sized Table Columns
+- **Rule:** Every `DataTableColumn` / `WorkBatchTableColumn` literal declares a content `kind` (preferred) or an explicit `width`.
+- **Standard:** Registry-built columns are covered by `moduleColumnRegistryKinds.test.ts`; a column with neither `kind` nor `width` collapses to an equal share of the table.
 
 ## Verification Command
 

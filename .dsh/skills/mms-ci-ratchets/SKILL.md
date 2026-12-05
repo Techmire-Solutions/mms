@@ -26,7 +26,7 @@ All rules in MMS are either machine-enforced or explicitly labelled advisory (`m
 | `pnpm run check:backend-boundaries` | `scripts/check-backend-boundaries.mjs` | Routes cannot directly import DB repositories or `drizzle-orm` | Route handlers must call domain use-cases / services |
 | `pnpm run check:code-norms` | `scripts/check-code-norms.mjs` | 300-line hard file limit, zero `any`, raw hex colors | Split files into focused components, use `@theme` CSS tokens |
 | `pnpm run check:db-projections` | `scripts/check-db-projections.mjs` | Prohibits unconstrained `select()` wildcard projections | Explicitly select required column sets in SQL/Drizzle queries |
-| `pnpm run check:work-directory` | `scripts/check-work-directory.mjs` | 6 Work directory invariants (no CSS dual render, `DataTable` SSOT) | Use `DataTable` / `WorkBatchTable` and `DirectoryCard` composites |
+| `pnpm run check:work-directory` | `scripts/check-work-directory.mjs` | 8 Work directory invariants (no CSS dual render, `DataTable` SSOT) | Use `DataTable` / `WorkBatchTable` and `DirectoryEntityCard` composites |
 | `pnpm run check:shared-ui` | `scripts/check-shared-ui.mjs` | Zero duplicate UI primitives across Tenant & Platform | Import primitives from `@mms/ui`; eliminate console forks |
 | `pnpm run check:shared-purity` | `.agent/skills/mms-shared-package/scripts/check-shared-exports.sh` | Pure TypeScript only in `@mms/contracts` (no DOM/Node/React) | Move UI/runtime logic to consuming app packages |
 | `pnpm run check:faculty-domain` | `scripts/check-faculty-domain.mjs` | Prohibits retired legacy terms (`/api/teachers`, `FDA`) | Use `facultyDesignations`, `facultyAssignments`, `facultyDepartments` |
@@ -35,7 +35,7 @@ All rules in MMS are either machine-enforced or explicitly labelled advisory (`m
 ## 2. Hard Anti-Patterns (Banned Operations)
 
 - **Never bypass with lint suppression**: Using `eslint-disable`, `@ts-ignore`, or comment hacks to bypass ratchet errors is strictly prohibited (`mms-agent-universal.md` §1).
-- **Never modify historical migrations**: If an index is missing, add a forward migration; never edit past SQL migration files (`mms-data-layer.md` §4, skill `mms-schema-migrate`).
+- **Never modify historical migrations**: If an index is missing, add a forward migration; never edit past SQL migration files (`mms-data-layer.md` §7, skill `mms-schema-migrate`).
 - **Never rename barrels during refactoring**: Public exports in `index.ts` must maintain backward compatibility.
 
 ## 3. Pre-Commit / Pre-Push Local CI

@@ -1,29 +1,44 @@
-import { describe, it, expect } from 'vitest';
-import { withTenant } from '../db/tenant-context.js';
-import { students } from '../db/schema.js';
+import { describe, it, expect } from "vitest";
+import { randomUUID } from "node:crypto";
+import { withTenant } from "@mms/db/context";
+import { students } from "@mms/db/schema/students";
 
-describe('Row Level Security Concurrency Test', () => {
-  it('prevents cross-tenant data leakage within the shared connection pool', async () => {
-    const tenantA = '00000000-0000-0000-0000-000000000001';
-    const tenantB = '00000000-0000-0000-0000-000000000002';
+describe("Row Level Security Concurrency Test", () => {
+  it("prevents cross-tenant data leakage within the shared connection pool", async () => {
+    const tenantA = "tenant-a";
+    const tenantB = "tenant-b";
+    const studentA = { id: randomUUID(), workspaceSubdomain: tenantA, grNumber: "GR-A-1" };
+    const studentB = { id: randomUUID(), workspaceSubdomain: tenantB, grNumber: "GR-B-1" };
 
-    // Seed records within tenant transactions
-    await withTenant(tenantA, async (tx) => {
-      await tx.insert(students).values({ name: 'Tenant A Student', tenantId: tenantA });
-    });
-    await withTenant(tenantB, async (tx) => {
-      await tx.insert(students).values({ name: 'Tenant B Student', tenantId: tenantB });
-    });
+    // Seed records within tenant transactions.
+    await withTenant(tenantA, (tx) => tx.insert(students).values(studentA));
+    await withTenant(tenantB, (tx) => tx.insert(students).values(studentB));
 
-    // Concurrently query across both tenants with explicit column projection (no SELECT *)
+    // Concurrently query across both tenants with explicit column projection (no SELECT *).
     const [resultA, resultB] = await Promise.all([
-      withTenant(tenantA, async (tx) => tx.select({ id: students.id, name: students.name, tenantId: students.tenantId }).from(students)),
-      withTenant(tenantB, async (tx) => tx.select({ id: students.id, name: students.name, tenantId: students.tenantId }).from(students)),
+      withTenant(tenantA, (tx) =>
+        tx
+          .select({
+            id: students.id,
+            grNumber: students.grNumber,
+            workspaceSubdomain: students.workspaceSubdomain,
+          })
+          .from(students),
+      ),
+      withTenant(tenantB, (tx) =>
+        tx
+          .select({
+            id: students.id,
+            grNumber: students.grNumber,
+            workspaceSubdomain: students.workspaceSubdomain,
+          })
+          .from(students),
+      ),
     ]);
 
-    expect(resultA.every((s) => s.tenantId === tenantA)).toBe(true);
-    expect(resultB.every((s) => s.tenantId === tenantB)).toBe(true);
-    expect(resultA.find((s) => s.name === 'Tenant B Student')).toBeUndefined();
-    expect(resultB.find((s) => s.name === 'Tenant A Student')).toBeUndefined();
+    expect(resultA.every((s) => s.workspaceSubdomain === tenantA)).toBe(true);
+    expect(resultB.every((s) => s.workspaceSubdomain === tenantB)).toBe(true);
+    expect(resultA.find((s) => s.id === studentB.id)).toBeUndefined();
+    expect(resultB.find((s) => s.id === studentA.id)).toBeUndefined();
   });
 });

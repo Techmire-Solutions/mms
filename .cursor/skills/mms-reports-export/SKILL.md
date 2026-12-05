@@ -4,7 +4,7 @@ description: Module analytics, CustomReportBuilder, Recharts dashboards, PDF/Exc
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-11-02
+  last-verified: 2026-12-05
 ---
 
 # MMS Reports & Export Workflow
@@ -35,7 +35,7 @@ REST reports/KPIs use Query hooks / `/metrics` — not localStorage-primary. Fac
 
 ```ts
 // ✅ REST modules — Query / server aggregates / /metrics
-const { data, isError, refetch } = useModuleReportAggregatesQuery(...)
+const { data, isError, refetch } = useFinanceReportAggregates(...)
 
 // ✅ Dashboard widgets / visualizer
 useWidgetCollections({ requiredCollections })
@@ -86,7 +86,7 @@ export function ModuleReportsTier(): React.JSX.Element {
 
 1. Add a `/api/{module}/report-aggregates` backend route if new monthly/weekly data bucketing is needed.
 2. Create a `use{Module}ReportAggregates` query hook with `staleTime: 5 * 60 * 1000`.
-3. Register metadata in `@/lib/reports` / `reportMetadata` when shared across modules.
+3. Register metadata in `packages/modules/analytics/src/frontend/tenant/lib/reportMetadata.ts` (analytics module host) when shared across modules.
 4. Extract chart JSX into a `{Module}ReportCharts.tsx` sibling — lazy-load it from the parent.
 5. Embed in module Reports tab; show `ErrorState` (with `description` hint) when query-backed and `isError`.
 6. Add module-aware filters only — update `CATEGORY_FILTERS` in `ReportFilters.tsx`.

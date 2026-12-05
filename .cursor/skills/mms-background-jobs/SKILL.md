@@ -34,10 +34,10 @@ For report packs use a cutoff-consistent dataset and retain evidence per [closin
 - Artifacts: `apps/api/src/services/exportArtifactService.ts`
 - Frontend API/store: `apps/tenant-web/src/lib/backgroundJobs/`
 - Data transfer SSOT: `packages/contracts/src/dataTransfer/` (`createModuleTransferSchema`, `buildExportGrid`, `moduleTransferRegistry`)
-- Frontend transfer actions: `apps/tenant-web/src/lib/backgroundJobs/useModuleCsvImportActions.ts`, `useModuleServerCsvExportActions.ts`
-- Generic import dialog: `apps/tenant-web/src/components/app/ModuleImportDialog.tsx`
+- Frontend transfer actions: `packages/fe-core/src/backgroundJobs/useModuleCsvImportActions.ts`, `useModuleServerCsvExportActions.ts`
+- Generic import dialog: `packages/fe-core/src/components/ModuleImportDialog.tsx`
 - Backend route helpers: `apps/api/src/lib/registerModuleCsvImportRoutes.ts`, `registerModuleCsvExportRoutes.ts`
-- Tray: `apps/tenant-web/src/components/app/BackgroundJobsTray.tsx`
+- Tray: `packages/fe-core/src/components/BackgroundJobsTray.tsx`
 - Hook: `apps/tenant-web/src/tenant/hooks/useBackgroundJobs.ts`
 
 ## Workflow
@@ -54,7 +54,7 @@ For report packs use a cutoff-consistent dataset and retain evidence per [closin
 7. Update progress, complete with a clear label, or fail with an actionable reason.
 8. Surface status in `BackgroundJobsTray` and provide download/result links only for owned artifacts.
 9. Audit sensitive queued work such as export, bulk delete/restore, import, merge, messaging, and sync recovery. Propagate W3C `traceparent` correlation ID into `correlation_id` to link background worker execution with database audit records and APM traces (`mms-audit-trail`).
-10. Register background audit verification worker (`runAuditVerificationJob`) to execute scheduled cryptographic hash chain checks and Merkle root rollups.
+10. Register the scheduled audit verification (`startAuditVerificationScheduler`, started from `apps/api/src/index.ts`) to execute cryptographic hash chain checks and Merkle root rollups.
 11. **Scheduled Retention Hard-Purge Worker (`purgeExpiredArchivedRecords`)**:
     - Schedule off-peak (daily at 02:00 UTC) as an isolated worker task (`docs/soft-delete.md` §13) — never run purges inline in HTTP request paths.
     - Chunked lock-free purge loop in bounded batches of 500 rows using `LIMIT 500 FOR UPDATE SKIP LOCKED` with 50ms pauses between batches to prevent WAL spikes and row-lock contention.

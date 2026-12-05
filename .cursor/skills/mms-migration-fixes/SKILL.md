@@ -1,6 +1,6 @@
 ---
 name: mms-migration-fixes
-description: Addresses open debt P1-P7 in mms-migration-status.mdc (schema, soft-delete, architecture gaps). Use when items in that register. Do NOT use for new features (use mms-module-page), DDL (use mms-schema-migrate), or dep bumps (use mms-dependency-upgrade).
+description: Addresses open debt in mms-migration-status.mdc (schema, soft-delete, architecture gaps). Use when items in that register. Do NOT use for new features (use mms-module-page), DDL (use mms-schema-migrate), or dep bumps (use mms-dependency-upgrade).
 license: Proprietary
 metadata:
   owner: mms-platform
@@ -15,12 +15,12 @@ allowed-tools: Read Grep Glob Bash(pnpm typecheck) Bash(pnpm test)
 ## When to use
 
 - Working an item listed as open debt in the migration-status register
-- Closing or re-scoping a P1–P7 migration debt item
+- Closing or re-scoping an open debt item
 
 Only implement items **in scope** for the current task.
 
 - **Do not reintroduce themes** (residual debt register): `rules/mms-migration-status.mdc` (closed milestones → `docs/migration-milestones.md`)
-- **Open gaps detail** (this skill): prioritized P1–Pn below — the rule keeps a short summary only.
+- **Open gaps detail** (this skill): the register in `mms-migration-status.mdc` is the SSOT; this skill keeps the detailed recipes.
 
 When the user asks to fix migration debt, work from the open priorities here and the owning scoped rules.
 
@@ -28,7 +28,7 @@ The closed-items register (61 rows of "do not reintroduce") is historical refere
 
 ## Open priorities
 
-Residual Work SQL-page debt for **other** modules (not Faculty/Users/Sessions) lives under “SQL pagination / oversized shells” in `mms-migration-status.mdc`.
+The register in `mms-migration-status.mdc` is the SSOT; the sections below hold the recipes for the items it lists.
 
 ### P1 — Soft-delete / schema remaining gaps
 
@@ -51,7 +51,7 @@ Residual Work SQL-page debt for **other** modules (not Faculty/Users/Sessions) l
 
 ### P2 — Residual permission / role special cases
 
-**Problem:** Platform `super_user` checks, setup matrices (`RolesPermissions`), and a few non-gate `role` comparisons remain outside module write surfaces. — **audited 2026-09-18**: all 54 raw comparisons (32 backend, 22 frontend) were classified; every one is a deliberate non-gate surface — platform-admin checks (`authenticatePlatform`, `platformWorkspaces`, `platformUserRepository`), the session-validation faculty branch in `authenticate.ts`, messaging recipient-group selectors, query filters, UI selection state, and data-flow assignments. The single genuine tenant-module write gate on a raw role comparison is `apps/api/src/routes/common/ai.ts` (`user.role !== 'admin'` on the AI configuration preHandler); recorded as a deliberate decision — migrating it to workspace permission-map evaluation is a product behavior change (custom roles with full `settings` permission would gain access), pending an explicit product decision, not an omission.
+**Problem:** Platform `super_user` checks, setup matrices (`RolesPermissions`), and a few non-gate `role` comparisons remain outside module write surfaces. — **audited 2026-09-18**: all 54 raw comparisons (32 backend, 22 frontend) were classified; every one is a deliberate non-gate surface — platform-admin checks (`authenticatePlatform`, `platformWorkspaces`, `platformUserRepository`), the session-validation faculty branch in `authenticate.ts`, messaging recipient-group selectors, query filters, UI selection state, and data-flow assignments. No genuine tenant-module write gate on a raw role comparison remains: `apps/api/src/routes/common/ai.ts` gates via `userHasPermission(user, "settings.global.write")`.
 
 **Fix:** Prefer `can()` / contract permissions when touching those UIs; do not add new tenant-module `role ===` write gates (`mms-auth-security.mdc`).
 
@@ -79,7 +79,7 @@ cd apps/api && pnpm lint   # if BE touched
 cd apps/tenant-web && pnpm lint  # if FE touched
 ```
 
-Update `mms-migration-status` **Recently resolved** when fully done.
+Update the open register in `.cursor/rules/mms-migration-status.mdc` (then run `bash .agent/scripts/sync-all.sh`) when an item closes.
 
 ## Rules sync
 
