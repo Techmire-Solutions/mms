@@ -5,6 +5,7 @@ import {
   fetchDuplicatePairPages,
   remapDuplicatePairsAfterMerge,
   runBatchMerge,
+  runBatchMergeRounds,
   type BatchMergePair,
 } from "./duplicateBatchMerge.js";
 
@@ -173,5 +174,43 @@ describe("extractMergeErrorMessage", () => {
     expect(extractMergeErrorMessage(err)).toBe(
       "merged.phones.0.number: Invalid phone number for +92",
     );
+  });
+});
+
+describe("runBatchMergeRounds", () => {
+  it("keeps reloading and merging until no pairs remain (e.g. 204 pairs over several rounds)", async () => {
+    const rounds = [[pair("p1", "a", "b")], [pair("p2", "c", "d"), pair("p3", "x", "y")], []];
+    const mergeRound = vi.fn(async (pairs: readonly BatchMergePair[]) => ({
+      merged: pairs.length - (pairs.some((p) => p.id === "p3") ? 1 : 0),
+      failed: 0,
+      skippedAlreadyMerged: 0,
+      mergedPairIds: pairs.map((p) => p.id),
+      failures: pairs.some((p) => p.id === "p3") ? [{ pairId: "p3", message: "boom" }] : [],
+    }));
+    let call = 0;
+    const reloadPairs = vi.fn(async () => rounds[++call] ?? []);
+    const result = await runBatchMergeRounds({ initialPairs: rounds[0], mergeRound, reloadPairs });
+    expect(mergeRound).toHaveBeenCalledTimes(2);
+    expect(result.merged).toBe(2);
+    expect(result.failed).toBe(1);
+  });
+
+  it("stops when a round merges nothing so failing pairs do not loop forever", async () => {
+    const mergeRound = vi.fn(async () => ({
+      merged: 0,
+      failed: 1,
+      skippedAlreadyMerged: 0,
+      mergedPairIds: [],
+      failures: [{ pairId: "p1", message: "x" }],
+    }));
+    const reloadPairs = vi.fn(async () => [pair("p1", "a", "b")]);
+    const result = await runBatchMergeRounds({
+      initialPairs: [pair("p1", "a", "b")],
+      mergeRound,
+      reloadPairs,
+    });
+    expect(mergeRound).toHaveBeenCalledTimes(1);
+    expect(reloadPairs).not.toHaveBeenCalled();
+    expect(result.failed).toBe(1);
   });
 });

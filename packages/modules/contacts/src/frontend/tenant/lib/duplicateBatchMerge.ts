@@ -196,6 +196,45 @@ export async function runBatchMerge(
   return { merged, failed, skippedAlreadyMerged, mergedPairIds, failures };
 }
 
+/**
+ * Repeats batch merges until no mergeable pairs remain. A single round only sees the
+ * pairs loaded client-side (paged) and merges can surface new transitive pairs, so after
+ * each successful round the full pair list is reloaded and merged again. Stops when a
+ * round merges nothing (only failures left) or `maxRounds` is reached.
+ */
+export async function runBatchMergeRounds<T extends BatchMergePair>(options: {
+  initialPairs: readonly T[];
+  mergeRound: (pairs: readonly T[]) => Promise<BatchMergeResult>;
+  reloadPairs: () => Promise<readonly T[]>;
+  maxRounds?: number;
+}): Promise<BatchMergeResult> {
+  const total: BatchMergeResult = {
+    merged: 0,
+    failed: 0,
+    skippedAlreadyMerged: 0,
+    mergedPairIds: [],
+    failures: [],
+  };
+  const maxRounds = options.maxRounds ?? 20;
+  const failedIds = new Set<string>();
+  let pairs = options.initialPairs;
+  for (let round = 0; round < maxRounds && pairs.length > 0; round += 1) {
+    const result = await options.mergeRound(pairs);
+    total.merged += result.merged;
+    total.skippedAlreadyMerged += result.skippedAlreadyMerged;
+    total.mergedPairIds.push(...result.mergedPairIds);
+    for (const failure of result.failures) {
+      if (failedIds.has(failure.pairId)) continue;
+      failedIds.add(failure.pairId);
+      total.failures.push(failure);
+    }
+    if (result.merged === 0) break;
+    pairs = (await options.reloadPairs()).filter((pair) => !failedIds.has(pair.id));
+  }
+  total.failed = total.failures.length;
+  return total;
+}
+
 /** Fetches sequential duplicate-pair pages starting at `startPage`, merging into `seedPairs`. */
 export async function fetchDuplicatePairPages<T extends { id: string }>(options: {
   startPage: number;
