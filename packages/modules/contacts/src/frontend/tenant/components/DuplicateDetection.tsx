@@ -12,7 +12,7 @@ export interface DuplicateDetectionProps {
     deleteId: string | number,
     mergedData: Contact,
     keepUpdatedAt?: string,
-    options?: { silent?: boolean },
+    options?: { silent?: boolean; skipInvalidation?: boolean },
   ) => Promise<Contact | void>;
   canWrite?: boolean;
 }

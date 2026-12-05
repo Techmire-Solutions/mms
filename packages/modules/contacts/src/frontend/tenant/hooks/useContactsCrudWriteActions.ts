@@ -70,7 +70,7 @@ export function useContactsCrudWriteActions({
     deleteId: string | number,
     merged: Contact,
     keepUpdatedAt?: string,
-    options?: { silent?: boolean },
+    options?: { silent?: boolean; skipInvalidation?: boolean },
   ): Promise<Contact> => {
     try {
       const res = await mergeContactsMutation.mutateAsync({
@@ -78,6 +78,7 @@ export function useContactsCrudWriteActions({
         deleteId,
         merged,
         keepUpdatedAt,
+        skipInvalidation: options?.skipInvalidation,
       });
       if (!options?.silent) {
         notify.success(t("contacts.mergeSuccessTitle"), {

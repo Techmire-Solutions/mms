@@ -29,12 +29,15 @@ const invalidateModuleQueries = createModuleQueryInvalidator({
  */
 export function invalidateContactsQueries(
   queryClient: QueryClient,
-  options?: { includeStudents?: boolean },
+  options?: { includeStudents?: boolean; includeDuplicates?: boolean },
 ): void {
   const crossKeys = getContactsCrossModuleQueryKeys();
   invalidateModuleQueries(queryClient);
   void queryClient.invalidateQueries({ queryKey: CONTACTS_REPORT_ANALYTICS_QUERY_KEY });
-  void queryClient.invalidateQueries({ queryKey: CONTACTS_DUPLICATES_QUERY_KEY });
+  void queryClient.invalidateQueries({
+    queryKey: CONTACTS_DUPLICATES_QUERY_KEY,
+    ...(options?.includeDuplicates === false ? { refetchType: "none" as const } : {}),
+  });
   void queryClient.invalidateQueries({ queryKey: CONTACTS_GOOGLE_SYNC_QUERY_KEY });
   void queryClient.invalidateQueries({ queryKey: crossKeys.messagingContactsResolve });
   void queryClient.invalidateQueries({ queryKey: crossKeys.messagingRecipients });

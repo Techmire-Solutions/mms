@@ -82,7 +82,7 @@ test("duplicates mode separates exact copies from files with no twin", () => {
   assert.equal(report.unreachable, 2);
   assert.equal(report.duplicates.copied.length, 1);
   assert.equal(report.duplicates.unique.length, 1);
-  assert.match(report.duplicates.copied[0].twin, /apps\/other\/src\/copied\.ts$/);
+  assert.match(report.duplicates.copied[0].twin, /apps[\\/]other[\\/]src[\\/]copied\.ts$/);
   assert.match(report.duplicates.unique[0], /unique\.ts$/);
 });
 

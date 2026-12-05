@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 
 const ROOT = process.cwd();
 const requireFromRoot = createRequire(path.join(ROOT, "package.json"));
@@ -13,7 +14,7 @@ const tenantPlatformDynamicImportRule = requireFromApp(
   "./eslint-rules/no-tenant-platform-dynamic-import.cjs",
 );
 const { audienceImportRestrictions, createReactConfig } = await import(
-  path.join(ROOT, "tooling/eslint-config/react.mjs")
+  pathToFileURL(path.join(ROOT, "tooling/eslint-config/react.mjs")).href
 );
 
 async function lint(source, filePath, appKind, audienceRules) {
