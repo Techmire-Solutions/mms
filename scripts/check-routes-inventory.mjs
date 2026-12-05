@@ -11,8 +11,10 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+// fileURLToPath keeps the drive letter valid on Windows (URL.pathname yields "/C:/...").
+const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, "");
 const MODULES = join(ROOT, "packages/modules");
 const ROUTES = join(ROOT, "apps/api/src/routes/index.ts");
 
