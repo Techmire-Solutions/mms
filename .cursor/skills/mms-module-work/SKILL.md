@@ -4,7 +4,7 @@ description: Implements Work tabs (metrics, directories, drawers, bulk actions, 
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-12-05
 ---
 
 # MMS Module Work Workflow
@@ -31,25 +31,25 @@ metadata:
 
 | Concern | Path / symbol |
 |---------|----------------|
-| Tables | `apps/tenant-web/src/components/common/data-table/DataTable.tsx`, `.../work/WorkBatchTable.tsx` |
+| Tables | `packages/fe-core/src/components/data-table/DataTable.tsx`, `packages/fe-core/src/components/WorkBatchTable.tsx` |
 | Column layout | `useModuleColumnLayout` |
 | Cards | `DirectoryEntityCard`, `DirectoryCardFooterActions`, `DirectoryCardMetaGrid` |
 | Card actions | `useWorkCardAction` |
 | Toolbar / trash | `ModuleWorkToolbar`, `ModuleTrashToggle` |
 | Data Transfer / Import | `ModuleImportDialog`, `useModuleCsvImportActions`, `ModuleTransferSchema` (`@mms/contracts`) |
 | Data Transfer / Export | `useModuleServerCsvExportActions`, `buildExportGrid`, `runGridCsvExportJob` |
-| Bulk | `ModuleUniversalBulkActionBar`, `ModuleWorkBulkActionBar`, `BulkSelectionDeleteAction`, `BulkSelectionRestoreAction` |
-| Archive chrome | `@/components/app/DetailDrawerArchiveChrome` (`EntityArchivedBanner`, `DetailDrawerArchivedBanner`) |
+| Bulk | `ModuleWorkBulkActionBar`, `BulkSelectionBar`, `BulkSelectionDeleteAction`, `BulkSelectionRestoreAction` |
+| Archive chrome | `@mms/fe-core/components/DetailDrawerArchiveChrome` (`EntityArchivedBanner`, `DetailDrawerArchivedBanner`) |
 
 ## 3. Soft-Delete Trash & Bulk Operations
 
 - Bind trash mode to `?view=trash`; preserve filters/search when toggling `ModuleTrashToggle` in `ModuleWorkToolbar`.
 - Hide Create/Add and Export in trash mode; guard `Cmd/Ctrl+N`.
 - Archived drawers: archive banner + Restore; hide Edit/communication CTAs (full lifecycle → `mms-soft-delete`).
-- Two-layer bulk chrome: `ModuleUniversalBulkActionBar` over `ModuleWorkBulkActionBar`. Never fork adapters or duplicate selection hooks.
+- Two-layer bulk chrome: `ModuleWorkBulkActionBar` (dock) over `BulkSelectionBar` (actions). Never fork adapters or duplicate selection hooks.
 - Bulk actions never add/remove system-managed values (role tags, computed fields). Filter them from selection UI and rely on the server's `400` for reserved names.
 
-For the full list of 6 invariant ratchets enforced by CI, see [references/work-directory-ratchets.md](references/work-directory-ratchets.md).
+For the full list of 8 invariant ratchets enforced by CI, see [references/work-directory-ratchets.md](references/work-directory-ratchets.md).
 
 ## 4. Verification
 

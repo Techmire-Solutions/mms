@@ -38,7 +38,7 @@ Token persistence: `authArtifactService`. Cookie names below are authoritative.
   - `mms_access`: Tenant JWT, HttpOnly, 15m lifetime, `SameSite=Lax`, `Secure`, `Path=/`.
   - `mms_refresh`: Opaque refresh token hash, HttpOnly, `Path=/api/auth/refresh`.
   - `mms_platform_access`: Platform session JWT, HttpOnly, `Path=/` (must be `/` so the cookie is sent to `/api/auth/onboard` and apex `/api/uploads`, not only `/api/platform`).
-- **CSRF Protection**: Double-Submit Token. Mutating requests (`POST`/`PUT`/`DELETE`) must match CSRF cookie via `X-CSRF-Token` header.
+- **CSRF Protection**: central `plugins/csrfOriginGuard.ts` verifies same-origin for cookie-authenticated mutations (`POST`/`PUT`/`PATCH`/`DELETE`); when a `csrf_token` cookie is present the request must echo it via `X-CSRF-Token` (double-submit). Bearer clients and requests without the cookie follow the same-origin check, not an unconditional header.
 - **OAuth Connect Flows (Google Contacts)**: `state` carries a per-attempt random nonce stored one-shot in `sessionStorage` (≤10 min TTL) and verified before the code exchange; a constant `{source: …}` marker is not CSRF protection. Keep the server-side redirect-URI host/path allowlist as the second gate.
 - **CORS**: `credentials: true`; production requires explicit domain allowlist (`ALLOWED_ORIGIN`).
 
@@ -65,7 +65,8 @@ Execute the backend security test matrix when modifying auth or route handlers:
 ```bash
 cd apps/api && pnpm test -- src/__tests__/app.security.test.ts src/__tests__/auth.integration.test.ts src/__tests__/rbacService.test.ts
 # Cross-module reads + upload gates
-cd apps/api && pnpm test -- src/__tests__/messagingRecipientsService.test.ts src/__tests__/uploadsHardening.test.ts
+cd apps/api && pnpm test -- src/__tests__/uploadsHardening.test.ts
+pnpm --filter @mms/mod-messaging test -- messagingRecipientsService
 ```
 
 ## Related skills

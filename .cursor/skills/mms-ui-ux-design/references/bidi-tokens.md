@@ -19,7 +19,8 @@
 - Symmetrical icons (search, user, settings, calendar) must NOT be rotated.
 
 ## Font Stacks by Locale & Vertical Metrics
-- **Arabic / Persian**: `font-[family-name:var(--font-arabic)]` / `Cairo` / `Readex Pro`.
+- **Arabic**: `font-[family-name:var(--font-arabic)]` / `Readex Pro`.
+- **Persian**: `font-[family-name:var(--font-persian)]` / `Vazirmatn`.
 - **Urdu**: `font-[family-name:var(--font-urdu)]` / `Noto Nastaliq Urdu` with mandatory `line-height: 2.2` and safe vertical padding to prevent diacritic and vowel mark clipping.
 
 ## Modern Typography & Text Wrapping (2026)

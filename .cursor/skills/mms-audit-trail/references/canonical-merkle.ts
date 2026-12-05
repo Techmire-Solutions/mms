@@ -1,11 +1,13 @@
 /**
  * Audit implementation pointers — no standalone cryptographic recipe.
  *
- * Use packages/contracts/src/auditTypes.ts for canonicalizeJson and
- * formatAuditEventHashInput; verify behavior with auditTypes.test.ts.
- * The writer is apps/api/src/services/auditTrailService.ts.
+ * Use packages/contracts/src/audit/auditTypes.ts for
+ * formatAuditEventHashInput; canonicalizeJson lives in
+ * packages/contracts/src/core/rfc8785CanonicalJson.ts. Verify behavior with
+ * packages/contracts/src/audit/auditTypes.test.ts.
+ * The writer is packages/be-core/src/audit/auditTrailService.ts.
  * Verification and checkpoint construction are in
- * apps/api/src/services/auditVerificationService.ts.
+ * packages/modules/audit/src/backend/services/auditVerificationService.ts.
  *
  * Advisory: preserve deployed framing, ordering, shard identity and algorithm
  * version. A new serializer or Merkle algorithm requires compatibility evidence

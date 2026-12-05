@@ -36,7 +36,7 @@ Create `apps/api/.env` (never commit):
 - `DATABASE_URL`: PostgreSQL connection string (default: `postgresql://postgres:postgres@localhost:5432/mms`).
 - `PLATFORM_ADMIN_EMAIL` / `PLATFORM_ADMIN_PASSWORD`: Super-user credentials for platform apex sign-in (platform-web; tenant-web serves on :5173).
 
-*Drizzle Migration Notice:* Any new migration in `migrations_drizzle/*.sql` must be registered in `migrations_drizzle/meta/_journal.json` to execute.
+*Drizzle Migration Notice:* Any new migration in `packages/db/migrations_drizzle/*.sql` must be registered in `packages/db/migrations_drizzle/meta/_journal.json` to execute.
 
 ## 3. Node 24 Tooling Standards
 

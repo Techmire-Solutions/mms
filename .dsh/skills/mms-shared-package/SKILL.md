@@ -25,7 +25,7 @@ metadata:
 | Soft-delete helpers | `packages/contracts/src/core/softDelete.ts` |
 | Manifests | `packages/contracts/src/**/*ModuleManifest.ts` (per-domain folders) |
 | Domain folders | per-domain folders under `packages/contracts/src/` (`core`, `auth`, `contacts`, `finance`, `settings`, `branding`, `messaging`, `i18n`, `erd`, …) — the `src/` root holds only `index.ts` |
-| Barrel | `packages/contracts/src/index.ts` (named exports; extra subpaths only `./tenantUtils` + `./translations/{en,ar,ur,fa}`) |
+| Barrel | `packages/contracts/src/index.ts` (named exports; extra subpaths `./tenantUtils`, `./routing`, `./translations/{en,ar,ur,fa}`) |
 
 ## 1. Architectural Boundaries & Purity
 

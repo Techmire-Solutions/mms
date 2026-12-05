@@ -4,7 +4,7 @@ description: In-app notification center, unread badges, preferences, event alert
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-12-05
 ---
 
 # MMS In-App Notifications & Alerts
@@ -29,8 +29,8 @@ metadata:
 
 | Surface | Path |
 |---------|------|
-| Notifications Page | `apps/tenant-web/src/tenant/features/notifications/NotificationsPage.tsx` |
-| Notification Row | `apps/tenant-web/src/tenant/features/notifications/components/NotificationsPageRow.tsx` |
+| Notifications Page | `packages/modules/notifications/src/frontend/tenant/NotificationsPage.tsx` |
+| Notification Row | `packages/modules/notifications/src/frontend/tenant/components/NotificationsPageRow.tsx` |
 | Notifications Hook | `apps/tenant-web/src/tenant/hooks/notifications/useTenantNotifications.ts` |
 | Target Navigator | `apps/tenant-web/src/tenant/hooks/notifications/useOpenTenantNotification.ts` |
 

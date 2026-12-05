@@ -11,7 +11,13 @@ Declared in `apps/api/src/worker/queues/index.ts`:
 | `QUEUE_PDF_RENDERING` | `bull:pdf-rendering` | Invoice PDF, Report Card PDF | Yes (replaces artifact) |
 | `QUEUE_BULK_EXPORT` | `bull:bulk-export` | CSV/Excel full-collection export | Yes (replaces artifact) |
 | `QUEUE_MESSAGING_BROADCAST` | `bull:messaging-broadcast` | SMS / WhatsApp campaign batches | **Caution** (check message logs) |
-| `QUEUE_SETTINGS` | `bull:settings-jobs` | Backup export, workspace wipe-restore | Check tenant lock |
+| `QUEUE_SESSIONS_ROLLOVER` | `bull:sessions-rollover` | Session rollover jobs | Check tenant lock |
+| `QUEUE_HASANAT_AWARDS` | `bull:hasanat-awards` | Hasanat point awards | Check tenant lock |
+| `QUEUE_EXAMINATIONS` | `bull:examinations` | Marks imports, broadsheet exports | Check tenant lock |
+| `QUEUE_QUESTION_BANK` | `bull:question-bank` | QB imports/exports, item analysis | Check tenant lock |
+| `QUEUE_WORKSHOPS` | `bull:workshops` | Workshop participant imports/notifications | Check tenant lock |
+
+`QUEUE_SETTINGS` in `queueConfig.ts` is the concurrency/priority map, not a queue.
 
 ## 2. Redis Triage Commands
 

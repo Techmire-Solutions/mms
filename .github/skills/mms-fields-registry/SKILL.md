@@ -4,7 +4,7 @@ description: Adds/changes field/tab registries, Setup Fields UI, field config. U
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-12-05
 ---
 
 # MMS Field & Tab Registry

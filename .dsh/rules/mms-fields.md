@@ -41,6 +41,6 @@ description: System vs custom fields registry, field tabs, delete guards, and co
 - **Full Parity:** Every active system or core field required by validation must have a form control and a read row in the detail drawer. Hardcoded allowlists that return null for active fields are banned.
 
 ## 7. Entity Presentation Descriptor Adapter
-- **Descriptor Bridge:** Bridge runtime `FieldConfig` into `EntityDescriptor<T>` via `createEntityDescriptorFromFieldConfig` (`@/components/common/entityDescriptorFromFieldConfig`).
+- **Descriptor Bridge:** Bridge runtime `FieldConfig` into `EntityDescriptor<T>` via `createEntityDescriptorFromFieldConfig` (`@mms/fe-core/lib/entityDescriptorFromFieldConfig`).
 - **Layout Fidelity:** Preserves dynamic field ordering, drawer grouping, and visibility. Card metadata components support merge mode (`extraColumns`) to compose descriptor tiles with custom chrome.
 

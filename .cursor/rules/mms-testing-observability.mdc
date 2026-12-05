@@ -23,10 +23,10 @@ alwaysApply: false
 
 ## 2. Test File Organization & Specification Standards
 - **Co-Location & Layout:**
-  - Unit/Component: `[feature].test.ts` or `[feature].test.tsx` colocated next to `[feature].ts(x)` in `apps/tenant-web` and `packages/contracts`.
-  - Backend Unit/Routes: `apps/api/src/__tests__/**/*.{test,spec}.ts` (or co-located `*.test.ts`).
-  - Feature Integration: `features/[feature]/__tests__/[feature].integration.test.ts` or `apps/api/src/__tests__/db-integration/`.
-  - Browser E2E: `e2e/tests/[user-journey].spec.ts`.
+  - Unit/Component: `[feature].test.ts` or `[feature].test.tsx` colocated next to `[feature].ts(x)` in `apps/tenant-web`, `apps/platform-web`, `packages/modules/*/src/{frontend,shared}`, and `packages/contracts`.
+  - Backend Unit/Routes: `packages/modules/*/src/backend/__tests__/**/*.{test,spec}.ts` (or co-located `*.test.ts`), plus `apps/api/src/__tests__/**` for kernel/composition code.
+  - Feature Integration: `__tests__/[feature].integration.test.ts` in the owning module, or `apps/api/src/__tests__/db-integration/` for kernel-level DB tests.
+  - Browser E2E: `e2e/tests/` suite folders (`a11y`, `features`, `platform`, `responsive`, `tenant`, `visual`), each holding `*.spec.ts` journey specs.
   - Fixtures & Factories: `__fixtures__/[model].factory.ts` or typed test factories.
 - **Specification Naming Pattern:** Every test must read like a verifiable specification:
   - `describe('EntityOrComponent', () => { it('given [condition], should [expected result] when [action]', () => {}) })`.

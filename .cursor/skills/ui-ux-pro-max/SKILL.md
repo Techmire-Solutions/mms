@@ -4,7 +4,7 @@ description: AI design intelligence (styles, palettes, typography, UX, charts). 
 license: MIT
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-12-05
 ---
 
 # UI/UX Pro Max — Design Intelligence System
@@ -90,12 +90,7 @@ When applying UI/UX Pro Max recommendations inside MMS, enforce the following in
    Map recommended hex colors into existing semantic CSS variables (`hsl(var(--primary))`, `hsl(var(--secondary))`, `hsl(var(--card))`, `hsl(var(--muted))`, `hsl(var(--border))`, `hsl(var(--destructive))`). Raw hex literals and arbitrary Tailwind bracket colors (`bg-[#4F46E5]`, `bg-gray-100`) are strictly banned in application code (`mms-ui-ux-design.mdc` §2).
 
 2. **Strict BiDi Logical CSS**:
-   All spacing, alignment, and positioning must use logical properties:
-   - Spacing: `ps-*` / `pe-*` (not `pl`/`pr`), `ms-*` / `me-*` (not `ml`/`mr`)
-   - Positioning: `start-*` / `end-*` (not `left`/`right`)
-   - Alignment: `text-start` / `text-end` (not `text-left`/`text-right`)
-   - Borders: `border-s-*` / `border-e-*`, `rounded-s-*` / `rounded-e-*`
-   - Directional icons: `rtl:rotate-180`
+   Apply the single mapping owned by `mms-ui-ux-design.mdc` §3. Physical `pl`/`pr`/`ml`/`mr`, `left`/`right`, and `text-left`/`text-right` are banned. Do not re-author or locally extend that table here.
 
 3. **Touch Target & Sizing Floor**:
    All interactive triggers, action buttons, icon buttons, and form inputs must maintain the mandatory `min-h-11 min-w-11` (44×44px) touch target floor (`mms-ui-ux-design.mdc` §2).

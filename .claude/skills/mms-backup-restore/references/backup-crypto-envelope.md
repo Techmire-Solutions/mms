@@ -10,31 +10,22 @@ Backup archives in MMS are encrypted client-side using industry-standard authent
 
 - **Cipher:** AES-256-GCM (Galois/Counter Mode with 128-bit authentication tag).
 - **Key Derivation Function (KDF):** PBKDF2 with SHA-256 (minimum 100,000 iterations).
-- **Core Library:** `packages/contracts/src/backup/backupCrypto.ts`
-- **Envelope Schemas:** `packages/contracts/src/backup/backupSchemas.ts`
+- **Core Library:** `packages/contracts/src/backup/backupCrypto.ts` (`ENCRYPTED_BACKUP_FORMAT_ID = "mms-encrypted-workspace-backup"`)
 
 ### Envelope Structure
 ```json
 {
-  "format": "mms-backup-envelope-v1",
+  "format": "mms-encrypted-workspace-backup",
   "version": 1,
-  "kdf": {
-    "algorithm": "PBKDF2",
-    "hash": "SHA-256",
-    "iterations": 100000,
-    "salt": "<hex-encoded-salt-32-bytes>"
-  },
-  "cipher": {
-    "algorithm": "AES-GCM",
-    "iv": "<hex-encoded-iv-12-bytes>",
-    "tagLength": 128
-  },
-  "metadata": {
-    "workspaceId": "ws-demo",
-    "exportedAt": "2026-10-16T00:00:00.000Z",
-    "appVersion": "2.1.0",
-    "entities": ["contacts", "students", "faculty", "settings"]
-  },
+  "subdomain": "ws-demo",
+  "tenantLabel": "Al-Noor Madrasa",
+  "adminEmail": "admin@example.com",
+  "kdf": "PBKDF2",
+  "hash": "SHA-256",
+  "cipher": "AES-GCM",
+  "iterations": 100000,
+  "salt": "<hex-encoded-salt>",
+  "iv": "<hex-encoded-iv>",
   "ciphertext": "<base64-encoded-ciphertext-and-tag>"
 }
 ```
@@ -43,12 +34,12 @@ Backup archives in MMS are encrypted client-side using industry-standard authent
 
 ## 2. Safety Pre-Wipe Validation Protocol
 
-Before any database wipe or restore sequence begins, the system executes four mandatory safety gates (`apps/api/src/services/dbSyncRestoreService.ts`):
+Before any database wipe or restore sequence begins:
 
-1. **Safety Backup:** The server generates and persists a temporary snapshot (`safety_backup_<timestamp>.enc`) of current workspace state.
-2. **Envelope Schema Validation:** `backupValidationUtils.ts` validates that the uploaded file matches `mms-backup-envelope-v1` schema and passes checksum integrity.
-3. **Decryption Probe:** A test decrypt verifies the supplied passphrase decrypts the payload without GCM tag mismatch before any database tables are modified.
-4. **Restore Mutex Lock:** `apps/api/src/lib/restoreLock.ts` acquires an exclusive lock preventing concurrent tenant operations or API requests during the restore sequence.
+1. **Safety Backup:** `createSafetyBackup` downloads a fresh encrypted snapshot to the operator's browser before the wipe (`useBackupRestoreImportActions.ts` → `useBackupRestoreExport.ts`). No server-side `safety_backup_*.enc` is persisted.
+2. **Envelope Parse & Subdomain Check:** `processBackupImportFile.ts` parses the envelope and rejects a subdomain that does not match the active workspace before decryption.
+3. **Decryption Probe:** `useBackupRestoreDecryptActions.ts` test-decrypts with the supplied passphrase, so a GCM tag mismatch fails before any table is modified.
+4. **Restore Mutex Lock:** `packages/be-core/src/db-sync/restoreLock.ts` acquires an exclusive tenant lock; `apps/api/src/services/dbSyncRestoreService.ts` performs the wipe only for the validated payload.
 
 ---
 
@@ -64,8 +55,8 @@ Before any database wipe or restore sequence begins, the system executes four ma
 
 ```bash
 # Test backup crypto and envelope serialization
-pnpm --filter @mms/contracts test packages/contracts/src/backup/backupCrypto.test.ts
+pnpm --filter @mms/contracts test src/backup/backupCrypto.test.ts
 
 # Test backend restore service
-pnpm --filter mms-api test apps/api/src/__tests__/backupAssetService.test.ts
+pnpm --filter mms-api test src/__tests__/backupAssetService.test.ts
 ```

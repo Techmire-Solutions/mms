@@ -61,12 +61,13 @@ Financial posted ledgers are append-only/reversal-driven; see ledger controls be
 - **URL Sync & Toggle**: Mount `ModuleTrashToggle` in toolbar; sync state to `?view=trash` via `useSearchParams()`. Preserves search and active filters across toggles.
 - **Bulk Actions**: Mount `BulkSelectionRestoreAction` in trash mode via `BulkSelectionBar`.
 - **Optimistic Undo**: Non-financial single-record deletes show instant 5–10s Undo toast calling restore.
-- **Detail Drawer**: Display `EntityArchivedBanner` / `DetailDrawerArchivedBanner` (from `@/components/app/DetailDrawerArchiveChrome`) or a module wrapper (e.g. `StudentArchivedBanner`) with deletion metadata + Restore CTA; hide Edit and communication buttons.
+- **Detail Drawer**: Display `EntityArchivedBanner` / `DetailDrawerArchivedBanner` (from `@mms/fe-core/components/DetailDrawerArchiveChrome`) or a module wrapper (e.g. `StudentArchivedBanner`) with deletion metadata + Restore CTA; hide Edit and communication buttons.
 
 ## 4. Verification
 
 ```bash
-# Verify schema sextuple and Category B partial indexes across tenant tables
+# Verify the six soft-delete columns and Category B partial indexes on the 11 primary entity modules
+# (focused heuristic, not a full tenant-table audit)
 bash .agent/skills/mms-soft-delete/scripts/verify-soft-delete-schema.sh
 
 # Run backend soft-delete test suite

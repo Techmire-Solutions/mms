@@ -1276,7 +1276,7 @@ export async function createAccountsAndJournalEntry(page: Page): Promise<void> {
 export async function createUserFromContact(page: Page): Promise<void> {
   await test.step("Create User from John Doe contact with Teacher role", async () => {
     await ensureWorkTierActive(page);
-    const addUserBtn = page.getByRole("button", { name: "User", exact: true }).first();
+    const addUserBtn = page.getByRole("button", { name: /Add user/i }).first();
     await expect(addUserBtn).toBeVisible({ timeout: 15_000 });
     await addUserBtn.click();
     const userDialog = page.getByRole("dialog", { name: /Add New User/i });

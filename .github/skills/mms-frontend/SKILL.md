@@ -1,10 +1,10 @@
 ---
 name: mms-frontend
-description: Builds the React frontend (apiClient, routing, providers, Query vs localStorage, Vitest, Playwright). Use when apps/tenant-web, hooks, pages, components, tests. Do NOT use for backend (use mms-backend-api), DTOs (use mms-shared-package), or deploys (use mms-ops-deploy).
+description: Builds the React app shell (apiClient, routing, providers, Query vs localStorage, Vitest/Playwright harness). Use when app shell, apiClient, routing, providers, or FE test setup. Do NOT use for module page layout (use mms-module-page), shared primitives (use mms-shared-ui), backend (use mms-backend-api), DTOs (use mms-shared-package), or deploys (use mms-ops-deploy).
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-11-02
+  last-verified: 2026-12-05
 ---
 
 # MMS Frontend Workflow
@@ -42,7 +42,7 @@ Operational guide for authoring React 19 frontend features, UI components, hooks
   - Positioning: `start-*`, `end-*` (never `left-`, `right-`).
   - Alignment: `text-start`, `text-end` (never `text-left`, `text-right`).
   - Borders: `border-s-*`, `border-e-*`.
-- **Shared Chrome Reuse**: Always reuse design system components (`EmptyState`, `FieldErrorMessage`, `WarningCallout`, `BulkSelectionBar`, `DirectoryCard`, `DetailSheet`) and `formStyles` tokens. Form controls and repeatable rows follow the `mms-form-architecture` control decision table (`FormCollectionShell` / `FormListFieldCard` / `FormCardTypeSelect` / `FormSelectWithQuickCreate`).
+- **Shared Chrome Reuse**: Always reuse design system components (`EmptyState`, `FieldErrorMessage`, `PageHelpCallout`, `BulkSelectionBar`, `DirectoryEntityCard`, `DetailDrawerShell`) and `formStyles` tokens. Form controls and repeatable rows follow the `mms-form-architecture` control decision table (`FormCollectionShell` / `FormListFieldCard` / `FormCardTypeSelect` / `FormSelectWithQuickCreate`).
 - **Design Intelligence**: Leverage `ui-ux-pro-max` (`python3 .agent/skills/ui-ux-pro-max/scripts/search.py`) for palettes, typography pairings, stack patterns, and UX guidelines conforming to `mms-ui-ux-design.md` §8.
 
 ## 3. Host Isolation & Routing
@@ -58,7 +58,7 @@ Operational guide for authoring React 19 frontend features, UI components, hooks
 cd apps/tenant-web && pnpm typecheck && pnpm lint && pnpm test
 
 # Run E2E smoke tests
-pnpm test:e2e tests/responsive-shell.spec.ts
+pnpm test:e2e tests/responsive/responsive-shell.spec.ts
 ```
 
 - A changed hook/component ships a test that pins the contract it consumes (lean recipient DTO, relative upload URL, post-save unlink), not only a render assertion; mock the data source at its boundary.

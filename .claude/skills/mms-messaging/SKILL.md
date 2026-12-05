@@ -20,11 +20,11 @@ metadata:
 
 | Area | Path |
 |------|------|
-| Page | `apps/tenant-web/src/tenant/features/messaging/MessagingPage.tsx` |
+| Page | `packages/modules/messaging/src/frontend/tenant/MessagingPage.tsx` |
 | Composer | `components/app/MessageComposer.tsx` + tokens bar |
 | Hooks | `useMessageTemplates`, `useMessageLogs`, `useMessagingMetrics`, `useMessagingMutations` |
-| Shared | `MESSAGING_MODULE_MANIFEST`, `messagingSchemas`, `MessagingRecipient` |
-| Backend | `routes/tenant/messaging.ts` (+ `messaging/**`), `messagingRepository.ts`, `services/messaging*.ts` |
+| Shared | `MESSAGING_MODULE_MANIFEST`, `messagingSchemas`, `StandardMessagingRecipient` / `MessagingRecipientDto` |
+| Backend | `packages/modules/messaging/src/backend/routes/**`, `repository/messagingRepository.ts`, `services/messaging*.ts` |
 | CSV job | `startServerMessagingCsvExport.ts` → `POST /api/messaging/export/csv` |
 
 ## Workflow
@@ -58,7 +58,7 @@ metadata:
 
 ## Script
 
-`.agent/skills/mms-messaging/scripts/verify-template-tokens.mjs` validates every `{token}` in a template against the canonical token set in `packages/contracts/src/messaging/messagingSchemas.ts`:
+`.agent/skills/mms-messaging/scripts/verify-template-tokens.mjs` validates every `{token}` in a template against the canonical token set declared in `packages/contracts/src/messaging/messagingPersonalizeUtils.ts` (re-exported by the `messagingSchemas.ts` barrel):
 
 ```bash
 node .agent/skills/mms-messaging/scripts/verify-template-tokens.mjs --text 'Salaam {student_name}, {bogus_token} due'

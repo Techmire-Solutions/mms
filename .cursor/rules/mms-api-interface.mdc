@@ -9,7 +9,7 @@ alwaysApply: false
 **Workflow skills:** FE shell/`apiClient` → `mms-frontend` · Fastify routes/`inject()` → `mms-backend-api` · CSRF/cookies → `mms-backend-security`.
 
 ## 1. Client-Server Communication Flow
-- **Sanctioned Clients:** All frontend API calls must use `apiClient` (`apiFetch` / `apiJson`) or `@ts-rest/react-query` contracts (`initTsrReactQuery`). Ban `axios`, `node-fetch`, and ad-hoc client socket connections (use `@/lib/ws` / `connectTenantDatabaseSocket` and `@fastify/websocket`).
+- **Sanctioned Clients:** All frontend API calls must use `apiClient` (`apiFetch` / `apiJson`) or `@ts-rest/react-query` contracts (`initTsrReactQuery`). Ban `axios`, `node-fetch`, and ad-hoc client socket connections (use `@/lib/tenantWebSocket` / `connectTenantDatabaseSocket` and `@fastify/websocket`).
 - **Credentials & Cancellation:** Always include `credentials: 'include'`. Pass TanStack Query `signal` to `apiFetch`; composite signals via `AbortSignal.any([signal, AbortSignal.timeout(ms)])`. Fastify handlers propagate `request.raw.signal` to abort downstream DB operations on client disconnect.
 - **Contract Boundary (SSOT):** Define DTOs in `packages/contracts/src/contracts/*` using Zod (`parseRequest` / `@ts-rest`). Never enable parallel Fastify JSON-Schema validation.
 - **Read/Write DTO Parity:** A request-body schema must accept exactly the shape the read path emits — the repository mapper output, child rows included. Prove it with a round-trip test that feeds a mapper-produced fixture through the write DTO. `@ts-rest` validates requests but not responses (`responseValidation` is off), so a strict nested row that rejects hydrated keys fails silently as a 400 on every edit while the suite stays green.

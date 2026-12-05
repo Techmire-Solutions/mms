@@ -179,12 +179,12 @@ Index: [.agent/skills/README.md](.agent/skills/README.md)
 
 **Canonical sources — edit these, never the mirrors:**
 
-| Artifact         | Canonical                                                             | Generated mirrors                                            |
-| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Artifact         | Canonical                                                             | Generated mirrors                                                                                      |
+| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Rules            | `.cursor/rules/*.mdc`                                                 | `.agent/rules/*.md`, `.claude/rules/*.md`, `.dsh/rules/*.md`, `.github/instructions/*.instructions.md` |
-| Skills           | `.agent/skills/*/SKILL.md` (+ `scripts/`, `references/`, `examples/`) | `.cursor/skills/`, `.claude/skills/`, `.dsh/skills/`, `.github/skills/` |
-| Workflows        | `.agent/workflows/*.md`                                               | `.claude/docs/workflows/` (commands read the canonical path) |
-| Docs (this file) | `AGENTS.md`                                                           | `CLAUDE.md` imports it                                       |
+| Skills           | `.agent/skills/*/SKILL.md` (+ `scripts/`, `references/`, `examples/`) | `.cursor/skills/`, `.claude/skills/`, `.dsh/skills/`, `.github/skills/`                                |
+| Workflows        | `.agent/workflows/*.md`                                               | `.claude/docs/workflows/` (commands read the canonical path)                                           |
+| Docs (this file) | `AGENTS.md`                                                           | `CLAUDE.md` imports it                                                                                 |
 
 Rule **bodies** are identical modulo the rule-reference extension rewrite (`.mdc` → `.md`); only frontmatter differs otherwise:
 

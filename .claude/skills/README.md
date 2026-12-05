@@ -30,7 +30,7 @@ Agent skills for Cursor, Antigravity, Claude Code, GitHub Copilot, and DeepSeek 
 | [mms-fields-registry](mms-fields-registry/SKILL.md) | Custom fields, system tabs, column registries, delete guards |
 | [mms-finance-accounting](mms-finance-accounting/SKILL.md) | Finance/accounting features |
 | [mms-form-architecture](mms-form-architecture/SKILL.md) | Create/edit forms, pickers, uploads, form audit |
-| [mms-frontend](mms-frontend/SKILL.md) | Apps/tenant-web, hooks, pages, components, tests |
+| [mms-frontend](mms-frontend/SKILL.md) | App shell, apiClient, routing, providers, or FE test setup |
 | [mms-i18n-completeness](mms-i18n-completeness/SKILL.md) | Check:i18n fails or copy is untranslated |
 | [mms-incident-response](mms-incident-response/SKILL.md) | Prod is down or a deploy broke the site |
 | [mms-linux-compatibility](mms-linux-compatibility/SKILL.md) | Preparing a deploy or chasing server-only errors |
@@ -41,7 +41,7 @@ Agent skills for Cursor, Antigravity, Claude Code, GitHub Copilot, and DeepSeek 
 | [mms-module-work](mms-module-work/SKILL.md) | Command centre/Work directory |
 | [mms-notifications](mms-notifications/SKILL.md) | Notification delivery/badges |
 | [mms-ops-deploy](mms-ops-deploy/SKILL.md) | Deploy/server fixes |
-| [mms-platform-console](mms-platform-console/SKILL.md) | Apps/platform-web/src/platform, apps/api/src/platform, e2e platform |
+| [mms-platform-console](mms-platform-console/SKILL.md) | Apps/platform-web/src/platform, packages/modules/platform/src/backend/platform, e2e platform |
 | [mms-query-factories](mms-query-factories/SKILL.md) | Query hooks/facades |
 | [mms-queue-ops](mms-queue-ops/SKILL.md) | A job never completes |
 | [mms-realtime-events](mms-realtime-events/SKILL.md) | Live updates/subscriptions |
@@ -55,7 +55,7 @@ Agent skills for Cursor, Antigravity, Claude Code, GitHub Copilot, and DeepSeek 
 | [mms-soft-delete](mms-soft-delete/SKILL.md) | Soft-delete/trash/restore |
 | [mms-student-lifecycle](mms-student-lifecycle/SKILL.md) | Student/enrollment/attendance/exam features |
 | [mms-testing-e2e](mms-testing-e2e/SKILL.md) | Writing/running/debugging tests |
-| [mms-ui-ux-design](mms-ui-ux-design/SKILL.md) | UI/UX design, logical CSS, layout |
+| [mms-ui-ux-design](mms-ui-ux-design/SKILL.md) | UI/UX design, tokens, logical CSS, or layout |
 | [mms-user-management](mms-user-management/SKILL.md) | UsersPage/invites/RBAC |
 | [mms-vuln-response](mms-vuln-response/SKILL.md) | Pnpm audit/Dependabot/gitleaks findings |
 | [ui-ux-pro-max](ui-ux-pro-max/SKILL.md) | Design systems/palettes/typography/UX reviews |

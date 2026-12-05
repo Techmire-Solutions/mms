@@ -34,7 +34,7 @@ CI enforces `pnpm audit --audit-level=high` and, for pull requests, `actions/dep
    pnpm why <package>          # who pulls it in, and at which version
    pnpm outdated -r            # is a fixed version already available?
    ```
-2. **Patch first.** Prefer, in order: bump the direct dependency → bump the parent that pins it → a `pnpm.overrides` entry in `pnpm-workspace.yaml` → remove the dependency.
+2. **Patch first.** Prefer, in order: bump the direct dependency → bump the parent that pins it → an `overrides:` entry in `pnpm-workspace.yaml` → remove the dependency.
 3. **Prove reachability before accepting a finding.** The `ts-deepmerge` entry in the `overrides` block of `pnpm-workspace.yaml` is the house pattern: it names the advisory (CVE + GHSA), states why the override is unsafe (the fix breaks `@ts-rest/open-api`, guarded by a test), and proves the vulnerable path is unreachable with the exact call site. Copy that structure — a bare "accepted risk" comment is not a reviewed exception.
 4. **Guarded exceptions need a guard.** If the exception depends on configuration (an env flag, a route that 404s in production), add or point at the test that enforces it — otherwise the exception silently becomes false.
 5. **Secrets are a different track.** A gitleaks hit means the credential is compromised the moment it was committed (CI scans full history). Rotate/revoke it first; deleting the line does not undo exposure. Reviewed false positives go in `.gitleaks.toml` with a reason.

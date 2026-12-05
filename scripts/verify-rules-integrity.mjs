@@ -120,11 +120,9 @@ const isDir = (p) => {
   }
 };
 
-/** True when a repo-relative path (globs allowed) resolves to something real. */
+/** True when a repo-relative path resolves to something real (exact, case-sensitive). */
 function pathExists(repoRel) {
-  if (fs.existsSync(path.join(ROOT, repoRel))) return true;
-  if (fileIndex.has(path.basename(repoRel))) return true;
-  return false;
+  return fs.existsSync(path.join(ROOT, repoRel));
 }
 
 const TS_EXTENSIONS = [
@@ -1155,7 +1153,10 @@ if (canonicalMismatch === 0) pass("Canonical mirrors match (.agent, .claude, .cu
 
 const copilotInstructionsDir = path.join(ROOT, ".github/instructions");
 const copilotInstructionFiles = isDir(copilotInstructionsDir)
-  ? fs.readdirSync(copilotInstructionsDir).filter((file) => file.endsWith(".instructions.md")).sort()
+  ? fs
+      .readdirSync(copilotInstructionsDir)
+      .filter((file) => file.endsWith(".instructions.md"))
+      .sort()
   : [];
 const expectedCopilotInstructionFiles = ruleFiles
   .map((file) => `${file.replace(/\.mdc$/, "")}.instructions.md`)
@@ -1166,9 +1167,13 @@ if (
 ) {
   fail(
     ".github/instructions file set disagrees with .cursor/rules (missing: " +
-      expectedCopilotInstructionFiles.filter((file) => !copilotInstructionFiles.includes(file)).join(", ") +
+      expectedCopilotInstructionFiles
+        .filter((file) => !copilotInstructionFiles.includes(file))
+        .join(", ") +
       "; extra: " +
-      copilotInstructionFiles.filter((file) => !expectedCopilotInstructionFiles.includes(file)).join(", ") +
+      copilotInstructionFiles
+        .filter((file) => !expectedCopilotInstructionFiles.includes(file))
+        .join(", ") +
       ")",
   );
 }
@@ -1183,7 +1188,10 @@ for (const file of ruleFiles) {
   const alwaysApply = /^alwaysApply:\s*true\s*$/m.test(sourceFront);
   const sourceGlobs = sourceFront.match(/^globs:\s*(.+)$/m)?.[1]?.trim();
   const expectedApplyTo = alwaysApply || !sourceGlobs ? "**" : sourceGlobs;
-  const actualApplyTo = mirrorFront.match(/^applyTo:\s*(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g, "");
+  const actualApplyTo = mirrorFront
+    .match(/^applyTo:\s*(.+)$/m)?.[1]
+    ?.trim()
+    .replace(/^["']|["']$/g, "");
   if (actualApplyTo !== expectedApplyTo) {
     fail(
       `.github/instructions/${base}.instructions.md applyTo is '${actualApplyTo ?? "(missing)"}'; expected '${expectedApplyTo}'`,
@@ -1403,6 +1411,101 @@ for (const dir of [
       fs.readFileSync(abs, "utf8"),
       path.relative(ROOT, abs).replaceAll(path.sep, "/"),
     );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UI/UX sanctioned-primitives vocabulary gate
+// ─────────────────────────────────────────────────────────────────────────────
+// The components named in the UI/UX rules' "sanctioned primitives" sections are
+// the design-system contract an agent is told to reach for. A rename that does
+// not update the rule leaves agents importing a deleted component. This check
+// extracts every backticked PascalCase token from those sections and asserts it
+// is exported somewhere in the shared UI trees (the same roots the rule owns).
+const UIUX_PRIMITIVE_ROOTS = [
+  path.join(ROOT, "packages/ui/src"),
+  path.join(ROOT, "packages/fe-core/src"),
+  path.join(ROOT, "apps/tenant-web/src"),
+  path.join(ROOT, "apps/platform-web/src"),
+  path.join(ROOT, "packages/modules"),
+];
+const UIUX_PRIMITIVE_IGNORE = new Set(["Plus", "Cmd", "Ctrl", "N", "URL", "URLs", "AI"]);
+const uiuxSymbols = new Set();
+(function buildUiuxSymbolIndex(dir = ROOT) {
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    if (IGNORED_DIRS.has(entry.name)) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      buildUiuxSymbolIndex(full);
+      continue;
+    }
+    if (!/\.(ts|tsx)$/.test(entry.name)) continue;
+    let src;
+    try {
+      src = fs.readFileSync(full, "utf8");
+    } catch {
+      continue;
+    }
+    for (const m of src.matchAll(
+      /export\s+(?:async\s+)?(?:function|const|class|interface|type|enum)\s+([A-Z][A-Za-z0-9]*)/g,
+    )) {
+      uiuxSymbols.add(m[1]);
+    }
+    for (const m of src.matchAll(/export\s+\{([^}]+)\}/g)) {
+      for (const part of m[1].split(",")) {
+        const name = part
+          .trim()
+          .split(/\s+as\s+/)
+          .pop()
+          .trim();
+        if (/^[A-Z][A-Za-z0-9]*$/.test(name)) uiuxSymbols.add(name);
+      }
+    }
+    for (const m of src.matchAll(/([A-Z][A-Za-z0-9]+)\.[A-Z][A-Za-z0-9]+\s*=/g)) {
+      uiuxSymbols.add(m[1]);
+    }
+  }
+})();
+{
+  const section = (file, start, end) => {
+    const raw = fs.readFileSync(file, "utf8");
+    const from = raw.indexOf(start);
+    const to = end ? raw.indexOf(end, from) : raw.length;
+    if (from === -1) return "";
+    return raw.slice(from, to === -1 ? raw.length : to);
+  };
+  const sections = [
+    section(
+      path.join(cursorRulesDir, "mms-ui-ux-design.mdc"),
+      "## 1. Central Primitives Enforcement",
+      "## 2. Design Tokens & Surface Styling",
+    ),
+    section(
+      path.join(cursorRulesDir, "mms-module-architecture.mdc"),
+      "## 0. Surface triad",
+      "## 1. Monorepo Manifests",
+    ),
+    section(
+      path.join(cursorRulesDir, "mms-module-architecture.mdc"),
+      "## 3. Work Directory & Detail Drawer",
+      "## 4. Setup & Module Preferences",
+    ),
+  ].join("\n");
+  const tokens = new Set();
+  for (const m of sections.matchAll(/`([A-Z][A-Za-z0-9]+)`/g)) tokens.add(m[1]);
+  const missing = [...tokens].filter((t) => !UIUX_PRIMITIVE_IGNORE.has(t) && !uiuxSymbols.has(t));
+  if (missing.length) {
+    fail(
+      `UI/UX sanctioned primitives not exported anywhere in the UI trees: ${missing.join(", ")}`,
+    );
+  } else {
+    pass(`UI/UX sanctioned-primitives vocabulary resolves (${tokens.size} tokens)`);
   }
 }
 

@@ -5,7 +5,7 @@ applyTo: "packages/fe-core/src/components/FormPrimitives.tsx,packages/fe-core/sr
 # MMS Form Architecture
 
 **Workflow skills:** form authoring → `mms-form-architecture` · form inventory & lifecycle audit → `/form-audit` (workflow `form-audit`) · modern web guidance → `modern-web-guidance` · form UX guidelines → `ui-ux-pro-max` · shell a11y & focus-return → `mms-a11y-smoke`.
-**Page boundary:** Work directory / DetailSheet / FormModal triad → `mms-module-architecture.md` + skill `mms-module-page`.
+**Page boundary:** Work directory / DetailDrawerShell / FormModal triad → `mms-module-architecture.md` + skill `mms-module-page`.
 
 ## 1. FormModal Shell & Primitives
 - **Modal Scoping:** Use `FormModal` for create, edit, and builder flows; raw `Modal` restricted to confirm/preview dialogs. Shell manages header, icon, subtitle, tabs, progress, focus trap, and focus return on dismiss.
@@ -16,10 +16,10 @@ applyTo: "packages/fe-core/src/components/FormPrimitives.tsx,packages/fe-core/sr
   - String tenant lookup → `EditableSelect` + `onUpdateOptions`
   - Entity catalog FK + existing create `FormModal` → `FormSelectWithQuickCreate` (Plus → nested catalog modal → auto-select new ID; gate Plus with write permission). Applies to faculty dept/desig/pos, org position FKs, Wakala mujtahid/rep, obligation type/rep, QB `bookId`, accounting `account_id` legs. Ban one-off Plus+`FormSelect` chrome.
   - Person search → `ContactPicker` / `RegistryPersonSelect` (ban full embedded forms)
-  - Chips / categories → `CategorySelector` / `FormTagsInput`
+  - Chips / categories → `CategorySelector`
   - Discriminative row-header control → `FormCardTypeSelect` in `FormListFieldCard.typeSelect`
   - Repeatable draft rows → `FormCollectionShell` + `FormListFieldCard` + `FormAddAnotherButton`
-- **Scroll & Viewport:** Tabbed forms use `<FormModal tall>` (`max-h-[43.75rem]` + `flex-1 overflow-y-auto`). Use `dvh`/`svh` (+ safe area) over `vh`. Apply `useBodyScrollLock()` + `overscroll-contain` on scrollable modal bodies.
+- **Scroll & Viewport:** Tabbed forms use `<FormModal tall>` (`h-modal-tall` + `max-h-modal-tall`, scrollable body). Use `dvh`/`svh` (+ safe area) over `vh`. Apply `useBodyScrollLock()` + `overscroll-contain` on scrollable modal bodies.
 - **Action footer is owned by the shell:** `FormModalFooter` renders Cancel at the start and the primary submit at the end; a destructive choice never occupies the primary slot. Pass `cancelLabel` / `saveLabel` / `saveVariant` instead of composing a second footer. `hideFooter` is for builder/file-preview surfaces only.
 - **One error banner only:** the shell renders `FormErrorBanner` from `error` + `onSelectError`. Rendering a second banner inside the body is banned; field errors stay inline under their control.
 - **Layout & Structure:** Enforce single-column flows (`COLLECTION_BODY`) inside `space-y-3`. Multi-column sections use CSS Subgrid or `@container` queries. Enabled registry fields must render (ban hardcoded allowlists). Client-side dynamic form compilers are banned. Gate entry and save CTAs with `canWrite`.
@@ -55,7 +55,7 @@ applyTo: "packages/fe-core/src/components/FormPrimitives.tsx,packages/fe-core/sr
 ## 4. Write vs Read Zod Schemas
 - **Write DTO Hygiene:** Write schemas (POST/PUT) omit server-owned fields (`deletedAt`, `deletedBy`, `deletionReason`). Enforce `.strict()` on all write DTOs.
 - **Active FK Guarding:** Validators and forms assigning foreign keys (`contactId`, `sessionId`, `facultyId`) must verify referenced entities are active (`deleted_at IS NULL`) (`mms-data-layer.md` §6).
-- **Error Mapping & Hydration:** Map Zod issues via the single `mapZodFormErrors` implementation (`apps/tenant-web/src/lib/forms/mapZodFormErrors.ts`, imported as `@/lib/forms/mapZodFormErrors`) to `t()` keys (ban per-form issue switches). Map server field errors with `mapApiFormError` (`@/lib/forms/serverFormErrors`). Decimal strings for money, E.164 for phones. Hydrate edit defaults from Query cache to prevent empty flashes.
+- **Error Mapping & Hydration:** Map Zod issues via the single `mapZodFormErrors` implementation (`packages/fe-core/src/forms/mapZodFormErrors.ts`, imported as `@mms/fe-core/forms/mapZodFormErrors`) to `t()` keys (ban per-form issue switches). Map server field errors with `mapApiFormError` (`@mms/fe-core/forms/serverFormErrors`). Decimal strings for money, E.164 for phones. Hydrate edit defaults from Query cache to prevent empty flashes.
 - **Mutation & cache contract:** A form save goes through the owning query factory's mutation (`mutationOptions`) and uses `mutateAsync`; its `onSuccess` invalidates every affected list, detail, widget, lookup, and report root before the modal closes. Closing first and invalidating later is banned — it shows stale rows and can resurrect a deleted record in the directory.
 - **Read-Only Projections:** System-managed values (derived tags, computed status/provenance) render as locked read-only chrome, never as editable controls or lookup options. A draft may carry the read projection, but the write DTO strips it; editing the record must preserve the server-owned rows rather than dropping them.
 
@@ -70,12 +70,12 @@ applyTo: "packages/fe-core/src/components/FormPrimitives.tsx,packages/fe-core/sr
 - **Multipart Uploads:** Authenticated multipart to `/api/uploads/image` or `/attachment` (disk storage via `resolveApiUrl`). Enforce magic-byte sniff, MIME allowlist, and dimension limits (`mms-auth-security.md`).
 - **Upload Lifecycle:** Tenant sessions read only `tenants/<tenant>/…`; root-level non-public files are platform-only. Upload/delete requires the owning module action (e.g. `contacts.write`), not just a session. New/changed attachment URLs must be relative tenant attachment paths; unchanged legacy absolute URLs are grandfathered. Unlink after the DB save commits and only when no row still references the file; a reconciler sweeps orphans (`mms-module-architecture.md` §5).
 
-## 7. FormModal vs DetailSheet Boundary
+## 7. FormModal vs DetailDrawerShell Boundary
 - **FormModal:** Exclusively owns write mutations, create, edit, builder workflows, and data modifications with shared Zod validation.
-- **DetailSheet:** Exclusively owns read-only inspection, archive callouts, quick actions, and audit metadata via `EntityDescriptor<T>` (`mms-ui-ux-design.md` §6). Never embed edit forms in DetailSheet.
+- **DetailDrawerShell:** Exclusively owns read-only inspection, archive callouts, quick actions, and audit metadata via `EntityDescriptor<T>` (`mms-ui-ux-design.md` §6). Never embed edit forms in a drawer.
 
 ## 8. Form Audit, Inventory & Ratchet
 - **Inventory is generated, never hand-written:** `pnpm run forms:inventory` writes `docs/forms-inventory.md` from the source tree (`scripts/check-form-architecture.mjs --inventory`). A stale snapshot fails `pnpm run check:forms`; every new form surface appears in the diff and needs an owner.
 - **The audit procedure is the workflow:** `/form-audit` (`.agent/workflows/form-audit.md`) runs inventory → lifecycle → collections → UI → i18n/a11y → domain sweeps → regression gate. `docs/forms-audit-2026-11-16.md` records findings with severity, fix, and test; a finding is closed only when its spec exists.
-- **Machine-enforced subset:** `pnpm run check:forms` (contract/lifecycle ratchet with `BASELINE` constants that may only decrease), plus `apps/tenant-web/src/lib/forms/formContractArchitecture.test.ts`, `formUiPrimitives.test.ts`, and `formCollectionKeys.test.ts` (raw controls, index keys, fire-and-forget saves, legacy store use). Adding an allowlist entry requires a written reason in the same change.
+- **Machine-enforced subset:** `pnpm run check:forms` (contract/lifecycle ratchet with `BASELINE` constants that may only decrease), plus `apps/tenant-web/src/lib/forms/formContractArchitecture.test.ts`, `packages/fe-core/src/forms/formUiPrimitives.test.ts`, and `packages/fe-core/src/forms/formCollectionKeys.test.ts` (raw controls, index keys, fire-and-forget saves, legacy store use). Adding an allowlist entry requires a written reason in the same change.
 - **Advisory subset:** copy quality, helper/footer consistency, and "does this form need a dirty guard" are review judgement, recorded in the audit doc rather than guessed by a regex.

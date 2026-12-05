@@ -24,12 +24,12 @@ metadata:
 | Migrations | `packages/db/migrations_drizzle/` (+ `meta/_journal.json`) |
 | Drizzle config | `packages/db/drizzle.config.ts` |
 | Concurrent indexes | `pnpm --filter mms-api index:concurrent` |
-| Integrity script | `scripts/check-migrations.sh` |
+| Integrity script | `.agent/skills/mms-schema-migrate/scripts/check-migrations.sh` |
 
 ## 1. Schema Authoring Standards
 
 - **3NF & Strict Typing**: Dedicated, typed columns only. Untyped JSON/JSONB/EAV blobs and comma-delimited strings are banned (`mms-data-layer.md` §1).
-- **Multi-Tenancy**: Every tenant table requires `tenantId: uuid("tenant_id").notNull().references(() => tenants.id, { onDelete: "cascade" })` and `FORCE ROW LEVEL SECURITY`.
+- **Multi-Tenancy**: Exactly one tenant key per table — existing tables keep `workspaceSubdomain`; new tables use `tenantId: uuid("tenant_id")`. Never both, and every tenant table requires `FORCE ROW LEVEL SECURITY` (`mms-data-layer.md` §1).
 - **Primary & Temporal Keys**: `bigint` identity PK (high-write) or `uuid` PK (distributed); `TIMESTAMPTZ` with timezone for `createdAt`/`updatedAt`. Bounded `varchar(N)` for predictable text.
 - **Drizzle Relations & Types**: Define bidirectional `relations(entityTable, ...)` and export `$inferSelect` and `$inferInsert` types.
 - **Shared Zod Contracts**: Define matching write schemas in `packages/contracts/src/schemas/` with `.strict()`.
@@ -42,7 +42,7 @@ metadata:
    > **Applied SQL is immutable; snapshot metadata is repairable.** `meta/*_snapshot.json` is drizzle-kit's diff input, not applied DDL, so repairing a malformed serialization (e.g. a missing `name`/`schema`, a `null` `prevId`, duplicate snapshot ids) is a *metadata repair*, not a retcon of history that has already run on a database. The `check-migrations-forward-only` ratchet exempts snapshots for this reason; `.sql` files and the hand-written TS data migrations remain byte-identical, and `_journal.json` remains append-only.
 3. **Commit Parity**: Always commit SQL migration + `_journal.json` + meta snapshot in the exact same change.
 4. **Expand/Contract Workflow**: Add nullable column → deploy & backfill → apply NOT NULL/CHECK constraint. Drop old columns only after dual-read window.
-5. **Attach RLS Policies**: Tenant tables must include `tenant_isolation_policy` and `platform_superadmin_policy` (`mms-data-layer.md` §1).
+5. **Attach RLS Policies**: Tenant tables must include `tenant_isolation_policy` (plus `tenant_soft_delete_isolation` where soft-delete applies); there is no `platform_superadmin_policy` (`mms-data-layer.md` §1).
 6. **Soft-Delete Strategy**: Soft-deletable tables use `softDeleteColumns` from `softDeleteSchema.ts`, Category B partial index (`WHERE deleted_at IS NULL`), and `forbid_hard_delete()` trigger (`mms-soft-delete`).
 7. **Non-Blocking Indexes**: Never write-blocking `CREATE INDEX` on large production tables in migration SQL. Run concurrent indexes via `pnpm --filter mms-api index:concurrent`.
 8. **Ban Direct Push**: `drizzle-kit push` and `db push` are strictly banned against shared or production databases.

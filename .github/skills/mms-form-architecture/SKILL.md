@@ -4,7 +4,7 @@ description: Implements static FormModal forms (Zod DTOs, decimal money, RLS sav
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-11-16
+  last-verified: 2026-12-05
 ---
 
 # MMS Form Architecture Skill
@@ -21,7 +21,7 @@ metadata:
 
 ## Form contract and draft lifecycle
 
-`FormModalProps` in `apps/tenant-web/src/components/app/FormModal.tsx`: `open`, `onClose`,
+`FormModalProps` in `packages/fe-core/src/components/FormModal.tsx`: `open`, `onClose`,
 `onSave`, `saving`, `saveDisabled`, `saved`, `error`, `onSelectError`, `isDirty`, `tabs`,
 `activeTab`, `onTabChange`, `saveOnTabChange`, `tall`, `footerStart`, `hideFooter`,
 `saveVariant`, and the discard-confirm copy. There is no `isOpen`, `isSubmitting`, or
@@ -31,15 +31,15 @@ The shared helpers are the contract; a form that re-implements one is the defect
 
 | Helper | Path | Required when |
 |---|---|---|
-| `useFormSubmission` | `@/lib/forms/useFormSubmission` | Shell forms: synchronous double-submit guard, `saving` flag, field-error mapping, form-level fallback, await-before-close |
-| `useSubmitGuard` | `@/lib/forms/useSubmitGuard` | A form keeps its own submit state and only needs the ref-based re-entry guard |
-| `useIdentityReset` | `@/lib/forms/useIdentityReset` | Hand-rolled draft state that must reset when `open`/record identity changes |
-| `useZodDraftForm` | `@/lib/forms/useZodDraftForm` | Complex hand-rolled drafts that need schema validation + dirty baseline + save in one machine |
-| `useDirtySnapshot` | `@/lib/forms/useDirtySnapshot` | Dirty tracking for the shell's discard confirm (identity-aware, refetch-safe) |
-| `useStableRowList` | `@/lib/forms/useStableRowList` | Repeatable rows that add/remove/reorder (stable `key`, no index keys) |
-| `mapZodFormErrors` | `@/lib/forms/mapZodFormErrors` | Mapping `ZodError` → field → localized message |
-| `mapApiFormError` | `@/lib/forms/serverFormErrors` | Mapping contract/domain field errors + conflict/fallback messages onto fields |
-| `Field` / `FieldErrorMessage` | `@/components/app/FormPrimitives` (from `@mms/ui`) | Every control: label, required mark, hint, inline error, `aria-invalid` + `aria-describedby` |
+| `useFormSubmission` | `@mms/fe-core/forms/useFormSubmission` | Shell forms: synchronous double-submit guard, `saving` flag, field-error mapping, form-level fallback, await-before-close |
+| `useSubmitGuard` | `@mms/fe-core/forms/useSubmitGuard` | A form keeps its own submit state and only needs the ref-based re-entry guard |
+| `useIdentityReset` | `@mms/fe-core/forms/useIdentityReset` | Hand-rolled draft state that must reset when `open`/record identity changes |
+| `useZodDraftForm` | `@mms/fe-core/forms/useZodDraftForm` | Complex hand-rolled drafts that need schema validation + dirty baseline + save in one machine |
+| `useDirtySnapshot` | `@mms/fe-core/forms/useDirtySnapshot` | Dirty tracking for the shell's discard confirm (identity-aware, refetch-safe) |
+| `useStableRowList` | `@mms/fe-core/forms/useStableRowList` | Repeatable rows that add/remove/reorder (stable `key`, no index keys) |
+| `mapZodFormErrors` | `@mms/fe-core/forms/mapZodFormErrors` | Mapping `ZodError` → field → localized message |
+| `mapApiFormError` | `@mms/fe-core/forms/serverFormErrors` | Mapping contract/domain field errors + conflict/fallback messages onto fields |
+| `Field` / `FieldErrorMessage` | `@mms/fe-core/components/FormPrimitives` (re-exports `Field` from `@mms/ui`) | Every control: label, required mark, hint, inline error, `aria-invalid` + `aria-describedby` |
 | `FormErrorBanner` | rendered by `Modal` from the `error` prop | Never render a second banner inside the body |
 
 Advisory implementation checklist:
@@ -68,8 +68,8 @@ its spec exists.
 Three static vitest guards already fail the frontend suite, and scanning them is faster than
 re-deriving their rules:
 `apps/tenant-web/src/lib/forms/formContractArchitecture.test.ts` (no `void mutate(`, no removed
-props, no legacy store), `formUiPrimitives.test.ts` (no raw controls / literal copy / physical
-direction classes), `formCollectionKeys.test.ts` (no index keys).
+props, no legacy store), `packages/fe-core/src/forms/formUiPrimitives.test.ts` (no raw controls / literal copy / physical
+direction classes), `packages/fe-core/src/forms/formCollectionKeys.test.ts` (no index keys).
 
 ## Accounting forms
 
@@ -87,7 +87,7 @@ Pick exactly one control family — see rule `mms-form-architecture` §1:
 | string tenant lookup | `EditableSelect` |
 | entity catalog FK + create modal | `FormSelectWithQuickCreate` |
 | person search | `ContactPicker` / `RegistryPersonSelect` |
-| chips | `CategorySelector` / `FormTagsInput` |
+| chips | `CategorySelector` |
 | row-header discriminative control | `FormCardTypeSelect` in `FormListFieldCard.typeSelect` |
 | repeatable draft rows | `FormCollectionShell` + `FormListFieldCard` + `FormAddAnotherButton` |
 

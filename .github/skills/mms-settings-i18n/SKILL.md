@@ -4,7 +4,7 @@ description: Global settings panels (/settings), sidebar nav, localization (en/a
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-12-05
 ---
 
 # MMS Settings, Navigation & Internationalization
@@ -33,7 +33,7 @@ Advisory: use [exact-money guidance](../mms-finance-accounting/references/ledger
 
 1. Add the key to `packages/contracts/src/i18n/appTranslationsEn.ts`.
 2. Sync ar/ur/fa packs to match.
-3. Consume via `useTranslation` + `AppTranslationKey` (`@/hooks/useTranslation`).
+3. Consume via `useTranslation` (`@mms/fe-core/i18n`) + `AppTranslationKey` (`@mms/contracts`).
 4. Verify: `pnpm run check:i18n`.
 
 Keep user-authored field labels as data. Use semantic tokens and logical spacing. Preserve LTR isolation for phone/identifier strings inside RTL text.

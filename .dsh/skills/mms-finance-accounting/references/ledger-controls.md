@@ -35,7 +35,7 @@ For idempotency, prefer a stable source/event or client operation ID scoped to t
 
 ## Atomicity and concurrency
 
-Use one tenant transaction for source changes, journal header/lines, allocations, and transactional audit/outbox evidence. Acquire the relevant locks **before** reading the state used for validation, and hold them until commit. Row locks cover existing rows; absent IDs need a uniqueness/conditional-insert protocol or transaction advisory locks. MMS journal locks are in `apps/api/src/db/repositories/accountingEntryLocks.ts`.
+Use one tenant transaction for source changes, journal header/lines, allocations, and transactional audit/outbox evidence. Acquire the relevant locks **before** reading the state used for validation, and hold them until commit. Row locks cover existing rows; absent IDs need a uniqueness/conditional-insert protocol or transaction advisory locks. MMS journal locks are in `packages/modules/accounting/src/backend/repository/accountingEntryLocks.ts`.
 
 Use a consistent lock order for overlapping batches and ensure every competing writer participates. Avoid a stale repeatable-read snapshot after waiting for a lock; choose isolation deliberately. A serializable failure or deadlock needs a bounded retry of the whole transaction, with the same idempotency identity and no duplicated external side effects. Report a conflict after the retry budget, not an unbounded loop.
 

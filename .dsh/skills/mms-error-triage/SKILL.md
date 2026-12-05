@@ -9,7 +9,7 @@ metadata:
 
 # MMS Error Triage
 
-**Rules (norms SSOT):** `mms-testing-observability.md` §3–§4 (telemetry fields, correlation, ErrorBoundary) · `mms-tdd.md` §2 (regression proof) · `mms-api-interface.md` (error envelope and echo headers) · `mms-data-layer.md` §5 (immutable audit event rows). Audit trail workflow → `mms-audit-trail`.
+**Rules (norms SSOT):** `mms-testing-observability.md` §7–§8 (telemetry fields, correlation, ErrorBoundary) · `mms-tdd.md` §2 (regression proof) · `mms-api-interface.md` (error envelope and echo headers) · `mms-data-layer.md` §5 (immutable audit event rows). Audit trail workflow → `mms-audit-trail`.
 
 ## When to use
 
@@ -22,7 +22,7 @@ Every hop already carries an identifier — use it instead of guessing from time
 
 | Hop | Identifier | Where to look |
 |---|---|---|
-| Browser error | Sentry issue + event id | `apps/tenant-web/src/lib/clientErrorReporting.ts` wiring; tenant tag attached when known |
+| Browser error | Sentry issue + event id | `packages/fe-core/src/reporting/clientErrorReporting.ts` wiring; tenant tag attached when known |
 | API request | `requestId` / `reqId`, `x-request-id`, W3C `traceparent` | Pino logs (`LOG_LEVEL`), Fastify request logging |
 | Database audit | `correlation_id` | `audit_trail_events` rows for the same request |
 | Tenant | `workspace_subdomain` / `tenant.id` | audit rows, logs, and the platform registry |
@@ -35,7 +35,7 @@ The server echoes `x-request-id` and `traceparent` back on responses (`mms-api-i
 2. **Pull the matching logs** by `requestId`/`tenant.id` rather than by free-text search, then read the response envelope: MMS errors are production-safe `{ type, message }`; a raw SQL/stack string in a response is itself a defect to report.
 3. **Follow into the audit trail** with the `correlation_id`/timestamp: the audit row tells you what write actually happened (and with which `real_user_id`), which frequently contradicts what the UI claimed.
 4. **Classify before fixing:**
-   - **Render crash** → `ErrorBoundary` scope; check whether the boundary wraps the right subtree (`mms-testing-observability.md` §4).
+   - **Render crash** → `ErrorBoundary` scope; check whether the boundary wraps the right subtree (`mms-testing-observability.md` §8).
    - **Fetch failure / 4xx-5xx** → Query `isError` path, error mapping, RBAC gate, or RLS context missing in the service (`mms-data-layer.md` §1).
    - **Silent wrong data** → soft-delete leakage, projection mismatch vs the `@mms/contracts` DTO, or a stale mirror/column config (`mms-soft-delete`, `mms-fields.md`).
    - **Slow/timeout** → hand off to `mms-db-performance` or `mms-queue-ops` rather than patching a timeout value.
