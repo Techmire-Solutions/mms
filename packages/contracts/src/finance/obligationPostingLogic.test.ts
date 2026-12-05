@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildObligationPostingLines,
   buildObligationRevisionKey,
+  isDebitAccountValidForPaymentMode,
+  isObligationBankAccount,
+  isObligationCashAccount,
   resolveObligationAssetAccount,
   type ObligationPostingInput,
 } from "./obligationPostingLogic.js";
@@ -26,10 +29,7 @@ describe("obligationPostingLogic", () => {
     date: "2026-10-24",
     paymentMode: "Cash",
     description: "Khums receipt",
-    cashAccountId: "acc-cash",
-    bankAccountId: "acc-bank",
-    defaultIncomeAccountId: "acc-inc",
-    defaultLiabilityAccountId: "acc-liab",
+    debitAccountId: "acc-cash",
     knownAccountIds: KNOWN_ACCOUNTS,
     distributions: [
       {
@@ -113,21 +113,28 @@ describe("obligationPostingLogic", () => {
     expect(sumDr).toBe(sumCr);
   });
 
-  it("falls back to default income/liability accounts when distributions have no explicit accountId", () => {
+  it("refuses to assume default income/liability accounts when distributions have no explicit accountId", () => {
     const input: ObligationPostingInput = {
       ...baseInput,
+      defaultIncomeAccountId: "acc-inc",
+      defaultLiabilityAccountId: "acc-liab",
       distributions: [
         { id: "d1", name: "Madrassah", percentage: 40, type: "Income" },
         { id: "d2", name: "Marja", percentage: 60, type: "Liability" },
       ],
     };
 
-    const lines = buildObligationPostingLines(input);
-    expect(lines).not.toBeNull();
-    expect(lines![1].account_id).toBe("acc-inc");
-    expect(lines![1].credit).toBe(400);
-    expect(lines![2].account_id).toBe("acc-liab");
-    expect(lines![2].credit).toBe(600);
+    expect(buildObligationPostingLines(input)).toBeNull();
+  });
+
+  it("refuses to post when distributions list is empty", () => {
+    expect(
+      buildObligationPostingLines({
+        ...baseInput,
+        defaultIncomeAccountId: "acc-inc",
+        distributions: [],
+      }),
+    ).toBeNull();
   });
 
   it("reconciles penny rounding differences on uneven splits", () => {
@@ -176,11 +183,10 @@ describe("obligationPostingLogic", () => {
     expect(Math.round(sumCr * 100)).toBe(2);
   });
 
-  it("returns null if amount <= 0 or no receiving account exists", () => {
+  it("returns null if amount <= 0 or debitAccountId is missing", () => {
     expect(buildObligationPostingLines({ ...baseInput, amount: 0 })).toBeNull();
-    expect(
-      buildObligationPostingLines({ ...baseInput, cashAccountId: null, bankAccountId: null }),
-    ).toBeNull();
+    expect(buildObligationPostingLines({ ...baseInput, debitAccountId: null })).toBeNull();
+    expect(buildObligationPostingLines({ ...baseInput, debitAccountId: "" })).toBeNull();
   });
 
   it("given an account outside the chart of accounts, should refuse to post when building lines", () => {
@@ -199,9 +205,9 @@ describe("obligationPostingLogic", () => {
     expect(lines).toBeNull();
   });
 
-  it("given a receiving account outside the chart, should refuse to post when building lines", () => {
+  it("given a debit account outside the chart, should refuse to post when building lines", () => {
     // Arrange
-    const input: ObligationPostingInput = { ...baseInput, cashAccountId: "acc-removed" };
+    const input: ObligationPostingInput = { ...baseInput, debitAccountId: "acc-removed" };
 
     // Act
     const lines = buildObligationPostingLines(input);
@@ -268,5 +274,56 @@ describe("buildObligationRevisionKey", () => {
     // Assert
     expect(modeKey).not.toBe(baseKey);
     expect(dateKey).not.toBe(baseKey);
+    expect(buildObligationRevisionKey({ ...source, debit_account_id: "acc-2" })).not.toBe(baseKey);
+  });
+});
+
+describe("cash vs bank debit account classification", () => {
+  const cash = { id: "c1", code: "10100", name: "Cash", type: "Asset", subtype: "Cash & Bank" };
+  const petty = {
+    id: "c2",
+    code: "10200",
+    name: "Petty Cash",
+    type: "Asset",
+    subtype: "Cash & Bank",
+  };
+  const bank = {
+    id: "b1",
+    code: "10300",
+    name: "Bank Accounts",
+    type: "Asset",
+    subtype: "Cash & Bank",
+  };
+  const customBank = {
+    id: "b2",
+    code: "10310",
+    name: "Meezan Bank",
+    type: "Asset",
+    subtype: "Cash & Bank",
+  };
+  const ar = {
+    id: "a1",
+    code: "11100",
+    name: "Accounts Receivable",
+    type: "Asset",
+    subtype: "Current Assets",
+  };
+
+  it("classifies cash and bank accounts without mixing them", () => {
+    expect(isObligationCashAccount(cash)).toBe(true);
+    expect(isObligationCashAccount(petty)).toBe(true);
+    expect(isObligationCashAccount(bank)).toBe(false);
+    expect(isObligationBankAccount(bank)).toBe(true);
+    expect(isObligationBankAccount(customBank)).toBe(true);
+    expect(isObligationBankAccount(cash)).toBe(false);
+    expect(isObligationCashAccount(ar)).toBe(false);
+    expect(isObligationBankAccount(ar)).toBe(false);
+  });
+
+  it("matches payment mode to account kind", () => {
+    expect(isDebitAccountValidForPaymentMode(cash, "Cash")).toBe(true);
+    expect(isDebitAccountValidForPaymentMode(bank, "Cash")).toBe(false);
+    expect(isDebitAccountValidForPaymentMode(bank, "Online")).toBe(true);
+    expect(isDebitAccountValidForPaymentMode(cash, "Online")).toBe(false);
   });
 });

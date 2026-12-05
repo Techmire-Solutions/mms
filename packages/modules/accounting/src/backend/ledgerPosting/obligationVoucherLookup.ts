@@ -9,6 +9,7 @@ import { listAccountsByWorkspace } from "../repository/accountingAccountsReposit
 import { getObligationVoucherPort } from "../ports/obligationVoucher.js";
 import { findLatestObligationPosting } from "./obligationPostingSources.js";
 import { tryPostObligationJournal } from "./obligationPostingService.js";
+import { ValidationError } from "@mms/be-core/http/errors";
 
 /**
  * Loads the active journal entry and chart of accounts for an obligation collection.
@@ -27,7 +28,12 @@ export async function findObligationJournalEntry(
       collectionId,
     );
     if (collection && !collection.deletedAt && collection.amount > 0) {
-      await tryPostObligationJournal(tenant, collection);
+      try {
+        await tryPostObligationJournal(tenant, collection);
+      } catch (error) {
+        if (error instanceof ValidationError) return null;
+        throw error;
+      }
       latest = await findLatestObligationPosting(tenant, collectionId);
       if (latest) entryId = await findEntryIdBySource(tenant, "obligation", latest.sourceId);
     }

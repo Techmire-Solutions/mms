@@ -17,6 +17,7 @@ import { contacts } from "./contactCoreTables.js";
 import { softDeleteColumns } from "./softDeleteSchema.js";
 import { sql } from "drizzle-orm";
 import { workspaces } from "./platform.js";
+import { accountingAccounts } from "./accountingAccounts.js";
 import {
   type obligationDistributions,
   mujtahidReps,
@@ -48,6 +49,7 @@ export const obligationCollections = pgTable(
     paymentMode: varchar("payment_mode", { length: 30 }).notNull(),
     obligationTypeId: text("obligation_type_id").notNull(),
     mujtahidRepresentativeId: text("mujtahid_representative_id").notNull(),
+    debitAccountId: text("debit_account_id"),
     receivedBy: varchar("received_by", { length: 255 }).notNull(),
     /**
      * OCC token (0258): a save carrying a stale version writes nothing and returns 409.
@@ -82,6 +84,11 @@ export const obligationCollections = pgTable(
       foreignColumns: [mujtahidReps.workspaceSubdomain, mujtahidReps.id],
       name: "obligation_collections_rep_fk",
     }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.workspaceSubdomain, table.debitAccountId],
+      foreignColumns: [accountingAccounts.workspaceSubdomain, accountingAccounts.id],
+      name: "obligation_collections_debit_account_fk",
+    }).onDelete("restrict"),
     check("obligation_collections_amount_chk", sql`${table.amount} >= 0`),
     check(
       "obligation_collections_payment_mode_chk",

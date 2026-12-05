@@ -1,14 +1,15 @@
 import type { ObligationsRepository } from "../repository/obligationsRepository.js";
 import type { ObligationCollection } from "@mms/contracts";
-import { assertReceiptHasWakala } from "../domain/obligationWriteGuards.js";
+import {
+  assertReceiptDebitAccountValid,
+  assertReceiptHasWakala,
+  assertWakalaCompleteForReceipt,
+} from "../domain/obligationWriteGuards.js";
 import { ValidationError } from "@mms/be-core/http/errors";
 
 /**
- * Rejects receipts whose type/representative pair has no wakala.
- *
- * The rule lived only in the browser's representative picker; without it the receipt saved and
- * the ledger credited 100 % to the default income account, turning a wakala liability into
- * income. One wakala read per write batch, not per receipt.
+ * Rejects receipts whose type/representative pair has no complete wakala (100% split with
+ * mapped ledger accounts) or whose debit account is missing/mismatched for the payment mode.
  */
 export async function guardReceipts(
   repo: ObligationsRepository,
@@ -16,15 +17,43 @@ export async function guardReceipts(
   records: readonly ObligationCollection[],
 ): Promise<void> {
   if (records.length === 0) return;
-  const wakalas = await repo.listWakalaTypesByWorkspace(tenant);
+  const [wakalas, distributions, ledgerAccounts] = await Promise.all([
+    repo.listWakalaTypesByWorkspace(tenant),
+    typeof repo.listObligationDistributionsByWorkspace === "function"
+      ? repo.listObligationDistributionsByWorkspace(tenant)
+      : Promise.resolve(null),
+    typeof repo.listLedgerAccounts === "function"
+      ? repo.listLedgerAccounts(tenant)
+      : Promise.resolve(null),
+  ]);
+  const knownAccountIds = ledgerAccounts
+    ? new Set(ledgerAccounts.map((account) => account.id))
+    : undefined;
+
   for (const record of records) {
-    assertReceiptHasWakala(
-      {
-        obligation_type_id: record.obligation_type_id,
-        mujtahid_representative_id: record.mujtahid_representative_id,
-      },
-      wakalas,
-    );
+    if (distributions) {
+      assertWakalaCompleteForReceipt(
+        {
+          obligation_type_id: record.obligation_type_id,
+          mujtahid_representative_id: record.mujtahid_representative_id,
+        },
+        wakalas,
+        distributions,
+        knownAccountIds,
+      );
+    } else {
+      assertReceiptHasWakala(
+        {
+          obligation_type_id: record.obligation_type_id,
+          mujtahid_representative_id: record.mujtahid_representative_id,
+        },
+        wakalas,
+      );
+    }
+
+    if (ledgerAccounts) {
+      assertReceiptDebitAccountValid(record.debit_account_id, record.payment_mode, ledgerAccounts);
+    }
   }
 }
 

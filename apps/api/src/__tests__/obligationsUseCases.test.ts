@@ -47,7 +47,16 @@ function createFakeRepo(): ObligationsRepository {
     replaceWakalaAggregateForWorkspace: vi.fn().mockResolvedValue(undefined),
     countCatalogueDependents: vi.fn().mockResolvedValue({ wakalaTypes: 0, distributions: 0 }),
 
-    listObligationDistributionsByWorkspace: vi.fn().mockResolvedValue([]),
+    listObligationDistributionsByWorkspace: vi.fn().mockResolvedValue([
+      {
+        id: "od-default",
+        name: "General",
+        percentage: 100,
+        wakala_type_id: "wt-1",
+        type: "Income",
+        account_id: "acc-1",
+      },
+    ]),
     listLedgerAccountIds: vi.fn().mockResolvedValue([]),
     findObligationDistributionById: vi.fn().mockResolvedValue(null),
     findObligationDistributionsByIds: vi.fn().mockResolvedValue([]),

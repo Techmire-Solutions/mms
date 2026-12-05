@@ -32,6 +32,7 @@ const SETUP_TAB_LABEL_KEYS: Record<
   AppTranslationKey
 > = {
   wakala: "obligations.wakala",
+  catalogue: "obligations.setup.tabs.catalogue",
   numbering: "obligations.setup.tabs.numbering",
   invoice_template: "obligations.setup.tabs.invoiceTemplate",
 };

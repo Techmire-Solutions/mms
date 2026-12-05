@@ -18,6 +18,7 @@ import { SectionCard } from "@mms/ui";
 import { ObligationCollectionWakalaSection } from "./ObligationCollectionWakalaSection";
 import { cn } from "@mms/ui";
 import { CARD_STRIPE_INSET } from "@mms/fe-core/ui/semanticTone";
+import { useObligationDebitAccountOptions } from "../hooks/useObligationDebitAccountOptions";
 
 export type ObligationCollectionFormState = {
   receipt_no: string;
@@ -27,6 +28,7 @@ export type ObligationCollectionFormState = {
   amount: string;
   currency_id: string;
   payment_mode: string;
+  debit_account_id: string;
   obligation_type_id: string;
   mujtahid_representative_id: string;
   received_by: string;
@@ -64,6 +66,7 @@ export function ObligationCollectionFormFields({
   currencies = DEFAULT_CURRENCIES,
 }: ObligationCollectionFormFieldsProps): React.JSX.Element {
   const { t } = useTranslation();
+  const { options: debitAccountOptions } = useObligationDebitAccountOptions(form.payment_mode);
 
   const formField = (
     key: keyof ObligationCollectionFormState,
@@ -144,7 +147,9 @@ export function ObligationCollectionFormFields({
                 id="obligation-payment_mode"
                 name="payment_mode"
                 value={form.payment_mode}
-                onChange={(val: any) => setForm({ ...form, payment_mode: val })}
+                onChange={(val: any) =>
+                  setForm({ ...form, payment_mode: val, debit_account_id: "" })
+                }
                 options={PAYMENT_MODES.map((mode: any) => ({
                   value: mode,
                   label:
@@ -156,6 +161,29 @@ export function ObligationCollectionFormFields({
               />,
             )}
           </div>
+          {formField(
+            "debit_account_id",
+            t("obligations.form.debitAccount"),
+            true,
+            <div className="space-y-1 w-full">
+              <FormSelect
+                id="obligation-debit_account_id"
+                name="debit_account_id"
+                value={form.debit_account_id}
+                onChange={(val: any) => setForm({ ...form, debit_account_id: val })}
+                placeholder={t("obligations.form.selectDebitAccount")}
+                options={debitAccountOptions}
+                className="w-full"
+              />
+              {debitAccountOptions.length === 0 && (
+                <p className="text-xs text-muted-foreground m-0">
+                  {form.payment_mode === "Cash"
+                    ? t("obligations.form.noCashAccounts")
+                    : t("obligations.form.noBankAccounts")}
+                </p>
+              )}
+            </div>,
+          )}
         </fieldset>
       </SectionCard>
 

@@ -9,11 +9,11 @@ import {
   type ObligationCollection,
   type ObligationDistributionRule,
 } from "@mms/contracts";
-import { getPostingRules } from "../repository/accountingLedgerOpsRepository.js";
 import { listAccountsByWorkspace } from "../repository/accountingAccountsRepository.js";
 import { listFiscalYearsByWorkspace } from "../repository/accountingFiscalYearsRepository.js";
 import { getObligationVoucherPort } from "../ports/obligationVoucher.js";
 import { logger } from "@mms/be-core/logger";
+import { ValidationError } from "@mms/be-core/http/errors";
 import {
   entryForSource,
   persistGeneratedEntry,
@@ -30,22 +30,9 @@ import {
   obligationEntrySourceId,
 } from "./obligationPostingSources.js";
 
-interface ResolvedPostingAccounts {
-  knownAccountIds: ReadonlySet<string>;
-  cashAccountId: string | null;
-  bankAccountId: string | null;
-  incomeAccountId: string | null;
-  liabilityAccountId: string | null;
-}
-
-/**
- * Reads the workspace posting configuration, falling back to canonical chart accounts.
- */
-async function resolvePostingAccounts(tenant: string): Promise<ResolvedPostingAccounts | null> {
-  let [rules, accounts] = await Promise.all([
-    getPostingRules(tenant),
-    listAccountsByWorkspace(tenant),
-  ]);
+/** Reads the workspace's active chart of accounts without assuming any default debit/credit accounts. */
+async function resolveKnownAccountIds(tenant: string): Promise<ReadonlySet<string> | null> {
+  let accounts = await listAccountsByWorkspace(tenant);
   if (accounts.length === 0) {
     try {
       const {
@@ -66,39 +53,12 @@ async function resolvePostingAccounts(tenant: string): Promise<ResolvedPostingAc
         cashAccountId: idByCode.get(DEFAULT_CHART_CASH_ACCOUNT_CODE),
       });
       accounts = await listAccountsByWorkspace(tenant);
-      rules = await getPostingRules(tenant);
     } catch {
       // In isolated tests or offline runs, fail closed cleanly
     }
   }
   if (accounts.length === 0) return null;
-
-  const cashAccount = rules.cashAccountId
-    ? accounts.find((a) => a.id === rules.cashAccountId)
-    : null;
-  const bankAccount = rules.bankAccountId
-    ? accounts.find((a) => a.id === rules.bankAccountId)
-    : rules.cashAccountId
-      ? (accounts.find((a) => a.code === "10300") ??
-        accounts.find((a) => a.subtype?.toLowerCase() === "bank"))
-      : null;
-  const incomeAccount =
-    accounts.find((a) => a.id === rules.incomeAccountId) ??
-    accounts.find((a) => a.code === "41000") ??
-    accounts.find((a) => a.code === "40100") ??
-    accounts.find((a) => a.type === "Revenue");
-  const liabilityAccount =
-    accounts.find((a) => a.code === "21100") ??
-    accounts.find((a) => a.code === "20100") ??
-    accounts.find((a) => a.type === "Liability");
-
-  return {
-    knownAccountIds: new Set(accounts.map((a) => a.id)),
-    cashAccountId: cashAccount?.id ?? null,
-    bankAccountId: bankAccount?.id ?? null,
-    incomeAccountId: incomeAccount?.id ?? null,
-    liabilityAccountId: liabilityAccount?.id ?? null,
-  };
+  return new Set(accounts.map((a) => a.id));
 }
 
 /** Loads the distribution rules of the wakala that governs this collection. */
@@ -136,19 +96,18 @@ function broadcastLedgerChange(tenant: string): void {
     });
 }
 
-/** Posts Dr Cash/Bank / Cr Wakala Distributions under the given posting epoch. */
+/** Posts Dr (explicit debit_account_id) / Cr Wakala Distributions under the given posting epoch. */
 async function postObligationEntry(
   tenant: string,
   collection: ObligationCollection,
   epoch: number,
 ): Promise<void> {
-  const accounts = await resolvePostingAccounts(tenant);
-  if (!accounts) {
-    logger.info(
-      { tenant, collectionId: collection.id },
-      "Obligation ledger posting skipped: workspace has no chart of accounts",
+  const knownAccountIds = await resolveKnownAccountIds(tenant);
+  if (!knownAccountIds) {
+    throw new ValidationError(
+      "Workspace has no chart of accounts configured",
+      "obligation_chart_unconfigured",
     );
-    return;
   }
 
   const distributions = await resolveDistributionRules(tenant, collection);
@@ -162,19 +121,15 @@ async function postObligationEntry(
     paymentMode: collection.payment_mode,
     description,
     distributions,
-    cashAccountId: accounts.cashAccountId,
-    bankAccountId: accounts.bankAccountId,
-    defaultIncomeAccountId: accounts.incomeAccountId,
-    defaultLiabilityAccountId: accounts.liabilityAccountId,
-    knownAccountIds: accounts.knownAccountIds,
+    debitAccountId: collection.debit_account_id,
+    knownAccountIds,
   });
 
   if (!lines) {
-    logger.info(
-      { tenant, collectionId: collection.id, distributionCount: distributions.length },
-      "Obligation ledger posting skipped: posting accounts are not fully configured",
+    throw new ValidationError(
+      "Obligation posting failed: debit account or wakala distribution ledger accounts are not mapped",
+      "obligation_posting_accounts_unconfigured",
     );
-    return;
   }
 
   const years = await listFiscalYearsByWorkspace(tenant);

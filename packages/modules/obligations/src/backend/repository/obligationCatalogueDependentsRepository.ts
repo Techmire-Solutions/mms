@@ -20,6 +20,8 @@ import { withTenantRead } from "@mms/db/context";
 
 /** Catalogue rows a delete of `kind` would cascade to. */
 export interface CatalogueDependents {
+  /** `mujtahid_reps` rows that would be deleted (when deleting a mujtahid). */
+  reps?: number;
   /** `wakala_types` rows that would be deleted (their distribution rules follow). */
   wakalaTypes: number;
   /** `obligation_distributions` rows that would be deleted. */
@@ -72,16 +74,45 @@ export async function countCatalogueDependents(
     }
 
     if (kind === "obligationType") {
-      const [receipts] = await tx
-        .select({ count: sql<number>`count(*)::int` })
-        .from(obligationCollections)
-        .where(
-          and(
-            eq(obligationCollections.workspaceSubdomain, subdomain),
-            inArray(obligationCollections.obligationTypeId, cleanIds),
+      const [wakalaRows, receipts] = await Promise.all([
+        tx
+          .select({ id: wakalaTypes.id })
+          .from(wakalaTypes)
+          .where(
+            and(
+              eq(wakalaTypes.workspaceSubdomain, subdomain),
+              inArray(wakalaTypes.obligationTypeId, cleanIds),
+            ),
           ),
-        );
-      return { wakalaTypes: 0, distributions: 0, receipts: Number(receipts?.count ?? 0) };
+        tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(obligationCollections)
+          .where(
+            and(
+              eq(obligationCollections.workspaceSubdomain, subdomain),
+              inArray(obligationCollections.obligationTypeId, cleanIds),
+            ),
+          ),
+      ]);
+      const typeWakalaIds = wakalaRows.map((row) => row.id);
+      let distCount = 0;
+      if (typeWakalaIds.length > 0) {
+        const [rules] = await tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(obligationDistributions)
+          .where(
+            and(
+              eq(obligationDistributions.workspaceSubdomain, subdomain),
+              inArray(obligationDistributions.wakalaTypeId, typeWakalaIds),
+            ),
+          );
+        distCount = Number(rules?.count ?? 0);
+      }
+      return {
+        wakalaTypes: typeWakalaIds.length,
+        distributions: distCount,
+        receipts: Number(receipts[0]?.count ?? 0),
+      };
     }
 
     const repIds =
@@ -126,8 +157,15 @@ export async function countCatalogueDependents(
         ),
       );
 
+    const repsCount = kind === "mujtahid" ? repIds.length : 0;
+
     if (wakalaIds.length === 0) {
-      return { wakalaTypes: 0, distributions: 0, receipts: Number(receipts?.count ?? 0) };
+      return {
+        reps: repsCount,
+        wakalaTypes: 0,
+        distributions: 0,
+        receipts: Number(receipts?.count ?? 0),
+      };
     }
 
     const [rules] = await tx
@@ -140,6 +178,7 @@ export async function countCatalogueDependents(
         ),
       );
     return {
+      reps: repsCount,
       wakalaTypes: wakalaIds.length,
       distributions: Number(rules?.count ?? 0),
       receipts: Number(receipts?.count ?? 0),

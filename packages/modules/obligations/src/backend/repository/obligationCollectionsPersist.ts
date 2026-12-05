@@ -40,6 +40,7 @@ const COLLECTION_UPSERT_SET = {
   paymentMode: sql`excluded.payment_mode`,
   obligationTypeId: sql`excluded.obligation_type_id`,
   mujtahidRepresentativeId: sql`excluded.mujtahid_representative_id`,
+  debitAccountId: sql`excluded.debit_account_id`,
   receivedBy: sql`excluded.received_by`,
   version: sql`${obligationCollections.version} + 1`,
   updatedAt: sql`now()`,
@@ -58,6 +59,7 @@ function collectionInsertValues(record: ObligationCollection, subdomain: string)
     paymentMode: record.payment_mode,
     obligationTypeId: record.obligation_type_id,
     mujtahidRepresentativeId: record.mujtahid_representative_id,
+    debitAccountId: record.debit_account_id ?? null,
     receivedBy: record.received_by,
     // Inserts start at 1; a supplied token is only meaningful against an existing row.
     version: record.version ?? 1,

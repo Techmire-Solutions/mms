@@ -5,7 +5,9 @@
 export interface ObligationsPorts {
   listAccountsByWorkspace(
     tenant: string,
-  ): Promise<Array<{ id: string; code: string; name: string }>>;
+  ): Promise<
+    Array<{ id: string; code: string; name: string; type: string; subtype?: string | null }>
+  >;
   syncObligationJournal: (...args: any[]) => Promise<any>;
   tryPostObligationArchiveJournal: (...args: any[]) => Promise<any>;
   tryPostObligationJournal: (...args: any[]) => Promise<any>;

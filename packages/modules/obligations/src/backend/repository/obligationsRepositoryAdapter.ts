@@ -88,6 +88,7 @@ export const obligationsRepository: ObligationsRepository = {
   replaceWakalaAggregateForWorkspace,
   countCatalogueDependents,
   listLedgerAccountIds,
+  listLedgerAccounts: obligationsListAccountsByWorkspace,
   listObligationDistributionsByWorkspace,
   findObligationDistributionById,
   findObligationDistributionsByIds,

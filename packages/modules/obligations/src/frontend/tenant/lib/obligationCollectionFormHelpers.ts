@@ -1,16 +1,42 @@
-import type { Mujtahid, MujtahidRep, ObligationCollection, WakalaType } from "./obligationsData";
+import type {
+  Mujtahid,
+  MujtahidRep,
+  ObligationCollection,
+  ObligationDistribution,
+  WakalaType,
+} from "./obligationsData";
 import { generateClientEntityId, roundMoneyAmount, type AppTranslationKey } from "@mms/contracts";
 import type { ObligationCollectionFormState } from "../components/ObligationCollectionFormFields";
+
+function splitRuleBasisPoints(rules: readonly ObligationDistribution[]): number {
+  return rules.reduce((sum, rule) => sum + Math.round((Number(rule.percentage) || 0) * 100), 0);
+}
+
+/** True when a wakala has distribution rules totaling exactly 100%. */
+export function isWakalaCompleteForSelection(
+  wakalaId: string,
+  distributions: readonly ObligationDistribution[],
+): boolean {
+  const rules = distributions.filter((rule) => rule.wakala_type_id === wakalaId);
+  return rules.length > 0 && splitRuleBasisPoints(rules) === 10_000;
+}
 
 export function eligibleRepsForType(
   obligationTypeId: string,
   wakalaTypes: WakalaType[],
   reps: MujtahidRep[],
+  distributions?: readonly ObligationDistribution[],
 ): MujtahidRep[] {
   if (!obligationTypeId) return reps;
   const eligibleRepIds = new Set(
     wakalaTypes
-      .filter((wakalaType: any) => wakalaType.obligation_type_id === obligationTypeId)
+      .filter((wakalaType: any) => {
+        if (wakalaType.obligation_type_id !== obligationTypeId) return false;
+        if (distributions && !isWakalaCompleteForSelection(wakalaType.id, distributions)) {
+          return false;
+        }
+        return true;
+      })
       .map((wakalaType: any) => wakalaType.mujtahid_representative_id),
   );
   return reps.filter((rep: any) => eligibleRepIds.has(rep.id));
@@ -61,6 +87,9 @@ export function validateObligationCollectionForm(
     nextErrors.obligation_type_id = "obligations.form.errors.typeRequired";
   if (!form.mujtahid_representative_id) {
     nextErrors.mujtahid_representative_id = "obligations.form.errors.repRequired";
+  }
+  if (!form.debit_account_id) {
+    nextErrors.debit_account_id = "obligations.form.errors.debitAccountRequired";
   }
   if (!form.received_by) nextErrors.received_by = "obligations.form.errors.receivedByRequired";
   if (!form.currency_id) nextErrors.currency_id = "obligations.form.errors.currencyRequired";

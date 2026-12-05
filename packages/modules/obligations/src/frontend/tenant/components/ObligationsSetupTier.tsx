@@ -33,6 +33,12 @@ const ObligationsReceiptNumberingSection: React.ComponentType<any> = lazy(() =>
   })),
 );
 
+const ObligationsCatalogueManager: React.ComponentType<any> = lazy(() =>
+  import("./ObligationsCatalogueManager").then((m: any) => ({
+    default: m.ObligationsCatalogueManager,
+  })),
+);
+
 export interface SetupTab {
   id: string;
   label: string;
@@ -118,6 +124,18 @@ export function ObligationsSetupTier({
                   onChangeWakala={onChangeWakala}
                   onChangeDistributions={onChangeDistributions}
                   onSaveAggregate={onSaveWakalaAggregate}
+                  onChangeMujtahids={onChangeMujtahids}
+                  onChangeReps={onChangeReps}
+                  onChangeTypes={onChangeTypes}
+                />
+              )}
+
+              {subTabs.sub === "catalogue" && (
+                <ObligationsCatalogueManager
+                  mujtahids={mujtahids}
+                  reps={reps}
+                  obligationTypes={obligationTypes}
+                  wakalaTypes={wakalaTypes}
                   onChangeMujtahids={onChangeMujtahids}
                   onChangeReps={onChangeReps}
                   onChangeTypes={onChangeTypes}
