@@ -44,6 +44,7 @@ export async function handleCreateAdmin({
     passwordHash,
     role: "admin",
     permissions,
+    mustChangePassword: body.mustChangePassword ?? true,
   });
 
   await insertPlatformActivityLog({

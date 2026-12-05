@@ -11,6 +11,7 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { useBranding } from "@/tenant/hooks/useBranding";
 import { saveBrandingSettings } from "@/lib/db";
 import { fetchBrandingFromServer } from "@/lib/brandingHydration";
+import { serverSyncErrorKey } from "@mms/fe-core/lib/serverSyncErrors";
 import { ROUTES } from "@mms/fe-core/config/routes";
 import { notify } from "@mms/fe-core/notify";
 import { Button } from "@mms/ui";
@@ -22,16 +23,28 @@ import {
   type InstitutionSetupFieldErrors,
 } from "@/tenant/pages/setup/InstitutionSetupFormSections";
 
+const REQUIRED_SETUP_FIELDS = [
+  "tagline",
+  "email",
+  "phone",
+  "addressLine1",
+  "city",
+  "country",
+  "postalCode",
+] as const;
+
 export default function InstitutionSetup(): React.JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const currentBranding = useBranding();
   const markInstitutionSetupComplete = useMarkInstitutionSetupComplete();
 
-  // Mount-time snapshot: fields the operator never edits are taken from the fresh
-  // server record at submit, so a late/absent hydration can never blank them.
-  const [baseline] = useState<BrandingSettings>(() => mergeBrandingSettings(currentBranding));
-  const [data, setData] = useState<BrandingSettings>(() => mergeBrandingSettings(currentBranding));
+  // Latest hydrated branding baseline plus only the fields the operator has edited.
+  // When branding hydrates after mount (e.g. right after re-signin following a
+  // forced password change), untouched fields automatically reflect the fresh record.
+  const baseline = mergeBrandingSettings(currentBranding);
+  const [draftEdits, setDraftEdits] = useState<Partial<BrandingSettings>>({});
+  const data: BrandingSettings = { ...baseline, ...draftEdits };
   const [errors, setErrors] = useState<InstitutionSetupFieldErrors>({});
   const [saving, setSaving] = useState(false);
 
@@ -39,13 +52,13 @@ export default function InstitutionSetup(): React.JSX.Element {
     field: K,
     value: BrandingSettings[K],
   ): void => {
-    setData((prev) => ({ ...prev, [field]: value }));
+    setDraftEdits((prev) => ({ ...prev, [field]: value }));
     if (errors[field as keyof InstitutionSetupFieldErrors]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
   };
 
-  const validate = (): boolean => {
+  const validate = (): { valid: boolean; firstError?: string } => {
     const nextErrors: InstitutionSetupFieldErrors = {};
     const reqKey = t("institutionSetup.fieldRequired");
 
@@ -67,31 +80,41 @@ export default function InstitutionSetup(): React.JSX.Element {
     }
 
     setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    const firstError = Object.values(nextErrors).find(Boolean);
+    return { valid: !firstError, firstError };
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
-    if (!validate()) {
+    const validation = validate();
+    if (!validation.valid) {
       notify.error(t("common.formPleaseFixErrors"), {
-        description: t("institutionSetup.fieldRequired"),
+        description: validation.firstError ?? t("institutionSetup.fieldRequired"),
       });
       return;
     }
 
     setSaving(true);
     try {
-      // Server-authoritative save: overlay only the identity fields the operator
-      // changed onto the freshly fetched record (same contract as Settings → Institution).
+      // Server-authoritative save: overlay edited identity fields AND every
+      // required setup field visible on screen (so pre-filled defaults like
+      // `tagline` are persisted even when left as-is).
       const serverBaseline = (await fetchBrandingFromServer()) ?? baseline;
+      const normalizedDraft = mergeBrandingSettings(data);
       const merged = mergeBrandingIdentityOverServerBaseline(
-        mergeBrandingSettings(data),
+        normalizedDraft,
         baseline,
         serverBaseline,
       );
+      for (const field of REQUIRED_SETUP_FIELDS) {
+        if (!merged[field].trim() && normalizedDraft[field].trim()) {
+          merged[field] = normalizedDraft[field];
+        }
+      }
       const res = await saveBrandingSettings(merged);
       if (!res.ok) {
-        throw new Error("Failed to persist institution settings");
+        const message = res.errorKey || t(serverSyncErrorKey(res.status));
+        throw new Error(message);
       }
       markInstitutionSetupComplete();
       notify.success(t("institutionSetup.success"), {
@@ -99,7 +122,7 @@ export default function InstitutionSetup(): React.JSX.Element {
       });
       navigate(ROUTES.home, { replace: true });
     } catch (err: unknown) {
-      notify.error(err instanceof Error ? err.message : t("branding.imageErrorUpload"));
+      notify.error(err instanceof Error ? err.message : t("settings.serverSaveFailed"));
     } finally {
       setSaving(false);
     }

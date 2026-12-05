@@ -41,9 +41,10 @@ describe("Modal & ConfirmDialog components", () => {
       );
     });
 
-    expect(container.textContent).toContain("Create Workspace");
-    expect(container.textContent).toContain("Fill in details");
-    expect(container.textContent).toContain("Modal Body Content");
+    // Radix portals the dialog to <body>.
+    expect(document.body.textContent).toContain("Create Workspace");
+    expect(document.body.textContent).toContain("Fill in details");
+    expect(document.body.textContent).toContain("Modal Body Content");
   });
 
   it("does not render when open is false", async () => {
@@ -55,7 +56,7 @@ describe("Modal & ConfirmDialog components", () => {
       );
     });
 
-    expect(container.textContent).not.toContain("Hidden Modal");
+    expect(document.body.textContent).not.toContain("Hidden Modal");
   });
 
   it("renders backdrop with data-overlay-backdrop and handles light-dismiss click", async () => {
@@ -68,14 +69,22 @@ describe("Modal & ConfirmDialog components", () => {
       );
     });
 
-    const dialog = container.querySelector('[role="dialog"]');
-    expect(dialog?.getAttribute("closedby")).toBe("any");
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog?.getAttribute("aria-modal")).toBe("true");
 
-    const backdrop = container.querySelector("[data-overlay-backdrop='true']") as HTMLDivElement;
+    const backdrop = document.querySelector("[data-overlay-backdrop='true']") as HTMLDivElement;
     expect(backdrop).toBeTruthy();
     expect(backdrop.className).toContain("overscroll-contain");
 
-    backdrop.click();
+    // Radix registers its outside-press listener on the next tick and commits a
+    // primary-button press outside the content on the following click.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await act(async () => {
+      backdrop.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+      backdrop.dispatchEvent(new MouseEvent("click", { bubbles: true, button: 0 }));
+    });
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
 
@@ -89,9 +98,9 @@ describe("Modal & ConfirmDialog components", () => {
       );
     });
 
-    const closeBtn = container.querySelector("button[aria-label='Close']") as HTMLButtonElement;
+    const closeBtn = document.querySelector("button[aria-label='Close']") as HTMLButtonElement;
     expect(closeBtn).toBeTruthy();
-    closeBtn.click();
+    await act(async () => closeBtn.click());
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
 
@@ -125,7 +134,8 @@ describe("Modal & ConfirmDialog components", () => {
   });
 
   it("locks body scroll when open and restores on unmount", async () => {
-    expect(document.body.style.overflow).toBe("");
+    // Radix (react-remove-scroll) marks <body> instead of mutating inline overflow.
+    expect(document.body.hasAttribute("data-scroll-locked")).toBe(false);
     await act(async () => {
       root.render(
         <Modal open={true} onClose={vi.fn()} title="Scroll Lock Test">
@@ -133,7 +143,7 @@ describe("Modal & ConfirmDialog components", () => {
         </Modal>,
       );
     });
-    expect(document.body.style.overflow).toBe("hidden");
+    expect(document.body.hasAttribute("data-scroll-locked")).toBe(true);
 
     await act(async () => {
       root.render(
@@ -142,7 +152,7 @@ describe("Modal & ConfirmDialog components", () => {
         </Modal>,
       );
     });
-    expect(document.body.style.overflow).toBe("");
+    expect(document.body.hasAttribute("data-scroll-locked")).toBe(false);
   });
 
   it("restores focus to previously active element on unmount", async () => {
@@ -168,6 +178,10 @@ describe("Modal & ConfirmDialog components", () => {
       );
     });
 
+    // Radix restores focus on the tick after the dialog unmounts.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(document.activeElement).toBe(triggerBtn);
     triggerBtn.remove();
   });

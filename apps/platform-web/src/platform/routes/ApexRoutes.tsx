@@ -32,6 +32,9 @@ const TenantNotFoundPage = React.lazy(() => import("@/platform/features/auth/Ten
 const PlatformForgotPassword = React.lazy(
   () => import("@/platform/features/auth/components/PlatformForgotPassword"),
 );
+const PlatformForcePasswordChange = React.lazy(
+  () => import("@/platform/features/auth/components/PlatformForcePasswordChange"),
+);
 const PlatformLoginPage = React.lazy(() => import("@/platform/features/auth/PlatformLoginPage"));
 
 /**
@@ -134,6 +137,14 @@ export default function ApexRoutes(): React.JSX.Element {
         element={
           <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
             <PlatformLoginPage />
+          </React.Suspense>
+        }
+      />
+      <Route
+        path={ROUTES.platformForcePasswordChange}
+        element={
+          <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
+            <PlatformForcePasswordChange />
           </React.Suspense>
         }
       />

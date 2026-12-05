@@ -72,6 +72,8 @@ export interface PlatformUser {
   phone?: string;
   role: PlatformRole;
   permissions: PlatformAdminPermissions;
+  /** True when created with an operator-assigned temporary password and not yet rotated. */
+  mustChangePassword?: boolean;
 }
 
 /** Platform super-user profile returned from `/api/platform/auth/me`. */

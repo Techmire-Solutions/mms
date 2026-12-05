@@ -5,6 +5,7 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { BiDiText } from "@mms/ui/app/BiDiText";
 import { usePlatformPermissionMatrix } from "@/platform/features/users/hooks/usePlatformPermissionMatrix";
 import { WorkBatchTable, type WorkBatchTableColumn } from "@mms/fe-core/components/WorkBatchTable";
+import { WORK_TABLE_CONTAINER_CLASS } from "@mms/fe-core/components/workBatchTableTypes";
 import type { PlatformUserProfile } from "@mms/contracts";
 import {
   Button,
@@ -81,6 +82,8 @@ export function PlatformPermissionMatrix(): React.JSX.Element {
     },
     ...platformPermissionEntries().map(([key, cap]): WorkBatchTableColumn<PlatformUserProfile> => ({
       id: key,
+      kind: "boolean",
+      width: 96,
       label: t(cap.labelKey),
       headerClassName: "text-center",
       cellClassName: "text-center",
@@ -133,6 +136,7 @@ export function PlatformPermissionMatrix(): React.JSX.Element {
         data={filteredAdmins}
         columns={columns}
         caption={t("platform.adminPermissionsLabel")}
+        containerClassName={WORK_TABLE_CONTAINER_CLASS}
         emptyState={<EmptyState title={t("platform.noMatchingAdmins")} compact />}
       />
 

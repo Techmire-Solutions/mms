@@ -189,7 +189,7 @@ describe("Login Page", () => {
     const form = container.querySelector("form");
 
     await act(async () => {
-      changeInput(emailInput, "invalid-email");
+      changeInput(emailInput, "invalid@email");
       changeInput(passwordInput, "secret123");
     });
 
@@ -199,6 +199,30 @@ describe("Login Page", () => {
 
     expect(mockLogin).not.toHaveBeenCalled();
     expect(container.textContent).toContain("Enter a valid email address");
+  });
+
+  it("allows signing in with a configured username as well as an email", async () => {
+    mockLogin.mockResolvedValueOnce({
+      user: { id: "u2", email: "kashan_user", role: "teacher" },
+      requires2FA: false,
+    });
+
+    await render();
+    const emailInput = container.querySelector('input[type="email"]') as HTMLInputElement;
+    const passwordInput = container.querySelector('input[type="password"]') as HTMLInputElement;
+    const form = container.querySelector("form");
+
+    await act(async () => {
+      changeInput(emailInput, "  Kashan_User  ");
+      changeInput(passwordInput, "TempPass123!");
+    });
+
+    await act(async () => {
+      form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    expect(mockLogin).toHaveBeenCalledWith("Kashan_User", "TempPass123!");
+    expect(mockNavigate).toHaveBeenCalledWith("/dashboard", { replace: true });
   });
 
   it("submits valid credentials and navigates to target path", async () => {

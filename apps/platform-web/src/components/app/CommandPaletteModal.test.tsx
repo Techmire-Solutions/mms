@@ -2,18 +2,32 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommandPaletteModal } from "@mms/fe-core/components/CommandPaletteModal";
+import { CommandResultsList } from "@mms/ui/app/CommandResultsList";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-interface PaletteProps {
-  open: boolean;
-  onClose: () => void;
+interface Item {
+  id: string;
+  label: string;
 }
 
-function Palette({ open, onClose }: PaletteProps): React.JSX.Element {
+const ITEMS: Item[] = [
+  { id: "a", label: "First result" },
+  { id: "b", label: "Second result" },
+];
+
+function Palette({
+  open,
+  onClose,
+  onSelect = () => {},
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSelect?: (item: Item) => void;
+}): React.JSX.Element {
   return (
     <CommandPaletteModal
       open={open}
@@ -22,98 +36,87 @@ function Palette({ open, onClose }: PaletteProps): React.JSX.Element {
       searchPlaceholder="Search"
       query=""
       onQueryChange={() => {}}
-      onKeyDown={() => {}}
-      listboxId="palette-listbox"
     >
-      <ul>
-        <li>
-          <button type="button">First result</button>
-        </li>
-      </ul>
+      <CommandResultsList<Item>
+        sections={[{ category: "Pages", items: ITEMS }]}
+        getItemId={(item) => item.id}
+        onSelect={onSelect}
+        renderRow={(item) => <span>{item.label}</span>}
+      />
     </CommandPaletteModal>
   );
 }
 
-describe("CommandPaletteModal", () => {
+const key = async (target: Element | null, name: string) => {
+  await act(async () => {
+    target?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }),
+    );
+  });
+};
+
+describe("CommandPaletteModal (shadcn CommandDialog + cmdk)", () => {
   let container: HTMLDivElement;
   let root: Root;
 
   beforeEach(() => {
-    // happy-dom reports zero-size rects, which the focus trap filters out.
-    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(120);
-    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(40);
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
   });
 
   afterEach(async () => {
-    await act(async () => {
-      root.unmount();
-    });
+    await act(async () => root.unmount());
     container.remove();
-    vi.restoreAllMocks();
+    document.body.innerHTML = "";
   });
 
-  it("given an open palette, should trap Tab inside the dialog when tabbing past the last result", async () => {
-    // Arrange
-    await act(async () => {
-      root.render(<Palette open onClose={() => {}} />);
-    });
-    const dialog = container.querySelector<HTMLElement>('[role="dialog"]');
-    const input = dialog?.querySelector<HTMLInputElement>("input");
-    const resultButton = dialog?.querySelector<HTMLButtonElement>("button");
-    expect(dialog).not.toBeNull();
+  it("opens a modal dialog with focus on the cmdk combobox, and keeps Tab inside it", async () => {
+    await act(async () => root.render(<Palette open onClose={() => {}} />));
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog?.getAttribute("aria-modal")).toBe("true");
+    const input = dialog?.querySelector<HTMLInputElement>('input[role="combobox"]');
     expect(input).not.toBeNull();
-    expect(resultButton).not.toBeNull();
     expect(dialog?.contains(document.activeElement)).toBe(true);
 
-    // Act
-    resultButton?.focus();
-    await act(async () => {
-      resultButton?.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
-    });
-
-    // Assert
-    expect(document.activeElement).toBe(input);
+    input?.focus();
+    await key(input ?? null, "Tab");
+    expect(dialog?.contains(document.activeElement)).toBe(true);
   });
 
-  it("given focus on a result row, should close on Escape when the overlay owns the key", async () => {
-    // Arrange
+  it("moves the active result with ArrowDown and selects it with Enter", async () => {
+    const onSelect = vi.fn();
+    await act(async () => root.render(<Palette open onClose={() => {}} onSelect={onSelect} />));
+    const options = () => Array.from(document.querySelectorAll('[role="option"]'));
+    expect(options()[0]?.getAttribute("data-selected")).toBe("true");
+
+    const input = document.querySelector<HTMLInputElement>('input[role="combobox"]');
+    await key(input, "ArrowDown");
+    expect(options()[1]?.getAttribute("data-selected")).toBe("true");
+
+    await key(input, "Enter");
+    expect(onSelect).toHaveBeenCalledWith(ITEMS[1]);
+  });
+
+  it("closes on Escape", async () => {
     const onClose = vi.fn();
-    await act(async () => {
-      root.render(<Palette open onClose={onClose} />);
-    });
-    const resultButton = container.querySelector<HTMLButtonElement>('[role="dialog"] button');
-    resultButton?.focus();
-
-    // Act
-    await act(async () => {
-      resultButton?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    });
-
-    // Assert
+    await act(async () => root.render(<Palette open onClose={onClose} />));
+    await key(document.activeElement, "Escape");
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("given the palette unmounts, should return focus to the element that opened it", async () => {
-    // Arrange
+  it("returns focus to the element that opened it", async () => {
     const trigger = document.createElement("button");
     trigger.textContent = "Open palette";
     document.body.appendChild(trigger);
     trigger.focus();
 
+    await act(async () => root.render(<Palette open onClose={() => {}} />));
+    await act(async () => root.render(<Palette open={false} onClose={() => {}} />));
     await act(async () => {
-      root.render(<Palette open onClose={() => {}} />);
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    // Act
-    await act(async () => {
-      root.unmount();
-    });
-
-    // Assert
     expect(document.activeElement).toBe(trigger);
-    trigger.remove();
   });
 });

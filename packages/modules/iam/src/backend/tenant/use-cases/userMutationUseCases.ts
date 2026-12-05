@@ -1,16 +1,21 @@
 import type { UsersRepository } from "../repository/usersRepository.js";
 import { requireTenant } from "@mms/be-core/http";
 import { broadcastCollection } from "@mms/be-core/realtime";
-import { getHydratedUsers, saveUsers } from "../deps.js";
-import { invalidateTenantRbac } from "../deps.js";
-import { getRawUsers, type PersistedUser } from "../deps.js";
-import { deleteRefreshTokensForUser } from "../deps.js";
+import {
+  deleteRefreshTokensForUser,
+  getHydratedUsers,
+  getRawUsers,
+  invalidateTenantRbac,
+  isFacultyDesignationRoleLocked,
+  type PersistedUser,
+  saveUsers,
+} from "../deps.js";
 import { HttpDomainError } from "@mms/be-core/http/errors";
-import { isFacultyDesignationRoleLocked } from "../deps.js";
 import {
   type WorkspaceUser,
   type EditWorkspaceUserInput,
   workspaceUserListSchema,
+  normalizeAssignableRoleId,
   normalizeWorkspaceUser,
   canAssignRole,
   canManageTargetUser,
@@ -175,9 +180,10 @@ export async function updateWorkspaceUserHelper(
     throw new HttpDomainError(404, "not_found", "User not found");
   }
 
-  // Self-protection: an administrator cannot change their own role or move their
-  // own account off "active" through the admin endpoint (mirrors self-delete and
-  // self-reset-password guards).
+  if (input.role !== undefined) {
+    input = { ...input, role: normalizeAssignableRoleId(input.role) || input.role };
+  }
+
   if (String(id) === String(actorId)) {
     if (input.role !== undefined && input.role !== existingRow.role) {
       throw new HttpDomainError(
@@ -233,14 +239,8 @@ export async function updateWorkspaceUserHelper(
     await assertNotLastActiveAdmin(existingRow, "last_admin_mutation");
   }
 
-  const effectiveContactId =
-    input.contactId !== undefined
-      ? input.contactId != null && input.contactId !== ""
-        ? String(input.contactId)
-        : undefined
-      : existingRow.contactId
-        ? String(existingRow.contactId)
-        : undefined;
+  const rawCid = input.contactId !== undefined ? input.contactId : existingRow.contactId;
+  const effectiveContactId = rawCid != null && rawCid !== "" ? String(rawCid) : undefined;
 
   const roleLocked = await isFacultyDesignationRoleLocked(tenant, effectiveContactId);
   if (roleLocked && input.role !== undefined && input.role !== existingRow.role) {

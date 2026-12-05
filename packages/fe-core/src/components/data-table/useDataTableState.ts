@@ -12,8 +12,8 @@ import {
   countActiveFilters,
   filterDataTableRows,
   resolveVisibleColumns,
-  sortDataTableRows,
 } from "./dataTableUtils";
+import { useDataTableSortedRows } from "./useDataTableSortedRows";
 
 export interface UseDataTableStateOptions<TData> {
   tableId: string;
@@ -71,10 +71,7 @@ export function useDataTableState<TData>({
     [data, visibleColumns, deferredSearch, filters, filterSelection],
   );
 
-  const rows = useMemo(
-    () => sortDataTableRows(filteredRows, visibleColumns, sortField, sortDir),
-    [filteredRows, visibleColumns, sortField, sortDir],
-  );
+  const rows = useDataTableSortedRows(filteredRows, visibleColumns, sortField, sortDir);
 
   const toggleFilterValue = useCallback((filterId: string, value: string) => {
     setFilterSelection((prev) => {

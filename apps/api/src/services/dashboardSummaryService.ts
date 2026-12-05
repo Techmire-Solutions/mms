@@ -12,6 +12,7 @@ import type {
 } from "@mms/contracts";
 import { getRequestTenant } from "../lib/tenantContext.js";
 import { withTenant } from "@mms/db/context";
+import { workspaceTodayIso } from "@mms/be-core/datetime";
 import { redisGet, redisSet, redisKeys } from "../lib/redis.js";
 import { studentUseCases } from "@mms/mod-students/backend/use-cases";
 import { facultyUseCases } from "@mms/mod-faculty/backend/use-cases";
@@ -37,6 +38,22 @@ export interface DashboardSummaryResponse {
   tasks?: TasksCommandMetricsSnapshot;
 }
 
+/** Section keys of the composite summary, one per tenant domain module. */
+export const DASHBOARD_SUMMARY_SECTIONS = [
+  "students",
+  "faculty",
+  "contacts",
+  "sessions",
+  "attendance",
+  "finance",
+  "hasanat",
+  "questionBank",
+  "accounting",
+  "tasks",
+] as const;
+
+export type DashboardSummarySection = (typeof DASHBOARD_SUMMARY_SECTIONS)[number];
+
 /**
  * Aggregates high-frequency command metrics across tenant domains in a single
  * read-only transaction with statement timeout safety. The result is cached in
@@ -55,12 +72,25 @@ const DASHBOARD_SUMMARY_CACHE_TTL_SECONDS = 30;
  */
 const inFlightSummaries = new Map<string, Promise<DashboardSummaryResponse>>();
 
-export async function loadDashboardSummary(date?: string): Promise<DashboardSummaryResponse> {
+export async function loadDashboardSummary(
+  date?: string,
+  sections: readonly DashboardSummarySection[] = DASHBOARD_SUMMARY_SECTIONS,
+): Promise<DashboardSummaryResponse> {
   const tenant = getRequestTenant();
   if (!tenant) return {};
 
   const cleanTenant = tenant.trim().toLowerCase();
-  const cacheKey = redisKeys.dashboardSummary(cleanTenant, date);
+  // Deterministic, deduped order so equal section sets share one cache entry. The
+  // full set keeps the original un-suffixed key, so an admin cold load still warms
+  // the cache every restricted role can reuse via its own subset key below.
+  const requested = [...new Set(sections)].sort();
+  const signature =
+    requested.length === DASHBOARD_SUMMARY_SECTIONS.length ? undefined : requested.join(".");
+  // Normalize an omitted date to the workspace's "today" so a no-date request and an
+  // explicit-today request share one cache entry. The FE always sends an explicit
+  // date, but the contract permits an omitted one.
+  const normalizedDate = date ?? (await workspaceTodayIso(cleanTenant));
+  const cacheKey = redisKeys.dashboardSummary(cleanTenant, normalizedDate, signature);
 
   const cached = await redisGet(cacheKey);
   if (cached) {
@@ -74,7 +104,7 @@ export async function loadDashboardSummary(date?: string): Promise<DashboardSumm
   const inFlight = inFlightSummaries.get(cacheKey);
   if (inFlight) return inFlight;
 
-  const computation = computeDashboardSummary(cleanTenant, date, cacheKey);
+  const computation = computeDashboardSummary(cleanTenant, normalizedDate, cacheKey, requested);
   inFlightSummaries.set(cacheKey, computation);
   try {
     return await computation;
@@ -87,35 +117,49 @@ async function computeDashboardSummary(
   cleanTenant: string,
   date: string | undefined,
   cacheKey: string,
+  sections: readonly DashboardSummarySection[],
 ): Promise<DashboardSummaryResponse> {
   const result = await withTenant(
     cleanTenant,
     async () => {
-      const students = await studentUseCases.loadStudentsCommandMetrics();
-      const facultyData = await facultyUseCases.loadFacultyCommandMetrics();
-      const contacts = await contactUseCases.loadContactsCommandMetrics();
-      const sessions = await loadSessionsCommandMetrics();
-      const attendance = await aggregateAttendanceCommandMetrics(cleanTenant, {
-        selectedDate: date,
-      });
-      const finance = await loadFinanceCommandMetrics();
-      const hasanat = await loadHasanatCommandMetrics();
-      const questionBank = await loadQuestionBankCommandMetrics();
-      const accounting = await loadAccountingCommandMetrics();
-      const tasks = await tasksUseCases.getTaskMetrics(cleanTenant);
-
-      return {
-        students,
-        faculty: facultyData,
-        contacts,
-        sessions,
-        attendance,
-        finance,
-        hasanat,
-        questionBank,
-        accounting,
-        tasks,
-      };
+      // Compute only the sections the caller may read. The pre-filtered section set
+      // is already threaded into the cache key (see `loadDashboardSummary`), so a
+      // restricted reader can neither observe nor warm a cache entry containing a
+      // section another role computed.
+      const summary: DashboardSummaryResponse = {};
+      if (sections.includes("students")) {
+        summary.students = await studentUseCases.loadStudentsCommandMetrics();
+      }
+      if (sections.includes("faculty")) {
+        summary.faculty = await facultyUseCases.loadFacultyCommandMetrics();
+      }
+      if (sections.includes("contacts")) {
+        summary.contacts = await contactUseCases.loadContactsCommandMetrics();
+      }
+      if (sections.includes("sessions")) {
+        summary.sessions = await loadSessionsCommandMetrics();
+      }
+      if (sections.includes("attendance")) {
+        summary.attendance = await aggregateAttendanceCommandMetrics(cleanTenant, {
+          selectedDate: date,
+        });
+      }
+      if (sections.includes("finance")) {
+        summary.finance = await loadFinanceCommandMetrics();
+      }
+      if (sections.includes("hasanat")) {
+        summary.hasanat = await loadHasanatCommandMetrics();
+      }
+      if (sections.includes("questionBank")) {
+        summary.questionBank = await loadQuestionBankCommandMetrics();
+      }
+      if (sections.includes("accounting")) {
+        summary.accounting = await loadAccountingCommandMetrics();
+      }
+      if (sections.includes("tasks")) {
+        summary.tasks = await tasksUseCases.getTaskMetrics(cleanTenant);
+      }
+      return summary;
     },
     { readOnly: true, statementTimeoutMs: 10000 },
   );

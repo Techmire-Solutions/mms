@@ -2,42 +2,31 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiContract } from "@mms/fe-core/api/tsRest";
 import { invalidateContactsQueries } from "./invalidateContactsQueries.js";
-import {
-  applyTitleCaseToContact,
-  getDuplicateConfidenceBadgeStyle,
-  mergeContacts,
-  type AppTranslationKey,
-  type Contact,
-} from "@mms/contracts";
+import type { AppTranslationKey, Contact, ContactsDuplicatePairsPageResult } from "@mms/contracts";
 import { useContactConfig } from "@mms/mod-contacts/frontend/tenant/components/ContactConfigContext";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useContactsDuplicatePairs } from "./useContactsAnalyticsQueries.js";
-import type { ContactsDuplicatePairsPageResult } from "@mms/contracts";
-import { DUPLICATE_REASON_I18N } from "@mms/fe-core/lib/contactI18n";
 import { notify } from "@mms/fe-core/notify";
 import { reportClientError } from "@mms/fe-core/reporting/clientErrorReporting";
 import type { DuplicatePair } from "../lib/duplicateDetectionTypes";
-import { runBatchMerge } from "../lib/duplicateBatchMerge";
+import {
+  extractMergeErrorMessage,
+  fetchDuplicatePairPages,
+  remapDuplicatePairsAfterMerge,
+  runBatchMerge,
+} from "../lib/duplicateBatchMerge";
+import {
+  buildMergedContactWritePayload,
+  computeDuplicateTierCounts,
+  filterDuplicatePairs,
+  mapDuplicatePairToViewModel,
+  type DuplicateTierFilter,
+} from "../lib/duplicatePairsFilter";
 
-function mapPairToViewModel(
-  pair: {
-    id: string;
-    confidence: number;
-    reasonKey: keyof typeof DUPLICATE_REASON_I18N;
-    contacts: [Contact, Contact];
-  },
-  t: (key: AppTranslationKey, params?: Record<string, string | number>) => string,
-): DuplicatePair {
-  const i18nKey = DUPLICATE_REASON_I18N[pair.reasonKey];
-  return {
-    id: pair.id,
-    confidence: pair.confidence,
-    reason: i18nKey ? t(i18nKey) : pair.reasonKey,
-    contacts: pair.contacts,
-  };
-}
+export type { DuplicateTierFilter };
 
-export type DuplicateTierFilter = "all" | "high" | "medium" | "low";
+const DUP_PAGE_LIMIT = 50;
+const MAX_LOAD_ALL_PAGES = 40;
 
 export function useDuplicateDetectionState({
   onMerge,
@@ -47,13 +36,11 @@ export function useDuplicateDetectionState({
     deleteId: string | number,
     mergedData: Contact,
     keepUpdatedAt?: string,
-  ) => Promise<void>;
+    options?: { silent?: boolean },
+  ) => Promise<Contact | void>;
 }) {
   const { prefs, fieldConfigVersion } = useContactConfig();
   const { t } = useTranslation();
-  /** Merge writes carry the active blueprint version so a stale preview is rejected. */
-  const withBlueprintVersion = (contact: Contact): Contact =>
-    ({ ...contact, _blueprintId: String(fieldConfigVersion) }) as Contact;
   const queryClient = useQueryClient();
   const [dupPage, setDupPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
@@ -66,23 +53,25 @@ export function useDuplicateDetectionState({
     isError: pairsError,
     isSuccess: pairsSuccess,
     refetch: refetchPairs,
-  } = useContactsDuplicatePairs({
-    page: dupPage,
-    limit: 50,
-  });
-  // ts-rest resolves `data` to the `{ status, body, headers }` envelope, so the
-  // page result lives at `.body` (ADR-010 / api.ts tsr transport).
+  } = useContactsDuplicatePairs({ page: dupPage, limit: DUP_PAGE_LIMIT });
+
   const serverPairs = (data as { body?: ContactsDuplicatePairsPageResult } | undefined)?.body;
   const [dismissedPairIds, setDismissedPairIds] = useState<Set<string>>(new Set());
   const [mergedPairIds, setMergedPairIds] = useState<Set<string>>(new Set());
+  const [totalMergedCount, setTotalMergedCount] = useState(0);
   const [keepIndex, setKeepIndex] = useState<Record<string, number>>({});
   const [merging, setMerging] = useState<DuplicatePair | null>(null);
   const [loadedPairs, setLoadedPairs] = useState<DuplicatePair[]>(() =>
-    serverPairs?.pairs ? serverPairs.pairs.map((pair) => mapPairToViewModel(pair, t)) : [],
+    serverPairs?.pairs ? serverPairs.pairs.map((pair) => mapDuplicatePairToViewModel(pair, t)) : [],
   );
+  const [serverTotalOverride, setServerTotalOverride] = useState<number | null>(null);
+  const [hasMoreOverride, setHasMoreOverride] = useState<boolean | null>(null);
+  const [loadingAll, setLoadingAll] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [batchMerging, setBatchMerging] = useState(false);
   const [batchConfirmOpen, setBatchConfirmOpen] = useState(false);
+  const [mergeAllMerging, setMergeAllMerging] = useState(false);
+  const [mergeAllConfirmOpen, setMergeAllConfirmOpen] = useState(false);
 
   const [prevServerPairs, setPrevServerPairs] = useState(serverPairs);
   const [prevDupPage, setPrevDupPage] = useState(dupPage);
@@ -90,7 +79,9 @@ export function useDuplicateDetectionState({
     setPrevServerPairs(serverPairs);
     setPrevDupPage(dupPage);
     if (serverPairs?.pairs) {
-      const mappedPairs = serverPairs.pairs.map((pair) => mapPairToViewModel(pair, t));
+      setServerTotalOverride(null);
+      setHasMoreOverride(null);
+      const mappedPairs = serverPairs.pairs.map((pair) => mapDuplicatePairToViewModel(pair, t));
       setLoadedPairs((prev) => {
         if (dupPage <= 1) return mappedPairs;
         const byId = new Map(prev.map((previousPair) => [previousPair.id, previousPair]));
@@ -100,81 +91,101 @@ export function useDuplicateDetectionState({
     }
   }
 
-  const detectedPairs = (() => {
-    if (pairsError) return [];
-    if (pairsSuccess || loadedPairs.length > 0) return loadedPairs;
-    return [];
-  })() as DuplicatePair[];
+  const detectedPairs: DuplicatePair[] = pairsError
+    ? []
+    : pairsSuccess || loadedPairs.length > 0
+      ? loadedPairs
+      : [];
 
-  const handleLoadMoreDuplicates = () => {
-    if (serverPairs?.hasMore) setDupPage((currentPage) => currentPage + 1);
-  };
+  const hasMore = hasMoreOverride ?? Boolean(serverPairs?.hasMore);
+  const totalPairs = serverTotalOverride ?? serverPairs?.total ?? detectedPairs.length;
 
-  const unhandledPairs = (() =>
-    detectedPairs.filter(
-      (pair) => !dismissedPairIds.has(pair.id) && !mergedPairIds.has(pair.id),
-    ))() as DuplicatePair[];
-
-  const tierCounts = (() => {
-    let high = 0;
-    let medium = 0;
-    let low = 0;
-    for (const pair of unhandledPairs) {
-      const { labelTier } = getDuplicateConfidenceBadgeStyle(pair.confidence, prefs);
-      if (labelTier === "high") high++;
-      else if (labelTier === "medium") medium++;
-      else low++;
-    }
-    return { all: unhandledPairs.length, high, medium, low };
-  })();
-
-  const activePairs = (() => {
-    const query = searchQuery.trim().toLowerCase();
-    return unhandledPairs.filter((pair) => {
-      if (tierFilter !== "all") {
-        const { labelTier } = getDuplicateConfidenceBadgeStyle(pair.confidence, prefs);
-        if (labelTier !== tierFilter) return false;
-      }
-      if (!query) return true;
-
-      return pair.contacts.some((contact) => {
-        const name =
-          `${contact.name || ""} ${contact.firstName || ""} ${contact.lastName || ""}`.toLowerCase();
-        if (name.includes(query)) return true;
-        const cnic = (contact.cnic || "").toLowerCase();
-        if (cnic.includes(query)) return true;
-        const phones = (contact.phones || []).map((p) => p.number).join(" ");
-        if (phones.includes(query)) return true;
-        const emails = (contact.emails || [])
-          .map((e) => e.address)
-          .join(" ")
-          .toLowerCase();
-        if (emails.includes(query)) return true;
-        return false;
-      });
-    });
-  })() as DuplicatePair[];
-
-  const totalPairs = serverPairs?.total ?? detectedPairs.length;
-
+  const unhandledPairs = detectedPairs.filter(
+    (pair) => !dismissedPairIds.has(pair.id) && !mergedPairIds.has(pair.id),
+  );
+  const tierCounts = computeDuplicateTierCounts(unhandledPairs, prefs);
+  const activePairs = filterDuplicatePairs(unhandledPairs, tierFilter, searchQuery, prefs);
   const highConfidencePairs = activePairs.filter(
     (pair) => pair.confidence >= 95 || (pair.confidence >= 0.95 && pair.confidence <= 1),
   );
 
-  const handleBatchMergeHighConfidence = async (): Promise<void> => {
-    if (batchMerging || highConfidencePairs.length === 0) return;
-    setBatchMerging(true);
+  const fetchDuplicatesPage = async (
+    page: number,
+    limit: number,
+  ): Promise<ContactsDuplicatePairsPageResult | undefined> => {
+    const res = await apiContract.contacts.getDuplicates({ query: { page, limit } });
+    return (res as { body?: ContactsDuplicatePairsPageResult }).body;
+  };
+
+  const handleLoadMoreDuplicates = () => {
+    if (hasMore && !loadingAll) setDupPage((currentPage) => currentPage + 1);
+  };
+
+  const handleLoadAllDuplicates = async (): Promise<void> => {
+    if (loadingAll || pairsFetching || !hasMore) return;
+    setLoadingAll(true);
     try {
-      // Per-pair isolation: one conflict must not discard the pairs that already
-      // merged, and a contact appearing in two pairs is merged only once.
+      const startPage = Math.max(dupPage + 1, Math.floor(loadedPairs.length / DUP_PAGE_LIMIT) + 1);
+      const fetched = await fetchDuplicatePairPages({
+        startPage,
+        maxPages: MAX_LOAD_ALL_PAGES,
+        limit: DUP_PAGE_LIMIT,
+        seedPairs: loadedPairs,
+        initialTotal: totalPairs,
+        fetchPage: fetchDuplicatesPage,
+        mapPair: (pair) => mapDuplicatePairToViewModel(pair, t),
+      });
+      setLoadedPairs(fetched.pairs);
+      setServerTotalOverride(fetched.total);
+      setHasMoreOverride(fetched.hasMore);
+    } catch (err) {
+      notify.error(t("contacts.duplicates.scanFailed"));
+      reportClientError(err, { scope: "contacts.duplicate_load_all" });
+    } finally {
+      setLoadingAll(false);
+    }
+  };
+
+  const resyncDuplicatePagesAfterMutation = async (): Promise<void> => {
+    invalidateContactsQueries(queryClient);
+    const pagesToReload = !hasMore
+      ? MAX_LOAD_ALL_PAGES
+      : Math.max(1, Math.ceil(Math.max(loadedPairs.length, DUP_PAGE_LIMIT) / DUP_PAGE_LIMIT));
+    try {
+      const fetched = await fetchDuplicatePairPages({
+        startPage: 1,
+        maxPages: pagesToReload,
+        limit: DUP_PAGE_LIMIT,
+        initialTotal: 0,
+        fetchPage: fetchDuplicatesPage,
+        mapPair: (pair) => mapDuplicatePairToViewModel(pair, t),
+      });
+      setLoadedPairs(fetched.pairs);
+      setMergedPairIds(new Set());
+      setServerTotalOverride(fetched.total);
+      setHasMoreOverride(fetched.hasMore);
+      if (dupPage !== 1) setDupPage(1);
+    } catch {
+      await refetchPairs();
+    }
+  };
+
+  const executeBatchMerge = async (
+    pairsToMerge: readonly DuplicatePair[],
+    isBusy: boolean,
+    setBusy: (busy: boolean) => void,
+    setConfirmOpen: (open: boolean) => void,
+    successKey: AppTranslationKey,
+  ): Promise<void> => {
+    if (isBusy || pairsToMerge.length === 0) return;
+    setBusy(true);
+    try {
       const result = await runBatchMerge(
-        highConfidencePairs,
+        pairsToMerge,
         keepIndex,
         async (keep, other) => {
-          const mergedResult = withBlueprintVersion(
-            applyTitleCaseToContact(mergeContacts(keep, other)),
-          );
-          await onMerge(keep.id, other.id, mergedResult, keep.updatedAt);
+          const payload = buildMergedContactWritePayload(keep, other, fieldConfigVersion);
+          return onMerge(keep.id, other.id, payload, keep.updatedAt, { silent: true });
         },
         (error) => reportClientError(error, { scope: "contacts.duplicate_batch_merge" }),
       );
@@ -182,23 +193,54 @@ export function useDuplicateDetectionState({
       if (result.mergedPairIds.length > 0) {
         setMergedPairIds((prev) => new Set([...prev, ...result.mergedPairIds]));
       }
+      if (result.merged > 0) {
+        setTotalMergedCount((count) => count + result.merged);
+        await resyncDuplicatePagesAfterMutation();
+      }
 
       if (result.failed === 0) {
-        notify.success(t("contacts.duplicates.batchMergeSuccess", { count: result.merged }));
+        notify.success(t(successKey, { count: result.merged }));
       } else {
+        const firstError = result.failures[0]?.message;
+        const attemptedTotal = result.merged + result.failed;
         notify.warning(
-          t("contacts.duplicates.batchMergePartial", {
-            merged: result.merged,
-            total: highConfidencePairs.length,
-            failed: result.failed,
-          }),
+          firstError
+            ? t("contacts.duplicates.batchMergePartialDetail", {
+                merged: result.merged,
+                total: attemptedTotal,
+                failed: result.failed,
+                error: firstError,
+              })
+            : t("contacts.duplicates.batchMergePartial", {
+                merged: result.merged,
+                total: attemptedTotal,
+                failed: result.failed,
+              }),
         );
       }
-      setBatchConfirmOpen(false);
+      setConfirmOpen(false);
     } finally {
-      setBatchMerging(false);
+      setBusy(false);
     }
   };
+
+  const handleBatchMergeHighConfidence = (): Promise<void> =>
+    executeBatchMerge(
+      highConfidencePairs,
+      batchMerging,
+      setBatchMerging,
+      setBatchConfirmOpen,
+      "contacts.duplicates.batchMergeSuccess",
+    );
+
+  const handleMergeAll = (): Promise<void> =>
+    executeBatchMerge(
+      activePairs,
+      mergeAllMerging,
+      setMergeAllMerging,
+      setMergeAllConfirmOpen,
+      "contacts.duplicates.mergeAllSuccess",
+    );
 
   const handleMergeConfirm = async (customMerged?: Contact): Promise<void> => {
     if (!merging || confirming) return;
@@ -206,16 +248,28 @@ export function useDuplicateDetectionState({
     const selectedKeepIndex = keepIndex[pair.id] ?? 0;
     const keep = pair.contacts[selectedKeepIndex];
     const other = pair.contacts[1 - selectedKeepIndex];
-
-    const mergedRaw = customMerged ?? mergeContacts(keep, other);
-    const mergedResult = withBlueprintVersion(applyTitleCaseToContact(mergedRaw));
+    const mergedResult = buildMergedContactWritePayload(
+      keep,
+      other,
+      fieldConfigVersion,
+      customMerged,
+    );
     setConfirming(true);
     try {
-      await onMerge(keep.id, other.id, mergedResult, keep.updatedAt);
-      setMergedPairIds((prev) => new Set(prev).add(pair.id));
+      const savedSurvivor = await onMerge(keep.id, other.id, mergedResult, keep.updatedAt, {
+        silent: true,
+      });
+      setTotalMergedCount((count) => count + 1);
+      setLoadedPairs((prev) =>
+        remapDuplicatePairsAfterMerge(prev, keep.id, other.id, savedSurvivor ?? mergedResult),
+      );
       setMerging(null);
+      notify.success(t("contacts.mergeSuccessTitle"), {
+        description: t("contacts.mergeSuccessDesc"),
+      });
+      await resyncDuplicatePagesAfterMutation();
     } catch (err) {
-      notify.error(t("contacts.saveFailed"));
+      notify.error(extractMergeErrorMessage(err) || t("contacts.saveFailed"));
       reportClientError(err, { scope: "contacts.duplicate_merge_confirm" });
     } finally {
       setConfirming(false);
@@ -248,7 +302,9 @@ export function useDuplicateDetectionState({
     pairsFetching,
     pairsError,
     refetchPairs,
-    hasMore: Boolean(serverPairs?.hasMore),
+    hasMore,
+    loadingAll,
+    loadedPairsCount: unhandledPairs.length,
     activePairs,
     totalPairs,
     tierCounts,
@@ -259,14 +315,19 @@ export function useDuplicateDetectionState({
     keepIndex,
     merging,
     confirming,
-    totalMerged: mergedPairIds.size,
+    totalMerged: totalMergedCount,
     highConfidenceCount: highConfidencePairs.length,
     batchMerging,
     batchConfirmOpen,
     setBatchConfirmOpen,
     handleBatchMergeHighConfidence,
+    mergeAllMerging,
+    mergeAllConfirmOpen,
+    setMergeAllConfirmOpen,
+    handleMergeAll,
     setMerging,
     handleLoadMoreDuplicates,
+    handleLoadAllDuplicates,
     handleMergeConfirm,
     handleDismiss,
     setKeepIndexForPair,

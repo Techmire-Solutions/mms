@@ -1,6 +1,9 @@
 import {
   TENANT_PASSWORD_OTP_TTL_MINUTES,
   buildTenantUrl,
+  canSendEmailNotifications,
+  canSendSmsNotifications,
+  canSendWhatsAppNotifications,
   resolveAppDomainForRequest,
   resolveNotificationChannel,
 } from "@mms/contracts";
@@ -8,14 +11,14 @@ import { loadGlobalSettings } from "../globalSettingsService.js";
 import { sendTenantEmail } from "../email/emailService.js";
 import { sendPlatformEmail } from "@mms/mod-platform/backend/platform/services";
 import { sendTenantSms } from "../sms/smsService.js";
+import { sendTenantWhatsApp } from "../whatsapp/whatsappService.js";
 import { getContactById } from "@mms/mod-contacts/backend/services";
 import type { StoredUser } from "./userService.js";
 import { logger } from "../../lib/logger.js";
 
 const WELCOME_EMAIL_FAILURE_MESSAGES: Record<string, string> = {
-  notifications_disabled:
-    "Email notifications are turned off in Settings → General → Notifications.",
-  not_configured: "No outgoing mail server is configured in Settings → General → Notifications.",
+  notifications_disabled: "Email notifications are turned off in Messaging → Setup → Preferences.",
+  not_configured: "No outgoing mail server is configured in Messaging → Setup → Preferences.",
 };
 
 function buildTenantActivationLink(subdomain: string, origin: string, email?: string): string {
@@ -65,9 +68,10 @@ export async function sendTenantWelcomeEmail(input: {
 
   let emailSent = false;
   let smsSent = false;
+  let whatsappSent = false;
   let error: string | undefined;
 
-  if (channel === "both" || channel === "email" || channel === "none") {
+  if (canSendEmailNotifications(settings) || channel === "none") {
     let result = await sendTenantEmail({
       to: input.email,
       subject: `You're invited to join ${input.workspaceSubdomain} on MMS`,
@@ -103,7 +107,7 @@ export async function sendTenantWelcomeEmail(input: {
     }
   }
 
-  if ((channel === "both" || channel === "sms") && input.phone) {
+  if (canSendSmsNotifications(settings) && input.phone) {
     const result = await sendTenantSms({ to: input.phone, body: text }, settings);
     smsSent = Boolean(result.sent);
     if (!result.sent) {
@@ -114,7 +118,18 @@ export async function sendTenantWelcomeEmail(input: {
     }
   }
 
-  const sent = emailSent || smsSent;
+  if (canSendWhatsAppNotifications(settings) && input.phone) {
+    const result = await sendTenantWhatsApp({ to: input.phone, body: text }, settings);
+    whatsappSent = Boolean(result.sent);
+    if (!result.sent) {
+      logger.warn(
+        { phone: input.phone, reason: result.reason },
+        "Tenant welcome WhatsApp failed to send",
+      );
+    }
+  }
+
+  const sent = emailSent || smsSent || whatsappSent;
   if (!sent && process.env.NODE_ENV !== "production") {
     logger.info({ email: input.email, link }, "Tenant welcome link (dev, not sent)");
   }
@@ -124,7 +139,7 @@ export async function sendTenantWelcomeEmail(input: {
 
 /**
  * Dispatches one-time verification code for password reset via active notification channels
- * (email, SMS, or both).
+ * (email, SMS, WhatsApp, or any combination).
  */
 export async function dispatchTenantPasswordOtp(
   email: string,
@@ -137,8 +152,9 @@ export async function dispatchTenantPasswordOtp(
 
   let emailSent = false;
   let smsSent = false;
+  let whatsappSent = false;
 
-  if (channel === "both" || channel === "email" || channel === "none") {
+  if (canSendEmailNotifications(settings) || channel === "none") {
     let res = await sendTenantEmail({
       to: email,
       subject: "Your MMS verification code",
@@ -161,20 +177,34 @@ export async function dispatchTenantPasswordOtp(
     emailSent = Boolean(res.sent);
   }
 
-  if (channel === "both" || channel === "sms") {
+  const sendSms = canSendSmsNotifications(settings);
+  const sendWhatsApp = canSendWhatsAppNotifications(settings);
+  if (sendSms || sendWhatsApp) {
     const contact = user.contactId != null ? await getContactById(String(user.contactId)) : null;
     if (contact?.phone) {
-      const res = await sendTenantSms({ to: contact.phone, body: text }, settings);
-      smsSent = Boolean(res.sent);
-      if (!res.sent) {
-        logger.warn({ channel, reason: res.reason }, "Tenant password OTP SMS dispatch failed");
+      if (sendSms) {
+        const res = await sendTenantSms({ to: contact.phone, body: text }, settings);
+        smsSent = Boolean(res.sent);
+        if (!res.sent) {
+          logger.warn({ channel, reason: res.reason }, "Tenant password OTP SMS dispatch failed");
+        }
+      }
+      if (sendWhatsApp) {
+        const res = await sendTenantWhatsApp({ to: contact.phone, body: text }, settings);
+        whatsappSent = Boolean(res.sent);
+        if (!res.sent) {
+          logger.warn(
+            { channel, reason: res.reason },
+            "Tenant password OTP WhatsApp dispatch failed",
+          );
+        }
       }
     } else {
-      logger.warn({ channel }, "Tenant password OTP SMS channel active but contact has no phone");
+      logger.warn({ channel }, "Tenant password OTP phone channel active but contact has no phone");
     }
   }
 
-  if (!emailSent && !smsSent && isOtpDebugLoggingEnabled()) {
+  if (!emailSent && !smsSent && !whatsappSent && isOtpDebugLoggingEnabled()) {
     logger.info({ email, code }, "Tenant password OTP (dev, not sent)");
   }
 }

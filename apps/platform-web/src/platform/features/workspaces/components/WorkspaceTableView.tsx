@@ -10,10 +10,11 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import type { EntityDescriptor } from "@mms/fe-core/components/entityRegistryTypes";
 import { WorkBatchTable, type WorkBatchTableColumn } from "@mms/fe-core/components/WorkBatchTable";
 import { toColumnResize, type DataTableColumnLayout } from "@mms/fe-core/components/data-table";
-import { resolveVisibleDescriptorColumns } from "@/hooks/useDescriptorColumnLayout";
+import { resolveVisibleDescriptorColumns } from "@mms/fe-core/hooks/useDescriptorColumnLayout";
 import {
   deriveSelectionState,
   WORK_TABLE_CONTAINER_CLASS,
+  WORK_TABLE_INTERACTIVE_ROW_CLASS,
 } from "@mms/fe-core/components/workBatchTableTypes";
 import { WorkspaceIdentityCell } from "@/platform/features/workspaces/components/WorkspaceIdentityCell";
 import { WorkspaceRowActions } from "@/platform/features/workspaces/components/WorkspaceRowActions";
@@ -252,9 +253,10 @@ export function WorkspaceTableView({
       )}
       rowClassName={(workspace) =>
         cn(
-          "group hover:bg-muted/30 transition-colors scroll-mt-20",
-          onInspect &&
-            "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-inset",
+          onInspect
+            ? WORK_TABLE_INTERACTIVE_ROW_CLASS
+            : "group hover:bg-muted/30 transition-colors",
+          "scroll-mt-20",
           !workspace.enabled && "opacity-85 hover:opacity-100",
           deletePending &&
             targetWorkspaceSubdomain === workspace.subdomain &&

@@ -29,22 +29,33 @@ async function deleteTenantRowsByColumn(
       sql`UPDATE "tasks" SET "parent_task_id" = NULL WHERE "workspace_subdomain" = ${tenant}`,
     );
   }
+  // `relkind` is restricted to base (`r`) and partitioned (`p`) tables: those are
+  // the only relations PostgreSQL can DELETE from. Enumerating via
+  // `information_schema.columns` also returned VIEWS that merely expose a tenant
+  // column — `student_session_memberships` (migration 0181) — so the purge died
+  // with `cannot delete from view`, rolled the platform deletion back and
+  // answered 500 while deleting nothing.
   const result = await tx.execute(sql`
-    SELECT table_name
-    FROM information_schema.columns
-    WHERE table_schema = 'public'
-      AND column_name = ${columnName}
+    SELECT c.relname AS table_name
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_attribute a ON a.attrelid = c.oid
+    WHERE n.nspname = 'public'
+      AND a.attname = ${columnName}
+      AND a.attnum > 0
+      AND NOT a.attisdropped
+      AND c.relkind IN ('r', 'p')
     ORDER BY
       CASE
-        WHEN table_name = 'contacts' THEN 6
-        WHEN table_name IN ('accounting_accounts', 'accounting_fiscal_years') THEN 5
-        WHEN table_name IN ('faculty_departments', 'faculty_designations', 'tenant_users') THEN 4
-        WHEN table_name IN ('faculty', 'finance_invoices') THEN 3
-        WHEN table_name IN ('sessions', 'questions', 'tests', 'finance_payments') THEN 2
-        WHEN table_name IN ('faculty_assignments', 'task_assignees', 'finance_payment_allocations', 'finance_invoice_lines', 'finance_credit_notes') THEN 1
+        WHEN c.relname = 'contacts' THEN 6
+        WHEN c.relname IN ('accounting_accounts', 'accounting_fiscal_years') THEN 5
+        WHEN c.relname IN ('faculty_departments', 'faculty_designations', 'tenant_users') THEN 4
+        WHEN c.relname IN ('faculty', 'finance_invoices') THEN 3
+        WHEN c.relname IN ('sessions', 'questions', 'tests', 'finance_payments') THEN 2
+        WHEN c.relname IN ('faculty_assignments', 'task_assignees', 'finance_payment_allocations', 'finance_invoice_lines', 'finance_credit_notes') THEN 1
         ELSE 0
       END ASC,
-      table_name ASC
+      c.relname ASC
   `);
   const rows = getQueryRows<{ table_name: string }>(result);
 

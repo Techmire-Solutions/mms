@@ -40,9 +40,17 @@ function parseArtifactMap(raw: unknown): UserArtifactMap {
   return {};
 }
 
+function normalizeStorageType(value: unknown): "s3" | "local" | undefined {
+  if (typeof value !== "string") return undefined;
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "s3" || normalized === "local") return normalized;
+  return undefined;
+}
+
 function artifactBlob(artifact: ExportArtifact | undefined): BlobRef | null {
-  if (!artifact?.key || !artifact.storageType) return null;
-  return { key: artifact.key, storageType: artifact.storageType };
+  const storageType = normalizeStorageType(artifact?.storageType);
+  if (!artifact?.key || !storageType) return null;
+  return { key: artifact.key, storageType };
 }
 
 /**
@@ -57,11 +65,16 @@ function pruneExpired(allArtifacts: UserArtifactMap): {
   const cleaned: UserArtifactMap = {};
   const droppedBlobs: BlobRef[] = [];
   for (const [user, artifacts] of Object.entries(allArtifacts)) {
+    if (!artifacts || typeof artifacts !== "object" || Array.isArray(artifacts)) continue;
     const entries = Object.entries(artifacts);
     const activeEntries = entries
-      .filter(([, artifact]) => new Date(artifact.expiresAt).getTime() > now)
+      .filter(([, artifact]) => artifact && new Date(artifact.expiresAt).getTime() > now)
       .sort((a, b) => new Date(b[1].expiresAt).getTime() - new Date(a[1].expiresAt).getTime())
-      .slice(0, MAX_USER_ARTIFACTS);
+      .slice(0, MAX_USER_ARTIFACTS)
+      .map(([key, artifact]): [string, ExportArtifact] => {
+        const storageType = normalizeStorageType(artifact.storageType);
+        return [key, storageType ? { ...artifact, storageType } : artifact];
+      });
     const activeKeys = new Set(activeEntries.map(([key]) => key));
     for (const [key, artifact] of entries) {
       if (!activeKeys.has(key)) {
@@ -97,7 +110,7 @@ async function mutateArtifactMap<T>(
     const raw = await getObject(STORAGE_KEY, { forUpdate: true });
     const { cleaned, droppedBlobs } = pruneExpired(parseArtifactMap(raw));
     const mutation = mutate(cleaned);
-    await saveObject(STORAGE_KEY, cleaned);
+    await saveObject(STORAGE_KEY, cleaned, { skipTitleCase: true });
     return { result: mutation.result, blobs: [...droppedBlobs, ...(mutation.blobs ?? [])] };
   });
 
@@ -150,7 +163,7 @@ export async function getExportArtifact(
   return {
     filename: artifact.filename,
     content: artifact.content,
-    storageType: artifact.storageType,
+    storageType: normalizeStorageType(artifact.storageType),
     key: artifact.key,
     contentType: artifact.contentType,
   };

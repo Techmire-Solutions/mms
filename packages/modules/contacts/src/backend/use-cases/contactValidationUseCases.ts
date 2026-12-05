@@ -54,6 +54,7 @@ export function mergeContactPatch(existing: Contact, patch: Contact): Contact {
 async function normalizeContactPhones(
   contact: Contact,
   context?: ContactWriteContext,
+  options?: { allowLegacyPhones?: boolean },
 ): Promise<Contact> {
   let phones = contact.phones;
   const phonesProvided = Array.isArray(contact.phones);
@@ -95,7 +96,7 @@ async function normalizeContactPhones(
     phones: phones.map((phone) => {
       const fallbackCode = phone.countryCode || dialDefault;
       const trimmedNumber = (phone.number || "").trim();
-      if (trimmedNumber) {
+      if (trimmedNumber && !options?.allowLegacyPhones) {
         const validation = validatePhoneNumberByCountry(trimmedNumber, fallbackCode);
         if (!validation.isValid) {
           throw new ValidationError(validation.error || `Invalid phone number for ${fallbackCode}`);
@@ -117,6 +118,7 @@ export async function prepareContactRecord(
   contact: Contact,
   id?: string | number,
   context?: ContactWriteContext,
+  options?: { allowLegacyPhones?: boolean },
 ): Promise<Contact> {
   const cleaned = cleanContactDraft(contact);
   // System tags are server-owned: a contact write can never add, rename, or
@@ -127,7 +129,7 @@ export async function prepareContactRecord(
     tags: manualTags,
     systemTags: undefined,
   };
-  const withPhones = await normalizeContactPhones(cleanedWithManualTags, context);
+  const withPhones = await normalizeContactPhones(cleanedWithManualTags, context, options);
   const withScalars = syncContactScalarFields(withPhones);
   const rawId =
     (typeof id === "string" && id.trim()) ||

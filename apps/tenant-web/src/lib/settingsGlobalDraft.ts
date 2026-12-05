@@ -11,7 +11,10 @@ import {
 } from "@mms/contracts";
 import { getGlobalSettings } from "@/lib/db";
 
-/** Fields from the global settings draft that participate in live preview. */
+/** Fields from the global settings draft that participate in live preview.
+ *  Notification delivery channel toggles (`emailNotifications`, `smsNotifications`,
+ *  `whatsAppNotifications`) are owned by Messaging → Setup → Preferences and must
+ *  never be overwritten by `/settings` saves. */
 export function globalSettingsPreviewPatch(draft: GlobalSettings): Partial<GlobalSettings> {
   return {
     language: draft.language,
@@ -20,9 +23,6 @@ export function globalSettingsPreviewPatch(draft: GlobalSettings): Partial<Globa
       draft.dateFormat,
       DEFAULT_GLOBAL_SETTINGS.dateFormat as DateFormatId,
     ),
-    emailNotifications: draft.emailNotifications,
-    smsNotifications: draft.smsNotifications,
-    whatsAppNotifications: draft.whatsAppNotifications,
     twoFactor: draft.twoFactor,
     sessionTimeout: normalizeSessionTimeout(draft.sessionTimeout),
     passwordPolicy: normalizePasswordPolicy(draft.passwordPolicy),

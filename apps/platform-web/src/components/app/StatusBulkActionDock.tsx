@@ -1,5 +1,5 @@
 import { Ban, CheckCircle2 } from "lucide-react";
-import { WorkActionDock } from "@/components/common/work/WorkActionDock";
+import { WorkActionDock } from "@mms/fe-core/components/WorkActionDock";
 
 export interface StatusBulkActionDockProps {
   selectedCount: number;

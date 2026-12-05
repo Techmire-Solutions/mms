@@ -14,6 +14,7 @@ export * from "./platformRecoveryHandlers.js";
 export * from "./platformSchemaRoutes.js";
 export * from "./platformSettings.js";
 export * from "./platformSmsIntegrationRoutes.js";
+export * from "./platformWhatsappIntegrationRoutes.js";
 export * from "./platformUsers.js";
 export * from "./platformUsersHandlers.js";
 export * from "./platformWorkspaceAdminHandlers.js";

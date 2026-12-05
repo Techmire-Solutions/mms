@@ -240,4 +240,31 @@ describe("settings field-level RBAC (global_settings / branding)", () => {
     expect(mockedUpdateBrandingRow.mock.calls[0]![2]).toEqual({ preserveMadrasaName: true });
     await app.close();
   });
+
+  it("POST /api/db/objects/kpi_config_contacts_all accepts JSON array payloads without 400", async () => {
+    const app = await buildApp();
+    const token = adminToken(app);
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/db/objects/kpi_config_contacts_all",
+      headers: { host: "demo.localhost", authorization: `Bearer ${token}` },
+      payload: ["total-contacts", "whatsapp-verified"],
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ success: true });
+    await app.close();
+  });
+
+  it("POST /api/db/objects/branding still rejects array payloads with 400", async () => {
+    const app = await buildApp();
+    const token = adminToken(app);
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/db/objects/branding",
+      headers: { host: "demo.localhost", authorization: `Bearer ${token}` },
+      payload: ["invalid-array"],
+    });
+    expect(res.statusCode).toBe(400);
+    await app.close();
+  });
 });

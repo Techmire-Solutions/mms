@@ -7,7 +7,7 @@ import {
 import { contactValidationErrorSchema } from "../contacts/contactValidationErrors.js";
 import { includeDeletedQuerySchema, softDeleteBodySchema } from "../core/apiSchemas.js";
 import { contactsListQuerySchema } from "../contacts/contactsListQuery.js";
-import { contactWireWriteSchema } from "../schemas/contacts.dto.js";
+import { contactWireMergeSchema, contactWireWriteSchema } from "../schemas/contacts.dto.js";
 import { widgetAggregateResultSchema } from "../schemas/common.dto.js";
 import {
   contactListPageResponseSchema,
@@ -201,7 +201,7 @@ export const contactsCrudRoutes = {
       .object({
         keepId: z.union([z.string(), z.number()]),
         deleteId: z.union([z.string(), z.number()]),
-        merged: contactWireWriteSchema.optional(),
+        merged: contactWireMergeSchema.optional(),
       })
       .strict(),
     /**

@@ -6,7 +6,8 @@ interface DragCoordinate {
 }
 
 const SIZE = 280;
-const RADIUS = SIZE / 2;
+const HALF = SIZE / 2;
+const PREVIEW_CORNER_RADIUS = 24;
 
 export function useAvatarCropperCanvas(src: string) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -55,9 +56,9 @@ export function useAvatarCropperCanvas(src: string) {
     canvasContext.clearRect(0, 0, SIZE, SIZE);
     canvasContext.save();
     canvasContext.beginPath();
-    canvasContext.arc(RADIUS, RADIUS, RADIUS, 0, Math.PI * 2);
+    canvasContext.roundRect(0, 0, SIZE, SIZE, PREVIEW_CORNER_RADIUS);
     canvasContext.clip();
-    canvasContext.translate(RADIUS + offset.x, RADIUS + offset.y);
+    canvasContext.translate(HALF + offset.x, HALF + offset.y);
     canvasContext.rotate((rotation * Math.PI) / 180);
     canvasContext.scale(scale, scale);
     canvasContext.drawImage(imgEl, -imgEl.naturalWidth / 2, -imgEl.naturalHeight / 2);
@@ -66,7 +67,7 @@ export function useAvatarCropperCanvas(src: string) {
     canvasContext.strokeStyle = "rgba(255,255,255,0.9)";
     canvasContext.lineWidth = 3;
     canvasContext.beginPath();
-    canvasContext.arc(RADIUS, RADIUS, RADIUS - 2, 0, Math.PI * 2);
+    canvasContext.roundRect(1.5, 1.5, SIZE - 3, SIZE - 3, PREVIEW_CORNER_RADIUS);
     canvasContext.stroke();
     canvasContext.restore();
     canvasContext.save();
@@ -74,7 +75,7 @@ export function useAvatarCropperCanvas(src: string) {
     canvasContext.fillRect(0, 0, SIZE, SIZE);
     canvasContext.globalCompositeOperation = "destination-out";
     canvasContext.beginPath();
-    canvasContext.arc(RADIUS, RADIUS, RADIUS - 2, 0, Math.PI * 2);
+    canvasContext.roundRect(1.5, 1.5, SIZE - 3, SIZE - 3, PREVIEW_CORNER_RADIUS);
     canvasContext.fill();
     canvasContext.restore();
   }, [imgEl, scale, rotation, offset]);
@@ -129,9 +130,6 @@ export function useAvatarCropperCanvas(src: string) {
     if (!canvasContext) return null;
 
     canvasContext.save();
-    canvasContext.beginPath();
-    canvasContext.arc(OUT / 2, OUT / 2, OUT / 2, 0, Math.PI * 2);
-    canvasContext.clip();
 
     const ratio = OUT / SIZE;
     canvasContext.translate(OUT / 2 + offset.x * ratio, OUT / 2 + offset.y * ratio);

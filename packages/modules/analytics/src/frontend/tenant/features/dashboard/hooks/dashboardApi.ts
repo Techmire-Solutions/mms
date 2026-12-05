@@ -1,5 +1,29 @@
 import { apiContract } from "@mms/fe-core/api/tsRest";
 import { ApiError } from "@mms/fe-core/api/client";
+import type {
+  StudentsCommandMetricsSnapshot,
+  FacultyCommandMetricsSnapshot,
+  ContactsCommandMetricsSnapshot,
+  SessionsCommandMetricsSnapshot,
+  AttendanceCommandMetricsSnapshot,
+  FinanceCommandMetricsSnapshot,
+  HasanatCommandMetricsSnapshot,
+  QuestionBankCommandMetricsSnapshot,
+  AccountingCommandMetricsSnapshot,
+} from "@mms/contracts";
+
+/** Sections of the composite dashboard summary (mirrors the api service's response shape). */
+export interface DashboardSummaryResponse {
+  students?: StudentsCommandMetricsSnapshot;
+  faculty?: FacultyCommandMetricsSnapshot;
+  contacts?: ContactsCommandMetricsSnapshot;
+  sessions?: SessionsCommandMetricsSnapshot;
+  attendance?: AttendanceCommandMetricsSnapshot;
+  finance?: FinanceCommandMetricsSnapshot;
+  hasanat?: HasanatCommandMetricsSnapshot;
+  questionBank?: QuestionBankCommandMetricsSnapshot;
+  accounting?: AccountingCommandMetricsSnapshot;
+}
 
 /**
  * Dashboard composite summary fetch.
@@ -12,13 +36,13 @@ export async function fetchDashboardSummaryAsync(
   date?: string,
   role?: string,
   signal?: AbortSignal,
-): Promise<Record<string, unknown>> {
+): Promise<DashboardSummaryResponse> {
   const res = await apiContract.dashboard.getSummary({
     query: { date, role },
     fetchOptions: { signal },
   });
   if (res.status === 200) {
-    return (res.body as { summary: Record<string, unknown> }).summary;
+    return (res.body as { summary: DashboardSummaryResponse }).summary;
   }
   const errorBody = res.body as { message?: string; type?: string } | undefined;
   throw new ApiError(

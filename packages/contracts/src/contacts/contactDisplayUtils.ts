@@ -85,22 +85,18 @@ export function getPrimaryAddress(contact?: Partial<Contact> | null): ContactAdd
 }
 
 /**
- * Build display name with Syed/Syeda prefix if applicable
- * Does NOT modify the stored name, only formats for display
+ * Resolve contact display name from stored name fields without mutating or adding prefixes.
+ * `isSyed` is a reference-only indicator and must not alter the displayed name.
  * @param contact - Contact object
- * @returns Formatted display name
+ * @returns Display name
  */
 export function getDisplayName(contact: Partial<Contact>): string {
-  const baseName = contactDisplayName({
+  return contactDisplayName({
     id: contact.id ?? "",
     name: contact.name,
     firstName: contact.firstName,
     lastName: contact.lastName,
   });
-  if (!baseName || !contact.isSyed) return baseName;
-
-  const prefix = contact.gender === "male" ? "Syed " : contact.gender === "female" ? "Syeda " : "";
-  return prefix ? `${prefix}${baseName}` : baseName;
 }
 
 /**

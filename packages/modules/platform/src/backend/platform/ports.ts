@@ -71,6 +71,7 @@ export const PLATFORM_PORT_NAMES = [
   "secureCookieBase",
   "sendMailViaSmtp",
   "sendSmsViaProvider",
+  "sendWhatsAppViaProvider",
   "setCsrfCookie",
   "setWorkspaceEmailVerification",
   "setWorkspaceEnabled",

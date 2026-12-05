@@ -5,6 +5,7 @@ import {
   completeTwoFactorLogin,
 } from "../../../services/auth/authService.js";
 import { resendTwoFactorChallenge } from "../../../services/auth/twoFactorService.js";
+import { resolveSubdomainFromRequest } from "@mms/be-core/http";
 import { getRequestTenant } from "../../../lib/tenantContext.js";
 import { AUTH_RATE_LIMIT } from "../../../lib/rateLimitConfig.js";
 import { createStrictRateLimitGuard } from "../../../lib/rateLimitGuard.js";
@@ -37,7 +38,12 @@ export const authLoginRoutes: FastifyPluginAsync = async (fastify) => {
       const body = parseRequest(loginBodySchema, request.body);
       if (!body.ok) return replyValidationError(reply, body.message);
       const { email, password } = body.data;
-      const subdomain = getRequestTenant();
+      const subdomain =
+        getRequestTenant() ||
+        resolveSubdomainFromRequest(
+          request.headers.host,
+          request.headers["x-forwarded-host"] as string | string[] | undefined,
+        );
 
       if (!subdomain) {
         const error: TenantAuthError = {
@@ -59,7 +65,11 @@ export const authLoginRoutes: FastifyPluginAsync = async (fastify) => {
             };
             return reply.send(payload);
           }
-          const payload: TenantLoginResponse = { user: result.user, requires2FA: false };
+          const payload: TenantLoginResponse = {
+            user: result.user,
+            requires2FA: false,
+            ...(result.user.mustChangePassword ? { requirePasswordChange: true } : {}),
+          };
           return reply.send(payload);
         }
       } catch (error: unknown) {
@@ -122,6 +132,7 @@ export const authLoginRoutes: FastifyPluginAsync = async (fastify) => {
             secondaryColor: body.secondaryColor,
             logoUrl: body.logoUrl,
             adminPhone: body.adminPhone,
+            platformContactId: body.platformContactId,
             adminGender: body.adminGender,
             website: body.website,
             footerText: body.footerText,
@@ -190,7 +201,11 @@ export const authLoginRoutes: FastifyPluginAsync = async (fastify) => {
         };
         return reply.status(401).send(error);
       }
-      const payload: TenantLoginResponse = { user: result.user, requires2FA: false };
+      const payload: TenantLoginResponse = {
+        user: result.user,
+        requires2FA: false,
+        ...(result.user.mustChangePassword ? { requirePasswordChange: true } : {}),
+      };
       return reply.send(payload);
     });
 

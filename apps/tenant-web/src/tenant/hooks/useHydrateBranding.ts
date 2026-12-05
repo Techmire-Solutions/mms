@@ -22,17 +22,33 @@ export function useHydrateBranding(): { isHydrating: boolean } {
   const { isApex, subdomain, workspace } = useTenant();
   const { pathname } = useLocation();
   const [completedSubdomain, setCompletedSubdomain] = useState<string | null>(null);
+  const [prevIsAuthenticated, setPrevIsAuthenticated] = useState(isAuthenticated);
+  if (prevIsAuthenticated !== isAuthenticated) {
+    setPrevIsAuthenticated(isAuthenticated);
+    if (!isAuthenticated) {
+      setCompletedSubdomain(null);
+    }
+  }
   const canHydrate =
     !isApex &&
     Boolean(subdomain) &&
     Boolean(workspace) &&
     authChecked &&
     isAuthenticated &&
+    !user?.mustChangePassword &&
     roleHasPermission(user?.role, "settings.branding.write") &&
     !isEntryPath(pathname, { isApex: false });
   const isHydrating = Boolean(
     canHydrate && subdomain && completedSubdomain !== subdomain && !hydratedTenants.has(subdomain),
   );
+
+  // Clear per-session hydration flag on logout so a subsequent re-signin
+  // (e.g. after forced password change) always hydrates fresh branding.
+  useEffect(() => {
+    if (!isAuthenticated && subdomain) {
+      hydratedTenants.delete(subdomain);
+    }
+  }, [isAuthenticated, subdomain]);
 
   useEffect(() => {
     if (!canHydrate || !subdomain || hydratedTenants.has(subdomain)) return;
@@ -42,12 +58,14 @@ export function useHydrateBranding(): { isHydrating: boolean } {
     hydrationInFlight.set(subdomain, pending);
 
     void pending
+      .then((ok) => {
+        if (ok) hydratedTenants.add(subdomain);
+      })
       .catch(() => {
         // Fail open: the cached branding stays usable offline.
       })
       .finally(() => {
         hydrationInFlight.delete(subdomain);
-        hydratedTenants.add(subdomain);
         if (active) setCompletedSubdomain(subdomain);
       });
 

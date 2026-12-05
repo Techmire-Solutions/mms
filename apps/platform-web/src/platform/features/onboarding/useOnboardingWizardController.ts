@@ -17,6 +17,7 @@ import { notify } from "@/lib/notify";
 import { getPlatformErrorMessage } from "@/platform/features/auth/lib/platformAuthErrors";
 import { PLATFORM_QUERY_KEYS } from "@/platform/features/shell/lib/platformQueryKeys";
 import { usePlatformModuleCatalogQuery } from "@/platform/features/settings/hooks/usePlatformModules";
+import { resolveDefaultPlatformModuleIds } from "@/platform/features/onboarding/steps/useCreateMadrasaController";
 import {
   ONBOARDING_INITIAL_DATA,
   ONBOARDING_STEP_DEFS,
@@ -43,14 +44,7 @@ export function useOnboardingWizardController() {
     modulesSeededRef.current = true;
     setData((prev) => {
       if (prev.modulesTouched) return prev;
-      const platformEnabled = moduleCatalog.filter((entry) => entry.platformEnabled);
-      const requiredIds = platformEnabled
-        .filter((entry) => entry.required)
-        .map((entry) => entry.id);
-      const defaultIds = platformEnabled
-        .filter((entry) => entry.defaultEnabled)
-        .map((entry) => entry.id);
-      return { ...prev, modules: [...new Set([...requiredIds, ...defaultIds])] };
+      return { ...prev, modules: resolveDefaultPlatformModuleIds(moduleCatalog) };
     });
   }, [moduleCatalog]);
 
@@ -89,8 +83,11 @@ export function useOnboardingWizardController() {
     if (step === 2 && data.modules.length === 0) {
       return t("onboarding.errorModules");
     }
-    if (step === 4) {
-      if (!data.firstName.trim() || !data.lastName.trim()) return t("onboarding.errorAdminName");
+    if (step === 3) {
+      const hasName = data.platformContactId
+        ? Boolean(data.firstName.trim() || data.lastName.trim())
+        : Boolean(data.firstName.trim() && data.lastName.trim());
+      if (!hasName) return t("onboarding.errorAdminName");
       if (!isValidEmail(data.email)) return t("onboarding.errorAdminEmail");
       if (!data.adminGender) return t("onboarding.errorAdminGender");
       const passwordError = validateTemporaryPassword();
@@ -133,6 +130,8 @@ export function useOnboardingWizardController() {
         tagline: DEFAULT_BRANDING_SETTINGS.tagline,
         adminName: `${data.firstName} ${data.lastName}`.trim(),
         email: data.email,
+        adminPhone: data.adminPhone?.trim() || undefined,
+        platformContactId: data.platformContactId || undefined,
         adminGender: data.adminGender,
         adminPasswordMode: data.adminPasswordMode,
         password: data.adminPasswordMode === "temporary" ? data.password : undefined,
@@ -159,6 +158,7 @@ export function useOnboardingWizardController() {
       }
       void queryClient.invalidateQueries({ queryKey: PLATFORM_QUERY_KEYS.workspaces });
       void queryClient.invalidateQueries({ queryKey: PLATFORM_QUERY_KEYS.workspaceRegistry });
+      void queryClient.invalidateQueries({ queryKey: ["platform", "contacts"] });
 
       navigate(ROUTES.platformWorkspaces, { replace: true });
     } catch (err: unknown) {
@@ -178,6 +178,13 @@ export function useOnboardingWizardController() {
     setSubmitError(null);
     setShowSignInLink(false);
     setStep((value) => Math.max(1, value - 1));
+  };
+
+  const handleStepSelect = (targetStep: number): void => {
+    if (loading || targetStep >= step || targetStep < 1) return;
+    setSubmitError(null);
+    setShowSignInLink(false);
+    setStep(targetStep);
   };
 
   const handleNext = (): void => {
@@ -210,6 +217,7 @@ export function useOnboardingWizardController() {
     isLastStep,
     handleNext,
     handleBack,
+    handleStepSelect,
     showSignInLink,
   };
 }

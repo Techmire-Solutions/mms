@@ -27,6 +27,7 @@ import {
 import { establishSession, type AuthResult } from "./authService.js";
 import { broadcastCollection } from "../../lib/livePush.js";
 import { usersRepository } from "@mms/mod-iam/backend/tenant/repository";
+import { invalidateTenantRbac } from "../rbacService.js";
 import { dispatchTenantPasswordOtp, sendTenantWelcomeEmail } from "./tenantPasswordOtpDispatch.js";
 
 export { sendTenantWelcomeEmail };
@@ -235,6 +236,7 @@ export async function resetTenantPassword(input: {
   if (!activated) {
     throw new TenantPasswordOtpError("not_found", "This account is no longer available");
   }
+  await invalidateTenantRbac(entry.payload.workspaceSubdomain);
 
   const user = await getPublicUserById(entry.payload.userId);
   if (

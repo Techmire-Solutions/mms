@@ -34,6 +34,10 @@ export default function PlatformBootGate({
     return <Navigate to={ROUTES.platformLogin} replace />;
   }
 
+  if (isPlatformAuthenticated && platformUser?.mustChangePassword) {
+    return <Navigate to={ROUTES.platformForcePasswordChange} replace />;
+  }
+
   if (requireSuperUser && platformUser?.role !== "super_user") {
     return <Navigate to={ROUTES.platformDashboard} replace />;
   }
@@ -52,7 +56,7 @@ export default function PlatformBootGate({
 /** Catch-all: unauthenticated users on unknown URLs return to sign-in. */
 export function PlatformFallbackRoute(): React.JSX.Element {
   const location = useLocation();
-  const { isPlatformAuthenticated, isCheckingPlatformAuth, platformAuthChecked } =
+  const { platformUser, isPlatformAuthenticated, isCheckingPlatformAuth, platformAuthChecked } =
     usePlatformAuth();
 
   if (!platformAuthChecked || isCheckingPlatformAuth) {
@@ -61,6 +65,10 @@ export function PlatformFallbackRoute(): React.JSX.Element {
 
   if (!isPlatformAuthenticated) {
     return <Navigate to={ROUTES.home} replace state={{ from: location.pathname }} />;
+  }
+
+  if (platformUser?.mustChangePassword) {
+    return <Navigate to={ROUTES.platformForcePasswordChange} replace />;
   }
 
   return <ApexPageNotFound />;

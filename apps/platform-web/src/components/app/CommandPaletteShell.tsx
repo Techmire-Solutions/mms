@@ -9,8 +9,6 @@ export interface CommandPaletteShellRenderCtx<T> {
   query: string;
   setQuery: (q: string) => void;
   filteredItems: readonly T[];
-  selectedIndex: number;
-  setSelectedIndex: (index: number) => void;
 }
 
 export interface CommandPaletteShellProps<T> {
@@ -20,8 +18,6 @@ export interface CommandPaletteShellProps<T> {
   onSelect: UseCommandPaletteSearchOptions<T>["onSelect"];
   ariaLabel: string;
   searchPlaceholder: string;
-  listboxId: string;
-  getActiveDescendantId: (item: T) => string;
   getScreenReaderAnnouncement?: (query: string, items: readonly T[]) => string | undefined;
   footerTitle?: string;
   dialogClassName?: string;
@@ -29,7 +25,8 @@ export interface CommandPaletteShellProps<T> {
 }
 
 /**
- * Shared command-palette shell — modal chrome + keyboard search state.
+ * Shared command-palette shell: shadcn CommandDialog chrome + search state.
+ * cmdk owns the active result and arrow / Enter keys.
  * Prefer this over hand-rolling CommandPaletteModal + useCommandPaletteSearch.
  */
 export function CommandPaletteShell<T>({
@@ -39,21 +36,16 @@ export function CommandPaletteShell<T>({
   onSelect,
   ariaLabel,
   searchPlaceholder,
-  listboxId,
-  getActiveDescendantId,
   getScreenReaderAnnouncement,
   footerTitle,
   dialogClassName,
   children,
 }: CommandPaletteShellProps<T>): React.JSX.Element | null {
-  const { query, setQuery, filteredItems, selectedIndex, setSelectedIndex, handleKeyDown } =
-    useCommandPaletteSearch<T>({
-      filterItems,
-      onSelect,
-      onClose,
-    });
-
-  const activeItem = filteredItems[selectedIndex];
+  const { query, setQuery, filteredItems } = useCommandPaletteSearch<T>({
+    filterItems,
+    onSelect,
+    onClose,
+  });
 
   return (
     <CommandPaletteModal
@@ -63,10 +55,7 @@ export function CommandPaletteShell<T>({
       searchPlaceholder={searchPlaceholder}
       query={query}
       onQueryChange={setQuery}
-      onKeyDown={handleKeyDown}
       screenReaderAnnouncement={getScreenReaderAnnouncement?.(query, filteredItems)}
-      listboxId={listboxId}
-      activeDescendantId={activeItem ? getActiveDescendantId(activeItem) : undefined}
       footerTitle={footerTitle}
       dialogClassName={dialogClassName}
     >
@@ -74,8 +63,6 @@ export function CommandPaletteShell<T>({
         query,
         setQuery,
         filteredItems,
-        selectedIndex,
-        setSelectedIndex,
       })}
     </CommandPaletteModal>
   );

@@ -5,6 +5,7 @@ import { isContactCustomCollectionTab } from "../contacts/contactEnabledTabs.js"
 import { stripContactClientSoftDeleteFields } from "../contacts/contactSoftDelete.js";
 import { stripClientAuditFields } from "../contacts/contactWriteSanitize.js";
 import { hydrateContactRelationshipFields } from "../contacts/contactRelationshipHydrate.js";
+import { sanitizeContactMergeBody } from "../contacts/contactMergeSanitizer.js";
 import { contactSystemTagSchema } from "../contacts/contactSystemTags.js";
 import { isValidDobIsoDate } from "../core/ageUtils.js";
 import {
@@ -16,6 +17,7 @@ import {
   contactSkillSchema,
   contactBankDetailSchema,
   emailAddressSchema,
+  mergePhoneNumberSchema,
   phoneNumberSchema,
   relationshipContactSchema,
   relationshipSchema,
@@ -165,61 +167,68 @@ const contactWriteRawObjectSchema = z.object({
 });
 
 const contactWriteBaseObjectSchema = contactWriteRawObjectSchema.strict();
+const contactMergeRawObjectSchema = contactWriteRawObjectSchema.extend({
+  phones: z.array(mergePhoneNumberSchema).optional(),
+});
+const contactMergeBaseObjectSchema = contactMergeRawObjectSchema.strict();
 
-/**
- * Contact write DTO: soft-delete strip + relationship hydrate, then strict allowlist
- * (system keys ∪ Setup custom field keys). Unknown top-level keys are rejected.
- */
-export function buildContactWriteSchema(extraFieldKeys: string[] = []): z.ZodTypeAny {
-  const extras = [...new Set(extraFieldKeys.map((key) => key.trim()).filter(Boolean))].filter(
-    (key) => !CONTACT_WRITE_SYSTEM_KEY_SET.has(key),
-  );
-  const extraShape = Object.fromEntries(extras.map((key) => [key, z.unknown().optional()]));
-  const shapeSchema =
-    extras.length > 0
-      ? contactWriteBaseObjectSchema.extend(extraShape).strict()
-      : contactWriteBaseObjectSchema;
-
-  return z.preprocess((raw) => {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
-    const stripped = stripClientAuditFields(
-      stripContactClientSoftDeleteFields(raw as Record<string, unknown>),
-    );
-    const hydrated = hydrateContactRelationshipFields(stripped);
-    return deepSanitizeStrings(hydrated);
-  }, shapeSchema);
-}
-
-/** System-keys-only write schema (no Setup custom keys). Prefer `buildContactWriteSchema` on tenant writes. */
-export const contactWriteSchema = buildContactWriteSchema();
-
-/**
- * Wire-level contact write DTO allowing custom setup fields to pass through to tenant dynamic validation.
- * Used at the @ts-rest contract gateway boundary.
- *
- * Soft-delete and audit-attribution keys are stripped before validation: both are
- * server-owned (soft-delete helpers and `mapAuditToInsert` respectively).
- */
-export const contactWireWriteSchema = z.preprocess((raw) => {
+function preprocessContactWriteRecord(raw: unknown): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
   const stripped = stripClientAuditFields(
     stripContactClientSoftDeleteFields(raw as Record<string, unknown>),
   );
   const hydrated = hydrateContactRelationshipFields(stripped);
   return deepSanitizeStrings(hydrated);
-}, contactWriteRawObjectSchema.passthrough());
+}
+
+function buildStrictContactSchema(
+  baseSchema: typeof contactWriteBaseObjectSchema | typeof contactMergeBaseObjectSchema,
+  extraFieldKeys: string[],
+): z.ZodTypeAny {
+  const extras = [...new Set(extraFieldKeys.map((key) => key.trim()).filter(Boolean))].filter(
+    (key) => !CONTACT_WRITE_SYSTEM_KEY_SET.has(key),
+  );
+  const extraShape = Object.fromEntries(extras.map((key) => [key, z.unknown().optional()]));
+  const shapeSchema = extras.length > 0 ? baseSchema.extend(extraShape).strict() : baseSchema;
+  return z.preprocess(preprocessContactWriteRecord, shapeSchema);
+}
+
+/** Contact write DTO: strict allowlist (system keys ∪ Setup custom field keys). */
+export function buildContactWriteSchema(extraFieldKeys: string[] = []): z.ZodTypeAny {
+  return buildStrictContactSchema(contactWriteBaseObjectSchema, extraFieldKeys);
+}
+
+/** Contact merge write DTO: strict allowlist, tolerant of already-persisted legacy phone formats. */
+export function buildContactMergeWriteSchema(extraFieldKeys: string[] = []): z.ZodTypeAny {
+  return buildStrictContactSchema(contactMergeBaseObjectSchema, extraFieldKeys);
+}
+
+/** System-keys-only write schema (no Setup custom keys). Prefer `buildContactWriteSchema` on tenant writes. */
+export const contactWriteSchema = buildContactWriteSchema();
+
+/** Wire-level contact write DTO (passthrough for custom setup fields). */
+export const contactWireWriteSchema = z.preprocess(
+  preprocessContactWriteRecord,
+  contactWriteRawObjectSchema.passthrough(),
+);
+
+/** Wire-level contact merge DTO (passthrough + legacy-phone tolerant). */
+export const contactWireMergeSchema = z.preprocess(
+  preprocessContactWriteRecord,
+  contactMergeRawObjectSchema.passthrough(),
+);
 
 export function buildContactMergeBodySchema(extraFieldKeys: string[] = []) {
   const base = z
     .object({
       keepId: z.union([z.string(), z.number()]),
       deleteId: z.union([z.string(), z.number()]),
-      merged: buildContactWriteSchema(extraFieldKeys).optional(),
+      merged: buildContactMergeWriteSchema(extraFieldKeys).optional(),
     })
     .strict();
   return z.preprocess((raw) => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
-    return deepSanitizeStrings(raw);
+    return sanitizeContactMergeBody(deepSanitizeStrings(raw) as Record<string, unknown>);
   }, base);
 }
 
@@ -281,6 +290,6 @@ export function buildContactDuplicateCheckBodySchema(_extraFieldKeys: string[] =
     .strict();
   return z.preprocess((raw) => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
-    return deepSanitizeStrings(raw);
+    return sanitizeContactMergeBody(deepSanitizeStrings(raw) as Record<string, unknown>);
   }, base);
 }

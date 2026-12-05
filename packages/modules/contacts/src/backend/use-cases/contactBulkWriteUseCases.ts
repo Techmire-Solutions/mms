@@ -2,6 +2,7 @@ import {
   filterManualContactTags,
   getContactTags,
   mergeContacts as mergeContactRecords,
+  sanitizeMergedContactForWrite,
   summarizeContactFieldChanges,
   type Contact,
 } from "@mms/contracts";
@@ -79,9 +80,13 @@ export async function mergeContactsById(
     const viewerSafeInput = mergedInput
       ? stripUnreadableContactWriteKeys(mergedInput, options.viewerRole, context.fieldConfig)
       : undefined;
-    const mergedSource = viewerSafeInput
+    const rawMergedSource = viewerSafeInput
       ? mergeContactPatch(keep, { ...viewerSafeInput, id: keepId })
       : mergeContactRecords(keep, other);
+    const mergedSource = {
+      ...sanitizeMergedContactForWrite(rawMergedSource as Record<string, unknown>),
+      id: keepId,
+    } as Contact;
     // The survivor is a full-row write: enforce Setup's required fields/tabs and
     // the optional blueprint version lock before it replaces the stored record.
     await validateContactDynamic(tenant, mergedSource, {
@@ -89,7 +94,9 @@ export async function mergeContactsById(
       viewerRole: options.viewerRole,
       fieldConfig: context.fieldConfig,
     });
-    const prepared = await prepareContactRecord(mergedSource, keepId, context);
+    const prepared = await prepareContactRecord(mergedSource, keepId, context, {
+      allowLegacyPhones: true,
+    });
     assertContactAttachmentUrls(prepared, tenant, [
       ...(keep.attachments ?? []).map((attachment) => attachment.url),
       ...(other.attachments ?? []).map((attachment) => attachment.url),
@@ -102,7 +109,7 @@ export async function mergeContactsById(
       repo,
     );
     const next: Contact = {
-      ...keep,
+      ...sanitizeMergedContactForWrite(keep as Record<string, unknown>),
       ...prepared,
       id: keepId,
       createdBy: keep.createdBy,

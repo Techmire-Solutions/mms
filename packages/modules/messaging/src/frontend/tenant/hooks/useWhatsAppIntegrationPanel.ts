@@ -38,7 +38,7 @@ export function useWhatsAppIntegrationPanel() {
     const controller = new AbortController();
     loadAbortRef.current = controller;
     try {
-      const config = await fetchWhatsappIntegration();
+      const config = await fetchWhatsappIntegration(controller.signal);
       if (controller.signal.aborted) return;
       if (config) {
         setForm(config);
@@ -95,6 +95,7 @@ export function useWhatsAppIntegrationPanel() {
       notify.error(t("whatsapp.testPhonePlaceholder"));
       return;
     }
+    setActionError(null);
     setTesting(true);
     try {
       const effectiveBaseUrl =
@@ -114,6 +115,7 @@ export function useWhatsAppIntegrationPanel() {
     } catch (error) {
       const mapped = mapApiFormError(error);
       setActionError(mapped.message ?? t("whatsapp.testFailed"));
+      void queryClient.invalidateQueries({ queryKey: ["whatsapp-integration"] });
       notify.error(t("whatsapp.testFailed"), { description: mapped.message });
     } finally {
       setTesting(false);

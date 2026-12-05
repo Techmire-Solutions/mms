@@ -4,6 +4,7 @@ import { issuePlatformSession } from "../services/platformAuthService.js";
 import { platformSessionScope, touchSession } from "../deps.js";
 import { platformSessionPolicy } from "../deps.js";
 import {
+  toPlatformUserProfile,
   toPublicPlatformUser,
   getPlatformUserProfile,
   getStoredPlatformUserById,
@@ -94,5 +95,5 @@ export async function handlePlatformChangePassword(
     targetId: platformUser.id,
     ipAddress: request.ip,
   });
-  return reply.send({ success: true });
+  return reply.send({ success: true, user: toPlatformUserProfile(stored) });
 }

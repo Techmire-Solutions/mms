@@ -18,6 +18,8 @@ export function TenantMessageComposer(props: MessageComposerProps): React.JSX.El
   const defaultDispatchSpeed =
     props.defaultDispatchSpeed ??
     (prefs?.defaultDispatchSpeed as MessageComposerProps["defaultDispatchSpeed"]);
+  const defaultCountryCode =
+    props.defaultCountryCode ?? (prefs?.defaultCountryCode?.trim() || undefined);
 
   return (
     <MessageComposer
@@ -26,6 +28,7 @@ export function TenantMessageComposer(props: MessageComposerProps): React.JSX.El
       madrasaName={branding.madrasaName}
       useServerGateway={useServerGateway}
       defaultDispatchSpeed={defaultDispatchSpeed}
+      defaultCountryCode={defaultCountryCode}
       renderRecipientPicker={(pickerProps) => (
         <TenantMessageComposerRecipientPicker
           {...pickerProps}

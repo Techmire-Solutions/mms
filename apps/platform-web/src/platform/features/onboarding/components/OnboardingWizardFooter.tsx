@@ -65,7 +65,7 @@ export function OnboardingWizardFooter({
           size="md"
           onClick={onBack}
           disabled={step === 1 || loading}
-          className="text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+          className="min-h-11 text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           {t("onboarding.back")}
@@ -82,7 +82,7 @@ export function OnboardingWizardFooter({
           }}
           loading={loading}
           loadingText={isLastStep ? t("onboarding.createWorkspace") : t("onboarding.continue")}
-          className="px-5 font-semibold shadow-md shadow-primary/10"
+          className="min-h-11 px-5 font-semibold shadow-md shadow-primary/10"
         >
           {isLastStep ? t("onboarding.createWorkspace") : t("onboarding.continue")}
           <ArrowRight className="h-4 w-4" aria-hidden />

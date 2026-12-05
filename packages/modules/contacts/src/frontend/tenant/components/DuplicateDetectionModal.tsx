@@ -1,16 +1,15 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AlertTriangle, Check } from "lucide-react";
 import type { ContactPreferences } from "@mms/contracts";
-import { Button } from "@mms/ui";
-import { EmptyState } from "@mms/ui";
+import { Alert, Button, EmptyState } from "@mms/ui";
 import { Modal } from "@mms/fe-core/components/Modal";
 import { ErrorState } from "@mms/fe-core/components/ErrorState";
-import { Alert } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { ModulePanelSuspenseFallback } from "@mms/fe-core/components/ModulePanelSuspenseFallback";
 import { DuplicatePairCard } from "./DuplicatePairCard.js";
 import { DuplicateDetectionToolbar } from "./DuplicateDetectionToolbar.js";
+import { DuplicateLoadMoreBar, DuplicatePartialLoadBanner } from "./DuplicateDetectionParts.js";
 import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
 import type { DuplicatePair } from "../lib/duplicateDetectionTypes";
 import type { DuplicateTierFilter } from "../hooks/useDuplicateDetectionState";
@@ -23,6 +22,8 @@ export interface DuplicateDetectionModalProps {
   pairsFetching: boolean;
   pairsError: boolean;
   hasMore: boolean;
+  loadingAll?: boolean;
+  loadedPairsCount?: number;
   activePairs: DuplicatePair[];
   totalPairs: number;
   tierCounts: { all: number; high: number; medium: number; low: number };
@@ -38,11 +39,16 @@ export interface DuplicateDetectionModalProps {
   batchConfirmOpen?: boolean;
   setBatchConfirmOpen?: (open: boolean) => void;
   onBatchMergeConfirm?: () => Promise<void>;
+  mergeAllMerging?: boolean;
+  mergeAllConfirmOpen?: boolean;
+  setMergeAllConfirmOpen?: (open: boolean) => void;
+  onMergeAllConfirm?: () => Promise<void>;
   onClose: () => void;
   onMergePair: (pair: DuplicatePair) => void;
   onDismiss: (pairId: string) => void;
   onSelectKeep: (pairId: string, contactIndex: number) => void;
   onLoadMore: () => void;
+  onLoadAll?: () => void;
   onRetry: () => void;
 }
 
@@ -52,6 +58,8 @@ export function DuplicateDetectionModal({
   pairsFetching,
   pairsError,
   hasMore,
+  loadingAll = false,
+  loadedPairsCount,
   activePairs,
   totalPairs,
   tierCounts,
@@ -67,11 +75,16 @@ export function DuplicateDetectionModal({
   batchConfirmOpen = false,
   setBatchConfirmOpen,
   onBatchMergeConfirm,
+  mergeAllMerging = false,
+  mergeAllConfirmOpen = false,
+  setMergeAllConfirmOpen,
+  onMergeAllConfirm,
   onClose,
   onMergePair,
   onDismiss,
   onSelectKeep,
   onLoadMore,
+  onLoadAll,
   onRetry,
 }: DuplicateDetectionModalProps): React.JSX.Element {
   const { t } = useTranslation();
@@ -105,6 +118,12 @@ export function DuplicateDetectionModal({
     </div>
   );
 
+  useEffect(() => {
+    if (searchQuery.trim().length > 0 && hasMore && !pairsFetching) {
+      onLoadMore();
+    }
+  }, [searchQuery, hasMore, pairsFetching, onLoadMore]);
+
   const filterTabs: Array<{ id: DuplicateTierFilter; label: string; count: number }> = [
     { id: "all", label: t("contacts.duplicates.filterAll"), count: tierCounts.all },
     { id: "high", label: t("contacts.duplicates.filterHigh"), count: tierCounts.high },
@@ -112,13 +131,34 @@ export function DuplicateDetectionModal({
     { id: "low", label: t("contacts.duplicates.filterLow"), count: tierCounts.low },
   ];
 
+  const effectiveLoadedCount = loadedPairsCount ?? tierCounts.all;
+  const isPartialLoad = hasMore && effectiveLoadedCount < totalPairs;
+  const remainingCount = Math.max(totalPairs - effectiveLoadedCount, 0);
+  const modalSubtitle = isPartialLoad
+    ? t("contacts.duplicates.potentialFoundLoaded", {
+        total: totalPairs,
+        loaded: effectiveLoadedCount,
+      })
+    : t("contacts.duplicates.potentialFound", { count: totalPairs });
+  const mergeConfirmTitle = t(
+    isPartialLoad
+      ? "contacts.duplicates.mergeLoadedConfirmTitle"
+      : "contacts.duplicates.mergeAllConfirmTitle",
+  );
+  const mergeConfirmDescription = isPartialLoad
+    ? t("contacts.duplicates.mergeLoadedConfirmDescription", {
+        count: activePairs.length,
+        total: totalPairs,
+      })
+    : t("contacts.duplicates.mergeAllConfirmDescription", { count: activePairs.length });
+
   return (
     <>
       <Modal
         open={true}
         onClose={onClose}
         title={t("contacts.duplicates.title")}
-        subtitle={t("contacts.duplicates.potentialFound", { count: totalPairs })}
+        subtitle={modalSubtitle}
         icon={AlertTriangle}
         size="lg"
         footer={
@@ -161,7 +201,24 @@ export function DuplicateDetectionModal({
             highConfidenceCount={highConfidenceCount}
             batchMerging={batchMerging}
             onBatchMergeClick={setBatchConfirmOpen ? () => setBatchConfirmOpen(true) : undefined}
+            activePairsCount={activePairs.length}
+            isPartialLoad={isPartialLoad}
+            mergeAllMerging={mergeAllMerging}
+            onMergeAllClick={
+              setMergeAllConfirmOpen ? () => setMergeAllConfirmOpen(true) : undefined
+            }
           />
+
+          {isPartialLoad && !pairsError && (
+            <DuplicatePartialLoadBanner
+              loadedCount={effectiveLoadedCount}
+              totalCount={totalPairs}
+              remainingCount={remainingCount}
+              loadingAll={loadingAll}
+              pairsFetching={pairsFetching}
+              onLoadAll={onLoadAll}
+            />
+          )}
 
           {pairsError ? (
             <ErrorState
@@ -215,18 +272,13 @@ export function DuplicateDetectionModal({
           )}
 
           {hasMore && !pairsError && (
-            <div className="flex justify-center pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onLoadMore}
-                disabled={pairsFetching}
-                className="font-semibold"
-              >
-                {pairsFetching ? t("common.loading") : t("contacts.duplicates.loadMore")}
-              </Button>
-            </div>
+            <DuplicateLoadMoreBar
+              remainingCount={remainingCount}
+              pairsFetching={pairsFetching}
+              loadingAll={loadingAll}
+              onLoadMore={onLoadMore}
+              onLoadAll={onLoadAll}
+            />
           )}
         </div>
       </Modal>
@@ -240,6 +292,16 @@ export function DuplicateDetectionModal({
           description={t("contacts.duplicates.batchMergeConfirmDescription", {
             count: highConfidenceCount,
           })}
+          confirmLabel={t("contacts.duplicates.merge")}
+        />
+      )}
+      {setMergeAllConfirmOpen && onMergeAllConfirm && (
+        <ConfirmAlertDialog
+          open={Boolean(mergeAllConfirmOpen)}
+          onOpenChange={setMergeAllConfirmOpen}
+          onConfirm={onMergeAllConfirm}
+          title={mergeConfirmTitle}
+          description={mergeConfirmDescription}
           confirmLabel={t("contacts.duplicates.merge")}
         />
       )}

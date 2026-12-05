@@ -28,6 +28,7 @@ export function Table({
         role={isRegion ? "region" : undefined}
         aria-label={typeof scrollRegionLabel === "string" ? scrollRegionLabel : undefined}
         tabIndex={isRegion ? 0 : undefined}
+        data-slot="table-container"
         className={cn(
           "@container relative w-full max-w-full overflow-x-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 [overflow-anchor:none]",
           containerClassName,
@@ -36,6 +37,7 @@ export function Table({
         <table
           ref={ref}
           role="table"
+          data-slot="table"
           className={cn("w-full caption-bottom text-sm", className)}
           {...props}
         >
@@ -57,11 +59,12 @@ export function TableHeader({ className, sticky, ref, ...props }: TableHeaderPro
   const isSticky = sticky ?? tableCtx.stickyHeader;
   return (
     <thead
+      data-slot="table-header"
       ref={ref}
       className={cn(
         "[&_tr]:border-b",
         isSticky &&
-          "sticky top-0 z-10 bg-background/95 backdrop-blur-xs shadow-2xs sticky-scroll-state transition-shadow",
+          "sticky top-0 z-sticky bg-background/95 backdrop-blur-xs shadow-2xs sticky-scroll-state transition-shadow",
         className,
       )}
       {...props}
@@ -74,7 +77,12 @@ export const TableBody = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <tbody ref={ref} className={cn("[&_tr:last-child]:border-0", className)} {...props} />
+  <tbody
+    ref={ref}
+    data-slot="table-body"
+    className={cn("[&_tr:last-child]:border-0", className)}
+    {...props}
+  />
 ));
 TableBody.displayName = "TableBody";
 
@@ -86,6 +94,7 @@ export interface TableFooterProps extends React.HTMLAttributes<HTMLTableSectionE
 export function TableFooter({ className, sticky, ref, ...props }: TableFooterProps) {
   return (
     <tfoot
+      data-slot="table-footer"
       ref={ref}
       className={cn(
         "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
@@ -108,6 +117,7 @@ export function TableRow({ className, isFocusable, tabIndex, ref, ...props }: Ta
     <tr
       ref={ref}
       role="row"
+      data-slot="table-row"
       tabIndex={isFocusable ? (tabIndex ?? 0) : tabIndex}
       className={cn(
         "border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
@@ -128,6 +138,11 @@ export const TableCaption = React.forwardRef<
   HTMLTableCaptionElement,
   React.HTMLAttributes<HTMLTableCaptionElement>
 >(({ className, ...props }, ref) => (
-  <caption ref={ref} className={cn("mt-4 text-sm text-muted-foreground", className)} {...props} />
+  <caption
+    ref={ref}
+    data-slot="table-caption"
+    className={cn("mt-4 text-sm text-muted-foreground", className)}
+    {...props}
+  />
 ));
 TableCaption.displayName = "TableCaption";

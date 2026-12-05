@@ -60,8 +60,10 @@ describe("Table component - Modern Web Guidance: responsive-table", () => {
 
     const heads = container.querySelectorAll("th");
     expect(heads[0]?.className).toContain("sticky");
+    expect(heads[0]?.className).toContain("top-0");
     expect(heads[0]?.className).toContain("inset-inline-start-0");
-    expect(heads[0]?.className).toContain("z-20");
+    expect(heads[0]?.className).toContain("z-raised");
+    expect(heads[0]?.className).toContain("bg-background");
     expect(heads[1]?.className).not.toContain("inset-inline-start-0");
   });
 

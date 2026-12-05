@@ -1,7 +1,26 @@
-import React from "react";
-import { describe, expect, it, vi } from "vitest";
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MessagingGatewayStatusOverview } from "./MessagingGatewayStatusOverview";
+
+const mockNotify = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+}));
+
+const mockDbObjects = vi.hoisted(() => ({
+  getGlobalSettings: vi.fn(() => ({
+    emailNotifications: true,
+    smsNotifications: true,
+    whatsAppNotifications: false,
+  })),
+  saveGlobalSettingsAsync: vi.fn().mockResolvedValue({ ok: true }),
+}));
+
+const mockDbStorage = vi.hoisted(() => ({
+  writeObjectLocal: vi.fn(),
+}));
 
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({
@@ -9,22 +28,16 @@ vi.mock("@mms/fe-core/i18n", () => ({
   }),
 }));
 
-vi.mock("@mms/fe-core/lib/useGlobalSettings", () => ({
-  useGlobalSettings: () => ({
-    emailNotifications: true,
-    smsNotifications: true,
-    whatsAppNotifications: false,
-  }),
+vi.mock("@mms/fe-core/notify", () => ({
+  notify: mockNotify,
 }));
 
-vi.mock("../globalSettings", () => ({
-  getGlobalSettings: () => ({
-    emailNotifications: true,
-    smsNotifications: true,
-    whatsAppNotifications: false,
-  }),
-  saveGlobalSettingsAsync: vi.fn().mockResolvedValue({ ok: true }),
+vi.mock("@mms/fe-core/lib/useGlobalSettings", () => ({
+  useGlobalSettings: () => mockDbObjects.getGlobalSettings(),
 }));
+
+vi.mock("@mms/fe-core/lib/dbObjects", () => mockDbObjects);
+vi.mock("@mms/fe-core/lib/dbObjectStorage", () => mockDbStorage);
 
 vi.mock("./SmsIntegrationPanel", () => ({
   default: () => <div data-testid="sms-integration-panel">SMS Panel</div>,
@@ -106,5 +119,106 @@ describe("MessagingGatewayStatusOverview Component", () => {
     // The card surfaces error detail
     expect(html).toContain("messaging.gateways.lastError");
     expect(html).toContain("Authentication failed (401)");
+  });
+
+  describe("interactive channel toggles", () => {
+    const roots: Root[] = [];
+
+    afterEach(() => {
+      for (const root of roots.splice(0)) {
+        act(() => root.unmount());
+      }
+      document.body.innerHTML = "";
+      mockDbObjects.getGlobalSettings.mockReset();
+      mockDbObjects.getGlobalSettings.mockReturnValue({
+        emailNotifications: true,
+        smsNotifications: true,
+        whatsAppNotifications: false,
+      });
+      mockDbObjects.saveGlobalSettingsAsync.mockReset();
+      mockDbObjects.saveGlobalSettingsAsync.mockResolvedValue({ ok: true });
+      mockDbStorage.writeObjectLocal.mockReset();
+      mockNotify.success.mockReset();
+      mockNotify.error.mockReset();
+    });
+
+    function mount(canWrite = true) {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const root = createRoot(container);
+      roots.push(root);
+      act(() => {
+        root.render(<MessagingGatewayStatusOverview canWrite={canWrite} />);
+      });
+      return container;
+    }
+
+    it("persists channel delivery toggle via @mms/fe-core/lib/dbObjects when clicked", async () => {
+      const container = mount(true);
+      const smsCardToggle = container.querySelector<HTMLButtonElement>("#delivery-toggle-sms");
+      expect(smsCardToggle).not.toBeNull();
+
+      await act(async () => {
+        smsCardToggle?.click();
+      });
+
+      expect(mockDbObjects.saveGlobalSettingsAsync).toHaveBeenCalledTimes(1);
+      expect(mockDbObjects.saveGlobalSettingsAsync).toHaveBeenCalledWith({
+        emailNotifications: true,
+        smsNotifications: false,
+        whatsAppNotifications: false,
+      });
+      expect(mockNotify.success).toHaveBeenCalledWith("settings.savedBadge");
+      expect(mockNotify.error).not.toHaveBeenCalled();
+    });
+
+    it("rolls back local global_settings cache when server sync fails", async () => {
+      mockDbObjects.saveGlobalSettingsAsync.mockResolvedValueOnce({ ok: false });
+      const container = mount(true);
+      const waCardToggle = container.querySelector<HTMLButtonElement>("#delivery-toggle-whatsapp");
+      expect(waCardToggle).not.toBeNull();
+
+      await act(async () => {
+        waCardToggle?.click();
+      });
+
+      expect(mockDbStorage.writeObjectLocal).toHaveBeenCalledWith("global_settings", {
+        emailNotifications: true,
+        smsNotifications: true,
+        whatsAppNotifications: false,
+      });
+      expect(mockNotify.error).toHaveBeenCalledWith("messaging.preferences.saveFailed");
+    });
+
+    it("disables all channel toggles while a save is in-flight to prevent races", async () => {
+      let resolveSave!: (value: { ok: boolean }) => void;
+      mockDbObjects.saveGlobalSettingsAsync.mockImplementationOnce(
+        () =>
+          new Promise<{ ok: boolean }>((resolve) => {
+            resolveSave = resolve;
+          }),
+      );
+
+      const container = mount(true);
+      const smsToggle = container.querySelector<HTMLButtonElement>("#delivery-toggle-sms");
+      const waToggle = container.querySelector<HTMLButtonElement>("#delivery-toggle-whatsapp");
+      const emailToggle = container.querySelector<HTMLButtonElement>("#delivery-toggle-email");
+
+      act(() => {
+        smsToggle?.click();
+      });
+
+      expect(smsToggle?.disabled).toBe(true);
+      expect(waToggle?.disabled).toBe(true);
+      expect(emailToggle?.disabled).toBe(true);
+
+      await act(async () => {
+        resolveSave({ ok: true });
+      });
+
+      expect(smsToggle?.disabled).toBe(false);
+      expect(waToggle?.disabled).toBe(false);
+      expect(emailToggle?.disabled).toBe(false);
+    });
   });
 });

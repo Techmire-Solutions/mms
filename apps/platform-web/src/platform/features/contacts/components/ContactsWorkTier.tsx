@@ -266,6 +266,7 @@ export function ContactsWorkTier(): React.JSX.Element {
                 name: form.name,
                 email: form.email || null,
                 phone: form.phone || null,
+                gender: form.gender || null,
                 kind: form.kind,
                 tags: [],
                 notes: form.notes || null,
@@ -277,6 +278,7 @@ export function ContactsWorkTier(): React.JSX.Element {
                   name: form.name,
                   email: form.email || null,
                   phone: form.phone || null,
+                  gender: form.gender || null,
                   notes: form.notes || null,
                 },
               });

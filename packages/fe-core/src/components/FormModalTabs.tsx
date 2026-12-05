@@ -1,11 +1,10 @@
 import React from "react";
 import { AnimatePresence, m } from "framer-motion";
-import * as TabsPrimitive from "@radix-ui/react-tabs";
 import type { SubTab } from "@mms/ui/app/SubTabBar";
 import { useReducedMotion } from "../tenant/index.js";
 import { isErrorFocusPending } from "../forms/formAutoScroll.js";
 import { useDragScroll } from "@mms/ui/app/useDragScroll";
-import { cn } from "@mms/ui";
+import { cn, Tabs, TabsContent, TabsList, TabsTrigger } from "@mms/ui";
 
 interface FormModalTabsProps<K extends string = string> {
   tabs: readonly SubTab<K>[];
@@ -45,17 +44,21 @@ export const FormModalTabs = function FormModalTabs<K extends string = string>({
   }, [activeTab]);
 
   return (
-    <TabsPrimitive.Root
+    <Tabs
       value={activeTab}
       onValueChange={(val) => onTabChange(val as K)}
+      // Manual activation: arrow keys move focus, Enter/Space/click select. Automatic
+      // activation fires on mousedown *and* focus, which would run the async
+      // save-on-tab-change twice for one click.
+      activationMode="manual"
       orientation="vertical"
       dir={dir}
       className="flex h-full min-h-0 flex-1 flex-col items-stretch gap-4 md:flex-row md:gap-6 @md:flex-row @md:gap-6"
     >
-      <TabsPrimitive.List
+      <TabsList
         ref={tabListDragRef}
         className={cn(
-          "flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto overscroll-x-contain scroll-strip-x rounded-xl border border-border bg-muted/20 p-1.5 mask-fade-inline-end md:[mask-image:none]",
+          "flex h-auto w-full shrink-0 flex-row items-stretch justify-start gap-1 text-foreground overflow-x-auto overscroll-x-contain scroll-strip-x rounded-xl border border-border bg-muted/20 p-1.5 mask-fade-inline-end md:[mask-image:none]",
           "md:w-56 md:min-w-56 md:flex-col md:overflow-x-visible md:overflow-y-auto md:rounded-none md:border-0 md:border-e md:border-border/60 md:bg-transparent md:p-0 md:pe-4 md:space-y-1",
           "@md:w-56 @md:min-w-56 @md:flex-col @md:overflow-x-visible @md:overflow-y-auto @md:rounded-none @md:border-0 @md:border-e @md:border-border/60 @md:bg-transparent @md:p-0 @md:pe-4 @md:space-y-1",
         )}
@@ -66,16 +69,13 @@ export const FormModalTabs = function FormModalTabs<K extends string = string>({
           const accessibleLabel =
             tab.badge !== undefined ? `${tab.label} (${tab.badge})` : tab.label;
           return (
-            <button
-              type="button"
+            <TabsTrigger
               key={tab.key}
-              onClick={() => onTabChange(tab.key)}
+              value={tab.key}
               aria-label={accessibleLabel}
               title={tab.label}
-              aria-selected={active}
-              role="tab"
               className={cn(
-                "relative flex min-h-11 cursor-pointer items-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                "relative flex min-h-11 cursor-pointer items-center transition-all focus-visible:ring-2 focus-visible:ring-primary/40",
                 "flex-1 justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold whitespace-nowrap",
                 "md:w-full md:flex-initial md:justify-start md:gap-2.5 md:rounded-xl md:px-3.5 md:py-2.5 md:text-sm",
                 "@md:w-full @md:flex-initial @md:justify-start @md:gap-2.5 @md:rounded-xl @md:px-3.5 @md:py-2.5 @md:text-sm",
@@ -111,12 +111,16 @@ export const FormModalTabs = function FormModalTabs<K extends string = string>({
                   {tab.badge}
                 </span>
               )}
-            </button>
+            </TabsTrigger>
           );
         })}
-      </TabsPrimitive.List>
+      </TabsList>
 
-      <div ref={tabContentRef} className="min-w-0 flex-1 overflow-y-auto pe-1">
+      <TabsContent
+        value={activeTab}
+        ref={tabContentRef}
+        className="min-w-0 flex-1 overflow-y-auto pe-1"
+      >
         <AnimatePresence mode="wait">
           <m.div
             key={String(activeTab)}
@@ -129,7 +133,7 @@ export const FormModalTabs = function FormModalTabs<K extends string = string>({
             {children}
           </m.div>
         </AnimatePresence>
-      </div>
-    </TabsPrimitive.Root>
+      </TabsContent>
+    </Tabs>
   );
 } as <K extends string = string>(props: FormModalTabsProps<K>) => React.JSX.Element;

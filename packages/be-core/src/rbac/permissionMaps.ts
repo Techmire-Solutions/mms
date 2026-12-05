@@ -22,6 +22,9 @@ import {
   type Permission,
 } from "@mms/contracts";
 export const WRITE_ROLES = new Set([
+  "super_admin",
+  "super_user",
+  "owner",
   "admin",
   "accountant",
   "faculty",

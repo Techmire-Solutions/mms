@@ -135,7 +135,10 @@ export function useDashboardWidgetsQuery() {
 
   const rawWidgets = query.data?.body?.widgets;
   const widgets = useMemo(
-    () => (rawWidgets ? (rawWidgets as CustomWidget[]) : DEFAULT_WIDGETS_PLACEHOLDER),
+    () =>
+      rawWidgets
+        ? (normalizeDashboardWidgets(rawWidgets) as CustomWidget[])
+        : DEFAULT_WIDGETS_PLACEHOLDER,
     [rawWidgets],
   );
 

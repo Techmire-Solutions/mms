@@ -6,12 +6,16 @@ export const platformContactKindSchema = z.enum(PLATFORM_CONTACT_KINDS);
 
 export const platformContactTagSchema = z.object({ id: z.string(), label: z.string() }).strict();
 
+export const platformContactGenderSchema = z.enum(["male", "female"]);
+export type PlatformContactGender = z.infer<typeof platformContactGenderSchema>;
+
 export const platformContactDtoSchema = z
   .object({
     id: z.string(),
     name: z.string(),
     email: z.string().nullable().optional(),
     phone: z.string().nullable().optional(),
+    gender: platformContactGenderSchema.nullable().optional(),
     kind: platformContactKindSchema,
     workspaceId: z.string().nullable().optional(),
     tags: z.array(platformContactTagSchema),
@@ -27,6 +31,7 @@ export const platformContactCreateInputSchema = z
     name: z.string().min(1).max(160),
     email: z.string().email().nullable().optional(),
     phone: z.string().max(32).nullable().optional(),
+    gender: platformContactGenderSchema.nullable().optional(),
     kind: platformContactKindSchema,
     workspaceId: z.string().nullable().optional(),
     tags: z.array(platformContactTagSchema).default([]),
@@ -39,6 +44,9 @@ export const platformContactUpdateInputSchema = z
     name: z.string().min(1).max(160).optional(),
     email: z.string().email().nullable().optional(),
     phone: z.string().max(32).nullable().optional(),
+    gender: platformContactGenderSchema.nullable().optional(),
+    kind: platformContactKindSchema.optional(),
+    workspaceId: z.string().nullable().optional(),
     tags: z.array(platformContactTagSchema).optional(),
     notes: z.string().nullable().optional(),
   })

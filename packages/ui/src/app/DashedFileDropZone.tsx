@@ -121,13 +121,19 @@ export function DashedFileDropZone({
 
   const draggingClass = isDragging
     ? "border-primary bg-primary/5"
-    : "border-border bg-muted/20 hover:border-primary/40 hover:bg-primary/5";
+    : "border-border bg-transparent hover:border-ring hover:bg-muted/50";
+  const zoneAttrs = {
+    "data-slot": "file-drop-zone",
+    "data-dragging": isDragging ? "true" : undefined,
+  };
 
   const iconNode = (
     <div
       className={cn(
-        "flex items-center justify-center text-primary pointer-events-none",
-        browseLabel ? "h-12 w-12 rounded-2xl bg-primary/10" : "opacity-40",
+        "flex items-center justify-center pointer-events-none",
+        browseLabel
+          ? "size-12 rounded-full border border-border bg-background text-muted-foreground"
+          : "text-muted-foreground",
       )}
     >
       {isUploading ? (
@@ -174,13 +180,13 @@ export function DashedFileDropZone({
     return (
       <div
         role="presentation"
+        {...zoneAttrs}
         onClick={openPicker}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          "flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed p-8 text-center transition-all cursor-pointer",
-          isDragging && "scale-102 motion-reduce:scale-100",
+          "flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-8 text-center transition-colors cursor-pointer",
           draggingClass,
           className,
         )}
@@ -194,7 +200,7 @@ export function DashedFileDropZone({
             e.stopPropagation();
             openPicker();
           }}
-          className="mt-2 min-h-11 rounded-xl bg-primary px-6 text-xs font-bold text-primary-foreground shadow-none transition-all hover:scale-105 active:scale-95 motion-reduce:transform-none cursor-pointer disabled:cursor-not-allowed"
+          className="mt-2"
           type="button"
           // WCAG 2.5.3: the accessible name must contain the visible label.
           aria-label={browseLabel}
@@ -210,6 +216,7 @@ export function DashedFileDropZone({
       <Button
         type="button"
         variant="outline"
+        {...zoneAttrs}
         disabled={disabled || isUploading}
         onClick={openPicker}
         onDragOver={handleDragOver}
@@ -219,7 +226,7 @@ export function DashedFileDropZone({
         // description). The hidden file input keeps `inputAriaLabel`.
         aria-label={`${title} ${description}`}
         className={cn(
-          "h-auto w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed py-7 text-muted-foreground shadow-none transition-all",
+          "h-auto w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed py-7 text-muted-foreground shadow-none transition-colors",
           draggingClass,
           className,
         )}

@@ -1,20 +1,12 @@
-import React, { useId, useCallback } from "react";
-import { m, type PanInfo, useDragControls } from "framer-motion";
-import { OverlayShell } from "./OverlayShell";
-import { useReducedMotion } from "../tenant";
-import { useTranslation } from "../i18n";
+import React, { useId } from "react";
+import { cn, Drawer, DrawerContent, DrawerTitle, Sheet, SheetContent, SheetTitle } from "@mms/ui";
 import { useMediaQuery } from "../tenant";
-import { cn } from "@mms/ui";
 import { DetailDrawerHeader } from "./DetailDrawerHeader";
 import {
   DetailDrawerArchivedBanner,
   DetailDrawerRestoreOrEditAction,
 } from "./DetailDrawerArchiveChrome";
-import {
-  DRAWER_SIZE_MAP,
-  getDrawerContainerPlacement,
-  getDrawerPanelBorder,
-} from "./drawerVariants";
+import { DRAWER_SIZE_MAP, getDrawerPanelBorder } from "./drawerVariants";
 
 export type DrawerSide = "start" | "end" | "bottom" | "responsive";
 export type DrawerSize = "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "full";
@@ -39,8 +31,10 @@ export interface DrawerProps {
 }
 
 /**
- * Universal DetailDrawerShell primitive supporting responsive mobile bottom-sheet adaptation,
- * directional slide-in positioning, and composed archive chrome.
+ * Record drawer on shadcn primitives: a Radix `Sheet` from the start/end edge on
+ * desktop and a vaul `Drawer` (bottom sheet with native drag-to-dismiss) below
+ * `sm` when `side` is `bottom` or `responsive`. Focus trap, focus return, scroll
+ * lock, Escape and outside-press come from Radix; nested Radix dialogs stack.
  */
 export function DetailDrawerShell({
   open = true,
@@ -60,123 +54,94 @@ export function DetailDrawerShell({
   className,
   contentClassName,
 }: DrawerProps): React.JSX.Element | null {
-  const { isRtl } = useTranslation();
-  const reducedMotion = useReducedMotion();
   const isDesktop = useMediaQuery("(min-width: 640px)");
   const titleId = useId();
-  const dragControls = useDragControls();
-
   const isBottom = side === "bottom" || (side === "responsive" && !isDesktop);
-  const isStart = side === "start";
-  const slideFromX = isStart ? (isRtl ? "100%" : "-100%") : isRtl ? "-100%" : "100%";
+  const handleOpenChange = (next: boolean): void => {
+    if (!next) onClose();
+  };
+  // An explicit ariaLabel wins over the visible title, as before.
+  const labelProps = ariaLabel ? { "aria-label": ariaLabel, "aria-labelledby": undefined } : {};
+  const TitleSlot = isBottom ? DrawerTitle : SheetTitle;
 
-  const panelTransition = reducedMotion
-    ? { duration: 0 }
-    : { type: "spring" as const, damping: 28, stiffness: 260 };
+  const body = (
+    <>
+      {title ? (
+        <DetailDrawerHeader
+          titleId={titleId}
+          title={
+            <TitleSlot asChild>
+              <span>{title}</span>
+            </TitleSlot>
+          }
+          subtitle={subtitle}
+          badge={badge}
+          icon={Icon}
+          headerActions={headerActions}
+          headerExtra={headerExtra}
+          onClose={onClose}
+          isDesktop={isDesktop}
+        />
+      ) : (
+        <TitleSlot className="sr-only">{ariaLabel}</TitleSlot>
+      )}
 
-  const initial = reducedMotion
-    ? false
-    : isBottom
-      ? { x: 0, y: "100%", opacity: 0 }
-      : { x: slideFromX, y: 0, opacity: 0 };
+      {archiveBanner ? <div className="px-5 pt-3">{archiveBanner}</div> : null}
 
-  const animate = reducedMotion ? { opacity: 1 } : { x: 0, y: 0, opacity: 1 };
-  const exit = reducedMotion
-    ? { opacity: 0 }
-    : isBottom
-      ? { x: 0, y: "100%", opacity: 0 }
-      : { x: slideFromX, y: 0, opacity: 0 };
+      <div
+        className={cn(
+          "relative flex-1 overflow-y-auto overscroll-contain scroll-state-container px-5 py-5 space-y-6",
+          contentClassName,
+        )}
+      >
+        <div className="scroll-indicator-top" aria-hidden="true" />
+        {children}
+        <div className="scroll-indicator-bottom" aria-hidden="true" />
+      </div>
 
-  const handleDragEnd = useCallback(
-    (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-      if (info.velocity.y > 400 || info.offset.y > 100) onClose();
-    },
-    [onClose],
+      {footer && (
+        <div className="px-5 py-4 border-t border-border/30 bg-muted/20 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 flex-shrink-0">
+          {footer}
+        </div>
+      )}
+    </>
   );
 
-  return (
-    <OverlayShell<HTMLElement>
-      open={open}
-      onClose={onClose}
-      containerClassName={getDrawerContainerPlacement(side)}
-    >
-      {({ containerRef }) => (
-        <m.aside
-          ref={containerRef}
-          initial={initial}
-          animate={animate}
-          exit={exit}
-          transition={panelTransition}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={ariaLabel ? undefined : titleId}
-          aria-label={ariaLabel}
-          {...(isBottom
-            ? {
-                drag: "y" as const,
-                dragConstraints: { top: 0, bottom: 0 },
-                dragElastic: { top: 0, bottom: 0.6 },
-                onDragEnd: handleDragEnd,
-                dragListener: false,
-                dragControls,
-              }
-            : {})}
-          style={{ transform: "translate3d(0, 0, 0)", willChange: "transform, opacity" }}
-          className={cn(
-            "relative z-elevated flex w-full min-w-0 max-w-full flex-col overscroll-contain bg-card text-start shadow-drawer border-foreground/12",
-            getDrawerPanelBorder(side),
-            DRAWER_SIZE_MAP[size],
-            className,
-          )}
+  const panelClass =
+    "min-w-0 max-w-full gap-0 bg-card p-0 text-start shadow-drawer border-foreground/12";
+
+  if (isBottom) {
+    return (
+      <Drawer open={open} onOpenChange={handleOpenChange}>
+        <DrawerContent
+          aria-describedby={undefined}
+          {...labelProps}
+          className={cn(panelClass, className)}
         >
-          {isBottom && (
-            <div
-              className="flex items-center justify-center pt-3 pb-1 cursor-grab active:cursor-grabbing touch-none min-h-5 sm:hidden"
-              aria-hidden="true"
-              onPointerDown={(e) => {
-                if (!isDesktop) dragControls.start(e);
-              }}
-            >
-              <div className="h-1.5 w-12 rounded-xs bg-muted-foreground/20" />
-            </div>
-          )}
+          {body}
+        </DrawerContent>
+      </Drawer>
+    );
+  }
 
-          {title ? (
-            <DetailDrawerHeader
-              titleId={titleId}
-              title={title}
-              subtitle={subtitle}
-              badge={badge}
-              icon={Icon}
-              headerActions={headerActions}
-              headerExtra={headerExtra}
-              onClose={onClose}
-              isDesktop={isDesktop}
-              onPointerDragStart={(e) => dragControls.start(e)}
-            />
-          ) : null}
-
-          {archiveBanner ? <div className="px-5 pt-3">{archiveBanner}</div> : null}
-
-          <div
-            className={cn(
-              "relative flex-1 overflow-y-auto overscroll-contain scroll-state-container px-5 py-5 space-y-6",
-              contentClassName,
-            )}
-          >
-            <div className="scroll-indicator-top" aria-hidden="true" />
-            {children}
-            <div className="scroll-indicator-bottom" aria-hidden="true" />
-          </div>
-
-          {footer && (
-            <div className="px-5 py-4 border-t border-border/30 bg-muted/20 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 flex-shrink-0">
-              {footer}
-            </div>
-          )}
-        </m.aside>
-      )}
-    </OverlayShell>
+  return (
+    <Sheet open={open} onOpenChange={handleOpenChange}>
+      <SheetContent
+        side={side === "start" ? "start" : "end"}
+        showCloseButton={false}
+        aria-describedby={undefined}
+        {...labelProps}
+        className={cn(
+          panelClass,
+          "w-full",
+          getDrawerPanelBorder(side),
+          DRAWER_SIZE_MAP[size],
+          className,
+        )}
+      >
+        {body}
+      </SheetContent>
+    </Sheet>
   );
 }
 

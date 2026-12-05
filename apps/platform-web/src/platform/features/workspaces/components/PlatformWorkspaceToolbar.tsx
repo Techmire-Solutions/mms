@@ -3,7 +3,7 @@ import { Globe, Ban, Download, RefreshCw } from "lucide-react";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { SubTabBar } from "@mms/ui/app/SubTabBar";
 import { Button, DensityToggle } from "@mms/ui";
-import { WorkTaskToolbar } from "@/components/common/work";
+import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
 import { PlatformWorkspaceSortMenu } from "@/platform/features/workspaces/components/PlatformWorkspaceSortMenu";
 import type {
   WorkspaceSortDirection,

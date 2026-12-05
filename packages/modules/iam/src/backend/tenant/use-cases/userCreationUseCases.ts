@@ -20,6 +20,7 @@ import {
   type WorkspaceUser,
   type CreateWorkspaceUserInput,
   type InviteWorkspaceUserInput,
+  normalizeAssignableRoleId,
   normalizeWorkspaceUser,
   canAssignRole,
   isPlatformManagedRole,
@@ -104,17 +105,30 @@ export async function createWorkspaceUserHelper(
   loadWorkspaceUsers?: () => Promise<WorkspaceUser[]>,
 ): Promise<{ user: WorkspaceUser; inviteEmailSent?: boolean; inviteEmailError?: string }> {
   const tenant = requireTenant();
+  const claimedTenant =
+    (typeof input.workspaceSubdomain === "string" && input.workspaceSubdomain.trim()) ||
+    (typeof input.tenantId === "string" && input.tenantId.trim()) ||
+    (typeof input.workspaceId === "string" && input.workspaceId.trim()) ||
+    "";
+  if (claimedTenant && claimedTenant.toLowerCase() !== tenant.toLowerCase()) {
+    throw new HttpDomainError(
+      403,
+      "cross_workspace_forbidden",
+      "Cannot create a user in another workspace",
+    );
+  }
 
   const setup = resolveTenantUserSetup(input);
   const { setupMethod } = setup;
 
+  const rawUsername = typeof input.username === "string" ? input.username.trim().toLowerCase() : "";
   let name = String(input.name || "").trim();
-  let email = String(input.email || "")
+  let email = String(input.email || rawUsername || "")
     .trim()
     .toLowerCase();
   let phone = String(input.phone || "").trim();
   const contactId = input.contactId;
-  let effectiveRole = input.role;
+  let effectiveRole = normalizeAssignableRoleId(input.role) || input.role;
   let roleSource: "faculty_designations" | "manual" = "manual";
 
   if (contactId != null && contactId !== "") {
@@ -182,6 +196,9 @@ export async function createWorkspaceUserHelper(
 
   const credential = await buildTenantUserInitialCredential(setup);
 
+  const resolvedStatus =
+    setupMethod === "invite" ? "inactive" : input.status === "suspended" ? "suspended" : "active";
+
   const userId = "id" in input && input.id ? String(input.id) : randomBytes(8).toString("hex");
   const userRecord: PersistedUser = {
     id: userId,
@@ -189,10 +206,11 @@ export async function createWorkspaceUserHelper(
     name: name || email,
     email,
     loginEmail: email,
+    ...(rawUsername ? { username: rawUsername } : {}),
     phone,
     role: effectiveRole,
     roleSource,
-    status: setupMethod === "invite" ? "inactive" : (input.status ?? "active"),
+    status: resolvedStatus,
     twoFactorEnabled: input.twoFactorEnabled ?? false,
     lastLogin: "",
     createdDate: todayISO(),

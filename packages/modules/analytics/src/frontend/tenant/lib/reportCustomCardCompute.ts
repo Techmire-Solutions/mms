@@ -18,6 +18,7 @@ import type { Distribution, Denomination } from "@mms/contracts";
 import type { TranslationFunction } from "@mms/fe-core/i18n";
 import type { CustomCard } from "./reportCollectionTypes";
 import { calculateCustomCardDynamicTrend } from "./reportCustomCardTrend";
+import { readFinanceWidgetAggregate } from "./widgetAggregateReaders";
 
 export function computeCustomCard(
   card: CustomCard,
@@ -37,6 +38,44 @@ export function computeCustomCard(
   },
   t?: TranslationFunction,
 ) {
+  // Finance custom cards aggregate server-side over the full invoice set. The
+  // `collections.finance_invoices` page is bounded to `maxPageSize`, so a client
+  // reduce would silently truncate a tenant with more invoices than the page.
+  if (card.collection === "finance_invoices") {
+    const aggregate = readFinanceWidgetAggregate(card.id);
+    if (aggregate) {
+      const matchedCount = aggregate.matchedCount ?? aggregate.totalCount;
+      const isMoney = ["finalAmt", "paidAmt", "baseAmt", "discountAmt"].includes(
+        card.targetField || "",
+      );
+      const rawValue = aggregate.value;
+      const value: string | number =
+        typeof rawValue === "number"
+          ? isMoney
+            ? formatMoney(rawValue)
+            : formatNumber(rawValue)
+          : 0;
+      const sub = t
+        ? t("reports.widgets.matchedCountText", {
+            matched: matchedCount,
+            total: aggregate.totalCount,
+          })
+        : `${matchedCount} of ${aggregate.totalCount} matched`;
+
+      return {
+        id: card.id,
+        title: card.title,
+        value,
+        sub,
+        icon: card.icon,
+        color: card.color,
+        // The dynamic period trend needs a period aggregate; a manual trend (if any)
+        // is the only non-truncated option until that endpoint exists.
+        trend: card.trend ?? 0,
+      };
+    }
+  }
+
   const collectionKey = card.collection;
   const collectionRows =
     ((collections as Record<string, unknown[]>)[collectionKey] as Record<string, unknown>[]) || [];

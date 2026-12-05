@@ -13,6 +13,10 @@ export {
   useFinanceMutations,
 } from "./useFinanceApi";
 export { financeCommandMetricsQueryOptions, useFinanceMetrics } from "./useFinanceMetrics";
+export {
+  useFinanceWidgetAggregates,
+  type FinanceWidgetAggregateWidgetInput,
+} from "./useFinanceWidgetAggregates";
 export { invalidateFinanceQueries } from "./invalidateFinanceQueries";
 export {
   useComposedFinanceSettings,

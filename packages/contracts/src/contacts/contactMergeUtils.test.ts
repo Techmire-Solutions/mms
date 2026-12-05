@@ -79,4 +79,139 @@ describe("mergeContacts — existing collection behaviour stays intact", () => {
     expect(merged.phones).toHaveLength(1);
     expect(merged.phones?.[0]?.number).toBe("03001234567");
   });
+
+  it("does not duplicate last name when merging two contacts named Muhammad Kashan", () => {
+    const keep = contact({
+      id: "keep",
+      firstName: "Muhammad Kashan",
+      lastName: "",
+      name: "Muhammad Kashan",
+    });
+    const other = contact({
+      id: "other",
+      firstName: "Muhammad",
+      lastName: "Kashan",
+      name: "Muhammad Kashan",
+    });
+
+    const merged = mergeContacts(keep, other);
+    expect(merged.name).toBe("Muhammad Kashan");
+  });
+
+  it("sanitizes null optional fields and placeholder dashes for write validation", async () => {
+    const { sanitizeMergedContactForWrite } = await import("./contactMergeSanitizer.js");
+    const { buildContactMergeBodySchema, buildContactWriteSchema } =
+      await import("../schemas/contacts.dto.js");
+
+    const rawMerged = {
+      id: "keep",
+      firstName: "Muhammad Kashan",
+      lastName: null,
+      name: "Muhammad Kashan",
+      phone: "—",
+      email: null,
+      cnic: "—",
+      dob: null,
+      gender: null,
+      address: "—",
+      notes: null,
+      phones: [{ number: "—" }, { number: "+923001234567", label: null }],
+      emails: [{ address: "—" }],
+    };
+
+    const sanitized = sanitizeMergedContactForWrite(rawMerged as Record<string, unknown>);
+    const writeResult = buildContactWriteSchema().safeParse(sanitized);
+    expect(writeResult.success).toBe(true);
+
+    const mergeBodyResult = buildContactMergeBodySchema().safeParse({
+      keepId: "keep",
+      deleteId: "other",
+      merged: rawMerged,
+    });
+    expect(mergeBodyResult.success).toBe(true);
+  });
+
+  it("strips read-only metadata, systemTags, null nested fields, and derives firstName from name", async () => {
+    const { sanitizeMergedContactForWrite } = await import("./contactMergeSanitizer.js");
+    const { buildContactMergeBodySchema } = await import("../schemas/contacts.dto.js");
+
+    const fullHydratedContact = {
+      id: "c-1",
+      firstName: "",
+      name: "Syed Arham Raza Zaidi",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+      createdBy: "u-admin",
+      updatedBy: "u-admin",
+      deletedWithCascade: false,
+      tenantId: "demo",
+      workspaceSubdomain: "demo",
+      systemTags: [{ name: "Student", source: "student", systemKey: "", archived: false }],
+      dob: "not-a-date",
+      cnic: "—",
+      email: "—",
+      phone: "—",
+      phones: [{ number: "—" }],
+      emails: [{ address: "—" }],
+      relationshipContacts: [{ name: "Father", phone: null, email: null, contactId: "c-parent" }],
+      education: [{ institution: "Madrasa", degree: null, year: "—" }],
+    };
+
+    const sanitized = sanitizeMergedContactForWrite(fullHydratedContact as Record<string, unknown>);
+    expect(sanitized.firstName).toBe("Syed Arham Raza Zaidi");
+    expect("createdAt" in sanitized).toBe(false);
+    expect("updatedAt" in sanitized).toBe(false);
+    expect("deletedWithCascade" in sanitized).toBe(false);
+    expect("systemTags" in sanitized).toBe(false);
+    expect("tenantId" in sanitized).toBe(false);
+    expect("dob" in sanitized).toBe(false);
+
+    const parsed = buildContactMergeBodySchema().safeParse({
+      keepId: "c-1",
+      deleteId: "c-2",
+      merged: fullHydratedContact,
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("drops corrupted concatenated legacy phone when valid phone exists and tolerates legacy phones during merge", async () => {
+    const { sanitizeMergedContactForWrite } = await import("./contactMergeSanitizer.js");
+    const { buildContactMergeBodySchema, buildContactMergeWriteSchema } =
+      await import("../schemas/contacts.dto.js");
+
+    const keep = contact({
+      id: "c-a",
+      firstName: "Syeda Urooj Fatima",
+      lastName: "Zaidi",
+      name: "Syeda Urooj Fatima Zaidi",
+      phones: [{ label: "Mobile", countryCode: "+92", number: "3158013082", isPrimary: true }],
+    });
+    const other = contact({
+      id: "c-b",
+      firstName: "Syeda Urooj Fatima",
+      lastName: "Zaidi",
+      name: "Syeda Urooj Fatima Zaidi",
+      phones: [
+        { label: "Mobile", countryCode: "+92", number: "31580130823122392870", isPrimary: true },
+      ],
+    });
+
+    const merged = mergeContacts(keep, other);
+    const sanitized = sanitizeMergedContactForWrite(merged as Record<string, unknown>);
+    expect(sanitized.phones).toHaveLength(1);
+    expect((sanitized.phones as Array<{ number: string }>)[0]?.number).toBe("3158013082");
+    expect(buildContactMergeWriteSchema().safeParse(sanitized).success).toBe(true);
+
+    // Even when ONLY a legacy malformed phone exists on a contact, merge validation still succeeds.
+    const legacyOnly = buildContactMergeBodySchema().safeParse({
+      keepId: "c-a",
+      deleteId: "c-b",
+      merged: {
+        firstName: "Syeda Urooj Fatima",
+        name: "Syeda Urooj Fatima Zaidi",
+        phones: [{ label: "Mobile", countryCode: "+92", number: "31580130823122392870" }],
+      },
+    });
+    expect(legacyOnly.success).toBe(true);
+  });
 });

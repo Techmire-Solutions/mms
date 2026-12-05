@@ -23,6 +23,7 @@ export type {
 
 const normalizeSessionUser = (user: PlatformUserProfile): PlatformUserProfile => ({
   ...user,
+  mustChangePassword: Boolean(user.mustChangePassword),
   permissions: normalizePlatformAdminPermissions(user.permissions),
 });
 
@@ -88,10 +89,17 @@ export const PlatformAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         }
 
         clearPersistedAuthUser();
-        setPlatformUser(normalizeSessionUser(res.user));
+        const normalizedUser = normalizeSessionUser({
+          ...res.user,
+          mustChangePassword: Boolean(res.requirePasswordChange || res.user.mustChangePassword),
+        });
+        setPlatformUser(normalizedUser);
         setIsPlatformAuthenticated(true);
         setPlatformAuthChecked(true);
-        return { requires2FA: false };
+        return {
+          requires2FA: false,
+          requirePasswordChange: Boolean(normalizedUser.mustChangePassword),
+        };
       } catch (error) {
         setPlatformUser(null);
         setIsPlatformAuthenticated(false);
@@ -104,20 +112,25 @@ export const PlatformAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
   );
 
   const platformVerify2FA = useCallback(
-    async (challengeId: string, code: string): Promise<void> => {
+    async (challengeId: string, code: string): Promise<{ requirePasswordChange?: boolean }> => {
       setIsPlatformLoginSubmitting(true);
       try {
-        const res = await apiJson<{ user: PlatformUserProfile }>(
-          PLATFORM_AUTH_PATHS.twoFactorVerify,
-          {
-            method: "POST",
-            body: JSON.stringify({ challengeId, code }),
-          },
-        );
+        const res = await apiJson<{
+          user: PlatformUserProfile;
+          requirePasswordChange?: boolean;
+        }>(PLATFORM_AUTH_PATHS.twoFactorVerify, {
+          method: "POST",
+          body: JSON.stringify({ challengeId, code }),
+        });
         clearPersistedAuthUser();
-        setPlatformUser(normalizeSessionUser(res.user));
+        const normalizedUser = normalizeSessionUser({
+          ...res.user,
+          mustChangePassword: Boolean(res.requirePasswordChange || res.user.mustChangePassword),
+        });
+        setPlatformUser(normalizedUser);
         setIsPlatformAuthenticated(true);
         setPlatformAuthChecked(true);
+        return { requirePasswordChange: Boolean(normalizedUser.mustChangePassword) };
       } catch (error) {
         setPlatformUser(null);
         setIsPlatformAuthenticated(false);

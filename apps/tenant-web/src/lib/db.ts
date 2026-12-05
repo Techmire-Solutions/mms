@@ -5,7 +5,11 @@
 export {
   getWorkspaceLocalStoragePrefix,
   getSyncStatus,
+  getFailedSyncs,
+  clearFailedSyncs,
+  retryFailedSyncs,
   type SyncStatus,
+  type FailedSyncEntry,
   type ServerSyncResult,
 } from "@mms/fe-core/storage/dbStorageCore";
 export { importDatabase, exportEncryptedTenantBackup } from "@mms/fe-core/lib/dbBackupSync";

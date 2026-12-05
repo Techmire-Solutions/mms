@@ -96,4 +96,58 @@ describe("createPlatformAdminGuard", () => {
     );
     expect(allowed.sent).toBe(false);
   });
+
+  it("blocks protected console routes with 403 password_change_required while mustChangePassword is true, except change-password and session/extend", async () => {
+    const tempUser = {
+      id: "p-temp",
+      role: "admin",
+      mustChangePassword: true,
+    } as unknown as PlatformUser;
+    const guard = createPlatformAdminGuard({
+      ...ports(),
+      resolveUser: async () => ({ ok: true as const, user: tempUser }),
+    });
+
+    const blockedReply = makeReply();
+    await guard.authenticate(
+      {
+        method: "GET",
+        url: "/api/platform/workspaces",
+        headers: {},
+        user: {},
+        log: { error: vi.fn() },
+      } as unknown as FastifyRequest,
+      blockedReply as unknown as FastifyReply,
+    );
+    expect(blockedReply.statusCode).toBe(403);
+    expect(blockedReply.body).toMatchObject({
+      type: "password_change_required",
+      requirePasswordChange: true,
+    });
+
+    const patchMeReply = makeReply();
+    await guard.authenticate(
+      {
+        method: "PATCH",
+        url: "/api/platform/auth/me",
+        headers: {},
+        user: {},
+        log: { error: vi.fn() },
+      } as unknown as FastifyRequest,
+      patchMeReply as unknown as FastifyReply,
+    );
+    expect(patchMeReply.statusCode).toBe(403);
+
+    const changePwdReq = {
+      method: "POST",
+      url: "/api/platform/auth/change-password",
+      headers: {},
+      user: {},
+      log: { error: vi.fn() },
+    } as unknown as FastifyRequest;
+    const changePwdReply = makeReply();
+    await guard.authenticate(changePwdReq, changePwdReply as unknown as FastifyReply);
+    expect(changePwdReply.sent).toBe(false);
+    expect((changePwdReq as unknown as { platformUser: PlatformUser }).platformUser).toBe(tempUser);
+  });
 });

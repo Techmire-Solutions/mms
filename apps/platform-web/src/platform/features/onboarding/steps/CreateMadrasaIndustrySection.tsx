@@ -57,7 +57,7 @@ export function CreateMadrasaIndustrySection({
                     handleIndustryChange(ind);
                   }
                 }}
-                className={`relative flex items-start gap-3 rounded-xl border p-3.5 text-start cursor-pointer transition-all ${
+                className={`relative flex min-h-11 items-start gap-3 rounded-xl border p-3.5 text-start cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                   isSelected
                     ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
                     : "border-border/70 bg-card hover:border-border hover:bg-accent/40"
@@ -70,7 +70,7 @@ export function CreateMadrasaIndustrySection({
                       : "bg-muted text-muted-foreground"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-1">

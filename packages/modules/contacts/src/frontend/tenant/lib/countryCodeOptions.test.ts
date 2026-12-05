@@ -3,6 +3,7 @@ import {
   mergeCountryDialCodeOptions,
   mergeCountryNameOptions,
   normalizeDialCode,
+  resolveCountryNameOptions,
 } from "./countryCodeOptions.js";
 
 describe("countryCodeOptions", () => {
@@ -40,5 +41,26 @@ describe("countryCodeOptions", () => {
       { country: "Pakistan", code: "+92" },
       { country: "UK", code: "" },
     ]);
+  });
+
+  it("resolveCountryNameOptions formats bare dial codes with country names and omits unknown bare codes", () => {
+    const names = resolveCountryNameOptions([
+      { country: "Iraq", code: "+964" },
+      { country: "+33", code: "+33" },
+      { country: "+61", code: "+61" },
+      { country: "+999", code: "+999" },
+    ]);
+    expect(names).toEqual(["Iraq", "France (+33)", "Australia (+61)"]);
+  });
+
+  it("mergeCountryNameOptions removes formatted dial-code country entries cleanly", () => {
+    const next = mergeCountryNameOptions(
+      [
+        { country: "Iraq", code: "+964" },
+        { country: "+33", code: "+33" },
+      ],
+      ["Iraq"],
+    );
+    expect(next).toEqual([{ country: "Iraq", code: "+964" }]);
   });
 });

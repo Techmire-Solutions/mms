@@ -88,7 +88,7 @@ export function KPICardsGrid({ cards, onAddCustom }: KPICardsGridProps): React.J
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 font-sans sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+    <div className="grid grid-cols-1 gap-3 font-sans sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       {cards.map((kpi: any, index: any) => {
         const kpiColor = COLOR[kpi.color as keyof typeof COLOR];
         const trend = TREND[kpi.trend as keyof typeof TREND];

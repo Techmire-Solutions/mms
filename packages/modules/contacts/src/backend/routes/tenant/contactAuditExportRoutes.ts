@@ -127,7 +127,6 @@ export const contactAuditExportRoutes: FastifyPluginAsync = async (fastify) => {
     "/merge",
     {
       bodyLimit: 1048576,
-      schema: { body: buildContactMergeBodySchema() },
     },
     async (request, reply) => {
       const user = request.user as User;
@@ -138,7 +137,7 @@ export const contactAuditExportRoutes: FastifyPluginAsync = async (fastify) => {
         collectContactWriteExtraFieldKeys(fieldConfig),
       );
       const parsed = parseRequest(mergeSchema, request.body);
-      if (!parsed.ok) return replyValidationError(reply, parsed.message);
+      if (!parsed.ok) return replyValidationError(reply, parsed);
 
       const keepId = String(parsed.data.keepId);
       const deleteId = String(parsed.data.deleteId);

@@ -195,4 +195,21 @@ describe("ModuleTableHeaderCell", () => {
     expect(button).toBeInstanceOf(HTMLButtonElement);
     expect(button?.classList.contains("uppercase")).toBe(true);
   });
+
+  it("renders a visibly discoverable sort icon on unsorted sortable columns (not opacity-0)", () => {
+    const html = renderToStaticMarkup(
+      <table>
+        <thead>
+          <tr>
+            <ModuleTableHeaderCell columnKey="phone" sortKey="phone" onSort={() => undefined}>
+              Phone
+            </ModuleTableHeaderCell>
+          </tr>
+        </thead>
+      </table>,
+    );
+
+    expect(html).toContain("opacity-40");
+    expect(html).not.toContain("opacity-0");
+  });
 });

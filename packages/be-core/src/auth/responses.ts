@@ -36,3 +36,11 @@ export function sendTwoFactorRequired(reply: FastifyReply): FastifyReply {
     message: "Two-factor authentication is required to access this resource",
   });
 }
+
+export function sendPasswordChangeRequired(reply: FastifyReply): FastifyReply {
+  return reply.status(403).send({
+    type: "password_change_required",
+    message: "Password change is required before accessing this resource",
+    requirePasswordChange: true,
+  });
+}

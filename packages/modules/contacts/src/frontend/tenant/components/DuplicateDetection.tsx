@@ -12,7 +12,8 @@ export interface DuplicateDetectionProps {
     deleteId: string | number,
     mergedData: Contact,
     keepUpdatedAt?: string,
-  ) => Promise<void>;
+    options?: { silent?: boolean },
+  ) => Promise<Contact | void>;
   canWrite?: boolean;
 }
 
@@ -32,6 +33,8 @@ export function DuplicateDetection({
     pairsError,
     refetchPairs,
     hasMore,
+    loadingAll,
+    loadedPairsCount,
     activePairs,
     totalPairs,
     tierCounts,
@@ -48,8 +51,13 @@ export function DuplicateDetection({
     batchConfirmOpen,
     setBatchConfirmOpen,
     handleBatchMergeHighConfidence,
+    mergeAllMerging,
+    mergeAllConfirmOpen,
+    setMergeAllConfirmOpen,
+    handleMergeAll,
     setMerging,
     handleLoadMoreDuplicates,
+    handleLoadAllDuplicates,
     handleMergeConfirm,
     handleDismiss,
     setKeepIndexForPair,
@@ -63,6 +71,8 @@ export function DuplicateDetection({
         pairsFetching={pairsFetching}
         pairsError={pairsError}
         hasMore={hasMore}
+        loadingAll={loadingAll}
+        loadedPairsCount={loadedPairsCount}
         activePairs={activePairs}
         totalPairs={totalPairs}
         tierCounts={tierCounts}
@@ -77,12 +87,17 @@ export function DuplicateDetection({
         batchConfirmOpen={batchConfirmOpen}
         setBatchConfirmOpen={setBatchConfirmOpen}
         onBatchMergeConfirm={handleBatchMergeHighConfidence}
+        mergeAllMerging={mergeAllMerging}
+        mergeAllConfirmOpen={mergeAllConfirmOpen}
+        setMergeAllConfirmOpen={setMergeAllConfirmOpen}
+        onMergeAllConfirm={handleMergeAll}
         canWrite={canWrite}
         onClose={onClose}
         onMergePair={setMerging}
         onDismiss={handleDismiss}
         onSelectKeep={setKeepIndexForPair}
         onLoadMore={handleLoadMoreDuplicates}
+        onLoadAll={handleLoadAllDuplicates}
         onRetry={() => {
           void refetchPairs();
         }}

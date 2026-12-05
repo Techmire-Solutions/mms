@@ -158,8 +158,10 @@ export const platformUserDtoSchema = z
     id: z.string(),
     email: z.string(),
     name: z.string(),
+    phone: z.string().optional(),
     role: z.enum(["super_user", "admin"]),
     permissions: platformAdminPermissionsSchema,
+    mustChangePassword: z.boolean().optional(),
   })
   .strict();
 

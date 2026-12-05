@@ -1,9 +1,9 @@
-import { getAnalyticsHost } from "../host.js";
+import { getAnalyticsHost, type HostFinanceCurrency } from "../host.js";
 
 export function useCurrency(...args: any[]): any {
-  return (getAnalyticsHost() as any).useCurrency(...args);
+  return getAnalyticsHost().useCurrency(...args);
 }
 
-export function useFinanceCurrency(...args: any[]): any {
-  return (getAnalyticsHost() as any).useFinanceCurrency(...args);
+export function useFinanceCurrency(...args: any[]): HostFinanceCurrency {
+  return getAnalyticsHost().useFinanceCurrency(...args);
 }

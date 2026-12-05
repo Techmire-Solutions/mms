@@ -30,6 +30,8 @@ const onboardBodyBaseSchema = z
     secondaryColor: z.string().optional(),
     logoUrl: z.string().optional(),
     adminPhone: z.string().optional(),
+    /** Optional Platform Contact ID selected in the onboarding wizard. */
+    platformContactId: z.string().min(1).max(100).optional(),
     /** Provisioning admin gender — stored on the tenant's linked first contact. */
     adminGender: z.enum(["male", "female"]),
     website: z.string().optional(),
@@ -75,14 +77,19 @@ export const onboardBodySchema = z.preprocess((raw) => {
 
 const loginBodyBaseSchema = z
   .object({
-    email: z.string().min(3),
-    password: z.string().min(6),
+    email: z.string().trim().min(1),
+    password: z.string().min(1),
   })
   .strict();
 
 export const loginBodySchema = z.preprocess((raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
-  return deepSanitizeStrings(raw);
+  const sanitized = deepSanitizeStrings(raw) as Record<string, unknown>;
+  if (sanitized.email === undefined && typeof sanitized.username === "string") {
+    const { username, ...rest } = sanitized;
+    return { ...rest, email: username };
+  }
+  return sanitized;
 }, loginBodyBaseSchema);
 
 const challengeCodeBodyBaseSchema = z
@@ -131,12 +138,14 @@ export const tenantLoginResponseSchema = z.object({
   user: workspaceUserRecordSchema,
   requires2FA: z.boolean(),
   challengeId: z.string().optional(),
+  requirePasswordChange: z.boolean().optional(),
 });
 
 export interface TenantLoginResponse {
   user: User;
   requires2FA: boolean;
   challengeId?: string;
+  requirePasswordChange?: boolean;
 }
 
 export const platformLoginResponseSchema = z.object({
@@ -144,6 +153,7 @@ export const platformLoginResponseSchema = z.object({
   requires2FA: z.boolean().optional(),
   challengeId: z.string().optional(),
   channel: z.enum(NOTIFICATION_CHANNELS).optional(),
+  requirePasswordChange: z.boolean().optional(),
 });
 
 export interface PlatformLoginResponse {
@@ -151,4 +161,5 @@ export interface PlatformLoginResponse {
   requires2FA?: boolean;
   challengeId?: string;
   channel?: NotificationChannel;
+  requirePasswordChange?: boolean;
 }

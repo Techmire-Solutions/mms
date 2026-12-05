@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Page, type Response, test } from "@playwright/test";
 import { setTenantAdminPassword } from "../../helpers/platformAdminSeeder.js";
+import { createOnboardingAdminContact } from "../../helpers/tenantBootstrap.js";
 import { waitForToastOverlayToClear } from "../../helpers/tenantOperations.js";
 
 process.env.NODE_ENV = process.env.NODE_ENV || "test";
@@ -43,7 +44,15 @@ const tenantOwnerPassword = "Madrasa@5678";
 // an existing dev account, and it is deleted in afterAll.
 const e2ePlatformEmail = "platform-e2e-admin@test.com";
 const e2ePlatformPassword = "Pa$$w0rd123";
-const PLATFORM_ADMIN_PERMISSION_KEYS = ["workspaces", "onboard", "settings", "admins", "system"];
+const PLATFORM_ADMIN_PERMISSION_KEYS = [
+  "workspaces",
+  "onboard",
+  "settings",
+  "admins",
+  "system",
+  "contacts",
+  "messaging",
+];
 
 function resolveDatabaseUrl(): string {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
@@ -265,20 +274,13 @@ test.describe("Platform Console Critical Workspace Lifecycle", () => {
       await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.locator("#wizard-step-title")).toContainText(/Modules/i);
 
-      // Step 3 Structure (keep recommended)
+      // Step 3 Admin
       await page.getByRole("button", { name: "Continue" }).click();
-      await expect(page.locator("#wizard-step-title")).toContainText(
-        /Organization structure|structure/i,
-      );
-
-      // Step 4 Admin
-      await page.getByRole("button", { name: "Continue" }).click();
-      await expect(page.locator("#firstName")).toBeVisible({ timeout: 30_000 });
-
-      await page.locator("#firstName").fill("Platform");
-      await page.locator("#lastName").fill("E2E");
-      await page.locator("#email").fill(tenantOwnerEmail);
-      await page.locator("#gender").selectOption("male");
+      await createOnboardingAdminContact(page, {
+        name: "Platform E2E",
+        email: tenantOwnerEmail,
+        gender: "male",
+      });
       // Temporary-password mode: the operator sets the tenant owner's first credential.
       const temporaryPasswordMode = page.getByRole("button", {
         name: /set temporary password/i,

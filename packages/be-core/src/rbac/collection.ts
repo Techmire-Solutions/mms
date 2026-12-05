@@ -1,5 +1,5 @@
 import type { User } from "@mms/contracts";
-import { WORKSPACES_COLLECTION } from "@mms/contracts";
+import { normalizeRoleSlug, WORKSPACES_COLLECTION } from "@mms/contracts";
 import {
   COLLECTION_DELETE_PERMISSION,
   COLLECTION_READ_PERMISSION,
@@ -75,7 +75,7 @@ function computeCanReadCollection(user: User, collectionName: string): boolean {
     return userHasPermission(user, mapped);
   }
   if (STAFF_WRITE_COLLECTION_KEYS.has(collectionName)) {
-    return WRITE_ROLES.has(user.role);
+    return WRITE_ROLES.has(normalizeRoleSlug(user.role));
   }
   // Allowed but unmapped and not an explicit staff collection — deny (fail closed).
   return false;
@@ -150,7 +150,7 @@ function computeCanWriteCollection(user: User, collectionName: string): boolean 
     return userHasPermission(user, mapped);
   }
   if (STAFF_WRITE_COLLECTION_KEYS.has(collectionName)) {
-    return WRITE_ROLES.has(user.role);
+    return WRITE_ROLES.has(normalizeRoleSlug(user.role));
   }
   // Allowed but unmapped and not an explicit staff collection — deny (fail closed).
   return false;

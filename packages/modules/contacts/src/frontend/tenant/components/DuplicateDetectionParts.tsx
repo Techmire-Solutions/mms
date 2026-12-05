@@ -86,3 +86,93 @@ export function DuplicateContactCard({
     </Button>
   );
 }
+
+export interface DuplicatePartialLoadBannerProps {
+  loadedCount: number;
+  totalCount: number;
+  remainingCount: number;
+  loadingAll: boolean;
+  pairsFetching: boolean;
+  onLoadAll?: () => void;
+}
+
+export function DuplicatePartialLoadBanner({
+  loadedCount,
+  totalCount,
+  remainingCount,
+  loadingAll,
+  pairsFetching,
+  onLoadAll,
+}: DuplicatePartialLoadBannerProps): React.JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div
+      data-testid="duplicate-partial-load-banner"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/40 px-3.5 py-2 text-xs text-muted-foreground"
+    >
+      <span>
+        {t("contacts.duplicates.showingLoadedSummary", { loaded: loadedCount, total: totalCount })}
+      </span>
+      {onLoadAll && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onLoadAll}
+          disabled={loadingAll || pairsFetching}
+          className="h-8 px-3 text-xs font-semibold"
+        >
+          {loadingAll
+            ? t("contacts.duplicates.loadingAll")
+            : t("contacts.duplicates.loadRemaining", { count: remainingCount })}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export interface DuplicateLoadMoreBarProps {
+  remainingCount: number;
+  pairsFetching: boolean;
+  loadingAll: boolean;
+  onLoadMore: () => void;
+  onLoadAll?: () => void;
+}
+
+export function DuplicateLoadMoreBar({
+  remainingCount,
+  pairsFetching,
+  loadingAll,
+  onLoadMore,
+  onLoadAll,
+}: DuplicateLoadMoreBarProps): React.JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={onLoadMore}
+        disabled={pairsFetching || loadingAll}
+        className="font-semibold"
+      >
+        {pairsFetching ? t("common.loading") : t("contacts.duplicates.loadMore")}
+      </Button>
+      {onLoadAll && remainingCount > 0 && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={onLoadAll}
+          disabled={loadingAll || pairsFetching}
+          className="font-semibold"
+        >
+          {loadingAll
+            ? t("contacts.duplicates.loadingAll")
+            : t("contacts.duplicates.loadRemaining", { count: remainingCount })}
+        </Button>
+      )}
+    </div>
+  );
+}

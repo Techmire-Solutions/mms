@@ -24,6 +24,14 @@ const api = vi.hoisted(() => ({
         onSuccess?: (_data: unknown, variables: { params?: { id?: string } }) => void;
       }
     | undefined,
+  reorderOptions: undefined as
+    | {
+        onMutate?: (variables: {
+          body: { order: Array<{ id: string; sortOrder: number }> };
+        }) => Promise<unknown>;
+        onError?: (err: unknown, variables: unknown, context: unknown) => void;
+      }
+    | undefined,
   seed: vi.fn(),
 }));
 
@@ -50,7 +58,12 @@ vi.mock("@mms/fe-core/api/tsRest", () => ({
           return { mutate: vi.fn() };
         },
       },
-      reorderWidgets: { useMutation: () => ({ mutate: vi.fn() }) },
+      reorderWidgets: {
+        useMutation: (options: typeof api.reorderOptions) => {
+          api.reorderOptions = options;
+          return { mutate: vi.fn(), mutateAsync: vi.fn() };
+        },
+      },
     },
   },
   apiContract: { dashboard: { putWidgets: api.seed } },
@@ -88,6 +101,7 @@ import {
   useDashboardWidgetsQuery,
   useDashboardWidgetsMutation,
   useDashboardWidgetDeleteMutation,
+  useDashboardWidgetsReorderMutation,
 } from "./useDashboardSetupConfig";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -103,6 +117,7 @@ function Probe(): null {
   useDashboardPreferencesMutation();
   useDashboardWidgetsMutation();
   useDashboardWidgetDeleteMutation();
+  useDashboardWidgetsReorderMutation();
   return null;
 }
 
@@ -135,6 +150,7 @@ describe("useDashboardSetupConfig", () => {
     api.preferencesMutationOptions = undefined;
     api.widgetsMutationOptions = undefined;
     api.deleteMutationOptions = undefined;
+    api.reorderOptions = undefined;
     api.prefsQuery = { data: undefined, isSuccess: false };
     api.widgetsQuery = { data: undefined, isSuccess: false };
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -253,5 +269,38 @@ describe("useDashboardSetupConfig", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: DASHBOARD_WIDGETS_QUERY_KEY });
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
     expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: DASHBOARD_PREFERENCES_QUERY_KEY });
+  });
+
+  it("optimistically reorders widgets and rolls back on error", async () => {
+    render();
+    queryClient.setQueryData(DASHBOARD_WIDGETS_QUERY_KEY, {
+      status: 200,
+      body: {
+        widgets: [
+          { id: "a", sortOrder: 0 },
+          { id: "b", sortOrder: 1 },
+        ],
+      },
+    });
+
+    const context = await api.reorderOptions?.onMutate?.({
+      body: {
+        order: [
+          { id: "b", sortOrder: 0 },
+          { id: "a", sortOrder: 1 },
+        ],
+      },
+    });
+
+    const reordered = queryClient.getQueryData(DASHBOARD_WIDGETS_QUERY_KEY) as {
+      body?: { widgets?: Array<{ id: string; sortOrder: number }> };
+    };
+    expect(reordered.body?.widgets?.map((w) => w.id)).toEqual(["b", "a"]);
+
+    api.reorderOptions?.onError?.(new Error("boom"), {}, context);
+    const rolledBack = queryClient.getQueryData(DASHBOARD_WIDGETS_QUERY_KEY) as {
+      body?: { widgets?: Array<{ id: string; sortOrder: number }> };
+    };
+    expect(rolledBack.body?.widgets?.map((w) => w.id)).toEqual(["a", "b"]);
   });
 });

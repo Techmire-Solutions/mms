@@ -11,6 +11,36 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { NAME_MAX } from "@/components/branding/BrandingShared";
 import { usePlatformModuleCatalogQuery } from "@/platform/features/settings/hooks/usePlatformModules";
 
+export interface PlatformModuleCatalogEntry {
+  id: string;
+  platformEnabled: boolean;
+  defaultEnabled?: boolean;
+  required?: boolean;
+}
+
+/** Single source of truth for platform-available modules in the onboarding wizard. */
+export function resolveAvailablePlatformModules(
+  moduleCatalog: readonly PlatformModuleCatalogEntry[] | undefined,
+) {
+  if (!moduleCatalog) return SYSTEM_MODULES;
+  return SYSTEM_MODULES.filter((module) => {
+    const entry = moduleCatalog.find((candidate) => candidate.id === module.id);
+    return entry ? entry.platformEnabled || Boolean(module.required) : false;
+  });
+}
+
+/** Default enabled + required module IDs seeded from the platform module catalog. */
+export function resolveDefaultPlatformModuleIds(
+  moduleCatalog: readonly PlatformModuleCatalogEntry[],
+): string[] {
+  const platformEnabled = moduleCatalog.filter((entry) => entry.platformEnabled);
+  const requiredIds = platformEnabled.filter((entry) => entry.required).map((entry) => entry.id);
+  const defaultIds = platformEnabled
+    .filter((entry) => entry.defaultEnabled)
+    .map((entry) => entry.id);
+  return [...new Set([...requiredIds, ...defaultIds])];
+}
+
 export function useCreateMadrasaController(
   data: OnboardingData,
   onChange: Dispatch<SetStateAction<OnboardingData>>,
@@ -19,13 +49,10 @@ export function useCreateMadrasaController(
   const appDomain = getAppDomain();
   const { data: moduleCatalog } = usePlatformModuleCatalogQuery();
 
-  const availableModules = useMemo(() => {
-    if (!moduleCatalog) return SYSTEM_MODULES;
-    return SYSTEM_MODULES.filter((module) => {
-      const entry = moduleCatalog.find((candidate) => candidate.id === module.id);
-      return entry ? entry.platformEnabled || Boolean(module.required) : false;
-    });
-  }, [moduleCatalog]);
+  const availableModules = useMemo(
+    () => resolveAvailablePlatformModules(moduleCatalog),
+    [moduleCatalog],
+  );
   const availableModuleIds = useMemo(
     () => new Set(availableModules.map((module) => module.id)),
     [availableModules],

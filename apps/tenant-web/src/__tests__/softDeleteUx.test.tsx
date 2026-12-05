@@ -22,7 +22,7 @@ import { FacultyArchivedBanner } from "@mms/mod-faculty/frontend/tenant/componen
 import { SessionArchivedBanner } from "@mms/mod-sessions/frontend/tenant/components/SessionArchivedBanner";
 import { ContactDetailDrawerHeaderActions } from "@mms/mod-contacts/frontend/tenant/components/detail/ContactDetailDrawerChrome";
 import { notify } from "@mms/fe-core/notify";
-import { Toaster } from "@mms/ui";
+import { Toaster, dismissToast } from "@mms/ui";
 import type { Contact, Student, Faculty, Session } from "@mms/contracts";
 import {
   useOptimisticSoftDelete,
@@ -832,8 +832,12 @@ describe("Soft-Delete UX Architecture Integration", () => {
         });
       });
 
+      // sonner mounts the toast on the next frame.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
       expect(container.textContent).toContain("Contact archived: John Doe");
-      const undoBtn = container.querySelector('[role="button"]') as HTMLElement | null;
+      const undoBtn = container.querySelector("button[data-button]") as HTMLElement | null;
       expect(undoBtn).not.toBeNull();
       expect(undoBtn?.textContent).toBe("Undo");
 
@@ -842,6 +846,13 @@ describe("Soft-Delete UX Architecture Integration", () => {
       });
 
       expect(onUndo).toHaveBeenCalledTimes(1);
+
+      // Let sonner finish its exit timers while the DOM still exists: a toast left
+      // alive past teardown fires setState after `window` is gone.
+      await act(async () => {
+        dismissToast();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      });
     });
   });
 

@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "../utils";
 
 export const TEXTAREA_CLASS =
-  "w-full rounded-lg border border-border bg-background px-3 py-2 min-h-20 resize-none text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/40 user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/30 user-invalid:focus-visible:border-destructive disabled:cursor-not-allowed disabled:opacity-50 touch-manipulation transition-colors";
+  "w-full rounded-md border border-input bg-transparent px-3 py-2 min-h-20 resize-none text-base sm:text-sm text-foreground shadow-xs dark:bg-input/30 placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/30 user-invalid:focus-visible:border-destructive disabled:cursor-not-allowed disabled:opacity-50 touch-manipulation";
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   error?: boolean | string;
@@ -46,6 +46,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
     return (
       <textarea
+        data-slot="textarea"
         id={resolvedId}
         name={resolvedName}
         className={cn(

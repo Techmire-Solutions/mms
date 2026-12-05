@@ -53,7 +53,7 @@ export function TableHead({
       <ArrowDown className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
     ) : isSortable ? (
       <ArrowUpDown
-        className="h-3.5 w-3.5 shrink-0 text-muted-foreground/30 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
+        className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
         aria-hidden="true"
       />
     ) : null;
@@ -64,6 +64,7 @@ export function TableHead({
 
   return (
     <th
+      data-slot="table-head"
       ref={ref}
       role="columnheader"
       scope="col"
@@ -75,7 +76,7 @@ export function TableHead({
         alignClass,
         isFocusable &&
           "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-inset",
-        isSticky && "sticky inset-inline-start-0 z-20 bg-background/95 backdrop-blur-xs shadow-2xs",
+        isSticky && "sticky top-0 inset-inline-start-0 z-raised bg-background shadow-2xs",
         isSortable && "group",
         className,
       )}

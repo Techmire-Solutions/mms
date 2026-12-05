@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, useRef } from "react";
-import { DASHBOARD_MODULE_MANIFEST } from "@mms/contracts";
+import { DASHBOARD_MODULE_MANIFEST, SESSIONS_MODULE_MANIFEST } from "@mms/contracts";
 import { resolveDashboardRole } from "../../../lib/dashboardRole";
 import {
   getActiveCustomCardIds,
@@ -9,7 +9,7 @@ import { usePermissions } from "../../../host/usePermissions";
 import type { CustomWidget } from "@mms/mod-analytics/frontend/tenant/lib/pinnedWidgetTypes";
 import { useDashboardData } from "./useDashboardData";
 import { useDashboardMetricCards } from "./useDashboardMetricCards";
-import { useModuleAccess } from "../../../host/collections";
+import { useModuleAccess, useSessionsReportAggregates } from "../../../host/collections";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useDashboardConfig } from "../../../host/useDashboardConfig";
 import { buildDashboardNotifications } from "../../../lib/buildDashboardNotifications";
@@ -46,7 +46,14 @@ export function useDashboardPageController() {
 
   const canCustomize = can(DASHBOARD_MODULE_MANIFEST.permissions.customize);
 
-  const dashboardData = useDashboardData(customWidgets, dashboardRole, enabledModules, can);
+  // Gate aggregate widget queries on `isConfigReady` so placeholder seed widgets
+  // do not trigger `/widget-aggregates` fetches that get aborted when server widgets load.
+  const dashboardData = useDashboardData(
+    isConfigReady ? customWidgets : [],
+    dashboardRole,
+    enabledModules,
+    can,
+  );
   const {
     financeMetrics,
     attendanceMetrics,
@@ -118,6 +125,7 @@ export function useDashboardPageController() {
     can,
     data: dashboardData,
     t,
+    formatCurrency,
   });
 
   const handleEditCustomCard = (customCardId: string) => {
@@ -147,36 +155,62 @@ export function useDashboardPageController() {
 
   const pinnedDashboardWidgetCount = visiblePinnedWidgets.length;
 
-  const notifications = useMemo(
-    () =>
-      buildDashboardNotifications(
-        dashboardRole,
-        {
-          outstandingInvoiceCount: financeMetrics?.outstanding ?? 0,
-          outstandingBalance: financeMetrics?.outstandingBalance ?? 0,
-          attendanceRate:
-            attendanceMetrics?.selectedDatePresentRate ??
-            attendanceMetrics?.overallPresentRate ??
-            null,
-          inactiveStudents: studentMetricsInactive,
-        },
-        t,
-        formatCurrency,
-        can,
-        { lowAttendanceThreshold, urgentAttendanceThreshold },
+  const canReadSessions =
+    Boolean(enabledModules?.sessions) && can(SESSIONS_MODULE_MANIFEST.permissions.read);
+  const { data: sessionsReport } = useSessionsReportAggregates({ enabled: canReadSessions }) ?? {};
+
+  const todayScheduleWindow = useMemo<string | undefined>(() => {
+    const todaysSessions = sessionsReport?.todaysSessions;
+    if (!Array.isArray(todaysSessions) || todaysSessions.length === 0) return undefined;
+    const uniqueTimes = Array.from(
+      new Set(
+        todaysSessions
+          .map((session: { time?: string }) => (session.time ?? "").trim())
+          .filter((value: string) => value.length > 0),
       ),
-    [
+    );
+    return uniqueTimes.length > 0 ? uniqueTimes.slice(0, 2).join(" · ") : "";
+  }, [sessionsReport]);
+
+  const notifications = useMemo(() => {
+    const todayAttendanceRecordedCount = attendanceMetrics
+      ? attendanceMetrics.selectedDatePresent +
+        attendanceMetrics.selectedDateAbsent +
+        attendanceMetrics.selectedDateLate +
+        attendanceMetrics.selectedDateExcused
+      : null;
+
+    return buildDashboardNotifications(
       dashboardRole,
-      financeMetrics,
-      attendanceMetrics,
-      studentMetricsInactive,
+      {
+        outstandingInvoiceCount: financeMetrics?.outstanding ?? 0,
+        outstandingBalance: financeMetrics?.outstandingBalance ?? 0,
+        attendanceRate:
+          attendanceMetrics?.selectedDatePresentRate ??
+          attendanceMetrics?.overallPresentRate ??
+          null,
+        attendanceRecordedToday:
+          todayAttendanceRecordedCount === null ? undefined : todayAttendanceRecordedCount > 0,
+        todayScheduleWindow,
+        inactiveStudents: studentMetricsInactive,
+      },
       t,
       formatCurrency,
       can,
-      lowAttendanceThreshold,
-      urgentAttendanceThreshold,
-    ],
-  );
+      { lowAttendanceThreshold, urgentAttendanceThreshold },
+    );
+  }, [
+    dashboardRole,
+    financeMetrics,
+    attendanceMetrics,
+    todayScheduleWindow,
+    studentMetricsInactive,
+    t,
+    formatCurrency,
+    can,
+    lowAttendanceThreshold,
+    urgentAttendanceThreshold,
+  ]);
 
   const handleResetCards = () => {
     updatePref("disabledCardIds", []);
@@ -218,6 +252,7 @@ export function useDashboardPageController() {
     notifications,
     activeSessionsCount: sessionsMetrics?.active ?? 0,
     studentMetricsActive,
+    hasOverdueObligations: (financeMetrics?.outstanding ?? 0) > 0,
     isConfigReady,
     summaryError: dashboardData.summaryError,
     retrySummary: dashboardData.retrySummary,

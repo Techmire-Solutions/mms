@@ -160,7 +160,7 @@ export function compileContactReportCellExtractor(
     case "relationshipContact":
       return (item) => {
         const linked = (item as Contact).relationshipContacts;
-        return linked?.[0]?.name || linked?.[0]?.contactId || "—";
+        return linked?.find((r) => r.name)?.name || "—";
       };
     case "lastActivity":
       return (item) => (item as Contact).activities?.[0]?.date || "—";

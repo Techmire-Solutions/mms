@@ -149,11 +149,11 @@ describe("ContactsListDesktopTable Component", () => {
     const inactiveSortIndicators = thead.match(/lucide-arrow-up-down/g) ?? [];
 
     // Only the actively sorted column (`name`) renders a directional chevron;
-    // `city` renders the hover-only ArrowUpDown; `phone` and `lunarDob` are not sortable.
+    // `phone` and `city` render visible ArrowUpDown indicators; `lunarDob` is not sortable.
     expect(activeSortIndicators).toHaveLength(1);
-    expect(inactiveSortIndicators).toHaveLength(1);
-    expect(thead).toMatch(/>Phone</);
-    expect(thead).not.toMatch(/<button[^>]*>Phone/);
+    expect(inactiveSortIndicators).toHaveLength(2);
+    expect(thead).toMatch(/<button[^>]*>Phone/);
+    expect(thead).not.toMatch(/<button[^>]*>Lunar DOB/);
   });
 
   it("renders bottom padding and horizontal scrollbar container without clipping", () => {
@@ -302,5 +302,22 @@ describe("ContactsListDesktopTable Component", () => {
       root.unmount();
     });
     container.remove();
+  });
+
+  it("keeps the first Name column header pinned at top-0 and inset-inline-start with z-raised and opaque bg-card matching sibling headers", () => {
+    const html = renderTable();
+    const nameMatch = /<th[^>]*data-column-id="name"[^>]*>/i.exec(html)?.[0] ?? "";
+    const phoneMatch = /<th[^>]*data-column-id="phone"[^>]*>/i.exec(html)?.[0] ?? "";
+
+    expect(nameMatch).toContain("sticky");
+    expect(nameMatch).toContain("top-0");
+    expect(nameMatch).toContain("z-raised");
+    expect(nameMatch).toContain("bg-card");
+    expect(nameMatch).toContain("inset-inline-start:48px");
+
+    expect(phoneMatch).toContain("sticky");
+    expect(phoneMatch).toContain("top-0");
+    expect(phoneMatch).toContain("z-sticky");
+    expect(phoneMatch).toContain("bg-card");
   });
 });

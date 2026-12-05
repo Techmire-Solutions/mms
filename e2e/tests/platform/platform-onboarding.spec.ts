@@ -3,6 +3,7 @@ import {
   assertBrandingIdentity,
   assertTenantProvisioningInvariants,
   assertWorkspaceMadrasaName,
+  createOnboardingAdminContact,
   resetPlatformUsers,
   ensureE2ePlatformAdmin,
 } from "../../helpers/tenantBootstrap.js";
@@ -114,18 +115,13 @@ test.describe.serial(
       await page.click('button:has-text("Continue")');
       await expect(page.locator("#wizard-step-title")).toContainText("Modules");
 
-      // Step 3 Structure (keep recommended)
+      // Step 3 Admin
       await page.click('button:has-text("Continue")');
-      await expect(page.locator("#wizard-step-title")).toContainText("Organization structure");
-
-      // Step 4 Admin
-      await page.click('button:has-text("Continue")');
-      await page.waitForSelector("#firstName");
-
-      await page.fill("#firstName", "Test");
-      await page.fill("#lastName", "Admin");
-      await page.fill("#email", adminEmail);
-      await page.selectOption("#gender", adminGender);
+      await createOnboardingAdminContact(page, {
+        name: adminName,
+        email: adminEmail,
+        gender: adminGender,
+      });
       // Temporary-password mode: the operator sets the credential handed to the super
       // admin, and the account must be able to sign in with it on the first attempt.
       await page.getByRole("button", { name: "Set temporary password" }).click();

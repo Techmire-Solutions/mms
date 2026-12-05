@@ -40,6 +40,10 @@ vi.mock("@mms/fe-core/i18n", () => ({
   }),
 }));
 
+vi.mock("@/platform/features/contacts/components/PlatformContactPicker", () => ({
+  PlatformContactPicker: () => <div data-testid="platform-contact-picker" />,
+}));
+
 const mockWorkspace: PlatformWorkspaceRow = {
   subdomain: "darul-ulum",
   madrasaName: "Darul Ulum",
@@ -72,7 +76,7 @@ describe("PlatformWorkspaceCreateAdminDialog", () => {
     expect(htmlNullWorkspace).toBe("");
   });
 
-  it("renders form inputs for administrator name, email, and password when open", () => {
+  it("renders PlatformContactPicker and credential inputs without duplicate manual identity fields", () => {
     const html = renderToStaticMarkup(
       <PlatformWorkspaceCreateAdminDialog
         open={true}
@@ -86,8 +90,9 @@ describe("PlatformWorkspaceCreateAdminDialog", () => {
     expect(html).toContain("platform.createAdminUser");
     expect(html).toContain("Darul Ulum");
     expect(html).toContain("darul-ulum");
-    expect(html).toContain("platform.adminNameLabel");
-    expect(html).toContain("platform.adminEmailLabel");
+    expect(html).toContain("platform-contact-picker");
+    expect(html).not.toContain("platform.adminNameLabel");
+    expect(html).not.toContain("platform.adminEmailLabel");
     expect(html).toContain("platform.initialPasswordLabel");
     expect(html).toContain("platform.confirmPlatformPassword");
     expect(html).toContain("platform.createAdminBtn");

@@ -17,7 +17,7 @@ export interface CheckboxProps extends Omit<
 }
 
 const CHECKBOX_BASE_CLASS =
-  "group peer relative h-4 w-4 shrink-0 cursor-pointer rounded-sm border border-primary shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground after:absolute after:start-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 rtl:after:translate-x-1/2 after:-translate-y-1/2 after:content-['']";
+  "group peer relative h-4 w-4 shrink-0 cursor-pointer rounded-[4px] border border-primary shadow-xs outline-none transition-shadow dark:bg-input/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground after:absolute after:start-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 rtl:after:translate-x-1/2 after:-translate-y-1/2 after:content-['']";
 
 /**
  * The single checkbox primitive for the whole product.
@@ -39,6 +39,7 @@ export const Checkbox = React.forwardRef<
 
   return (
     <CheckboxPrimitive.Root
+      data-slot="checkbox"
       id={resolvedId}
       ref={ref}
       checked={checked}
@@ -55,7 +56,10 @@ export const Checkbox = React.forwardRef<
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator className={cn("flex items-center justify-center text-current")}>
+      <CheckboxPrimitive.Indicator
+        data-slot="checkbox-indicator"
+        className="flex items-center justify-center text-current transition-none"
+      >
         <Check className="h-3.5 w-3.5 [[data-state=indeterminate]_&]:hidden" />
         <Minus className="hidden h-3 w-3 stroke-[3] [[data-state=indeterminate]_&]:block" />
       </CheckboxPrimitive.Indicator>

@@ -858,7 +858,7 @@ async function captureStates(browser, state) {
     .click()
     .catch(() => undefined);
   await page.waitForTimeout(800);
-  await page.getByRole("button", { name: "Syeda Amina Bukhari", exact: true }).click();
+  await page.getByRole("button", { name: "Amina Bukhari", exact: true }).click();
   await page.locator('[role="dialog"]').first().waitFor({ state: "visible", timeout: 8_000 });
   await shot("contacts-detail-drawer", "1440-light-en");
   await closeOverlay();
@@ -954,7 +954,7 @@ async function captureStates(browser, state) {
   await mobilePage.goto(`${state.tenantOrigin}/contacts`, { waitUntil: "domcontentloaded" });
   await settle(mobilePage);
   await mobilePage
-    .getByRole("button", { name: "Syeda Amina Bukhari", exact: true })
+    .getByRole("button", { name: "Amina Bukhari", exact: true })
     .click()
     .catch(() => undefined);
   await mobilePage.waitForTimeout(1_000);
@@ -1379,7 +1379,7 @@ async function captureFiveModuleStates(browser, state) {
     await escapeAll();
   });
   await step("students-form", async () => {
-    await click(page.getByRole("button", { name: "Student", exact: true }));
+    await click(page.getByRole("button", { name: "Enroll Student", exact: true }));
     await waitDialog();
     await shot("students-form");
     await escapeAll();

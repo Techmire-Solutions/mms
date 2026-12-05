@@ -1940,6 +1940,34 @@
       "when": 1797850801413,
       "tag": "0276_platform_soft_delete_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 277,
+      "version": "7",
+      "when": 1797850801414,
+      "tag": "0277_platform_users_must_change_password",
+      "breakpoints": true
+    },
+    {
+      "idx": 278,
+      "version": "7",
+      "when": 1797850801415,
+      "tag": "0278_platform_contacts_gender",
+      "breakpoints": true
+    },
+    {
+      "idx": 279,
+      "version": "7",
+      "when": 1797850801416,
+      "tag": "0279_platform_whatsapp_integrations",
+      "breakpoints": true
+    },
+    {
+      "idx": 280,
+      "version": "7",
+      "when": 1797850801417,
+      "tag": "0280_backfill_platform_contacts_from_owners",
+      "breakpoints": true
     }
   ]
 }

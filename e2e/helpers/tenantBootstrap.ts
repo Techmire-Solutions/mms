@@ -88,6 +88,29 @@ export async function completePlatformSetupOtp(page: Page): Promise<void> {
  * Creates a platform admin, onboards one workspace, completes forced password change,
  * and leaves the browser on the authenticated tenant dashboard.
  */
+/**
+ * Step 4 of the platform onboarding wizard picks the super admin from Platform Contacts.
+ * Uses the inline "Add contact" quick-create modal so each E2E run gets an isolated
+ * contact and verifies the selected summary card appears.
+ */
+export async function createOnboardingAdminContact(
+  page: Page,
+  contact: { name: string; email: string; gender: "male" | "female" },
+): Promise<void> {
+  const addContactBtn = page.getByRole("button", { name: "Add contact" });
+  await expect(addContactBtn).toBeVisible({ timeout: 30_000 });
+  await addContactBtn.click();
+
+  const dialog = page.getByRole("dialog", { name: "Add contact" });
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await dialog.locator("#c-name").fill(contact.name);
+  await dialog.locator("#c-email").fill(contact.email);
+  await dialog.locator("#c-gender").selectOption(contact.gender);
+  await dialog.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByTestId("selected-admin-contact-summary")).toBeVisible({ timeout: 20_000 });
+}
+
 export async function bootstrapAuthenticatedTenant(
   page: Page,
   credentials: TenantBootstrapCredentials,
@@ -157,20 +180,13 @@ export async function bootstrapAuthenticatedTenant(
   await page.getByRole("button", { name: /Continue/i }).click();
   await expect(page.locator("#wizard-step-title")).toContainText(/Modules/i);
 
-  // Step 3 Structure (keep recommended)
+  // Step 3 Admin
   await page.getByRole("button", { name: /Continue/i }).click();
-  await expect(page.locator("#wizard-step-title")).toContainText(
-    /Organization structure|structure/i,
-  );
-
-  // Step 4 Admin
-  await page.getByRole("button", { name: /Continue/i }).click();
-  await page.waitForSelector("#firstName");
-
-  await page.fill("#firstName", "Resp");
-  await page.fill("#lastName", "Admin");
-  await page.fill("#email", adminEmail);
-  await page.selectOption("#gender", "male");
+  await createOnboardingAdminContact(page, {
+    name: "Resp Admin",
+    email: adminEmail,
+    gender: "male",
+  });
   const temporaryPasswordMode = page.getByRole("button", { name: /set temporary password/i });
   if (await temporaryPasswordMode.isVisible().catch(() => false)) {
     await temporaryPasswordMode.click();

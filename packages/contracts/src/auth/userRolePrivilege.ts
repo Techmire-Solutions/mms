@@ -10,8 +10,11 @@ import { DEFAULT_WORKSPACE_ROLES_MAP, unionPermissionMaps } from "./userRbacDefa
 export const FACULTY_MANAGED_ROLE_PREFIX = "faculty_ed_";
 
 function isForbiddenSourceRole(roleId: string | undefined): boolean {
-  const normalized = (roleId ?? "").trim().toLowerCase();
-  return normalized === "super_admin" || normalized === "super_user";
+  const normalized = (roleId ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  return normalized === "super_admin" || normalized === "super_user" || normalized === "owner";
 }
 
 export type TenureRoleSource = Pick<

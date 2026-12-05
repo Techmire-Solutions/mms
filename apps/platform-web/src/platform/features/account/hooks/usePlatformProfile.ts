@@ -98,7 +98,7 @@ export function useUpdatePlatformPassword() {
         body: { currentPassword, newPassword },
       });
       assertContractOk(res, "Failed to change password");
-      return res.body as { success: boolean };
+      return res.body as { success: boolean; user?: PlatformUserProfile };
     },
   });
 }

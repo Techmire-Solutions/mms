@@ -2,7 +2,6 @@ import type React from "react";
 import { SYSTEM_MODULES, type IndustryType } from "@mms/contracts";
 import OrganizationDetailsStep from "@/platform/features/onboarding/steps/OrganizationDetailsStep";
 import ModulesStep from "@/platform/features/onboarding/steps/ModulesStep";
-import StructureStep from "@/platform/features/onboarding/steps/StructureStep";
 import AdminSetup from "@/platform/features/onboarding/steps/AdminSetup";
 import CompleteStep from "@/platform/features/onboarding/steps/CompleteStep";
 
@@ -16,9 +15,12 @@ export interface OnboardingData {
   name: string;
   subdomain: string;
   subdomainTouched: boolean;
+  /** Platform Contact ID selected to pre-fill super admin details (SSOT). */
+  platformContactId?: string;
   firstName: string;
   lastName: string;
   email: string;
+  adminPhone?: string;
   adminGender: AdminGender | "";
   adminPasswordMode: AdminPasswordMode;
   /** Temporary-password mode only. */
@@ -35,33 +37,33 @@ export interface OnboardingData {
 type OnboardingTitleKey =
   | "onboarding.stepOrgTitle"
   | "onboarding.stepModulesTitle"
-  | "onboarding.stepStructureTitle"
   | "onboarding.stepAdminTitle"
   | "onboarding.stepCompleteTitle";
 
 type OnboardingSubtitleKey =
   | "onboarding.stepOrgSubtitle"
   | "onboarding.stepModulesSubtitle"
-  | "onboarding.stepStructureSubtitle"
   | "onboarding.stepAdminSubtitle"
   | "onboarding.stepCompleteSubtitle";
 
 type OnboardingLabelKey =
   | "onboarding.stepOrgLabel"
   | "onboarding.stepModulesLabel"
-  | "onboarding.stepStructureLabel"
   | "onboarding.stepAdminLabel"
   | "onboarding.stepCompleteLabel";
+
+export interface OnboardingStepProps {
+  data: OnboardingData;
+  onChange: React.Dispatch<React.SetStateAction<OnboardingData>>;
+  onEditStep?: (stepNumber: number) => void;
+}
 
 interface OnboardingStep {
   id: number;
   titleKey: OnboardingTitleKey;
   subtitleKey: OnboardingSubtitleKey;
   labelKey: OnboardingLabelKey;
-  component: React.ComponentType<{
-    data: OnboardingData;
-    onChange: React.Dispatch<React.SetStateAction<OnboardingData>>;
-  }>;
+  component: React.ComponentType<OnboardingStepProps>;
 }
 
 export const ONBOARDING_STEP_DEFS: OnboardingStep[] = [
@@ -81,20 +83,13 @@ export const ONBOARDING_STEP_DEFS: OnboardingStep[] = [
   },
   {
     id: 3,
-    titleKey: "onboarding.stepStructureTitle",
-    subtitleKey: "onboarding.stepStructureSubtitle",
-    labelKey: "onboarding.stepStructureLabel",
-    component: StructureStep,
-  },
-  {
-    id: 4,
     titleKey: "onboarding.stepAdminTitle",
     subtitleKey: "onboarding.stepAdminSubtitle",
     labelKey: "onboarding.stepAdminLabel",
     component: AdminSetup,
   },
   {
-    id: 5,
+    id: 4,
     titleKey: "onboarding.stepCompleteTitle",
     subtitleKey: "onboarding.stepCompleteSubtitle",
     labelKey: "onboarding.stepCompleteLabel",
@@ -106,9 +101,11 @@ export const ONBOARDING_INITIAL_DATA: OnboardingData = {
   name: "",
   subdomain: "",
   subdomainTouched: false,
+  platformContactId: undefined,
   firstName: "",
   lastName: "",
   email: "",
+  adminPhone: "",
   adminGender: "",
   adminPasswordMode: "email",
   password: "",

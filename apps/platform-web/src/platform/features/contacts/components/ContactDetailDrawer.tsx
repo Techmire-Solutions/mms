@@ -24,6 +24,10 @@ export function ContactDetailDrawer({
   const fields: Array<[string, string | null]> = [
     [t("platform.contacts.email"), contact.email ?? "—"],
     [t("platform.contacts.phone"), contact.phone ?? "—"],
+    [
+      t("platform.contacts.gender"),
+      contact.gender ? t(`contacts.gender.${contact.gender}` as never) : "—",
+    ],
     [t("platform.contacts.kind"), t(PLATFORM_CONTACT_KIND_LABEL_KEYS[contact.kind])],
     [t("platform.contacts.notes"), contact.notes ?? "—"],
   ];

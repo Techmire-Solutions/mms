@@ -2,6 +2,7 @@ import { resolvePlatformNotificationChannel } from "@mms/contracts";
 import { logger } from "@mms/be-core/logger";
 import { dispatchPlatformOtp, type PlatformOtpDispatchResult } from "./platformOtpService.js";
 import { sendPlatformSms } from "./platformSmsService.js";
+import { sendPlatformWhatsApp } from "./platformWhatsappService.js";
 import { getPlatformSettings } from "./platformSettingsService.js";
 
 /**
@@ -37,10 +38,15 @@ export async function dispatchPlatformOtpAcrossChannels(
   input: DispatchPlatformOtpAcrossChannelsInput,
 ): Promise<PlatformOtpDispatchResult> {
   const channel = resolvePlatformNotificationChannel(getPlatformSettings());
+  const smsAllowed = channel === "all" || channel === "both" || channel === "sms";
+  const whatsappAllowed = channel === "all" || channel === "whatsapp";
+  const emailAllowed =
+    channel === "all" || channel === "both" || channel === "email" || channel === "none";
   let smsResult: { sent: boolean; reason?: string } = { sent: false };
+  let whatsappResult: { sent: boolean; reason?: string } = { sent: false };
   let emailResult: PlatformOtpDispatchResult = { sent: false };
 
-  if ((channel === "both" || channel === "sms") && input.phone) {
+  if (smsAllowed && input.phone) {
     smsResult = await sendPlatformSms({
       to: input.phone,
       body: input.smsBody,
@@ -57,11 +63,27 @@ export async function dispatchPlatformOtpAcrossChannels(
     }
   }
 
+  if (whatsappAllowed && input.phone) {
+    whatsappResult = await sendPlatformWhatsApp({
+      to: input.phone,
+      body: input.smsBody,
+    });
+    if (!whatsappResult.sent) {
+      logger.warn(
+        {
+          channel,
+          reason: whatsappResult.reason,
+          ...(input.smsFailLogLabel ? { label: input.smsFailLogLabel } : {}),
+        },
+        input.smsFailWarnMessage,
+      );
+    }
+  }
+
   if (
-    channel === "both" ||
-    channel === "email" ||
-    (channel === "sms" && !smsResult.sent) ||
-    channel === "none"
+    emailAllowed ||
+    (smsAllowed && !smsResult.sent) ||
+    (whatsappAllowed && !whatsappResult.sent)
   ) {
     emailResult = await dispatchPlatformOtp({
       email: input.email,
@@ -74,7 +96,7 @@ export async function dispatchPlatformOtpAcrossChannels(
   }
 
   return {
-    sent: smsResult.sent || emailResult.sent,
+    sent: smsResult.sent || whatsappResult.sent || emailResult.sent,
     devCode: emailResult.devCode,
   };
 }

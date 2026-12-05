@@ -25,6 +25,44 @@ vi.mock("@/platform/features/auth/lib/platformAuthErrors", () => ({
   getPlatformErrorMessage: (err: Error) => err.message,
 }));
 
+vi.mock("@/platform/features/contacts/components/PlatformContactPicker", () => ({
+  PlatformContactPicker: ({
+    onSelect,
+  }: {
+    onSelect: (contact: {
+      id: string;
+      name: string;
+      email: string | null;
+      phone: string | null;
+      gender: "male" | "female" | null;
+      kind: "workspace_admin";
+      tags: [];
+      createdAt: string;
+      updatedAt: string;
+    }) => void;
+  }) => (
+    <button
+      type="button"
+      data-testid="platform-contact-picker"
+      onClick={() =>
+        onSelect({
+          id: "pc-1",
+          name: "Ustadh Bilal",
+          email: null,
+          phone: "+923001112222",
+          gender: "male",
+          kind: "workspace_admin",
+          tags: [],
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        })
+      }
+    >
+      Pick Contact
+    </button>
+  ),
+}));
+
 const WORKSPACE: PlatformWorkspaceRow = {
   subdomain: "alnoor",
   madrasaName: "Al Noor",
@@ -88,19 +126,19 @@ describe("PlatformWorkspaceCreateAdminDialog", () => {
     await submitForm();
     expect(document.body.textContent).toContain("platform.validationEnterName");
 
-    const textInputs = Array.from(
-      document.body.querySelectorAll('#platform-create-admin-form input[type="text"]'),
-    ) as HTMLInputElement[];
+    const pickerButton = document.body.querySelector(
+      '[data-testid="platform-contact-picker"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      pickerButton.click();
+    });
+    await submitForm();
+    expect(document.body.textContent).toContain("platform.validationEnterValidEmail");
+
     const emailInput = document.body.querySelector(
       '#platform-create-admin-form input[type="email"]',
     ) as HTMLInputElement;
     const stepUpInput = document.body.querySelector("#create-step-up-alnoor") as HTMLInputElement;
-
-    await act(async () => {
-      changeInput(textInputs[0], "Ustadh Bilal");
-    });
-    await submitForm();
-    expect(document.body.textContent).toContain("platform.validationEnterValidEmail");
 
     await act(async () => {
       changeInput(emailInput, "bilal@alnoor.org");

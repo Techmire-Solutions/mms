@@ -70,19 +70,25 @@ export function useContactsCrudWriteActions({
     deleteId: string | number,
     merged: Contact,
     keepUpdatedAt?: string,
-  ): Promise<void> => {
+    options?: { silent?: boolean },
+  ): Promise<Contact> => {
     try {
-      await mergeContactsMutation.mutateAsync({
+      const res = await mergeContactsMutation.mutateAsync({
         keepId,
         deleteId,
         merged,
         keepUpdatedAt,
       });
-      notify.success(t("contacts.mergeSuccessTitle"), {
-        description: t("contacts.mergeSuccessDesc"),
-      });
+      if (!options?.silent) {
+        notify.success(t("contacts.mergeSuccessTitle"), {
+          description: t("contacts.mergeSuccessDesc"),
+        });
+      }
+      return extractSavedContact(res);
     } catch (err) {
-      handleError(err, "contacts.merge_contacts");
+      if (!options?.silent) {
+        handleError(err, "contacts.merge_contacts");
+      }
       throw err;
     }
   };

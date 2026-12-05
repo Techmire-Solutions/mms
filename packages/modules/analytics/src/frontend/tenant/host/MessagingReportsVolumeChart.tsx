@@ -1,8 +1,8 @@
 import React from "react";
 import { getAnalyticsHost } from "../host.js";
 
-export function MessagingReportsVolumeChart(props: any): React.JSX.Element {
-  const C = (getAnalyticsHost() as any).MessagingReportsVolumeChart as React.ComponentType<any>;
+export function MessagingReportsVolumeChart(props: Record<string, unknown>): React.JSX.Element {
+  const C = getAnalyticsHost().MessagingReportsVolumeChart;
   return <C {...props} />;
 }
 
