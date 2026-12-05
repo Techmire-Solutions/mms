@@ -33,6 +33,12 @@ export interface TransferFieldDefinition<TEntity = Record<string, unknown>> {
   aliases?: string[];
 
   /**
+   * Optional sibling field keys whose non-empty values synthesize this field on import when its
+   * own column is absent (e.g. deriving `name` from `firstName` + `lastName`).
+   */
+  fallbackKeys?: string[];
+
+  /**
    * Whether this field is required when importing a row.
    */
   required?: boolean;
