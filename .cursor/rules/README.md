@@ -161,7 +161,7 @@ Update this table in the same change that adds or removes a check.
 | a11y serious/critical violations | `e2e/tests/a11y/a11y-shell.spec.ts` (CI e2e job) | test |
 | Platform UI ownership (native controls, duplicate exports/JSX, semantic palette classes) | `apps/frontend/src/platform/platformUiArchitecture.test.ts` | test |
 | Configured coverage floors match the rule §5 snapshot | verifier parses each workspace `vitest.config.ts` and compares it with `mms-testing-observability.mdc` §5 | test + CI |
-| Standards mirrors regenerated and staged with their source before commit | `.githooks/pre-commit` (`sync-all.sh` + `scripts/check-standards-staged.mjs` + verifier when standards paths are staged) + CI drift diff over `.agent .cursor .claude .dsh` | hook + CI |
+| Standards mirrors regenerated and staged with their source before commit | `.githooks/pre-commit` (`sync-all.sh` + `scripts/check-standards-staged.mjs` + verifier when standards paths are staged) + CI drift diff over `.agent .cursor .claude .dsh` and Copilot mirrors under `.github/instructions` / `.github/skills` | hook + CI |
 | Work directory convergence (selection SSOT, two-layer bulk chrome, no dead adapters) | `pnpm run check:work-directory` | ratchet |
 | Data tables use `DataTable` / `WorkBatchTable` (no hand-rolled `<Table>` outside the report/ledger allowlist) | `pnpm run check:work-directory` | ratchet |
 | Every table column is sized by a content `kind` (`MODULE_COLUMN_KIND_WIDTHS`) or explicit `width`; stale stored widths floor at the kind minimum | `pnpm run check:work-directory` (column literals) + `packages/contracts/src/__tests__/moduleColumnRegistryKinds.test.ts` (Work registries) | ratchet + test |
@@ -257,8 +257,9 @@ Every rule starts with a **Workflow skills:** line; the full topic→rule→skil
 | **Claude Code** | `.claude/rules/*.md` | `.claude/skills/` |
 | **Cursor** | `.cursor/rules/*.mdc` (canonical for rule bodies) | `.cursor/skills/` |
 | **DeepSeek Harness** | `.dsh/rules/*.md` (generated index: `.dsh/AGENTS.md`) | `.dsh/skills/` (discovered at project rank 100) |
+| **GitHub Copilot** | `.github/instructions/*.instructions.md` (`applyTo` mirrors rule scopes) | `.github/skills/` |
 
-**Sync policy:** rule bodies are identical modulo the `.mdc` → `.md` rule-reference rewrite; only frontmatter differs otherwise (Cursor: `globs` + `alwaysApply`; Antigravity: `trigger`; Claude: `paths` or always-on; DSH: none — rules load on demand). Cross-references use `.mdc` in Cursor, `.md` elsewhere.
+**Sync policy:** rule bodies are identical modulo the `.mdc` → `.md` rule-reference rewrite; only frontmatter differs otherwise (Cursor: `globs` + `alwaysApply`; Antigravity: `trigger`; Claude: `paths` or always-on; Copilot: `applyTo`; DSH: none — rules load on demand). Copilot's unscoped universal rule maps to `applyTo: "**"` because its instruction format has no model-decided trigger. Cross-references use `.mdc` in Cursor and `.md` in other mirrors.
 
 After editing standards:
 
@@ -285,7 +286,7 @@ node scripts/verify-rules-integrity.mjs
 - [ ] **Legacy UI cleanup**: if deleting component files, run `pnpm typecheck && pnpm --filter mms-frontend lint && pnpm --filter mms-frontend build` **before** deletion, and the same suite + `pnpm run check:shared-ui` **after** — `mms-dry.mdc` §4
 - [ ] Touched app files stay under the hard 300 lines; splits keep public import barrels — `mms-structure-naming.mdc`
 - [ ] No commit unless user requested
-- [ ] Update **all mirrors** when changing standards: `bash .agent/scripts/sync-all.sh` + `node scripts/verify-rules-integrity.mjs`
+- [ ] Update all applicable rule/skill mirrors, including `.github/instructions/` and `.github/skills/`, when changing canonical standards: `bash .agent/scripts/sync-all.sh` + `node scripts/verify-rules-integrity.mjs`
 - [ ] Auth/write routes: `mms-auth-security.mdc` (do not OR entity write with `canEditSetup`)
 - [ ] Backup/restore: admin + `canBulkSync`, safety backup + password step-up, sync timeout rollback, strip secrets / exclude credential tables — `mms-settings-i18n.mdc` / `mms-data-layer.mdc` / `mms-auth-security.mdc`
 - [ ] Soft-delete: 3-tier indexes, partial unique indexes `WHERE deleted_at IS NULL`, URL sync `?view=trash`, 23505 conflict trap, session invalidation, outbox CDC — `mms-soft-delete`

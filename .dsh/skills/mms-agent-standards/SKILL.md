@@ -21,19 +21,20 @@ allowed-tools: Read Grep Glob Write Edit Bash(node scripts/verify-rules-integrit
 
 | Artifact | Edit here | Generated |
 |---|---|---|
-| Rules | `.cursor/rules/*.mdc` | `.agent/rules/*.md`, `.claude/rules/*.md` |
-| Skills | `.agent/skills/*/SKILL.md` | `.cursor/skills/`, `.claude/skills/` |
+| Rules | `.cursor/rules/*.mdc` | `.agent/rules/*.md`, `.claude/rules/*.md`, `.github/instructions/*.instructions.md` |
+| Skills | `.agent/skills/*/SKILL.md` | `.cursor/skills/`, `.claude/skills/`, `.github/skills/` |
 | Workflows | `.agent/workflows/*.md` | `.claude/docs/workflows/` |
 | Commands | `.cursor/commands/`, `.claude/commands/` | — (thin wrappers over the workflow) |
 | Shared guide | `AGENTS.md` | `CLAUDE.md` imports it |
 | DeepSeek Harness | `.cursor/rules/*.mdc` + `.agent/skills/` | `.dsh/rules/`, `.dsh/skills/`, generated `.dsh/AGENTS.md` |
+| GitHub Copilot | `.cursor/rules/*.mdc` + `.agent/skills/` | `.github/instructions/` (`applyTo`) + `.github/skills/` |
 
 Editing a mirror is always a bug: `sync-all.sh` overwrites it and CI fails the drift check.
 
 ## Authoring a rule
 
 1. **Find the owner first.** Run the matrix in `.cursor/rules/README.md`. If a topic already has an owner, extend that rule instead of creating a second home — duplicate essays are the corpus's main decay mode.
-2. **Frontmatter is the only tool-specific part:** Cursor `globs` + `alwaysApply`, Antigravity `trigger: always_on | model_decision`, Claude `paths:` (or none when always-on). Bodies are identical modulo the sync script's rule-reference rewrite (`.mdc` → `.md`); it never rewrites `.cursor/...` paths.
+2. **Frontmatter is the only tool-specific part:** Cursor `globs` + `alwaysApply`, Antigravity `trigger: always_on | model_decision`, Claude `paths:` (or none when always-on), and Copilot `applyTo` globs. Bodies are identical modulo the sync script's rule-reference rewrite (`.mdc` → `.md`); it never rewrites `.cursor/...` paths.
 3. **Scope the globs.** They must match real files — any glob matching zero files fails the verifier. Never write `apps/**` style catch-alls: a rule that matches everything is an always-on rule with extra steps.
 4. **Budget the always-on set.** Two rules are `alwaysApply` / always-on: `mms-core` (invariants, boundaries, edit discipline) and `mms-completion-review` (mandatory self-review + adversarial audit). `mms-agent-universal` is requestable in Cursor/Antigravity; in Claude Code any rule without `paths:` loads every session, so its no-paths set is these two **plus** `mms-agent-universal` (the verifier enforces that parity). A new always-on rule needs a strong justification, and a scoped rule's content should shrink the always-on set rather than grow it.
 5. **Every norm is machine-enforced or labelled advisory.** Land the lint rule, ratchet script, CI step, hook, or test in the same change, or say explicitly why it can only be reviewed by eye.
@@ -54,11 +55,11 @@ Editing a mirror is always a bug: `sync-all.sh` overwrites it and CI fails the d
 
 ## Indexes that must stay in sync
 
-Adding or renaming a skill touches five outputs — the manifest, the skills README table, the `AGENTS.md` count, and the `.cursor/`, `.claude/`, and `.dsh/` skill mirrors. Keep them honest with two commands:
+Adding or renaming a skill touches the manifest, skills README table, `AGENTS.md` count, and `.cursor/`, `.claude/`, `.dsh/`, and `.github/` skill mirrors. Keep them honest with two commands:
 
 ```bash
 node scripts/sync-skill-index.mjs   # .agent/skills-manifest.json, skills README table, AGENTS.md count
-bash .agent/scripts/sync-all.sh     # .agent/.cursor/.claude/.dsh mirrors
+bash .agent/scripts/sync-all.sh     # .agent/.cursor/.claude/.dsh/.github mirrors
 ```
 
 The verifier fails if the manifest, the README index count, or the AGENTS.md skill count disagree with disk, or if any canonical rule/skill body differs from a mirror — so run this before `verify-rules-integrity.mjs`.
@@ -67,12 +68,12 @@ The verifier fails if the manifest, the README index count, or the AGENTS.md ski
 
 ```bash
 node scripts/verify-rules-integrity.mjs        # the gate CI runs
-bash .agent/scripts/sync-all.sh                # regenerate mirrors (.cursor, .agent, .claude, .dsh)
+bash .agent/scripts/sync-all.sh                # regenerate mirrors (.cursor, .agent, .claude, .dsh, .github)
 bash .agent/scripts/sync-all.sh --dry-run      # preview (prune is destructive)
-git diff --exit-code -- .agent .cursor .claude # exactly what CI checks
+git diff --exit-code -- .agent .cursor .claude .dsh .github/instructions .github/skills # generated paths checked by CI
 ```
 
-The verifier covers: skill inventory vs manifest, AGENTS.md count, the `@AGENTS.md` import in CLAUDE.md, always-on parity, skill frontmatter limits, description **"Use when"** + **"Do NOT use"** boundaries, body `## When to use` + `## Related skills` (fail), rule citations (`§N` must resolve, including numbered list items like `§6.9`), backticked and bare filenames, example imports, `scripts/`/`references/`/`examples/` reachability and script execute bits, Cursor globs matching real files, cited `pnpm <script>` names and three-part version ranges resolving to a manifest, rule-inventory claims (`Always-on rules (N)`, `rules: X always-on + Y scoped`, `Scoped (N rules, M total)`, `all N descriptions`, and the generated `.dsh/AGENTS.md` line) matching frontmatter and disk, canonical skills citing rules as `.md` with a verification section, and byte parity of the DeepSeek Harness mirror (`.dsh/rules`, `.dsh/skills`, no flat `.md` at the skills root, kebab names matching folders).
+The verifier covers: skill inventory vs manifest, AGENTS.md count, the `@AGENTS.md` import in CLAUDE.md, always-on parity, skill frontmatter limits, description **"Use when"** + **"Do NOT use"** boundaries, body `## When to use` + `## Related skills` (fail), rule citations (`§N` must resolve, including numbered list items like `§6.9`), backticked and bare filenames, example imports, `scripts/`/`references/`/`examples/` reachability and script execute bits, Cursor globs matching real files, cited `pnpm <script>` names and three-part version ranges resolving to a manifest, rule-inventory claims (`Always-on rules (N)`, `rules: X always-on + Y scoped`, `Scoped (N rules, M total)`, `all N descriptions`, and the generated `.dsh/AGENTS.md` line) matching frontmatter and disk, canonical skills citing rules as `.md` with a verification section, byte parity of the DeepSeek Harness mirror (`.dsh/rules`, `.dsh/skills`), and Copilot instruction scopes, rule bodies, and skill bundles (`.github/instructions`, `.github/skills`).
 
 ## Checking whether a skill actually fires
 

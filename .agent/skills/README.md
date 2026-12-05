@@ -1,6 +1,6 @@
 # MMS Project Skills
 
-Agent skills for Cursor, Antigravity, and Claude Code. Cursor/Claude discover these from `description` frontmatter; Antigravity reads `.agent/skills/`.
+Agent skills for Cursor, Antigravity, Claude Code, GitHub Copilot, and DeepSeek Harness. Cursor/Claude discover these from `description` frontmatter; Copilot reads `.github/skills/`; Antigravity reads `.agent/skills/`.
 
 **Antigravity:** start with [antigravity-workspace](antigravity-workspace/SKILL.md). Manifest: [.agent/skills-manifest.json](../skills-manifest.json)
 
@@ -67,6 +67,7 @@ Agent skills for Cursor, Antigravity, and Claude Code. Cursor/Claude discover th
 | **Skills** | `.cursor/skills/*/SKILL.md` | Invoked when description matches — workflows/checklists that **point** at rules |
 
 DeepSeek Harness: `.dsh/skills/<name>/SKILL.md` is auto-discovered (project rank 100) and `.dsh/rules/*.md` mirrors the rule bodies for on-demand reading (index: `.dsh/AGENTS.md`).
+GitHub Copilot: `.github/skills/<name>/SKILL.md` is auto-discovered; scoped instructions live in `.github/instructions/`.
 
 Always-on rules: `mms-core`, `mms-completion-review`. Requestable (model-decided): `mms-agent-universal`. Scoped examples: `mms-performance`, `mms-migration-status`, `mms-dry`, `mms-dependencies`, `mms-structure-naming` (51 skills; rules: 2 always-on + 22 scoped).
 
@@ -84,6 +85,8 @@ pnpm install && pnpm typecheck && pnpm test
 | Antigravity | `.agent/skills/` (canonical) |
 | Cursor | `.cursor/skills/` |
 | Claude Code | `.claude/skills/` |
+| GitHub Copilot | `.github/skills/` |
+| DeepSeek Harness | `.dsh/skills/` |
 
 After editing skills or rules:
 

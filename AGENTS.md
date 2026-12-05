@@ -57,6 +57,10 @@ CLAUDE.md            ← thin wrapper: `@AGENTS.md` import + Claude-only notes
   AGENTS.md          # generated DeepSeek Harness index (rules + skills + load model)
   rules/             # generated mirror of .agent/rules (read on demand)
   skills/            # generated mirror of .agent/skills (DSH discovery root, rank 100)
+.github/
+  copilot-instructions.md # GitHub Copilot entry point; points to shared and scoped guidance
+  instructions/      # generated path-scoped rules from .cursor/rules/ (applyTo frontmatter)
+  skills/            # generated skill bundles from .agent/skills/
 ```
 
 Start here in Antigravity: **skill `antigravity-workspace`**.
@@ -177,8 +181,8 @@ Index: [.agent/skills/README.md](.agent/skills/README.md)
 
 | Artifact         | Canonical                                                             | Generated mirrors                                            |
 | ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Rules            | `.cursor/rules/*.mdc`                                                 | `.agent/rules/*.md`, `.claude/rules/*.md`, `.dsh/rules/*.md` |
-| Skills           | `.agent/skills/*/SKILL.md` (+ `scripts/`, `references/`, `examples/`) | `.cursor/skills/`, `.claude/skills/`, `.dsh/skills/`         |
+| Rules            | `.cursor/rules/*.mdc`                                                 | `.agent/rules/*.md`, `.claude/rules/*.md`, `.dsh/rules/*.md`, `.github/instructions/*.instructions.md` |
+| Skills           | `.agent/skills/*/SKILL.md` (+ `scripts/`, `references/`, `examples/`) | `.cursor/skills/`, `.claude/skills/`, `.dsh/skills/`, `.github/skills/` |
 | Workflows        | `.agent/workflows/*.md`                                               | `.claude/docs/workflows/` (commands read the canonical path) |
 | Docs (this file) | `AGENTS.md`                                                           | `CLAUDE.md` imports it                                       |
 
@@ -190,18 +194,19 @@ Rule **bodies** are identical modulo the rule-reference extension rewrite (`.mdc
 | Antigravity | `trigger: always_on \| model_decision` |
 | Claude Code | `paths:` (scoped) or none (always-on)  |
 
-Cross-references use `.mdc` in Cursor and `.md` in Antigravity/Claude — the sync script rewrites only rule-name references, never `.cursor/...` paths.
+Cross-references use `.mdc` in Cursor and `.md` in Antigravity, Claude, and Copilot — the sync script rewrites only rule-name references, never `.cursor/...` paths.
 
-**After editing standards (always-on `mms-core` rule):** every rule/skill/workflow edit must be
-mirrored to **all** trees — `.agent/`, `.cursor/`, `.claude/`, `.dsh/` — in the same change. Never
-hand-edit a generated mirror.
+**After editing standards (always-on `mms-core` rule):** every canonical rule/skill edit must be
+mirrored to every applicable tree — `.agent/`, `.cursor/`, `.claude/`, `.dsh/`, and GitHub Copilot's
+`.github/instructions/` / `.github/skills/` — in the same change. Workflow mirrors follow their
+defined targets. Never hand-edit a generated mirror.
 
 ```bash
 bash .agent/scripts/sync-all.sh              # regenerate mirrors (add --dry-run for a preview)
 node scripts/verify-rules-integrity.mjs      # gate: mirrors parity, frontmatter, paths, citations
 ```
 
-CI fails if the mirrors are out of sync (`git diff --exit-code -- .agent .cursor .claude .dsh`) or the verifier reports an error. Both run in `.github/workflows/ci.yml` — `sync-all.sh` regenerates `.dsh` (DeepSeek Harness) along with the other trees.
+CI fails if the mirrors are out of sync (`git diff --exit-code -- .agent .cursor .claude .dsh .github/instructions .github/skills`) or the verifier reports an error. Both run in `.github/workflows/ci.yml` — `sync-all.sh` regenerates every mirror.
 
 `.githooks/pre-commit` enforces the same thing locally: when a standards path is staged it regenerates every mirror, requires those mirrors to be staged with their source (`scripts/check-standards-staged.mjs`), then runs the verifier.
 

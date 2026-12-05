@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mirror MMS standards to Cursor, Antigravity, Claude Code, and DeepSeek Harness trees.
+# Mirror MMS standards to Cursor, Antigravity, Claude Code, DeepSeek Harness, and Copilot.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -25,5 +25,6 @@ bash .agent/scripts/sync-rules.sh "$@"
 bash .agent/scripts/sync-skills.sh "$@"
 bash .agent/scripts/sync-claude.sh "$@"
 bash .agent/scripts/sync-dsh.sh "$@"
+bash .agent/scripts/sync-github-copilot.sh "$@"
 
-echo "All agent mirrors synced (.agent, .cursor, .claude, .dsh)."
+echo "All agent mirrors synced (.agent, .cursor, .claude, .dsh, .github)."

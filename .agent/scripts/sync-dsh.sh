@@ -124,7 +124,7 @@ DeepSeek Harness loads project instructions from the repo-root \`AGENTS.md\` / \
 
 - \`.dsh/rules/<name>.md\` — full rule body, byte-identical to \`.agent/rules\`.
 - \`.dsh/skills/<name>/SKILL.md\` — full skill bundle (\`references/\`, \`scripts/\`, \`examples/\`, \`data/\` included).
-- Canonical sources: \`.cursor/rules/*.mdc\` (rules) and \`.agent/skills/*/SKILL.md\` (skills). Edit those, then run \`bash .agent/scripts/sync-all.sh\`.
+- Canonical sources: \`.cursor/rules/*.mdc\` (rules) and \`.agent/skills/*/SKILL.md\` (skills). Copilot mirrors these at \`.github/instructions/\` and \`.github/skills/\`. Edit canonical sources, then run \`bash .agent/scripts/sync-all.sh\`.
 
 ## Rules
 
