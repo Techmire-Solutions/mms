@@ -27,7 +27,8 @@ import {
 export type { DuplicateTierFilter };
 
 const DUP_PAGE_LIMIT = 50;
-const MAX_LOAD_ALL_PAGES = 40;
+// Backend CONTACT_DUPLICATE_MAX_PAIRS is 5,000 (100 pages of 50).
+const MAX_LOAD_ALL_PAGES = 100;
 
 export function useDuplicateDetectionState({
   onMerge,
@@ -37,7 +38,7 @@ export function useDuplicateDetectionState({
     deleteId: string | number,
     mergedData: Contact,
     keepUpdatedAt?: string,
-    options?: { silent?: boolean },
+    options?: { silent?: boolean; skipInvalidation?: boolean },
   ) => Promise<Contact | void>;
 }) {
   const { prefs, fieldConfigVersion } = useContactConfig();
@@ -156,27 +157,32 @@ export function useDuplicateDetectionState({
     }
   };
 
-  const resyncDuplicatePagesAfterMutation = async (loadAll = false): Promise<DuplicatePair[]> => {
-    invalidateContactsQueries(queryClient);
+  const reloadDuplicatePages = async (loadAll = false): Promise<DuplicatePair[]> => {
     const pagesToReload =
       loadAll || !hasMore
         ? MAX_LOAD_ALL_PAGES
         : Math.max(1, Math.ceil(Math.max(loadedPairs.length, DUP_PAGE_LIMIT) / DUP_PAGE_LIMIT));
+    const fetched = await fetchDuplicatePairPages({
+      startPage: 1,
+      maxPages: pagesToReload,
+      limit: DUP_PAGE_LIMIT,
+      initialTotal: 0,
+      fetchPage: fetchDuplicatesPage,
+      mapPair: (pair) => mapDuplicatePairToViewModel(pair, t),
+    });
+    setLoadedPairs(fetched.pairs);
+    setMergedPairIds(new Set());
+    setServerTotalOverride(fetched.total);
+    setHasMoreOverride(fetched.hasMore);
+    if (dupPage !== 1) setDupPage(1);
+    return fetched.pairs;
+  };
+
+  const resyncDuplicatePagesAfterMutation = async (loadAll = false): Promise<DuplicatePair[]> => {
+    // Pages are reloaded directly below; skip immediate duplicates refetch so page 1 does not clobber loadedPairs.
+    invalidateContactsQueries(queryClient, { includeDuplicates: false });
     try {
-      const fetched = await fetchDuplicatePairPages({
-        startPage: 1,
-        maxPages: pagesToReload,
-        limit: DUP_PAGE_LIMIT,
-        initialTotal: 0,
-        fetchPage: fetchDuplicatesPage,
-        mapPair: (pair) => mapDuplicatePairToViewModel(pair, t),
-      });
-      setLoadedPairs(fetched.pairs);
-      setMergedPairIds(new Set());
-      setServerTotalOverride(fetched.total);
-      setHasMoreOverride(fetched.hasMore);
-      if (dupPage !== 1) setDupPage(1);
-      return fetched.pairs;
+      return await reloadDuplicatePages(loadAll);
     } catch {
       await refetchPairs();
       return [];
@@ -196,6 +202,8 @@ export function useDuplicateDetectionState({
     try {
       // Loop until every matching pair is merged: the first pass only sees loaded pages,
       // and merges can surface new transitive pairs, so reload all pages and continue.
+      // Defer React Query invalidation until all rounds finish so 200+ merges do not
+      // trigger an invalidation storm (300 req/min rate limit) or clobber loadedPairs.
       const result = await runBatchMergeRounds({
         initialPairs: pairsToMerge,
         mergeRound: async (pairs) => {
@@ -204,15 +212,27 @@ export function useDuplicateDetectionState({
             keepIndex,
             async (keep, other) => {
               const payload = buildMergedContactWritePayload(keep, other, fieldConfigVersion);
-              return onMerge(keep.id, other.id, payload, keep.updatedAt, { silent: true });
+              return onMerge(keep.id, other.id, payload, keep.updatedAt, {
+                silent: true,
+                skipInvalidation: true,
+              });
             },
             (error) => reportClientError(error, { scope: "contacts.duplicate_batch_merge" }),
           );
           if (round.merged > 0) setTotalMergedCount((count) => count + round.merged);
           return round;
         },
-        reloadPairs: async () => selectPairs(await resyncDuplicatePagesAfterMutation(true)),
+        reloadPairs: async () => {
+          try {
+            return selectPairs(await reloadDuplicatePages(true));
+          } catch {
+            return [];
+          }
+        },
       });
+      if (result.merged > 0) {
+        invalidateContactsQueries(queryClient, { includeDuplicates: false });
+      }
 
       if (result.failed === 0) {
         notify.success(t(successKey, { count: result.merged }));
@@ -276,6 +296,7 @@ export function useDuplicateDetectionState({
     try {
       const savedSurvivor = await onMerge(keep.id, other.id, mergedResult, keep.updatedAt, {
         silent: true,
+        skipInvalidation: true,
       });
       setTotalMergedCount((count) => count + 1);
       setLoadedPairs((prev) =>

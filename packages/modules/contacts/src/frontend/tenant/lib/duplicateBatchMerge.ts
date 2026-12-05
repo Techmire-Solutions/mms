@@ -129,6 +129,28 @@ export function remapDuplicatePairsAfterMerge<T extends BatchMergePair>(
   return [...deduped.values()];
 }
 
+export interface RunBatchMergeOptions {
+  sleep?: (ms: number) => Promise<void>;
+}
+
+const DEFAULT_RATE_LIMIT_DELAY_MS = 5_000;
+const MIN_RATE_LIMIT_DELAY_MS = 1_000;
+const MAX_RATE_LIMIT_DELAY_MS = 65_000;
+
+function getRateLimitDelayMs(error: unknown): number | null {
+  if (typeof error !== "object" || error === null) return null;
+  const err = error as { status?: unknown; type?: unknown; retryAfterSeconds?: unknown };
+  if (err.status !== 429 && err.type !== "rate_limit_exceeded") return null;
+  const seconds = typeof err.retryAfterSeconds === "number" ? err.retryAfterSeconds : NaN;
+  if (!Number.isFinite(seconds) || seconds <= 0) return DEFAULT_RATE_LIMIT_DELAY_MS;
+  return Math.min(Math.max(seconds * 1_000, MIN_RATE_LIMIT_DELAY_MS), MAX_RATE_LIMIT_DELAY_MS);
+}
+
+const defaultSleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
 /**
  * Merges duplicate pairs sequentially with union-find contact remapping.
  *
@@ -138,13 +160,16 @@ export function remapDuplicatePairsAfterMerge<T extends BatchMergePair>(
  * 3. `B ↔ C` resolves both sides to `A` (`A === A`), so it is cleanly pruned as already resolved instead of failing.
  *
  * A single pair error never discards pairs that already merged; failures are collected with clear messages.
+ * Transient 429 rate-limit responses wait `Retry-After` and retry the pair once.
  */
 export async function runBatchMerge(
   pairs: readonly BatchMergePair[],
   keepIndex: Readonly<Record<string, number>>,
   onMergePair: (keep: Contact, other: Contact, pair: BatchMergePair) => Promise<Contact | void>,
   onPairError?: (error: unknown, pair: BatchMergePair) => void,
+  options?: RunBatchMergeOptions,
 ): Promise<BatchMergeResult> {
+  const sleep = options?.sleep ?? defaultSleep;
   let merged = 0;
   let failed = 0;
   let skippedAlreadyMerged = 0;
@@ -179,7 +204,15 @@ export async function runBatchMerge(
     const otherContact = latestContacts.get(otherId) ?? rawOther;
 
     try {
-      const savedSurvivor = await onMergePair(keepContact, otherContact, pair);
+      let savedSurvivor: Contact | void;
+      try {
+        savedSurvivor = await onMergePair(keepContact, otherContact, pair);
+      } catch (firstError) {
+        const retryDelayMs = getRateLimitDelayMs(firstError);
+        if (retryDelayMs === null) throw firstError;
+        await sleep(retryDelayMs);
+        savedSurvivor = await onMergePair(keepContact, otherContact, pair);
+      }
       mergedInto.set(otherId, keepId);
       if (savedSurvivor) {
         latestContacts.set(keepId, savedSurvivor);

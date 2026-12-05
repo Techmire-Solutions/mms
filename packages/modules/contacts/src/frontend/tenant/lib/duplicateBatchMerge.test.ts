@@ -213,4 +213,23 @@ describe("runBatchMergeRounds", () => {
     expect(reloadPairs).not.toHaveBeenCalled();
     expect(result.failed).toBe(1);
   });
+
+  it("retries a rate-limited (429) pair once after the Retry-After delay before marking it failed", async () => {
+    const rateLimitError = Object.assign(new Error("Too many requests"), {
+      status: 429,
+      retryAfterSeconds: 2,
+    });
+    const sleep = vi.fn(async () => undefined);
+    const onMerge = vi
+      .fn()
+      .mockRejectedValueOnce(rateLimitError)
+      .mockResolvedValueOnce(contact("a", "2026-01-02T00:00:00.000Z"));
+
+    const result = await runBatchMerge([pair("p1", "a", "b")], {}, onMerge, undefined, { sleep });
+
+    expect(sleep).toHaveBeenCalledWith(2000);
+    expect(onMerge).toHaveBeenCalledTimes(2);
+    expect(result.merged).toBe(1);
+    expect(result.failed).toBe(0);
+  });
 });

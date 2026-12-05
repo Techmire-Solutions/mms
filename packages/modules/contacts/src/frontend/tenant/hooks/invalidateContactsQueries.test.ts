@@ -39,4 +39,18 @@ describe("invalidateContactsQueries", () => {
     expect(keys).not.toContain(JSON.stringify(STUDENTS_QUERY_KEY));
     expect(keys).not.toContain(JSON.stringify(STUDENTS_METRICS_QUERY_KEY));
   });
+
+  it("marks duplicates stale without immediate refetch when includeDuplicates is false", () => {
+    const invalidateQueries = vi.fn();
+    const queryClient = { invalidateQueries } as unknown as QueryClient;
+
+    invalidateContactsQueries(queryClient, { includeDuplicates: false });
+
+    const duplicateCalls = invalidateQueries.mock.calls.filter(([arg]) => {
+      const key = (arg as { queryKey?: unknown[] }).queryKey;
+      return Array.isArray(key) && key.includes("duplicates");
+    });
+    expect(duplicateCalls).toHaveLength(1);
+    expect(duplicateCalls[0]?.[0]).toMatchObject({ refetchType: "none" });
+  });
 });

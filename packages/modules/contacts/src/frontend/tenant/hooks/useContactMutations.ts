@@ -73,9 +73,7 @@ export function useContactMutations() {
     onSuccess: invalidate,
   });
 
-  const mergeContactsMutation = tsrClient.contacts.merge.useMutation({
-    onSuccess: invalidate,
-  });
+  const mergeContactsMutation = tsrClient.contacts.merge.useMutation();
 
   const matchContactIdentity = tsrClient.contacts.identityMatch.useMutation();
 
@@ -180,12 +178,15 @@ export function useContactMutations() {
         merged?: Contact;
         /** `updatedAt` of the survivor the preview was computed from (409 guard). */
         keepUpdatedAt?: string;
+        /** Defer cache invalidation during batch merges so we invalidate once at the end. */
+        skipInvalidation?: boolean;
       }) => {
-        const { keepUpdatedAt, ...body } = payload;
+        const { keepUpdatedAt, skipInvalidation, ...body } = payload;
         const response = await mergeContactsMutation.mutateAsync({
           body,
           ...(keepUpdatedAt ? { headers: { "x-expected-updated-at": keepUpdatedAt } } : {}),
         });
+        if (!skipInvalidation) invalidate();
         return unwrapContactMutationBody<ContactWrappedResponse>(response);
       },
     },
