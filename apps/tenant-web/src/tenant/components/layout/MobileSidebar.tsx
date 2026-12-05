@@ -80,7 +80,10 @@ export default function MobileSidebar({
                   </span>
                 </div>
               )}
-              <span className="min-w-0 truncate text-sm font-semibold text-sidebar-foreground">
+              <span
+                className="min-w-0 truncate text-sm font-semibold text-sidebar-foreground"
+                title={branding.madrasaName || t("entry.productName")}
+              >
                 {branding.madrasaName || t("entry.productName")}
               </span>
             </Link>

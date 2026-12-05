@@ -38,7 +38,7 @@ export default function UsersPage(): React.JSX.Element {
       headerSubtitle={controller.t("page.users.subtitle")}
       headerActions={
         controller.effectiveTab === "work" && controller.effectiveSubTab === "users" ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {controller.canExport ? (
               <Button
                 variant="ghost"

@@ -208,7 +208,7 @@ export function CertificatePreview({
             <span style={{ fontSize: "24px", fontWeight: "700", color: result.grade.color }}>
               {result.grade.label}
             </span>
-            <span style={{ fontSize: "12px", color: PRINT_NEUTRAL.caption }}>
+            <span style={{ fontSize: "12px", color: PRINT_NEUTRAL.body }}>
               {t("examinations.certificatePreview.gradeLabel")}
             </span>
             <div style={{ width: "1px", height: "24px", background: result.grade.border }} />

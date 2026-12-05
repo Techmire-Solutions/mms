@@ -28,7 +28,8 @@ describe("syncStudentColumnRegistryWithFields", () => {
       [],
     );
     expect(next.find((col) => col.key === "status")?.enabled).toBe(false);
-    expect(next.find((col) => col.key === "dob")?.enabled).toBe(true);
+    // DOB is opt-in for a new Students layout; an active tab does not re-enable it.
+    expect(next.find((col) => col.key === "dob")?.enabled).toBe(false);
   });
 
   it("adds custom columns for enabled non-seed fields and drops them when disabled", () => {

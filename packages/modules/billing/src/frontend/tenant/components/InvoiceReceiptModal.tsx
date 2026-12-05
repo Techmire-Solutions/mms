@@ -4,9 +4,9 @@
  * fee-receipt template (`/api/templates/:key`) with the factory layout as fallback.
  */
 
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Printer, ReceiptText, FileCode2, CloudUpload } from "lucide-react";
-import { getPageDimensions } from "@mms/contracts";
+import { formatMoney, getPageDimensions } from "@mms/contracts";
 import type { Invoice } from "../lib/financeData";
 import { Button } from "@mms/ui";
 import { Modal } from "@mms/fe-core/components/Modal";
@@ -34,15 +34,44 @@ export const InvoiceReceiptModal = function InvoiceReceiptModal({
   const branding = useBranding();
   const { template } = useDocumentTemplate(FINANCE_TEMPLATE_STORAGE_KEY, DEFAULT_FINANCE_TEMPLATE);
   const printRef = useRef<HTMLDivElement>(null);
+  const [previewElement, setPreviewElement] = useState<HTMLDivElement | null>(null);
+  const [previewScale, setPreviewScale] = useState(1);
   const { handleExportTypst, handleExportZoho } = useInvoiceReceiptActions(
     invoices,
     branding.madrasaName,
   );
 
   const size = getPageDimensions(template.pageSize, template.orientation);
-  const allPayloads = invoices.map((invoice) =>
-    buildFinanceReceiptPayload(invoice, branding.madrasaName),
-  );
+
+  useEffect(() => {
+    if (!previewElement) return;
+    const updateScale = () => {
+      // p-4 leaves 16px of padding on each side; scale the page down rather than
+      // clipping it (RTL scroll containers otherwise start at the right edge).
+      const available = previewElement.clientWidth - 32;
+      setPreviewScale(Math.min(1, Math.max(0.25, available / size.width)));
+    };
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(previewElement);
+    return () => observer.disconnect();
+  }, [previewElement, size.width]);
+  const allPayloads = invoices.map((invoice) => {
+    const payload = buildFinanceReceiptPayload(invoice, branding.madrasaName);
+    const formatAmount = (value: string): string =>
+      formatMoney(value, invoice.currency, { useSymbol: true });
+    return {
+      ...payload,
+      totalAmount: `${t("finance.receipt.total")}: ${formatAmount(payload.totalAmount)}`,
+      paidAmount: t("finance.paidAmount", { amount: formatAmount(payload.paidAmount) }),
+      balance: t("finance.balance", { balance: formatAmount(payload.balance) }),
+      feeItems: payload.feeItems.map((item) => ({
+        ...item,
+        amount: formatAmount(item.amount),
+        paid: item.paid ? formatAmount(item.paid) : "",
+      })),
+    };
+  });
   // Both the offscreen print copy and the preview render one page per invoice, so
   // an unbounded selection would build hundreds of pages in the DOM/spooler.
   const batch = limitReceiptPrintBatch(allPayloads);
@@ -110,6 +139,7 @@ export const InvoiceReceiptModal = function InvoiceReceiptModal({
       {/* Offscreen 1:1 copy — the print source, without preview-only chrome. */}
       <div
         aria-hidden="true"
+        className="print:hidden"
         style={{
           position: "fixed",
           top: -99999,
@@ -142,6 +172,7 @@ export const InvoiceReceiptModal = function InvoiceReceiptModal({
         </p>
       )}
       <div
+        ref={setPreviewElement}
         role="region"
         tabIndex={0}
         aria-label={title}
@@ -152,13 +183,14 @@ export const InvoiceReceiptModal = function InvoiceReceiptModal({
           <div
             key={invoices[index]?.id ?? index}
             className="mx-auto"
-            style={{ width: size.width, height: size.height }}
+            style={{ width: size.width * previewScale, height: size.height * previewScale }}
           >
             <TemplateDocumentPreview
               template={template}
               data={payload}
               logoUrl={branding.logoUrl}
               isRtl={isRtl}
+              scale={previewScale}
               showBoundary
             />
           </div>

@@ -37,6 +37,8 @@ const screensDir = path.join(outDir, "screens");
 const statePath = path.join(outDir, "review-tenant.json");
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:5173";
+/** Operator console is a separate Vite app; it is not served by the tenant dev server. */
+const PLATFORM_BASE_URL = process.env.PLATFORM_BASE_URL ?? "http://localhost:5174";
 const PLATFORM_PASSWORD = "Pa$$w0rd123";
 const TENANT_TEMP_PASSWORD = "Madrasa@1234";
 const TENANT_PASSWORD = "Madrasa@5678";
@@ -203,6 +205,8 @@ async function provision() {
       madrasaName: "Al-Noor Model Madrasa",
       tagline: "Nurturing Knowledge & Character",
       adminName: "Ayesha Rahman",
+      adminGender: "female",
+      adminPasswordMode: "temporary",
       email: adminEmail,
       password: TENANT_TEMP_PASSWORD,
       currentPassword: PLATFORM_PASSWORD,
@@ -246,6 +250,14 @@ const tenantStoragePath = path.join(outDir, "tenant-storage.json");
 const platformStoragePath = path.join(outDir, "platform-storage.json");
 const manifestPath = path.join(outDir, "manifest.json");
 const ACK = "\u2713";
+/**
+ * The layout-shift observer can keep accumulating across same-context navigations
+ * (Playwright reuses one page for a whole locale plan). Recording the delta since
+ * the previous capture keeps `cls` per-surface instead of reporting the running
+ * total as if it were one page load. A real document reload resets the counter, in
+ * which case the raw value is already per-page.
+ */
+const clsCursor = new WeakMap();
 
 const CORE_SURFACES = [
   { name: "dashboard", path: "/", fullPage: true, axe: true },
@@ -460,7 +472,7 @@ async function loginTenantPage(page, state) {
 }
 
 async function loginPlatformPage(page, state) {
-  await page.goto(`${state.baseUrl}/platform/login`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${PLATFORM_BASE_URL}/platform/login`, { waitUntil: "domcontentloaded" });
   await page.locator("#platform-email").or(page.locator("#platform-setup-email")).first().waitFor({
     state: "visible",
     timeout: 30_000,
@@ -586,6 +598,19 @@ async function capture(page, surface, contextLabel, options = {}) {
     fullPage: Boolean(surface.fullPage),
   });
   const metrics = await collectMetrics(page);
+  const rawCls = metrics.cls;
+  const timeOrigin = await page.evaluate(() => performance.timeOrigin).catch(() => 0);
+  const previous = clsCursor.get(page);
+  // A real document load resets the observer; a same-document navigation keeps
+  // accumulating. `timeOrigin` distinguishes the two so the reported number is
+  // always the shift produced by this surface, never the running session total.
+  const cls =
+    !previous || previous.timeOrigin !== timeOrigin
+      ? rawCls
+      : rawCls >= previous.cls
+        ? rawCls - previous.cls
+        : rawCls;
+  clsCursor.set(page, { cls: rawCls, timeOrigin });
   const axe = options.axe ? await axeSummary(page) : [];
   const entry = {
     name,
@@ -595,6 +620,7 @@ async function capture(page, surface, contextLabel, options = {}) {
     path: surface.path,
     capturedAt: new Date().toISOString(),
     ...metrics,
+    cls: Number(cls.toFixed(4)),
     axe,
   };
   record(entry);
@@ -710,7 +736,7 @@ async function capturePlatform(browser, state) {
     });
     const page = await context.newPage();
     for (const surface of PLATFORM_SURFACES) {
-      await page.goto(`${state.baseUrl}${surface.path}`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${PLATFORM_BASE_URL}${surface.path}`, { waitUntil: "domcontentloaded" });
       await settle(page, { main: false });
       await capture(page, surface, ctx.label, { axe: true });
     }
@@ -733,7 +759,11 @@ async function captureEntry(browser, state) {
       { name: "tenant-login", path: `/login`, tenant: true },
       { name: "tenant-not-found", path: "/tenant-not-found?subdomain=missing-review" },
     ]) {
-      const origin = surface.tenant ? state.tenantOrigin : state.baseUrl;
+      const origin = surface.tenant
+        ? state.tenantOrigin
+        : surface.name === "platform-login"
+          ? PLATFORM_BASE_URL
+          : state.baseUrl;
       await page.goto(`${origin}${surface.path}`, { waitUntil: "domcontentloaded" });
       await settle(page, { main: false });
       await capture(page, surface, `${ctx.label}-en`, { axe: true });
@@ -900,7 +930,7 @@ async function captureStates(browser, state) {
     .catch(() => undefined);
   await page.waitForTimeout(800);
   await page
-    .getByRole("button", { name: /^Student$/ })
+    .getByRole("button", { name: /Enroll Student|Add Student|Register student/i })
     .first()
     .click();
   await page.locator('[role="dialog"]').first().waitFor({ state: "visible", timeout: 8_000 });
@@ -966,23 +996,33 @@ async function captureStates(browser, state) {
     storageState: platformStoragePath,
   });
   const platformPage = await platform.newPage();
-  await platformPage.goto(`${state.baseUrl}/platform/dashboard`, { waitUntil: "domcontentloaded" });
+  await platformPage.goto(`${PLATFORM_BASE_URL}/platform/dashboard`, {
+    waitUntil: "domcontentloaded",
+  });
   await settle(platformPage, { main: false });
-  await platformPage
-    .getByRole("button", { name: /Create New Madrasa/i })
-    .first()
-    .click();
-  await platformPage
-    .locator('[role="dialog"]')
-    .first()
-    .waitFor({ state: "visible", timeout: 8_000 });
-  await platformPage.waitForTimeout(700);
-  await capture(
-    platformPage,
-    { name: "platform-create-dialog", path: "/platform/dashboard", fullPage: false },
-    "1440-light-en",
-    { axe: true },
-  );
+  // The onboarding CTA is permission/environment dependent; do not fail the whole
+  // state corpus when this optional surface is unavailable.
+  const createMadrasa = platformPage.getByRole("button", { name: /Create New Madrasa/i }).first();
+  const canCaptureCreate = await createMadrasa
+    .waitFor({ state: "visible", timeout: 8_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (canCaptureCreate) {
+    await createMadrasa.click();
+    await platformPage
+      .locator('[role="dialog"]')
+      .first()
+      .waitFor({ state: "visible", timeout: 8_000 });
+    await platformPage.waitForTimeout(700);
+    await capture(
+      platformPage,
+      { name: "platform-create-dialog", path: "/platform/dashboard", fullPage: false },
+      "1440-light-en",
+      { axe: true },
+    );
+  } else {
+    console.warn("[states] platform create CTA not available — skipped");
+  }
   await platform.close();
 }
 

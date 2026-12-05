@@ -118,6 +118,7 @@ export function BrandSemanticPreviewActionsTab({
                 key={`chart-${index}`}
                 className="h-6 flex-1 rounded-md border border-border/80 shadow-2xs transition-transform hover:scale-105"
                 style={{ backgroundColor: hex }}
+                role="img"
                 aria-label={t("theme.chartPreviewSwatch", { index: index + 1 })}
               />
             ))}

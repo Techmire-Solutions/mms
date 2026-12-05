@@ -2,7 +2,7 @@ import React from "react";
 import type { QuestionBankConfig } from "../hooks/useQuestionBankConfig";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { ModuleWorkListStateShell } from "@mms/fe-core/components/ModuleWorkListStateShell";
-import { EmptyState } from "@mms/ui";
+import { Button, EmptyState } from "@mms/ui";
 import { QuestionsList } from "./QuestionsList";
 import type { useQuestionBankFilters } from "../hooks/useQuestionBankFilters";
 import type { useQuestionBankWorkController } from "../hooks/useQuestionBankWorkController";
@@ -23,6 +23,8 @@ interface QuestionBankListContentProps {
   onColumnResize?: (key: string, width: number) => void;
   onToggleSelectedQuestion?: (id: string, checked: boolean) => void;
   onRowClick?: (id: string) => void;
+  /** Opens the create-question form from the empty state. */
+  onAddQuestion?: () => void;
   t: TranslationFunction;
 }
 
@@ -41,6 +43,7 @@ export function QuestionBankListContent({
   onColumnResize,
   onToggleSelectedQuestion,
   onRowClick,
+  onAddQuestion,
   t,
 }: QuestionBankListContentProps) {
   const {
@@ -92,7 +95,18 @@ export function QuestionBankListContent({
       loadingLabel={t("common.loading")}
     >
       {pageQuestions.length === 0 ? (
-        <EmptyState variant="dashed" title={t("questionBank.noQuestions")} className="py-14" />
+        <EmptyState
+          variant="dashed"
+          title={t("questionBank.noQuestions")}
+          className="py-14"
+          action={
+            canWrite && onAddQuestion ? (
+              <Button variant="primary" onClick={onAddQuestion}>
+                {t("questionBank.createQuestion")}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <QuestionsList
           viewMode={viewMode}

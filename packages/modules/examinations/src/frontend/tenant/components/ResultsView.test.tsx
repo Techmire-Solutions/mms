@@ -65,6 +65,7 @@ describe("ResultsView Component", () => {
     expect(html).toContain("Tajweed Test");
     expect(html).toContain("Results Stats");
     expect(html).toContain("Rankings List");
+    expect(html).toContain("text-primary-foreground");
   });
 
   it("hides the ranks, averages and certificate entry when the marks list is incomplete", () => {

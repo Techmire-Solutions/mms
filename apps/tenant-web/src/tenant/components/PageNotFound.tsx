@@ -27,12 +27,15 @@ export default function PageNotFound(): React.JSX.Element {
       <div className="max-w-md w-full">
         <div className="text-center space-y-6">
           <div className="space-y-2">
-            <h1 className="text-7xl font-light text-muted-foreground/40">404</h1>
+            {/* Decorative status numeral: the page's real heading follows below. */}
+            <p aria-hidden="true" className="text-7xl font-light text-muted-foreground">
+              404
+            </p>
             <div className="h-0.5 w-16 bg-border mx-auto" aria-hidden />
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-2xl font-medium text-foreground">{t("page.notFound.title")}</h2>
+            <h1 className="text-2xl font-medium text-foreground">{t("page.notFound.title")}</h1>
             <p className="text-muted-foreground leading-relaxed">
               {t("page.notFound.message", { path: location.pathname })}
             </p>

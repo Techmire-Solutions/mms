@@ -77,6 +77,32 @@ vi.mock("@mms/fe-core/components/DatePicker", () => ({
 }));
 
 describe("ExaminationFormFields Component", () => {
+  it("explains the empty class list instead of rendering a blank required field", () => {
+    const html = renderToStaticMarkup(
+      <ExaminationFormFields
+        t={((key: string) => key) as unknown as never}
+        errors={{}}
+        examDraft={{
+          name: "Annual Exam",
+          subject: "Hifz",
+          totalMarks: 100,
+          passingMarks: 50,
+          duration: 90,
+          date: "2025-01-01",
+          classIds: [],
+          description: "",
+          status: "upcoming",
+        }}
+        exam={null}
+        classes={[]}
+        updateDraft={vi.fn()}
+        getFieldError={() => undefined}
+      />,
+    );
+
+    expect(html).toContain("examinations.form.noClasses");
+  });
+
   it("renders exam input fields and assigned classes", () => {
     const html = renderToStaticMarkup(
       <ExaminationFormFields

@@ -188,7 +188,7 @@ export function PaymentForm({
       </span>
       <div className="flex items-center gap-1.5">
         <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-success/10 text-success font-semibold border border-success/20 text-xs">
-          {t("finance.balance", {
+          {t("finance.remainingAfterPayment", {
             balance: formatCurrency(
               balance - (tryParseMoneyAmountNumber(paymentDraft.amount) ?? 0),
             ),

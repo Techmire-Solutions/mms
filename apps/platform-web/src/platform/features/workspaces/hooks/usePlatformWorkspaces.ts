@@ -23,6 +23,50 @@ export {
 
 export type PlatformWorkspacesListParams = PlatformWorkspacesListQuery;
 
+/** Stable query key for one workspace directory page (shared by single/all hooks). */
+export function workspaceListQueryKey(params: PlatformWorkspacesListQuery) {
+  return PLATFORM_QUERY_KEYS.workspaceList({
+    page: params.page ?? 1,
+    limit: params.limit ?? 25,
+    search: params.search ?? "",
+    status: params.status ?? "all",
+    sortField: params.sortField ?? "name",
+    sortDir: params.sortDir ?? "asc",
+    dateFrom: params.dateFrom ?? "",
+    dateTo: params.dateTo ?? "",
+  });
+}
+
+/** Fetch one workspace directory page; shared by the paginated and all-pages hooks. */
+export async function fetchPlatformWorkspacesPage(
+  params: PlatformWorkspacesListQuery,
+  signal?: AbortSignal,
+): Promise<PlatformWorkspaceListResponse> {
+  const response = await apiContract.platform.listWorkspaces({
+    query: {
+      page: params.page ?? 1,
+      limit: params.limit ?? 25,
+      ...(params.search?.trim() ? { search: params.search.trim() } : {}),
+      ...(params.status && params.status !== "all" ? { status: params.status } : {}),
+      ...(params.sortField ? { sortField: params.sortField } : {}),
+      ...(params.sortDir ? { sortDir: params.sortDir } : {}),
+      ...(params.dateFrom ? { dateFrom: params.dateFrom } : {}),
+      ...(params.dateTo ? { dateTo: params.dateTo } : {}),
+    },
+    signal,
+    fetchOptions: { signal },
+  });
+  if (response.status !== 200) {
+    const errorBody = response.body as { message?: string; type?: string } | undefined;
+    throw new ApiError(
+      response.status,
+      errorBody?.message ?? "Failed to load platform workspaces",
+      errorBody?.type,
+    );
+  }
+  return response.body as PlatformWorkspaceListResponse;
+}
+
 /** Paginated platform workspace directory — params drive the query key. */
 export function usePlatformWorkspaces(params: PlatformWorkspacesListParams = {}) {
   const { isPlatformAuthenticated, canWorkspaces } = usePlatformPermissions();
@@ -38,43 +82,8 @@ export function usePlatformWorkspaces(params: PlatformWorkspacesListParams = {})
   };
 
   const query = useQuery({
-    queryKey: PLATFORM_QUERY_KEYS.workspaceList({
-      page: listParams.page,
-      limit: listParams.limit,
-      search: listParams.search ?? "",
-      status: listParams.status ?? "all",
-      sortField: listParams.sortField ?? "name",
-      sortDir: listParams.sortDir ?? "asc",
-      dateFrom: listParams.dateFrom ?? "",
-      dateTo: listParams.dateTo ?? "",
-    }),
-    queryFn: async ({ signal }) => {
-      const response = await apiContract.platform.listWorkspaces({
-        query: {
-          page: listParams.page,
-          limit: listParams.limit,
-          ...(listParams.search?.trim() ? { search: listParams.search.trim() } : {}),
-          ...(listParams.status && listParams.status !== "all"
-            ? { status: listParams.status }
-            : {}),
-          ...(listParams.sortField ? { sortField: listParams.sortField } : {}),
-          ...(listParams.sortDir ? { sortDir: listParams.sortDir } : {}),
-          ...(listParams.dateFrom ? { dateFrom: listParams.dateFrom } : {}),
-          ...(listParams.dateTo ? { dateTo: listParams.dateTo } : {}),
-        },
-        signal,
-        fetchOptions: { signal },
-      });
-      if (response.status !== 200) {
-        const errorBody = response.body as { message?: string; type?: string } | undefined;
-        throw new ApiError(
-          response.status,
-          errorBody?.message ?? "Failed to load platform workspaces",
-          errorBody?.type,
-        );
-      }
-      return response.body as PlatformWorkspaceListResponse;
-    },
+    queryKey: workspaceListQueryKey(listParams),
+    queryFn: ({ signal }) => fetchPlatformWorkspacesPage(listParams, signal),
     enabled: isPlatformAuthenticated && canWorkspaces,
     staleTime: 60_000,
     placeholderData: keepPreviousData,

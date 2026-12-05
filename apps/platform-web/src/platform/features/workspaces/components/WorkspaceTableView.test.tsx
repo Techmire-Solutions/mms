@@ -58,7 +58,7 @@ describe("WorkspaceTableView column sizing and overflow contract", () => {
     const table = doc.querySelector("table");
     expect(table).not.toBeNull();
     const tableMinWidth = Number.parseInt(table?.style.minWidth ?? "0", 10);
-    // Selection (48) + madrasaName (300) + enabled (160) + emailVerification (208) + createdAt (144) + actions (288) = 1148
+    // Selection (48) + madrasaName (300) + enabled (160) + emailVerification (208) + createdAt (144) + actions (240) = 1100
     expect(tableMinWidth).toBeGreaterThanOrEqual(1100);
 
     const headers = [...doc.querySelectorAll<HTMLTableCellElement>("thead th")];
@@ -85,7 +85,7 @@ describe("WorkspaceTableView column sizing and overflow contract", () => {
     const doc = new DOMParser().parseFromString(html, "text/html");
 
     const actionsCell = doc.querySelector("tbody tr td:last-child");
-    expect(actionsCell?.className).toContain("w-72");
+    expect(actionsCell?.className).toContain("w-60");
     expect(actionsCell?.className).toContain("overflow-hidden");
 
     const actionsWrapper = actionsCell?.firstElementChild;

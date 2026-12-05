@@ -359,6 +359,7 @@
     "test:db:coverage:finance": "vitest run --config vitest.db.config.ts --coverage --coverage.include='src/backend/repository/**' --coverage.include='src/backend/routes/**' --coverage.include='src/backend/ledgerPosting/**' --coverage.include='src/backend/accounting.service.ts' --coverage.reportsDirectory=coverage-finance-db --coverage.reporter=json"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.10",
     "@mms/be-core": "workspace:*",
     "@mms/contracts": "workspace:*",
     "@mms/db": "workspace:*",
@@ -368,16 +369,15 @@
     "@ts-rest/core": "^3.52.1",
     "@ts-rest/fastify": "^3.52.1",
     "drizzle-orm": "catalog:",
-    "lru-cache": "^11.5.3",
-    "lucide-react": "^1.78.0",
-    "recharts": "^3.3.0",
-    "zod": "catalog:",
     "framer-motion": "^14.14.0",
-    "react-hook-form": "^7.92.0",
-    "@hookform/resolvers": "^7.0.8",
-    "react-router-dom": "^7.18.6",
     "html2canvas": "^1.4.1",
-    "jspdf": "^4.2.1"
+    "jspdf": "^4.2.1",
+    "lru-cache": "^11.5.4",
+    "lucide-react": "^1.87.0",
+    "react-hook-form": "^7.92.0",
+    "react-router-dom": "catalog:",
+    "recharts": "^3.11.3",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "fastify": "^5.12.8",
@@ -386,16 +386,16 @@
   },
   "devDependencies": {
     "@mms/eslint-config": "workspace:*",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "fastify": "catalog:",
     "happy-dom": "^21.0.4",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "~7.0.2",
     "vite": "catalog:",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }

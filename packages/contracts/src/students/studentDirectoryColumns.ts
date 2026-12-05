@@ -48,6 +48,7 @@ export const STUDENT_DIRECTORY_COLUMN_SURFACES = [
     exportLabel: "Gender",
     width: 100,
     sortable: true,
+    defaultEnabled: false,
     mapping: { tabId: "basic", fieldId: "gender" },
   },
   {
@@ -94,6 +95,7 @@ export const STUDENT_DIRECTORY_COLUMN_SURFACES = [
     exportLabel: "Date of Birth",
     width: 120,
     sortable: true,
+    defaultEnabled: false,
     mapping: { tabId: "basic", fieldId: "dob" },
   },
   {
@@ -110,6 +112,7 @@ export const STUDENT_DIRECTORY_COLUMN_SURFACES = [
     exportLabel: "Parents",
     width: 150,
     sortable: false,
+    defaultEnabled: false,
     mapping: { tabId: "basic", fieldId: "contactRelationships" },
   },
 
@@ -143,6 +146,7 @@ export const STUDENT_DIRECTORY_COLUMN_SURFACES = [
     exportLabel: "Registration Date",
     width: 140,
     sortable: true,
+    defaultEnabled: false,
     mapping: { tabId: "registration", fieldId: "registeredDate" },
   },
   {

@@ -36,6 +36,26 @@ export interface FormFooterErrorChipProps {
   title?: string;
 }
 
+/** Neutral "still required" hint — used before a submit attempt, never as an error. */
+export function FormFooterHintChip({
+  children,
+  className,
+  title,
+}: FormFooterErrorChipProps): React.JSX.Element {
+  return (
+    <Badge
+      as="span"
+      tone="muted"
+      size="sm"
+      role="status"
+      title={title}
+      className={cn("gap-1.5 px-2.5 py-1 font-bold", className)}
+    >
+      {children}
+    </Badge>
+  );
+}
+
 /** Destructive required chip — Badge tone=destructive. */
 export function FormFooterErrorChip({
   children,

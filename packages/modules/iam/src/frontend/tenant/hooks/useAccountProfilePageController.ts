@@ -1,10 +1,10 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { calculateProfileCompleteness, type FieldConfig } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useTenantProfile } from "../host/useTenantProfile";
 import { genderAvatarGradient } from "@mms/fe-core/ui/semanticTone";
 import { useAccountProfileContactActions } from "./useAccountProfileContactActions";
 import { useAccountProfileSecurityActions } from "./useAccountProfileSecurityActions";
+import { computeAccountProfileCompleteness } from "../lib/accountProfileCompleteness";
 
 export function useAccountProfilePageController() {
   const { t } = useTranslation();
@@ -17,14 +17,7 @@ export function useAccountProfilePageController() {
 
   const loginVerified = Boolean(profile?.emailVerifiedAt);
 
-  const completeness = profile?.contact
-    ? calculateProfileCompleteness(profile.contact, {
-        fields: {},
-        version: 1,
-        enabledTabs: [],
-        requiredTabs: [],
-      } satisfies FieldConfig)
-    : 0;
+  const completeness = computeAccountProfileCompleteness(profile?.contact);
 
   const avatarGradient = genderAvatarGradient(profile?.contact?.gender ?? "");
 

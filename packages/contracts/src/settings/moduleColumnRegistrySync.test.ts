@@ -106,6 +106,20 @@ describe("syncModuleColumnRegistryWithFields (Students config)", () => {
     });
     expect(next.find((col) => col.key === "status")?.enabled).toBe(false);
     expect(next.find((col) => col.key === "grNumber")?.enabled).toBe(false);
+    // DOB is opt-in for a new Students layout; its active tab no longer re-enables it.
+    expect(next.find((col) => col.key === "dob")?.enabled).toBe(false);
+  });
+
+  it("keeps an explicit user opt-in when the governing field is active", () => {
+    const optedIn = DEFAULT_STUDENT_COLUMN_REGISTRY.map((col) =>
+      col.key === "dob" ? { ...col, enabled: true } : col,
+    );
+    const next = syncModuleColumnRegistryWithFields({
+      ...studentOpts,
+      columnRegistry: optedIn,
+      fields: studentBaseFields,
+      enabledTabIds: [],
+    });
     expect(next.find((col) => col.key === "dob")?.enabled).toBe(true);
   });
 

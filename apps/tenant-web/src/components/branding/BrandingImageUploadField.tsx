@@ -95,16 +95,6 @@ export function ImageUploadField({
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       <div
-        role="button"
-        tabIndex={0}
-        aria-labelledby={id}
-        aria-describedby={error ? `${hintId} ${errorId}` : hintId}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            inputRef.current?.click();
-          }
-        }}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -116,42 +106,50 @@ export function ImageUploadField({
           const file = e.dataTransfer.files[0];
           if (file) void processFile(file);
         }}
-        onClick={() => !uploading && inputRef.current?.click()}
         className={cn(
-          "flex items-center gap-4 rounded-xl border border-dashed p-4 transition-colors cursor-pointer",
+          "flex items-center gap-4 rounded-xl border border-dashed p-4 transition-colors",
           dragging
             ? "border-primary bg-primary/5"
             : "border-border bg-muted/20 hover:border-primary/40 hover:bg-muted/30",
           uploading && "pointer-events-none opacity-70",
         )}
       >
-        <div
-          className={cn(
-            "relative flex shrink-0 items-center justify-center overflow-hidden border border-border bg-background",
-            previewClass,
-          )}
+        <button
+          type="button"
+          aria-labelledby={id}
+          aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+          onClick={() => inputRef.current?.click()}
+          disabled={uploading}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-default"
         >
-          {uploading ? (
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
-          ) : value ? (
-            <img
-              src={value}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <ImageIcon className="h-5 w-5 text-muted-foreground" aria-hidden />
-          )}
-        </div>
+          <span
+            className={cn(
+              "relative flex shrink-0 items-center justify-center overflow-hidden border border-border bg-background",
+              previewClass,
+            )}
+          >
+            {uploading ? (
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
+            ) : value ? (
+              <img
+                src={value}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <ImageIcon className="h-5 w-5 text-muted-foreground" aria-hidden />
+            )}
+          </span>
 
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-foreground">
-            {value ? t("branding.imageReplace") : t("branding.imageDropBrowse")}
-          </p>
-          <FieldHint id={hintId}>{hint}</FieldHint>
-        </div>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium text-foreground">
+              {value ? t("branding.imageReplace") : t("branding.imageDropBrowse")}
+            </span>
+            <FieldHint id={hintId}>{hint}</FieldHint>
+          </span>
+        </button>
 
         {value && !uploading && (
           <Button
@@ -160,8 +158,7 @@ export function ImageUploadField({
             size="icon"
             className="shrink-0"
             aria-label={t("branding.imageRemoveAria", { label })}
-            onClick={(event) => {
-              event.stopPropagation();
+            onClick={() => {
               onClear();
               setError(null);
             }}

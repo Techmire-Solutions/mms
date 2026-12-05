@@ -1,5 +1,5 @@
 import React from "react";
-import { Coins, DollarSign, FileText } from "lucide-react";
+import { Coins, FileText } from "lucide-react";
 import { Input } from "@mms/ui";
 import { DatePicker } from "@mms/fe-core/components/DatePicker";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
@@ -50,7 +50,7 @@ export function PaymentFormFields({
             error={errors.amount}
           >
             <div className="relative flex items-center group/input">
-              <DollarSign className="absolute start-3.5 w-4 h-4 text-muted-foreground/60 group-focus-within/input:text-primary transition-colors pointer-events-none" />
+              <Coins className="absolute start-3.5 w-4 h-4 text-muted-foreground/60 group-focus-within/input:text-primary transition-colors pointer-events-none" />
               <Input
                 id="payment-amount-input"
                 name="amount"

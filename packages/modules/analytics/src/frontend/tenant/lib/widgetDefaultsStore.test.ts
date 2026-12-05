@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { areDashboardWidgetsDuplicate } from "@mms/contracts";
 
 const { getObject, saveObject, readObjectLocal } = vi.hoisted(() => ({
   getObject: vi.fn(),
@@ -84,6 +85,22 @@ describe("buildDefaultCustomWidgets", () => {
     const widgets = buildDefaultCustomWidgets();
     expect(widgets.length).toBeGreaterThan(0);
     expect(widgets.some((w) => w.id === "def-card-admin-students")).toBe(true);
+  });
+
+  it("never seeds two functionally identical widgets", () => {
+    // The server rejects a whole batch when two entries share a configuration
+    // (`PUT /api/dashboard/widgets` → 400 duplicate). That made the one-time
+    // local→server seed fail on every fresh workspace, leaving the dashboard
+    // with no metric cards at all.
+    const widgets = buildDefaultCustomWidgets();
+    const duplicates = widgets.flatMap((widget, index) =>
+      widgets
+        .slice(0, index)
+        .filter((earlier) => areDashboardWidgetsDuplicate(widget, earlier))
+        .map((earlier) => `${earlier.id} ↔ ${widget.id}`),
+    );
+
+    expect(duplicates).toEqual([]);
   });
 });
 

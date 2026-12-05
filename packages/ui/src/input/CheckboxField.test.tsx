@@ -53,6 +53,18 @@ describe("CheckboxField", () => {
     expect(box?.getAttribute("aria-describedby")).toBe("field-check-description");
   });
 
+  it("keeps the disabled hint readable while dimming only the label", async () => {
+    await act(async () => {
+      root.render(<Harness disabled />);
+    });
+    const label = container.querySelector<HTMLLabelElement>('label[for="field-check"]');
+    const description = container.querySelector<HTMLElement>("#field-check-description");
+    const descriptionGroup = description?.parentElement;
+
+    expect(label?.className).toContain("opacity-60");
+    expect(descriptionGroup?.className).not.toContain("opacity-60");
+  });
+
   it("toggles once when the label is clicked", async () => {
     await act(async () => {
       root.render(<Harness />);

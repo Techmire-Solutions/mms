@@ -86,6 +86,27 @@ describe("StatCard Component", () => {
     expect(html).toContain('title="New this period"');
   });
 
+  it("exposes the full subtitle when the compact card truncates it", () => {
+    const html = renderToStaticMarkup(
+      <StatCard label="API latency" value="12 ms" sub="Average latency: 12 ms" variant="compact" />,
+    );
+
+    expect(html).toContain('title="Average latency: 12 ms"');
+  });
+
+  it("hides the decorative compact icon below sm so the label keeps the card width", () => {
+    const html = renderToStaticMarkup(
+      <StatCard label="Total enrollments" value={0} variant="compact" icon={Users} />,
+    );
+
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const iconBox = [...doc.querySelectorAll('[aria-hidden="true"]')].find((element) =>
+      element.className.includes("sm:flex"),
+    );
+    expect(iconBox?.className).toContain("hidden");
+    expect(iconBox?.className).toContain("sm:flex");
+  });
+
   it("supports interactive button mode with aria-pressed", () => {
     const html = renderToStaticMarkup(
       <StatCard label="Interactive Card" value="100" onClick={() => {}} isActive={true} />,

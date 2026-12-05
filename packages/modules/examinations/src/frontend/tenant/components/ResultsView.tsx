@@ -69,7 +69,7 @@ export function ResultsView({
                 role="radio"
                 aria-checked={isSelected}
                 onClick={() => setSelectedExam(examOption.id)}
-                className={`px-3.5 py-2 rounded-lg border text-sm font-semibold transition-all ${isSelected ? "border-primary bg-primary/5 text-primary" : "border-border bg-card hover:bg-muted text-foreground"}`}
+                className={`px-3.5 py-2 rounded-lg border text-sm font-semibold transition-all ${isSelected ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-card hover:bg-muted text-foreground"}`}
               >
                 {examOption.name}
               </Button>

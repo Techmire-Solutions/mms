@@ -32,6 +32,7 @@ const EXAMINATION_EXAM_COLUMN_KINDS: Readonly<Record<string, ModuleColumnKind>> 
 export function buildExaminationExamWorkColumnRegistry(
   labels: ExaminationExamWorkColumnLabels,
 ): ModuleColumnRegistryEntry[] {
+  const defaultEnabled = new Set(["name", "subject", "date", "status", "totalMarks", "classes"]);
   return createColumnRegistry(
     [
       "name",
@@ -47,7 +48,11 @@ export function buildExaminationExamWorkColumnRegistry(
     labels,
     true,
     EXAMINATION_EXAM_COLUMN_KINDS,
-  );
+  ).map((column) => ({
+    ...column,
+    enabled: defaultEnabled.has(column.key),
+    ...(column.key === "classes" ? { width: 180 } : {}),
+  }));
 }
 
 export interface ExaminationResultsWorkColumnLabels {

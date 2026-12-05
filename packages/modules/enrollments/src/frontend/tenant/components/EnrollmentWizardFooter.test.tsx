@@ -26,6 +26,8 @@ describe("EnrollmentWizardFooter Component", () => {
 
     expect(html).toContain("common.cancel");
     expect(html).toContain("common.next");
+    expect(html).toContain("sticky bottom-0");
+    expect(html).toContain("bg-card/95");
   });
 
   it("renders Submit button on final step", () => {

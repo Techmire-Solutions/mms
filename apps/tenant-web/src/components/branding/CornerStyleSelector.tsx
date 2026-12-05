@@ -145,7 +145,7 @@ export default function CornerStyleSelector({
           value={[currentPx]}
           onValueChange={handleSliderChange}
           aria-label={t("theme.cornerStyleTitle")}
-          aria-valuetext={valueText}
+          formatValueText={() => valueText}
           className="py-2"
         />
 

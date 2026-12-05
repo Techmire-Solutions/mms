@@ -8,20 +8,21 @@
     "test:e2e:prod": "E2E_TARGET=production playwright test --grep @smoke",
     "test:e2e:smoke": "playwright test --grep @smoke",
     "test:e2e:local": "playwright test --grep-invert @local-only",
+    "test:visual": "VISUAL=1 playwright test @visual",
     "lint": "node -r ../scripts/eslint-ts-compat.cjs node_modules/eslint/bin/eslint.js --cache --cache-strategy content --cache-location node_modules/.cache/eslint/ . --quiet",
     "merge-reports": "playwright merge-reports",
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/typecheck.tsbuildinfo"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@mms/contracts": "workspace:*",
     "@mms/eslint-config": "workspace:*",
-    "@playwright/test": "^1.65.1",
-    "@types/node": "^26.6.6",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
     "axe-core": "^4.14.1",
-    "eslint": "^10.15.0",
-    "globals": "^17.14.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "typescript": "~7.0.2",
     "typescript-eslint": "^8.74.0"
   }

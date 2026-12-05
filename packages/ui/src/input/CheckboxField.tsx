@@ -59,12 +59,12 @@ export function CheckboxField({
           onCheckedChange={onCheckedChange}
           className={cn("mt-3.5", checkboxClassName)}
         />
-        <div className={cn("min-w-0 flex-1 py-3", disabled && "opacity-60")}>
+        <div className="min-w-0 flex-1 py-3">
           <label
             htmlFor={resolvedId}
             className={cn(
               "block cursor-pointer text-sm font-medium text-foreground",
-              disabled && "cursor-not-allowed",
+              disabled && "cursor-not-allowed opacity-60",
               labelClassName,
             )}
           >

@@ -25,6 +25,7 @@ export function PaymentMethodSummary({
 
   return (
     <div
+      role="group"
       className="grid grid-cols-2 gap-3 sm:grid-cols-4"
       aria-label={t("finance.paymentsByMethod")}
     >
@@ -86,6 +87,7 @@ export function PaymentLogHeader({
 
   return (
     <CardTitleBar
+      className="w-full min-w-0 sm:flex-1"
       icon={<CreditCard className="h-4 w-4 text-muted-foreground" />}
       title={t("finance.paymentLog")}
       actions={

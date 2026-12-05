@@ -23,6 +23,10 @@ runAfterFirstPaint(() => {
   void import("@mms/fe-core/reporting/clientErrorReporting").then(({ initErrorReporting }) =>
     initErrorReporting(),
   );
+  // Production-only CLS sampling for the locale/route layout-shift follow-up.
+  void import("@mms/fe-core/reporting").then(({ initWebVitalsReporter }) =>
+    initWebVitalsReporter({ enabled: import.meta.env.PROD, sampleRate: 0.05 }),
+  );
 });
 
 const APEX_BRANDING_BOOT_TIMEOUT_MS = 900;

@@ -54,7 +54,7 @@ export interface WorkspaceTableViewProps {
   onToggleSelectAll?: () => void;
 }
 
-const WORKSPACE_TABLE_ACTIONS_WIDTH = 288;
+const WORKSPACE_TABLE_ACTIONS_WIDTH = 240;
 
 function resolveWorkspaceColumnSizing(columnId: string): {
   kind: ModuleColumnKind;
@@ -228,8 +228,8 @@ export function WorkspaceTableView({
       onRowClick={onInspect ? (w) => onInspect(w) : undefined}
       stickyColumnId="madrasaName"
       columnResize={toColumnResize(columnLayout)}
-      actionsHeaderClassName={cn("w-72 min-w-72", pad)}
-      actionsCellClassName={cn("w-72 min-w-72 overflow-hidden align-middle", pad)}
+      actionsHeaderClassName={cn("w-60 min-w-60", pad)}
+      actionsCellClassName={cn("w-60 min-w-60 overflow-hidden align-middle", pad)}
       actionsWidth={WORKSPACE_TABLE_ACTIONS_WIDTH}
       renderRowActions={(workspace) => (
         <WorkspaceRowActions

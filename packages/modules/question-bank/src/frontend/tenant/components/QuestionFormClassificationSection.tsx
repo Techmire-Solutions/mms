@@ -74,18 +74,20 @@ function QuestionFormClassificationSectionComponent({
           />
         </Field>
 
-        <CategorySelector
-          multiple
-          categories={categories}
-          value={questionDraft.categoryIds}
-          onChange={(ids: any) => {
-            const list = Array.isArray(ids) ? ids : [ids].filter(Boolean);
-            updateDraft({ categoryIds: list });
-          }}
-          onCreateCategory={onCreateCategory}
-          required
-          translate={(key: any) => t(key as AppTranslationKey)}
-        />
+        <Field id="category-search" label={t("questionBank.categoriesTitle")}>
+          <CategorySelector
+            multiple
+            categories={categories}
+            value={questionDraft.categoryIds}
+            onChange={(ids: any) => {
+              const list = Array.isArray(ids) ? ids : [ids].filter(Boolean);
+              updateDraft({ categoryIds: list });
+            }}
+            onCreateCategory={onCreateCategory}
+            required
+            translate={(key: any) => t(key as AppTranslationKey)}
+          />
+        </Field>
         <FieldErrorMessage message={errors.categoryIds} />
       </SectionCard>
     </div>

@@ -53,6 +53,19 @@ export function facultyWorkColumnLabelsFrom(
   return labels;
 }
 
+/**
+ * Work columns a brand-new directory shows. The remaining Work columns stay
+ * available in Columns but are opt-in: the full set is ~1,820 px and forced a
+ * horizontal scroll on a 1,440 px screen (2026-12-05 review).
+ */
+export const FACULTY_DEFAULT_WORK_COLUMNS = new Set([
+  "name",
+  "employeeId",
+  "designation",
+  "department",
+  "status",
+]);
+
 /** Default Work column registry (before tenant Fields sync / user overlay). */
 export const DEFAULT_FACULTY_COLUMN_REGISTRY: ColumnRegistryEntry[] =
   FACULTY_DIRECTORY_COLUMN_SURFACES.filter((surface) => surface.work)
@@ -62,7 +75,7 @@ export const DEFAULT_FACULTY_COLUMN_REGISTRY: ColumnRegistryEntry[] =
       key: surface.key,
       label: surface.label,
       ...(surface.labelKey ? { labelKey: surface.labelKey } : {}),
-      enabled: true,
+      enabled: FACULTY_DEFAULT_WORK_COLUMNS.has(surface.key),
       order: surface.workOrder,
       sortable: surface.sortable,
       width: surface.width,

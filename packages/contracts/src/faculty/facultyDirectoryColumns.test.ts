@@ -3,6 +3,7 @@ import {
   DEFAULT_FACULTY_COLUMN_REGISTRY,
   DEFAULT_FACULTY_EXPORT_COLUMNS,
   FACULTY_COLUMN_FIELD_MAPPING,
+  FACULTY_DEFAULT_WORK_COLUMNS,
   FACULTY_DIRECTORY_COLUMN_SURFACES,
   FACULTY_SORT_FIELDS,
   FACULTY_SORT_FIELD_SET,
@@ -34,6 +35,14 @@ describe("FACULTY_DIRECTORY_COLUMN_SURFACES", () => {
       "name",
       ...FACULTY_WORK_COLUMN_KEYS,
     ]);
+  });
+
+  it("opens a new directory with the five essential Work columns", () => {
+    expect(
+      DEFAULT_FACULTY_COLUMN_REGISTRY.filter((column) => column.enabled).map(
+        (column) => column.key,
+      ),
+    ).toEqual([...FACULTY_DEFAULT_WORK_COLUMNS]);
   });
 
   it("maps every work column (except name) for Setup field sync", () => {

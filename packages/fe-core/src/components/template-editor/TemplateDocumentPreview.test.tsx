@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { DocumentTemplate } from "@mms/contracts";
+import { getPageDimensions, type DocumentTemplate } from "@mms/contracts";
 import { TemplateDocumentPreview } from "./TemplateDocumentPreview";
 
 vi.mock("@mms/fe-core/i18n", () => ({
@@ -77,6 +77,25 @@ describe("TemplateDocumentPreview", () => {
     const html = renderToStaticMarkup(<TemplateDocumentPreview template={template} data={{}} />);
 
     expect(html).toContain('dir="rtl"');
+  });
+
+  it("mirrors absolute x coordinates when rendering RTL", () => {
+    const render = (isRtl: boolean): HTMLElement => {
+      const html = renderToStaticMarkup(
+        <TemplateDocumentPreview template={template} data={{}} isRtl={isRtl} />,
+      );
+      return new DOMParser().parseFromString(html, "text/html").body;
+    };
+    const size = getPageDimensions("A6", "portrait");
+    const absoluteElement = (element: HTMLElement): HTMLElement | undefined =>
+      Array.from(element.querySelectorAll<HTMLElement>("div")).find(
+        (candidate) => candidate.style.position === "absolute",
+      );
+    const ltrElement = absoluteElement(render(false));
+    const rtlElement = absoluteElement(render(true));
+
+    expect(ltrElement?.style.left).toBe("10px");
+    expect(rtlElement?.style.left).toBe(`${size.width - 10 - 200}px`);
   });
 
   it("adds a page break only when requested", () => {

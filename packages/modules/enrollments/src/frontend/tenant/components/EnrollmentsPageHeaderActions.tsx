@@ -24,7 +24,7 @@ export function EnrollmentsPageHeaderActions({
   onImport,
 }: EnrollmentsPageHeaderActionsProps): React.JSX.Element {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {canExport && !showDeleted ? (
         <Button variant="ghost" icon={Download} onClick={onExport}>
           {t("common.export")}

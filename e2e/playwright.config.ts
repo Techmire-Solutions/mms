@@ -40,6 +40,8 @@ const isFullSuite = process.env.E2E_FULL_SUITE === "1";
 const ignoredSpecs = [
   ...(isProduction ? PRODUCTION_IGNORED_SPECS : []),
   ...(process.env.CI && !isFullSuite ? LOCAL_ONLY_SPECS : []),
+  // Opt-in visual baselines; normal suites stay screenshot-free.
+  ...(process.env.VISUAL === "1" ? [] : ["**/visual-*.spec.ts"]),
 ];
 
 /**
@@ -62,6 +64,13 @@ export default defineConfig({
   timeout: 45 * 1000,
   expect: {
     timeout: process.env.CI ? 10 * 1000 : 5 * 1000,
+    toHaveScreenshot: {
+      maxDiffPixelRatio: 0.02,
+      animations: "disabled",
+    },
+    // Baselines live next to their spec (Playwright's default path); the 2%
+    // tolerance absorbs font rasterisation differences while still catching
+    // layout regressions.
   },
   /* Allow granular test sharding across runners; workers: 1 preserves sequential DB safety per runner */
   fullyParallel: true,

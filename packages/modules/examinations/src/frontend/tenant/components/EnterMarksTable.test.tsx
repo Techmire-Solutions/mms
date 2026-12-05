@@ -44,6 +44,32 @@ describe("EnterMarksTable keyboard navigation", () => {
     return { container, root };
   }
 
+  it("renders the empty state as a listitem inside the marks list", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <EnterMarksTable
+          exam={exam}
+          students={[]}
+          classNamesById={new Map()}
+          marks={{}}
+          onMarkChange={vi.fn()}
+        />,
+      );
+    });
+
+    const list = container.querySelector('[role="list"]');
+    expect(list?.querySelector('[role="listitem"]')).not.toBeNull();
+    expect(list?.textContent).toContain("examinations.empty.results");
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
   it("moves focus down/up between student rows with ArrowDown/ArrowUp", async () => {
     const { container, root } = await renderTable();
     const first = container.querySelector("#marks-std-1") as HTMLInputElement;

@@ -100,7 +100,10 @@ export const StatCard = function StatCard({
             {Icon && (
               <div
                 className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110 shadow-sm ring-4",
+                  // At 375px the two-up metric grid leaves ~90px for the label;
+                  // the decorative icon consumed 44px of it and forced labels like
+                  // "Total enrollments" to ellipsize. Icon returns from `sm`.
+                  "hidden w-8 h-8 rounded-lg sm:flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110 shadow-sm ring-4",
                   theme.iconBg,
                   theme.ring,
                 )}
@@ -123,7 +126,12 @@ export const StatCard = function StatCard({
                 {formattedValue}
               </p>
               {sub && (
-                <p className="text-xs font-semibold text-muted-foreground mt-1 truncate">{sub}</p>
+                <p
+                  className="text-xs font-semibold text-muted-foreground mt-1 truncate"
+                  title={typeof sub === "string" ? sub : undefined}
+                >
+                  {sub}
+                </p>
               )}
             </div>
           </div>
@@ -173,7 +181,12 @@ export const StatCard = function StatCard({
                 {formattedValue}
               </p>
               {sub && (
-                <p className="text-xs font-semibold text-muted-foreground mt-1 truncate">{sub}</p>
+                <p
+                  className="text-xs font-semibold text-muted-foreground mt-1 truncate"
+                  title={typeof sub === "string" ? sub : undefined}
+                >
+                  {sub}
+                </p>
               )}
             </div>
           </div>
