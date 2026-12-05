@@ -62,8 +62,10 @@ paths:
 ```bash
 pnpm --filter @mms/contracts build
 pnpm --filter mms-tenant-web typecheck && pnpm --filter mms-tenant-web lint
-pnpm --filter mms-tenant-web exec vitest run src/components/template-editor src/lib/templates src/tenant/features/templateFieldI18n.test.ts
-pnpm --filter mms-api exec vitest run src/__tests__/documentTemplatesContractRoutes.test.ts src/__tests__/documentTemplatesUseCases.test.ts
+pnpm --filter @mms/fe-core exec vitest run src/components/template-editor src/documentTemplates
+pnpm --filter mms-tenant-web exec vitest run src/tenant/features/templateFieldI18n.test.ts
+pnpm --filter mms-api exec vitest run src/__tests__/documentTemplatesContractRoutes.test.ts
+pnpm --filter @mms/mod-documents exec vitest run src/backend/__tests__/documentTemplatesUseCases.test.ts
 pnpm check:i18n && node scripts/i18n/check-unused-keys.mjs
 ```
 

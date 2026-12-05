@@ -25,9 +25,9 @@ Internet (HTTPS 443)
 
 ---
 
-## 2. Apache Virtual Host Configuration (`mmsv2.conf`)
+## 2. Apache Virtual Host Configuration (`000-mmsv2.conf`)
 
-Located at `/etc/apache2/sites-available/mmsv2.conf`:
+Located at `/etc/apache2/sites-available/000-mmsv2.conf`:
 
 ```apache
 <VirtualHost *:443>
@@ -57,11 +57,11 @@ Located at `/etc/apache2/sites-available/mmsv2.conf`:
 
 ### Deploying a Release:
 1. CI builds and publishes `mms-dist.tar.gz` artifact.
-2. Server script unpacks artifact to `/var/www/mmsv2/releases/${DEPLOY_SHA}`.
-3. Symlink `/var/www/mmsv2/current` is atomically updated.
-4. PM2 performs graceful zero-downtime reload:
+2. Server script extracts it in place into `/var/www/mmsv2` and keeps the release tarball in `.deploy-releases/<sha>.tar.gz`.
+3. DDL runs before the process swap.
+4. PM2 reloads the ecosystem (graceful zero-downtime):
    ```bash
-   pm2 reload mmsv2 --update-env
+   pm2 startOrReload ecosystem.config.cjs --update-env
    ```
 
 ### Emergency Rollback:

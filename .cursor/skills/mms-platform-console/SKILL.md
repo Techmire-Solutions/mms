@@ -1,6 +1,6 @@
 ---
 name: mms-platform-console
-description: Platform Console features (apex routes, permissions, workspace provisioning, admin). Use when apps/platform-web/src/platform, apps/api/src/platform, e2e platform. Do NOT use for tenant modules (use mms-module-page), UI primitives (use mms-shared-ui), or tenant RBAC (use mms-backend-security).
+description: Platform Console features (apex routes, permissions, workspace provisioning, admin). Use when apps/platform-web/src/platform, packages/modules/platform/src/backend/platform, e2e platform. Do NOT use for tenant modules (use mms-module-page), UI primitives (use mms-shared-ui), or tenant RBAC (use mms-backend-security).
 license: Proprietary
 metadata:
   owner: mms-platform
@@ -34,14 +34,14 @@ All architecture rules apply equally to Platform Console code:
 | **Middleware** | `authenticateTenant` | `authenticatePlatform` |
 | **User Subject** | `tenant_users` | `platform_users` |
 | **Permission Check** | `can(action, resource)` | `platformUserCan(permission)` / `requirePlatformPermission` |
-| **Session Cookie** | `mms_tenant_session` | `mms_platform_session` |
+| **Session Cookie** | `mms_access` (+ `mms_refresh`) | `mms_platform_access` |
 | **Context** | Bound to `tenantId` via RLS | Apex admin context (no tenant isolation barrier) |
 
 ### Authorization Guards
 ```typescript
 // Fastify Route PreHandler
 fastify.get('/api/platform/workspaces', {
-  preHandler: [authenticatePlatform, requirePlatformPermission('workspaces:read')],
+  preHandler: [authenticatePlatform, requirePlatformPermission('workspaces')],
   handler: handleListWorkspaces,
 });
 ```
@@ -67,7 +67,7 @@ For platform permission keys, RBAC mappings, and capability matrices, see [refer
 ```bash
 pnpm --filter mms-platform-web typecheck
 pnpm --filter mms-api typecheck
-pnpm --filter mms-platform-web test apps/platform-web/src/platform/platformUiArchitecture.test.ts
+pnpm --filter mms-platform-web test src/platform/platformUiArchitecture.test.ts
 pnpm run check:shared-ui
 ```
 

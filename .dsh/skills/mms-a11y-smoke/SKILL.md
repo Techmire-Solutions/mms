@@ -4,7 +4,7 @@ description: Runs accessibility verification (axe scans, focus-return, touch-tar
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-11-16
+  last-verified: 2026-12-05
 compatibility: Requires Playwright browsers for the full axe mode; static mode is dependency-free.
 allowed-tools: Read Grep Glob Bash(bash .agent/skills/mms-a11y-smoke/scripts/smoke-a11y.sh) Bash(pnpm test:e2e)
 ---
@@ -36,7 +36,7 @@ Do **not** use to invent design tokens → `mms-ui-ux-design.md` rule. Do **not*
 2. Keyboard path + accessible name/label spot-check on new controls.
 3. FormModal/drawer: focus trap + **focus-return** to the opener on close.
 4. Form fields: every control has a programmatic label (`Field` `htmlFor`/`id` or `aria-labelledby`); inline errors are connected with `aria-describedby` and the control sets `aria-invalid` while its error shows; submit failure focuses the first invalid field (activating its tab first).
-5. Run `@axe-core/playwright` (or equivalent) on shell + one Work directory at **375** and **1440**; fail on serious/critical.
+5. Run `@axe-core/playwright` (or equivalent) on shell + one Work directory at **375 / 768 / 1440**; fail on serious/critical.
 6. Work list pending: `aria-busy` / polite live region (not spinner-only) — `mms-ui-ux-design.md` §3.
 7. Touch targets ≥ 44px (`min-h-11` / `min-w-11`); no page horizontal overflow.
 8. Verify non-obscured focus indicators under sticky/floating elements (`scroll-padding`).
@@ -67,7 +67,7 @@ Do **not** use to invent design tokens → `mms-ui-ux-design.md` rule. Do **not*
 
 ```bash
 bash .agent/skills/mms-a11y-smoke/scripts/smoke-a11y.sh          # static heuristics (advisory, exits 0; MMS_A11Y_STRICT=1 to fail)
-bash .agent/skills/mms-a11y-smoke/scripts/smoke-a11y.sh full     # real axe gate: Playwright tests/a11y-shell.spec.ts (exits non-zero on violations)
+bash .agent/skills/mms-a11y-smoke/scripts/smoke-a11y.sh full     # real axe gate: Playwright tests/a11y/a11y-shell.spec.ts (exits non-zero on violations)
 ```
 
 Run `full` for any change to `AppLayout`, `FormModal`, `Table`, or shared primitives; static mode is a quick nudge, not evidence.

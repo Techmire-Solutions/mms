@@ -12,16 +12,16 @@ The WebSocket pipeline provides low-latency, bidirectional event distribution be
 React Client                          Fastify Backend
      │                                      │
      │── GET /api/ws (Upgrade: websocket) ─►│
-     │   Cookie: mms_tenant_session         │  (authenticateTenant middleware)
+     │   Cookie: mms_access                │  (authenticateTenant middleware)
      │                                      │  Verify session & extract tenantId
      │◄── 101 Switching Protocols ──────────│
      │                                      │
-     │◄── { type: "connected", ... } ───────│  Register socket in TenantSocketMap
+     │                                      │  Register socket in TenantSocketMap
      │                                      │
 ```
 
 - **Endpoint:** `apps/api/src/routes/common/websocket.ts`
-- **Authentication:** Authenticated via standard session cookies (`mms_tenant_session`). Bearer tokens in URL query strings are strictly prohibited to prevent credential leaks in access logs.
+- **Authentication:** Authenticated via the `mms_access` session cookie. Bearer tokens in URL query strings are strictly prohibited to prevent credential leaks in access logs.
 - **Tenant Isolation:** Sockets are indexed by `tenantId`. Broadcasts are scoped to the originating workspace unless explicitly addressed to a system-wide platform operator.
 
 ---
@@ -33,27 +33,21 @@ All frames exchanged over `/api/ws` use standard JSON serialization:
 ### Event Distribution Frame
 ```json
 {
-  "type": "database_update",
-  "tenantId": "ws-demo",
-  "payload": {
-    "entity": "students",
-    "action": "create",
-    "id": "std_1024",
-    "timestamp": 1729040000000
-  }
+  "event": "database-update",
+  "type": "collection",
+  "key": "students"
 }
 ```
 
 ### Background Job Progress Frame
 ```json
 {
-  "type": "job_progress",
-  "tenantId": "ws-demo",
-  "payload": {
-    "jobId": "job_export_991",
-    "progress": 75,
-    "status": "processing",
-    "stage": "Generating PDF layout"
+  "event": "job-progress",
+  "jobId": "job_export_991",
+  "progress": {
+    "current": 3,
+    "total": 4,
+    "percent": 75
   }
 }
 ```
@@ -64,11 +58,11 @@ All frames exchanged over `/api/ws` use standard JSON serialization:
 
 Frontend subscription is managed via `apps/tenant-web/src/lib/tenantWebSocket.ts`:
 
-- **Singleton Manager:** `TenantWebSocketManager` maintains a single active WebSocket connection per authenticated tenant session.
+- **Singleton Connection:** `connectTenantDatabaseSocket(handlers)` (`apps/tenant-web/src/lib/tenantWebSocket.ts`) owns the single active WebSocket connection per authenticated tenant session; callers receive a disconnect function.
 - **Heartbeat & Reconnect:** Exponential backoff with jitter on disconnect (initial delay 500ms, cap 30s).
 - **TanStack Query Invalidation Mapping:**
   ```typescript
-  import { queryClient } from '@/lib/queryClient';
+  import { queryClient } from '@mms/fe-core/query';
 
   function handleDatabaseUpdate(event: DatabaseUpdateEvent) {
     const { entity, id } = event.payload;
@@ -87,8 +81,8 @@ Frontend subscription is managed via `apps/tenant-web/src/lib/tenantWebSocket.ts
 
 ```bash
 # Test Fastify WebSocket route injection
-pnpm --filter mms-api test apps/api/src/__tests__/websocketRoute.test.ts
+pnpm --filter mms-api test src/__tests__/websocketRoute.test.ts
 
 # Test Frontend WebSocket client manager
-pnpm --filter mms-frontend test apps/tenant-web/src/lib/tenantWebSocket.test.ts
+pnpm --filter mms-tenant-web test src/lib/tenantWebSocket.test.ts
 ```

@@ -39,8 +39,8 @@ Standard `CREATE INDEX` acquires an `ACCESS EXCLUSIVE` lock on the target table,
 - Create indexes concurrently outside the transaction block:
 
 ```sql
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_students_tenant_gr_number
-  ON students (tenant_id, gr_number)
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_students_ws_gr_number
+  ON students (workspace_subdomain, gr_number)
   WHERE deleted_at IS NULL;
 ```
 

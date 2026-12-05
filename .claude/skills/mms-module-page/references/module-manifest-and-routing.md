@@ -9,7 +9,7 @@ This guide details the procedure for registering a new module manifest in `@mms/
 Every module declares a manifest defining its capability flags, settings, and permission keys:
 
 ```ts
-// packages/contracts/src/manifests/myModuleManifest.ts
+// packages/contracts/src/my-module/myModuleModuleManifest.ts
 export interface MyModuleManifest {
   readonly id: "myModule";
   readonly titleKey: "nav.myModule";
@@ -60,7 +60,7 @@ Add the route path to `TENANT_APP_ROUTE_ACCESS` in `apps/tenant-web/src/lib/conf
 },
 ```
 
-Verify with: `pnpm --filter mms-frontend test src/lib/config/routeAccess.test.ts`.
+Verify with: `pnpm --filter mms-tenant-web test src/lib/config/routeAccess.test.ts`.
 
 ---
 
@@ -73,9 +73,10 @@ The module page coordinates three tiers:
 
 ```tsx
 import { lazy, Suspense } from "react";
-import { ModulePageShell } from "@/components/app/ModulePageShell";
-import { useFilteredModuleTierTabs } from "@/hooks/useModuleTierTabs";
-import { usePersistedTabState } from "@/hooks/usePersistedTabState";
+import { ModulePageShell } from "@mms/fe-core/components/ModulePageShell";
+import { useFilteredModuleTierTabs } from "@mms/fe-core/lib/useModuleTierTabs";
+import { usePersistedTabState } from "@mms/fe-core/lib/usePersistedTabState";
+import { useTranslation } from "@mms/fe-core/i18n";
 import { useModulePermissions } from "@/tenant/hooks/usePermissions";
 import { MY_MODULE_MANIFEST } from "@mms/contracts";
 import { MyModuleWorkDirectory } from "./MyModuleWorkDirectory";
@@ -84,8 +85,9 @@ const MyModuleReportsTier = lazy(() => import("./MyModuleReportsTier"));
 const MyModuleSetupTier = lazy(() => import("./MyModuleSetupTier"));
 
 export function MyModulePage() {
-  const { canViewReports, canViewSetup } = useModulePermissions(MY_MODULE_MANIFEST);
-  const [activeTab, setActiveTab] = usePersistedTabState("my-module:tier", "work");
+  const { t } = useTranslation();
+  const { canReports: canViewReports, canViewSetup } = useModulePermissions(MY_MODULE_MANIFEST);
+  const [activeTab, setActiveTab] = usePersistedTabState<string>("my-module:tier", "work");
 
   const tabs = useFilteredModuleTierTabs({
     canViewReports,
@@ -95,7 +97,8 @@ export function MyModulePage() {
 
   return (
     <ModulePageShell
-      titleKey="nav.myModule"
+      seoTitle={t("nav.myModule")}
+      seoDescription={t("myModule.seoDescription")}
       tabs={tabs}
       activeTab={activeTab}
       onTabChange={setActiveTab}

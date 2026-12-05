@@ -19,7 +19,7 @@ metadata:
 
 ## 1. Person SSOT & linking
 
-- `contacts` is the SSOT for personal identity. `students`, `faculty`, and guardians reference it via `contactId` and must **not** persist contact profile fields on their own tables when `contactId` is set (`mms-data-layer.mdc` "Person Modules").
+- `contacts` is the SSOT for personal identity. `students`, `faculty`, and guardians reference it via `contactId` and must **not** persist contact profile fields on their own tables when `contactId` is set (`mms-migration-status.mdc` "Person Modules"). Faculty identity is linked through `faculty_employments.contactId`, not a `faculty.contact_id` column.
 - Person filtering must join `contacts`; never filter on JSONB copies of profile fields.
 - Dedup and role-derived system tags reconcile idempotently per contact (advisory-locked, run once after a batch).
 
@@ -40,7 +40,7 @@ metadata:
 ```bash
 pnpm --filter @mms/mod-contacts build && pnpm --filter @mms/mod-contacts test
 pnpm --filter mms-api test:db contacts
-pnpm --filter mms-tenant-web test apps/tenant-web/src/tenant/features/contacts
+pnpm --filter @mms/mod-contacts exec vitest run --config vitest.frontend.config.ts src/frontend/tenant
 ```
 
 ## Related skills

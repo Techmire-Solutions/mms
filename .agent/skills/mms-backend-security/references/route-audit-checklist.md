@@ -7,7 +7,7 @@ Extracted from `SKILL.md` so the skill body stays loadable in one pass; the owni
 
 1. Is the route tenant-scoped? → `authenticateTenant` (+ `bindRequestUserId`)
 2. Is the route platform apex? → `requireMainDomain` + `authenticatePlatform` (+ `requireSuperUser` / `requirePlatformPermission` as needed)
-3. Is it a mutation **or** sensitive read? → `rbacService` / `canReadCollection` / `requireAdmin` (tenant) or `platformUserCan` (platform)
+3. Is it a mutation **or** sensitive read? → `rbacService` / `canReadCollection` / `canWriteCollection` / `canDeleteCollection` (tenant) or `platformUserCan` (platform)
 4. Is body validated? → Zod via `parseRequest` before service layer (write schema strips soft-delete when applicable)
 5. Never trust body `workspaceSubdomain` / authz `userId` — session only
 6. Does it touch auth or messaging send? → rate limit preserved

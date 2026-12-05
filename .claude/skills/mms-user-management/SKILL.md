@@ -9,13 +9,13 @@ metadata:
 
 # MMS Tenant User Management & Role Provisioning
 
-**Rules (norms SSOT):** `mms-auth-security.md` §2 (RBAC matrices) · `mms-module-architecture.md` · `mms-core.md`.
+**Rules (norms SSOT):** `mms-auth-security.md` §3 (RBAC) · `mms-module-architecture.md` · `mms-core.md`.
 
 ## When to use
 
 - Building or modifying the tenant staff user directory (`UsersPage.tsx`)
 - Implementing user invitation workflows, invitation token generation, or acceptance
-- Managing tenant RBAC role assignments (admin, staff, teacher, viewer)
+- Managing tenant RBAC role assignments (`super_admin`, `admin`, `principal`, `registrar`, `teacher`, `assistant_teacher`, `librarian`, `accountant`, `auditor`)
 - Resetting credentials or revoking active tenant user sessions
 
 ## 1. Domain Invariants & Security Boundaries
@@ -29,10 +29,10 @@ metadata:
 
 | Concern | Path |
 |---------|------|
-| Users Page | `apps/tenant-web/src/tenant/features/users/UsersPage.tsx` |
-| Users Controller | `apps/tenant-web/src/tenant/features/users/hooks/useUsersPageController.ts` |
-| Users Work Tier | `apps/tenant-web/src/tenant/features/users/components/UsersWorkTier.tsx` |
-| Users Setup Tier | `apps/tenant-web/src/tenant/features/users/components/UsersSetupTier.tsx` |
+| Users Page | `packages/modules/iam/src/frontend/tenant/UsersPage.tsx` |
+| Users Controller | `packages/modules/iam/src/frontend/tenant/hooks/useUsersPageController.ts` |
+| Users Work Tier | `packages/modules/iam/src/frontend/tenant/components/UsersWorkTier.tsx` |
+| Users Setup Tier | `packages/modules/iam/src/frontend/tenant/components/UsersSetupTier.tsx` |
 | Users Backend Routes | `packages/modules/iam/src/backend/tenant/users.router.ts` |
 | Users Query Facade | `apps/tenant-web/src/tenant/hooks/collections/users.ts` |
 

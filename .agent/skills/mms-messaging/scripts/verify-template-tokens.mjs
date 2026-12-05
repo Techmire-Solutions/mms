@@ -3,7 +3,7 @@
  * Verify messaging template personalization tokens against the runtime allowlist.
  *
  * This used to print a green banner without reading anything: it resolved a
- * non-existent `packages/contracts/src/messagingSchemas.ts`, kept a hardcoded copy of
+ * non-existent `packages/contracts/src/messaging/messagingSchemas.ts`, kept a hardcoded copy of
  * the token list (stale and different from the runtime set), and always exited 0.
  * A gate that cannot fail is worse than no gate.
  *

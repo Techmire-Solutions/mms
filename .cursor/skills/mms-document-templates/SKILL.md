@@ -4,7 +4,7 @@ description: Implements printable templates end-to-end (server layouts, CAS save
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-11-02
+  last-verified: 2026-12-05
 allowed-tools: Read Grep Glob Write Edit Bash(pnpm *) Bash(node scripts/verify-rules-integrity.mjs) Bash(bash .agent/scripts/sync-all.sh)
 ---
 
@@ -28,7 +28,7 @@ allowed-tools: Read Grep Glob Write Edit Bash(pnpm *) Bash(node scripts/verify-r
 | Server | `packages/modules/documents/src/backend/routes/documentTemplatesContractRouter.ts` → `packages/modules/documents/src/backend/use-cases/documentTemplatesUseCases.ts` → `packages/modules/documents/src/backend/repository/documentTemplatesRepository.ts` | `settings.global.write` gate, conflict error, atomic CAS, audit/broadcast on success |
 | Client data | `packages/fe-core/src/documentTemplates/documentTemplatesApi.ts`, `documentTemplateCache.ts`, `useDocumentTemplates.ts`, `useTemplateSaveConflict.ts` | record cache, save with cached version, typedd conflict, reload |
 | Editor | `packages/fe-core/src/components/DocumentTemplateEditor.tsx`, `packages/fe-core/src/components/TemplateEditor.tsx`, `packages/fe-core/src/components/template-editor/` | load/save/conflict, canvas, element renderer, import/export, localization |
-| Module adapters | `apps/tenant-web/src/tenant/features/finance/components/FinanceTemplateEditor.tsx` (siblings: examinations, hasanat, obligations, accounting, students) | localized fields/presets, sample payload, default layout, module export adapters |
+| Module adapters | `packages/modules/billing/src/frontend/tenant/components/FinanceTemplateEditor.tsx` (siblings: examinations, hasanat, obligations, accounting, students) | localized fields/presets, sample payload, default layout, module export adapters |
 | Print | `packages/fe-core/src/components/template-editor/TemplateDocumentPreview.tsx`, `templateDocumentPrint.ts` | one page renderer; popup print HTML |
 | Guard | `apps/tenant-web/src/tenant/features/templateFieldI18n.test.ts` | every field/preset key exists |
 
@@ -70,8 +70,10 @@ allowed-tools: Read Grep Glob Write Edit Bash(pnpm *) Bash(node scripts/verify-r
 ```bash
 pnpm --filter @mms/contracts build
 pnpm --filter mms-tenant-web typecheck && pnpm --filter mms-tenant-web lint
-pnpm --filter mms-tenant-web exec vitest run src/components/template-editor src/lib/templates src/tenant/features/templateFieldI18n.test.ts
-pnpm --filter mms-api exec vitest run src/__tests__/documentTemplatesContractRoutes.test.ts src/__tests__/documentTemplatesUseCases.test.ts
+pnpm --filter @mms/fe-core exec vitest run src/components/template-editor src/documentTemplates
+pnpm --filter mms-tenant-web exec vitest run src/tenant/features/templateFieldI18n.test.ts
+pnpm --filter mms-api exec vitest run src/__tests__/documentTemplatesContractRoutes.test.ts
+pnpm --filter @mms/mod-documents exec vitest run src/backend/__tests__/documentTemplatesUseCases.test.ts
 pnpm check:i18n && node scripts/i18n/check-unused-keys.mjs
 bash .agent/skills/mms-code-review/scripts/pre-pr-review.sh
 ```
@@ -83,5 +85,5 @@ bash .agent/skills/mms-code-review/scripts/pre-pr-review.sh
 ## References
 
 - `references/document-template-checklist.md` — review checklist for persistence, conflict UX, print and i18n.
-- Existing print surfaces: `apps/tenant-web/src/tenant/features/finance/components/InvoiceReceiptModal.tsx`, `apps/tenant-web/src/tenant/features/examinations/components/StudentResultCard.tsx`, `apps/tenant-web/src/tenant/features/examinations/components/TermReportCardModal.tsx`, `apps/tenant-web/src/tenant/features/hasanat/components/DistributionDetail.tsx`.
+- Existing print surfaces: `packages/modules/billing/src/frontend/tenant/components/InvoiceReceiptModal.tsx`, `packages/modules/examinations/src/frontend/tenant/components/StudentResultCard.tsx`, `packages/modules/examinations/src/frontend/tenant/components/TermReportCardModal.tsx`, `packages/modules/hasanat/src/frontend/tenant/components/DistributionDetail.tsx`.
 - Known residuals: `docs/open-items.md` (template register).

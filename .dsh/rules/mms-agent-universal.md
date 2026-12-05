@@ -24,7 +24,7 @@ description: Universal agent cognition, planning, DRY reuse, communication econo
 - **Concurrency & Signals:** Pass `AbortSignal` into `apiFetch` and `queryFn`; combine via `AbortSignal.any()`. Clear timers and observers.
 - **TypeScript:** Strict mode. Use `unknown` + narrowing (never `any`, never `as unknown as T`). Native immutable array methods: `toSorted()`, `toReversed()`, `toSpliced()`; `Object.groupBy()` for grouping. Zero `enum` or `namespace`.
 - **Node.js 24:** Native built-ins (`node:` imports, `new URL()`, `using` / `await using`) (`mms-dependencies.md`).
-- **A11y, Modern Web & UI:** Semantic HTML5, modern Baseline standards via `modern-web-guidance` (`pnpx modern-web-guidance@latest search "<query>"`), Tailwind utilities, landmarks (`<main>`, `<nav>`, `<header>`), 44×44px touch floor (`mms-ui-ux-design.md` §2, §8).
+- **A11y, Modern Web & UI:** Semantic HTML5, modern Baseline standards via `modern-web-guidance` (`pnpx modern-web-guidance@latest search "<query>"`), Tailwind utilities, landmarks (`<main>`, `<nav>`, `<header>`), 44×44px touch floor (`mms-ui-ux-design.md` §2, §3).
 - **Git Boundaries:** Conventional Commits. Protected `main`. NEVER run `git add`, `commit`, or `push` unless explicitly told "commit". Never push to GitHub under any circumstance unless explicitly instructed by the user. Always run full local CI (`pnpm ci:local`) and ensure 100% clean pass before committing.
 - **Shell Commands:** Explicit working directory or single-shot `cd <dir> && <cmd>`. Never leave shell in un-reset directory.
 - **Enforcement:** Norms are machine-enforced (lint, ratchet, test, hook) or explicitly labelled advisory.

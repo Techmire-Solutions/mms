@@ -4,7 +4,7 @@ description: Implements module Setup tier (Preferences, sub-tabs, setup audit, c
 license: Proprietary
 metadata:
   owner: mms-platform
-  last-verified: 2026-10-16
+  last-verified: 2026-12-05
 ---
 
 # MMS Module Setup Workflow
@@ -20,7 +20,7 @@ metadata:
 ## 1. Setup Tier Architecture & Sub-Tabs
 
 - **Tier Structure**: Module Setup (`tierId: 'setup'`) houses Preferences and manifest-declared `setupSubTabs` (e.g. `['preferences', 'fields']`).
-- **Shell Standard**: Render via `SubTabBar` + `useModuleSetupSubTabs` (`apps/tenant-web/src/lib/setup/useModuleSetupSubTabs.ts`).
+- **Shell Standard**: Render via `SubTabBar` + `useModuleSetupSubTabs` (`packages/fe-core/src/hooks/useModuleSetupSubTabs.ts`).
 - **RBAC Gating**: Gate edit with `canEditSetup`; render `SetupReadOnlyMessage` for view-only.
 - **Isolation**: Module preferences stay in the module Setup tab — never under global `/settings`.
 

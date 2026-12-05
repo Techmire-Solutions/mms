@@ -25,7 +25,7 @@ metadata:
 | Bulk trash | `apps/api/src/lib/crudBulkRouteFactories.ts` (`registerSoftDeletableBulkTrashRoutes`) |
 | Standard routes | `apps/api/src/lib/crudStandardRoutes.ts` (`registerStandardTenantRoutes`) |
 | Zod parse | `apps/api/src/lib/zodRequest.ts` (`parseRequest`) |
-| RLS tx | `apps/api/src/db/tenant-context.ts` (`withTenant`) |
+| RLS tx | `packages/db/src/tenant-context.ts` (`withTenant`) |
 | Auth | `apps/api/src/middleware/authenticate.ts` (`authenticateTenant`) |
 | Module gates | `registerModuleAccess` + `MODULE_ROUTE_ACTION_RULES` + `apps/api/src/__tests__/moduleAccessCoverage.test.ts` |
 

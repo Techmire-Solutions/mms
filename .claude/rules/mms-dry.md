@@ -15,16 +15,16 @@ paths:
 
 ## 1. Proactive Search & Duplication Audits
 - **Shared Component Architecture SSOT (`@mms/ui`):** All reusable UI primitives live in `@mms/ui` (`packages/ui`). Zero duplicate components across Tenant and Platform consoles; see `mms-shared-ui.md` for the authoritative topology, facade rules, and console boundaries.
-- **Search First:** Audit `@mms/contracts`, `packages/ui/` (`@mms/ui`), `apps/tenant-web/src/lib/config/`, `apps/tenant-web/src/hooks/`, `@/components/ui/`, `@/components/app/`, and `@/components/common/` before creating components, layouts, forms, dialogs, utilities, or DTOs. Extend existing abstractions via optional props rather than duplicating.
+- **Search First:** Audit `@mms/contracts`, `packages/ui/` (`@mms/ui`), `apps/tenant-web/src/lib/config/`, `apps/tenant-web/src/hooks/`, `@/components/app/`, and `@/components/common/` before creating components, layouts, forms, dialogs, utilities, or DTOs. Extend existing abstractions via optional props rather than duplicating.
 - **Consumer Compatibility:** Shared component changes must maintain backward compatibility for existing consumers. Verify consumers, run tests, and check affected pages.
 - **Right-Sized Abstractions:** Consolidate identical duplication without changing behavior; do not force unrelated functionality into monolithic abstractions. Compose small primitives when call sites differ.
 - **Shared Chrome SSOT:** Enforce central primitives and design tokens:
-  - Overlays: `OverlayShell`, `Modal` (`Modal.Header`, `Modal.Tabs`, `Modal.Footer`, `Modal.Error`), `Drawer` (`Drawer.Header`, `Drawer.ArchiveBanner`, `Drawer.RestoreOrEditAction`).
+  - Overlays: `OverlayShell`, `Modal` (`open` / `onClose` / `title` / `footer` props), `Drawer` + `DrawerHeader` / `DrawerFooter`; entity drawers use `DetailDrawerShell`.
   - Selection Docks: `BulkActionDock` (`BulkActionDock.Action`, `BulkActionDock.Separator`, `BulkActionDock.Delete`, `BulkActionDock.Restore`).
   - Selects & Dropdowns: `DropdownSelectBase` & `useDropdownListbox`.
-  - Directory Cards & Grids: `EntityCard`, `EntityCardsGrid`.
+  - Directory Cards & Grids: `DirectoryEntityCard`, `EntityCard`, `DirectoryCardMetaGrid`.
   - Entity Messaging: `EntityMessagingActions`.
-  - Data Tables: Standard tables use `DataTable` (`@/components/common/data-table`); server-paginated Work directories use `WorkTaskToolbar` + `WorkBatchTable` with `useModuleColumnLayout`. Hand-rolled `<Table>` is restricted to reviewed allowlist in `scripts/check-work-directory.mjs`.
+  - Data Tables: Standard tables use `DataTable` (`@mms/fe-core/components/data-table`); server-paginated Work directories use `WorkTaskToolbar` + `WorkBatchTable` with `useModuleColumnLayout`. Hand-rolled `<Table>` is restricted to reviewed allowlist in `scripts/check-work-directory.mjs`.
   - Ban duplicating UI markup or overlay chrome across features.
 - **Document Template SSOT:** One editor (`DocumentTemplateEditor`), one renderer (`TemplateElementContent`/`TemplateDocumentPreview`) and one print helper (`printTemplateDocument`) serve every printable module document. Adapters supply localized fields/presets, sample payload and layout only; per-module receipt/report-card markup or persistence forks are banned (`mms-document-templates.md`).
 - **Entity Descriptors:** Consume `EntityDescriptor<T>` registries (`@/components/common/entityRegistry`, `mms-ui-ux-design.md` §6). Runtime labels mandate `labelKey: AppTranslationKey`.

@@ -13,14 +13,16 @@ Defined in `@mms/contracts` and configured in `apps/platform-web/src/platform/fe
 | `settings` | Apex Platform Settings | Platform email/SMS gateway configuration, billing plans |
 | `admins` | Platform Staff & RBAC | Manage platform admin users and assign platform permission sets |
 | `system` | Health & System Operations | Node diagnostics, database metrics, audit partitions, worker status |
+| `contacts` | Contact Directory Access | Read the platform-wide contact directory |
+| `messaging` | Platform Messaging | Send/lookup platform messaging context |
 
 ## 2. Frontend Permission Checking
 
 In Platform Console components:
 ```typescript
-import { usePlatformAuth } from '../lib/PlatformAuthContext.js';
+import { usePlatformPermissions } from '@/platform/hooks/usePlatformPermissions';
 
-const { user, can } = usePlatformAuth();
+const { platformUser, can } = usePlatformPermissions();
 
 // Check platform capability
 if (can('workspaces')) {
@@ -32,16 +34,13 @@ if (can('workspaces')) {
 
 In platform route modules (`packages/modules/platform/src/backend/platform/routes/`):
 ```typescript
-import { authenticatePlatform } from '../../middleware/authenticatePlatform.js';
+import { authenticatePlatform, requirePlatformPermission } from "../deps.js";
 
 fastify.post('/api/platform/workspaces', {
-  preHandler: [authenticatePlatform],
+  preHandler: [authenticatePlatform, requirePlatformPermission("onboard")],
   handler: async (request, reply) => {
-    // Assert required permission on platform user
-    if (!request.platformUser?.permissions.includes('onboard')) {
-      return reply.status(403).send({ type: 'forbidden', message: 'Missing onboard permission' });
-    }
-    // Proceed with provisioning
+    // Grant + enablement already enforced by the preHandler.
+    // Proceed with provisioning.
   },
 });
 ```

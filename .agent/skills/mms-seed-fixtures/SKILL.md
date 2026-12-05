@@ -21,10 +21,10 @@ metadata:
 ## 1. Topological Reset & FK Ordering
 
 MMS enforces foreign key integrity across tables. Resetting or seeding tables must follow strict topological dependency ordering:
-1. `auth` / `tenant_workspaces` (base tenant anchor)
+1. `workspaces` (base tenant anchor) + `auth_artifacts` (auth challenges, when seeding sessions)
 2. `contacts` (person identity core)
 3. `tenant_users`, `students`, `faculty` (entity models linked to contacts)
-4. `sessions`, `enrollments`, `courses`, `departments` (academic structures)
+4. `sessions`, `enrollments`, `faculty_departments` (academic structures)
 5. `attendance`, `examinations`, `finance_invoices` (transactional records)
 
 Use `apps/api/src/scripts/resetAllModulesTopological.ts` when wiping and resetting tenant data to avoid foreign key violation traps.

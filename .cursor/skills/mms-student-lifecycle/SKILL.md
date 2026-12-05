@@ -31,20 +31,20 @@ metadata:
 
 | Operational Domain | Frontend Feature | Backend Routes & Services |
 |---|---|---|
-| Students & Admissions | `apps/tenant-web/src/tenant/features/students/StudentsPage.tsx` | `packages/modules/students/src/`, `packages/modules/contacts/src/backend/systemTags/` |
-| Enrollments & Classes | `apps/tenant-web/src/tenant/features/enrollments/EnrollmentsPage.tsx` | `packages/modules/enrollments/src/backend/` |
+| Students & Admissions | `packages/modules/students/src/frontend/tenant/StudentsPage.tsx` | `packages/modules/students/src/`, `packages/modules/contacts/src/backend/systemTags/` |
+| Enrollments & Classes | `packages/modules/enrollments/src/frontend/tenant/EnrollmentsPage.tsx` | `packages/modules/enrollments/src/backend/` |
 | Attendance Tracking | `packages/modules/attendance/src/frontend/tenant/AttendancePage.tsx` | `packages/modules/attendance/src/backend/` |
-| Examinations & Grades | `apps/tenant-web/src/tenant/features/examinations/ExaminationsPage.tsx` | `packages/modules/examinations/src/backend/` |
-| Hasanat & Merits | `apps/tenant-web/src/tenant/features/hasanat/HasanatCardsPage.tsx` | `packages/modules/hasanat/src/backend/` |
+| Examinations & Grades | `packages/modules/examinations/src/frontend/tenant/ExaminationsPage.tsx` | `packages/modules/examinations/src/backend/` |
+| Hasanat & Merits | `packages/modules/hasanat/src/frontend/tenant/HasanatCardsPage.tsx` | `packages/modules/hasanat/src/backend/` |
 
 ## 3. Verification
 
 ```bash
 pnpm --filter mms-api test attendance
-pnpm --filter mms-api test enrollments
-pnpm --filter mms-api test examinations
-pnpm --filter mms-tenant-web test apps/tenant-web/src/tenant/features/students
-pnpm --filter mms-tenant-web test apps/tenant-web/src/tenant/features/attendance
+pnpm --filter @mms/mod-enrollments test
+pnpm --filter @mms/mod-examinations test
+pnpm --filter @mms/mod-students exec vitest run --config vitest.frontend.config.ts src/frontend/tenant
+pnpm --filter @mms/mod-attendance exec vitest run --config vitest.frontend.config.ts src/frontend/tenant
 pnpm --filter mms-api test:db contactsSystemTagsDb
 ```
 

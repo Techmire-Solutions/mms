@@ -21,7 +21,7 @@ metadata:
 - ❌ **NEVER commit CRLF line endings**: All `.sh`, `.json`, `.ts`, and config files must use LF line endings.
 - ❌ **NEVER use case-mismatched imports**: Linux paths are strictly case-sensitive. Imports like `'./user'` for `'./User.js'` break in CI/VPS.
 - ❌ **NEVER leave scripts non-executable**: Ensure all deployment and migration helper scripts have `chmod +x`.
-- ❌ **NEVER run processes as root**: Fastify process on Ubuntu VPS runs under `deploy-user` with scoped write permissions.
+- ❌ **NEVER run processes as root**: Fastify process on Ubuntu VPS runs under a non-root service user (e.g. `node`/`www-data`; confirm the VPS account) with scoped write permissions.
 
 Follow this workflow to verify that code and scripts are compatible with a Linux environment before deploying them to the Ubuntu VPS.
 
@@ -50,11 +50,12 @@ When provisioning the server directory structure, apply strict ownership and per
 - Make all source directories read-only for the running Node process.
 - Only the `data` and `.logs` directories should be writable:
   ```bash
-  # Execute on VPS
-  sudo chown -R deploy-user:deploy-user /var/www/mmsv2
+  # Execute on VPS — replace SERVICE_USER with the actual non-root service account
+  sudo chown -R SERVICE_USER:SERVICE_USER /var/www/mmsv2
   chmod -R 755 /var/www/mmsv2
   chmod -R 775 /var/www/mmsv2/data
   chmod -R 775 /var/www/mmsv2/.logs
+  chmod -R 775 /var/www/mmsv2/.deploy-releases
   ```
 
 ## 4. PM2 Process Management on VPS
@@ -76,7 +77,7 @@ To manage application processes securely and ensure they survive reboots:
 
 ## Script
 
-`.agent/skills/mms-linux-compatibility/scripts/check-linux-compat.sh` audits CRLF line endings and missing execute bits across `scripts/`, `.agent/`, `apps/*/src`, `.github/workflows`, and `e2e/`:
+`.agent/skills/mms-linux-compatibility/scripts/check-linux-compat.sh` audits CRLF line endings under `scripts/`, `.agent/scripts`, `apps/api/src`, `apps/tenant-web/src`, and missing execute bits under `scripts/` and `.agent/scripts`:
 
 ```bash
 bash .agent/skills/mms-linux-compatibility/scripts/check-linux-compat.sh

@@ -8,21 +8,24 @@ Standard DDL migrations run inside transactions where `CREATE INDEX` acquires an
 - **Never run blocking index builds** on tables with existing operational traffic (`mms-performance.md` §1).
 - Use `CREATE INDEX CONCURRENTLY` executed outside migration transactions via:
   ```bash
-  pnpm --filter mms-api exec tsx src/scripts/create-index-concurrently.ts --file src/scripts/perf_concurrent_indexes_and_stats.sql
+  pnpm --filter mms-api index:concurrent
   ```
 
 ## 2. Three-Tier Soft-Delete Index Strategy
 
 All tenant tables that implement soft-delete require partial indexes (`mms-data-layer.md` §6):
-- **Category A (Partial Unique):**
-  `CREATE UNIQUE INDEX table_ws_key_active_uidx ON table (workspace_subdomain, key) WHERE deleted_at IS NULL;`
-  Allows soft-deleted keys to be recycled while strictly preventing duplicate active rows.
+- **Category A (Trash Scan):**
+  `CREATE INDEX table_ws_deleted_at_idx ON table (workspace_subdomain, deleted_at);`
+  Covers active/trash scans that are not selective enough for the partial indexes.
 - **Category B (Active Reads):**
   `CREATE INDEX table_ws_active_idx ON table (workspace_subdomain, sort_col) WHERE deleted_at IS NULL;`
   Enables 99% of user-facing operational queries to scan only live rows.
-- **Category C (Trash View):**
+- **Category C (Archived / Trash View):**
   `CREATE INDEX table_ws_trash_idx ON table (workspace_subdomain, deleted_at DESC) WHERE deleted_at IS NOT NULL;`
   Powers the `?view=trash` directory view.
+- **Partial unique (recyclable keys, §6.4):**
+  `CREATE UNIQUE INDEX table_ws_key_active_uidx ON table (workspace_subdomain, key) WHERE deleted_at IS NULL;`
+  Allows soft-deleted keys to be recycled while preventing duplicate active rows.
 
 Audit coverage with:
 ```bash

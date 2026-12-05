@@ -21,12 +21,12 @@ Operational procedure for deploying, configuring, and verifying the production M
 
 ## 1. Critical Invariants
 
-- **Production Port 5002**: Production Fastify binds strictly to `127.0.0.1:5002` behind Apache reverse proxy. Ports 3000/3001 are forbidden on production.
+- **Production Port 5002**: Production Fastify listens on `5002` (default `HOST=0.0.0.0`; set `HOST=127.0.0.1` on the VPS for loopback-only behind Apache). Ports 3000/3001 are forbidden on production.
 - **Automated Deployments**: Deploy exclusively via GitHub Actions artifacts (`deploy.yml` → `deploy-on-server.sh`). Never edit code directly on production hosts.
 - **Strict Apache Vhost Isolation**: Foreign domains must never proxy to MMS (`apply-production-host-isolation.sh`).
 - **Database Safety**: Schema migrations run forward-only on server boot (`initDb`). `drizzle-kit push` is strictly banned in production.
 - **Rollback-Compatible Migrations**: `deploy-rollback.sh` restores only `dist/`; migrations already applied stay applied. Every migration must be expand/contract — release N-1 must keep running against release N's schema — or automated rollback leaves a broken site.
-- **Build Once, Promote**: CI's push run on `main` builds, checksums, and attests `mms-dist.tar.gz`; `deploy.yml` downloads that artifact and runs `gh attestation verify` before shipping it. Only manual `workflow_dispatch` rebuilds, and it must target a commit on `main` with green CI unless `allow_unverified` is set.
+- **Build Once, Promote**: CI's push run on `main` builds, checksums, and attests `mms-dist.tar.gz`; `deploy.yml` downloads that artifact and runs `gh attestation verify` before shipping it. Only the `allow_unverified` incident hatch rebuilds; a normal manual dispatch promotes the green CI artifact for that exact commit.
 - **SSH Trust & Secrets**: Host key is pinned via the `SSH_KNOWN_HOSTS` secret (`.github/actions/ssh-setup`). Remote steps run through `scripts/ci/ssh-exec.sh`, which streams `%q`-quoted env over stdin — never interpolate secrets into the ssh argv. No GitHub token is sent to the server (public repo, anonymous fetch).
 - **Do Not Set MMS_API_URL**: Platform serves unified apex + tenant routes from `https://${MMS_APP_DOMAIN}`. Deploy scripts strip legacy `MMS_API_URL`.
 
@@ -37,7 +37,7 @@ Operational procedure for deploying, configuring, and verifying the production M
 - **Subdomain Triad**:
   1. DNS: `A`/`CNAME` record for apex and `*.MMS_APP_DOMAIN` pointing to server IP.
   2. TLS: Wildcard SSL certificate covering `*.MMS_APP_DOMAIN` (DNS-01 challenge via certbot).
-  3. Apache: `mmsv2.conf` with `ServerAlias *.MMS_APP_DOMAIN` proxying to `http://127.0.0.1:5002`.
+  3. Apache: `000-mmsv2.conf` (template `scripts/apache/mmsv2-vhost.conf.template`, installed by `scripts/apache/install-mms-vhost.sh`) with `ServerAlias *.MMS_APP_DOMAIN` proxying to `http://127.0.0.1:5002`.
 
 ## 3. Server Execution Commands (`/var/www/mmsv2`)
 
