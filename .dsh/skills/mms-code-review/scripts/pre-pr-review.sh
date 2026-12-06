@@ -36,7 +36,7 @@ echo "=================================================="
 # pinned by a DB-integration spec elsewhere). Test-first ordering itself is unprovable.
 node scripts/check-tdd-pairing.mjs --strict-use-cases
 
-gate "Staged secrets" pnpm run check:secrets
+gate "Tracked sensitive filenames" pnpm run check:secrets -- --tracked
 gate "Rules & skills integrity" node scripts/verify-rules-integrity.mjs
 # Attendance contract coverage: every contract path must appear in an app.inject test.
 gate "Attendance route injection" node scripts/ci/check-attendance-route-injection.mjs --strict
@@ -45,6 +45,15 @@ gate "Accounting route security matrix" pnpm run check:accounting-route-security
 gate "Examinations test matrix" pnpm run check:examinations-tests
 gate "Examinations route injection" pnpm run check:examinations-route-injection
 gate "Examinations scoring coverage" pnpm --filter @mms/contracts run test:coverage:examinations
+gate "CI gate policy/parity" pnpm run check:ci-gate-parity
+gate "Every gate has a script test" pnpm run check:gate-test-coverage
+gate "Core package boundaries" pnpm run check:core-packages
+gate "fe-core boundaries" pnpm run check:fe-core-boundaries
+gate "Contracts surface" pnpm run check:contracts
+gate "Agent skills index" pnpm run check:agent-skills-index
+gate "Obligations test matrix" pnpm run check:obligations-tests
+gate "Obligations route injection" pnpm run check:obligations-route-injection
+gate "Examinations route security" pnpm run check:examinations-route-security
 gate "i18n completeness (en/ar/ur/fa)" pnpm run check:i18n
 gate "i18n unused keys" pnpm run check:i18n-unused
 gate "@mms/contracts purity & boundaries" pnpm run check:shared-purity
@@ -58,6 +67,9 @@ gate "Frontend structure ratchets" pnpm run check:frontend-structure
 gate "Shared UI architecture & governance" pnpm run check:shared-ui
 gate "Form architecture & inventory" pnpm run check:forms
 gate "Documentation ratchets" pnpm run check:docs
+gate "Documentation paths" pnpm run check:docs-paths
+gate "Money safety" pnpm run check:money-safety
+gate "Path case (Linux portability)" pnpm run check:path-case
 gate "Script unit tests" pnpm run test:scripts
 gate "Ratchet baselines did not increase" node scripts/ci/check-ratchet-baselines.mjs --base "${MMS_CI_BASE:-HEAD~1}"
 if [[ "$SCOPE" == "affected" ]]; then

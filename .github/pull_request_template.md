@@ -8,8 +8,9 @@
 
 <!-- e.g. `pnpm --filter mms-api test src/finance/use-cases/x.test.ts` → expected 422, received 500 -->
 
-- [ ] `pnpm ci:local` (the pre-push hook also runs this)
-- [ ] `pnpm ci:local:full` and/or `--with-db` / `--with-e2e` if those buckets changed
+- [ ] `pnpm ci:local` — parity run (gates, full typecheck/lint, tests with coverage, build budgets); the pre-push hook runs it
+- [ ] `pnpm ci:local:full` (or `--with-db` / `--with-e2e`) when the DB/RLS/e2e buckets changed
+- [ ] `pnpm ci:explain <run-id>` if a pushed run is red (prints the local reproduction command)
 - [ ] Manual checks for UI/API paths touched by this PR
 
 ## Adversarial Loophole Audit (`mms-completion-review.md` §4)

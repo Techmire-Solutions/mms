@@ -55,7 +55,6 @@
       "types": "./dist/backend/lib/*.d.ts"
     },
     "./frontend/tenant": "./src/frontend/tenant/index.ts",
-    "./frontend/components/*": "./src/frontend/components/*.tsx",
     "./frontend/tenant/lib/*": [
       "./src/frontend/tenant/lib/*.ts",
       "./src/frontend/tenant/lib/*.tsx"

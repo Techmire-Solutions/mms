@@ -9,7 +9,6 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*",
     "./form": "./src/form/index.ts",
     "./calendar": "./src/calendar/index.ts",
     "./app/ActionButton": "./src/app/ActionButton.tsx",

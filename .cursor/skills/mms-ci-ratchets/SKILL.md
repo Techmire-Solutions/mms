@@ -43,17 +43,20 @@ All rules in MMS are either machine-enforced or explicitly labelled advisory (`m
 Before committing or pushing, run the unified local CI script:
 
 ```bash
-# Run affected-only checks (fast pre-commit)
+# Parity with CI (gates + coverage + build budgets) — the pre-push gate
 pnpm ci:local
 
-# Run complete gate suite across monorepo
+# Affected-only iteration (no coverage/build)
+pnpm ci:fast
+
+# Rules/skills changed?
 node scripts/verify-rules-integrity.mjs
 ```
 
 ## Verification
 
 - Re-run the exact failing ratchet first: `pnpm run <check:name>` (or `node scripts/check-*.mjs --changed` for the affected-only form) and confirm it exits 0.
-- Then the full gate set: `pnpm ci:local` (gates + path-aware tests) and `node scripts/verify-rules-integrity.mjs` when rules/skills changed.
+- Then the full gate set: `pnpm ci:local` (gates + unit suites with coverage + build budgets) and `node scripts/verify-rules-integrity.mjs` when rules/skills changed.
 - A ratchet fix is complete only when the same command that failed now passes **and** no suppression (`eslint-disable`, `@ts-ignore`) was added.
 
 ## References

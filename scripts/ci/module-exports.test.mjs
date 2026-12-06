@@ -9,6 +9,12 @@ import {
   findUnresolved,
   resolveSpecifier,
 } from "../check-module-exports.mjs";
+import {
+  checkExportsContract,
+  loadStaleBaseline,
+  partitionStaleTargets,
+  writeStaleBaseline,
+} from "../lib/exports-contract.mjs";
 
 /** Build a throwaway module package: <tmp>/packages/modules/<slice>/… */
 function makeModule(slice, files, exportsMap) {
@@ -159,5 +165,158 @@ describe("module exports gate", () => {
     );
 
     assert.equal(resolveSpecifier("@mms/mod-accounting/shared", readModule("accounting")).ok, true);
+  });
+});
+
+/** Build a throwaway workspace package: <root>/<rel>/package.json + files. */
+function makePackage(root, rel, manifest, files = {}) {
+  const dir = path.join(root, rel);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [file, content] of Object.entries(files)) {
+    const target = path.join(dir, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
+  }
+  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest));
+  return dir;
+}
+
+function contractRoot() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "mms-exports-contract-"));
+  tempDirs.push(root);
+  return root;
+}
+
+const contractFailures = (root) => checkExportsContract({ root });
+const kinds = (root) => contractFailures(root).map((failure) => failure.kind);
+
+describe("workspace exports contract", () => {
+  it("flags an extensionless catch-all wildcard", () => {
+    const root = contractRoot();
+    makePackage(
+      root,
+      "packages/ui",
+      { name: "@mms/ui", sideEffects: false, exports: { "./*": "./src/*" } },
+      { "src/app/Button.tsx": "export const Button = 1;" },
+    );
+
+    assert.deepEqual(kinds(root), ["extension"]);
+    assert.match(contractFailures(root)[0].reason, /no extension/);
+  });
+
+  it("accepts extension-complete wildcards and extensions on concrete targets", () => {
+    const root = contractRoot();
+    makePackage(
+      root,
+      "packages/ui",
+      {
+        name: "@mms/ui",
+        sideEffects: false,
+        exports: { "./app/*": "./src/app/*.tsx", "./app/Button": "./src/app/Button.tsx" },
+      },
+      { "src/app/Button.tsx": "export const Button = 1;" },
+    );
+
+    assert.deepEqual(contractFailures(root), []);
+  });
+
+  it("flags a stale concrete target and reports it as stale-target", () => {
+    const root = contractRoot();
+    makePackage(
+      root,
+      "packages/modules/tasks",
+      {
+        name: "@mms/mod-tasks",
+        sideEffects: false,
+        exports: { "./frontend/tenant/AttendancePage": "./src/frontend/tenant/AttendancePage.tsx" },
+      },
+      { "src/frontend/tenant/TasksPage.tsx": "export const TasksPage = 1;" },
+    );
+
+    const [failure] = contractFailures(root);
+    assert.equal(failure.kind, "stale-target");
+    assert.match(failure.reason, /does not exist/);
+  });
+
+  it("flags a dist string target without types and accepts the object form", () => {
+    const bad = contractRoot();
+    makePackage(
+      bad,
+      "packages/modules/sessions",
+      {
+        name: "@mms/mod-sessions",
+        exports: { "./backend/service": "./dist/backend/service.js" },
+      },
+      { "src/backend/service.ts": "export const service = 1;" },
+    );
+    assert.deepEqual(kinds(bad), ["dist-types"]);
+
+    const good = contractRoot();
+    makePackage(
+      good,
+      "packages/modules/sessions",
+      {
+        name: "@mms/mod-sessions",
+        exports: {
+          "./backend/service": {
+            import: "./dist/backend/service.js",
+            types: "./dist/backend/service.d.ts",
+          },
+        },
+      },
+      { "src/backend/service.ts": "export const service = 1;" },
+    );
+    assert.deepEqual(contractFailures(good), []);
+  });
+
+  it("flags a source-class package without sideEffects: false", () => {
+    const root = contractRoot();
+    makePackage(
+      root,
+      "packages/fe-core",
+      { name: "@mms/fe-core", exports: { "./lib/*": "./src/lib/*.ts" } },
+      { "src/lib/a.ts": "export const a = 1;" },
+    );
+
+    assert.deepEqual(kinds(root), ["side-effects"]);
+  });
+});
+
+describe("stale-target register", () => {
+  const stale = (pkg, key) => ({
+    package: pkg,
+    key,
+    kind: "stale-target",
+    reason: "target does not exist",
+  });
+
+  it("suppresses registered dead keys, names new ones, and reports fixed ones", () => {
+    const failures = [stale("@mms/mod-a", "./old"), stale("@mms/mod-a", "./new")];
+    const baseline = new Map([["@mms/mod-a", new Set(["./old", "./fixed"])]]);
+
+    const { unexplained, resolved } = partitionStaleTargets(failures, baseline);
+    assert.deepEqual(
+      unexplained.map((failure) => failure.key),
+      ["./new"],
+    );
+    assert.deepEqual(
+      resolved.map((entry) => entry.key),
+      ["./fixed"],
+    );
+  });
+
+  it("round-trips a baseline that only contains stale targets, sorted", () => {
+    const root = contractRoot();
+    writeStaleBaseline(
+      [stale("@mms/mod-b", "./z"), stale("@mms/mod-a", "./y"), { ...stale("@mms/mod-a", "./x") }],
+      root,
+    );
+    assert.deepEqual(
+      [...loadStaleBaseline(root)].map(([pkg, keys]) => [pkg, [...keys]]),
+      [
+        ["@mms/mod-a", ["./x", "./y"]],
+        ["@mms/mod-b", ["./z"]],
+      ],
+    );
   });
 });

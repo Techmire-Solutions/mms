@@ -74,6 +74,32 @@ export const REQUIRED_WORKSPACE_GLOBS = Object.freeze([
   "e2e",
 ]);
 
+/**
+ * Top-level project trees. **Closed set** — `mms-structure-naming` §1 declares the
+ * same list (machine-checked by `scripts/ci/structure-contract.test.mjs`), so a new
+ * root needs an ADR, this constant, the rule, and a CODEOWNERS row in one change.
+ * Dot-directories are not project trees and stay outside this list.
+ */
+export const PROJECT_ROOTS = Object.freeze([
+  "apps",
+  "docker",
+  "docs",
+  "e2e",
+  "packages",
+  "perf",
+  "scripts",
+  "tooling",
+]);
+
+/** Audience folders a module may declare in `package.json#exports`. */
+const MODULE_AUDIENCE_EXPORTS = Object.freeze([
+  { exportPrefix: "./shared", dir: "src/shared" },
+  { exportPrefix: "./backend/", dir: "src/backend" },
+  { exportPrefix: "./frontend/tenant", dir: "src/frontend/tenant" },
+  { exportPrefix: "./frontend/platform", dir: "src/frontend/platform" },
+  { exportPrefix: "./frontend/components", dir: "src/frontend/components" },
+]);
+
 const APP_PACKAGE_RE = /^mms-[a-z][a-z0-9-]*$/;
 const MODULE_PACKAGE_RE = /^@mms\/mod-[a-z][a-z0-9-]*$/;
 const PACKAGE_JSON = "package.json";
@@ -94,6 +120,26 @@ const listDirs = (dir) =>
     .sort();
 
 /**
+ * Root-level directory names listed in `.gitignore` (single-segment entries only).
+ * A developer's ignored scratch tree (`logs/`, `dist/`) is not repository topology;
+ * an *unignored* stray root is, and must be declared.
+ * @param {string} root
+ * @returns {Set<string>}
+ */
+function readGitignoredRoots(root) {
+  const file = path.join(root, ".gitignore");
+  if (!fs.existsSync(file)) return new Set();
+  const names = fs
+    .readFileSync(file, "utf8")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#") && !line.startsWith("!"))
+    .map((line) => line.replace(/^\/+/, "").replace(/\/+$/, ""))
+    .filter((line) => line && !line.includes("/") && !/[*?[\]]/.test(line));
+  return new Set(names);
+}
+
+/**
  * Evaluate the topology under `root`. Exported for `scripts/ci/topology.test.mjs`.
  * @param {{ root?: string }} [options]
  * @returns {{ errors: string[], summary: Record<string, unknown> }}
@@ -104,6 +150,20 @@ export function evaluateTopology({ root = ROOT } = {}) {
 
   for (const required of ["apps", "packages", "packages/modules", "tooling"]) {
     if (!isDir(path.join(root, required))) errors.push(`missing directory: ${required}/`);
+  }
+
+  // ── closed root set (mms-structure-naming §1, ADR-023) ──────────────────────
+  // The half-created top-level tree is the failure mode nothing else catches: it has
+  // no package yet, so no naming/import gate sees it, and it silently becomes law.
+  const gitignored = readGitignoredRoots(root);
+  const roots = listDirs(root).filter((dir) => dir !== "node_modules" && !gitignored.has(dir));
+  summary.roots = roots;
+  for (const dir of roots) {
+    if (!PROJECT_ROOTS.includes(dir)) {
+      errors.push(
+        `undeclared root directory: ${dir}/ — declare it in PROJECT_ROOTS, mms-structure-naming §1 and CODEOWNERS (ADR-023)`,
+      );
+    }
   }
   const workspaceFile = path.join(root, "pnpm-workspace.yaml");
   if (!fs.existsSync(workspaceFile)) {
@@ -215,6 +275,20 @@ export function evaluateTopology({ root = ROOT } = {}) {
       if (audiences.length === 0) {
         errors.push(`packages/modules/${slice}/src has no shared|backend|frontend audience`);
       }
+      // A declared audience must exist: an `exports` key with no source folder resolves
+      // for nobody and hides a half-extracted module (ADR-022).
+      for (const { exportPrefix, dir } of MODULE_AUDIENCE_EXPORTS) {
+        const declared = Object.keys(exportsMap).some((key) =>
+          exportPrefix.endsWith("/")
+            ? key.startsWith(exportPrefix)
+            : key === exportPrefix || key.startsWith(`${exportPrefix}/`),
+        );
+        if (declared && !isDir(path.join(moduleDir, dir))) {
+          errors.push(
+            `packages/modules/${slice} declares "${exportPrefix}" in exports but has no ${dir}/`,
+          );
+        }
+      }
     }
   }
 
@@ -264,6 +338,7 @@ function main() {
     console.log(`  packages: ${summary.packages?.join(", ") ?? "none"}`);
     console.log(`  modules: ${summary.modules?.join(", ") ?? "none"}`);
     console.log(`  tooling: ${summary.tooling?.join(", ") ?? "none"}`);
+    console.log(`  roots: ${summary.roots?.join(", ") ?? "none"}`);
   }
   if (errors.length > 0) {
     for (const error of errors) console.error(`::error::${error}`);

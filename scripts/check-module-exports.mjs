@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Gate: every frontend "@mms/mod-<slice>/<subpath>" specifier an app imports resolves through that
-// module's package.json exports map, with Node's semantics.
+// Gate: the workspace `package.json#exports` contract, in two passes.
+//
+// Pass 1 — consumer resolution. Every frontend "@mms/mod-<slice>/<subpath>" specifier an app or
+// module imports must resolve through that module's exports map, with Node's semantics.
 //
 // Why this exists: a module's exports wildcard such as
 //   "./frontend/tenant/lib/*": ["./src/frontend/tenant/lib/*.ts", "./src/frontend/tenant/lib/*.tsx"]
@@ -10,8 +12,12 @@
 // IAM module (lib/usersDescriptor, frontend/tenant/UsersPage) and surfaced as "Failed to resolve
 // import" collection errors in whichever app imported it.
 //
-// Scope: the Vite apps and the modules' frontend trees. Backend imports are resolved by tsc through
-// other mechanisms and are intentionally out of scope.
+// Pass 2 — the map itself (`scripts/lib/exports-contract.mjs`): extension-complete targets, concrete
+// targets that exist, `types` on dist targets, and `sideEffects: false` on source-class packages —
+// applied to every workspace package, not only the modules.
+//
+// Scope: the Vite apps, the modules' frontend trees, and every workspace manifest. Backend import
+// specifiers are resolved by tsc through other mechanisms and stay out of pass 1.
 //
 // Usage: node scripts/check-module-exports.mjs [--json] [--fix]
 //   --fix writes the missing explicit exports entries into the offending package.json (additive only).
@@ -19,6 +25,13 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import {
+  STALE_BASELINE_PATH,
+  checkExportsContract,
+  loadStaleBaseline,
+  partitionStaleTargets,
+  writeStaleBaseline,
+} from "./lib/exports-contract.mjs";
 import { ROOT, EmptyScanError, IGNORED_DIRS, SOURCE_EXTENSIONS, toRel } from "./lib/repo-paths.mjs";
 
 const SCAN_DIRS = ["apps/tenant-web/src", "apps/platform-web/src", "packages/modules"];
@@ -187,6 +200,7 @@ export function applyExplicitExports(failures, readModule = readExports) {
 function main() {
   const json = process.argv.includes("--json");
   const fix = process.argv.includes("--fix");
+  const updateBaseline = process.argv.includes("--update-baseline");
   const byFile = collectModuleSpecifiers();
   let failures = findUnresolved(byFile);
 
@@ -196,23 +210,89 @@ function main() {
     if (written.length > 0) failures = findUnresolved(byFile);
   }
 
+  const contractFailures = checkExportsContract();
+  if (updateBaseline) {
+    writeStaleBaseline(contractFailures);
+    const registered = new Set(
+      contractFailures
+        .filter((failure) => failure.kind === "stale-target")
+        .map((failure) => `${failure.package}|${failure.key}`),
+    ).size;
+    console.log(`updated ${STALE_BASELINE_PATH} (${registered} dead export keys)`);
+    process.exitCode = 0;
+    return;
+  }
+
+  const baseline = loadStaleBaseline();
+  const { unexplained, resolved } = partitionStaleTargets(contractFailures, baseline);
+  const hardFailures = contractFailures.filter((failure) => failure.kind !== "stale-target");
+  const importCount = [...byFile.values()].reduce((total, set) => total + set.size, 0);
+  const ok =
+    failures.length === 0 &&
+    hardFailures.length === 0 &&
+    unexplained.length === 0 &&
+    resolved.length === 0;
+
   if (json) {
-    process.stdout.write(`${JSON.stringify({ files: byFile.size, failures }, null, 2)}\n`);
-  } else if (failures.length === 0) {
-    const count = [...byFile.values()].reduce((total, set) => total + set.size, 0);
-    console.log(
-      `✓ every @mms/mod-* frontend specifier resolves (${count} imports in ${byFile.size} files)`,
+    process.stdout.write(
+      `${JSON.stringify(
+        {
+          files: byFile.size,
+          imports: importCount,
+          failures,
+          exportsContract: {
+            hard: hardFailures,
+            unexplainedStaleTargets: unexplained,
+            resolvedBaselineEntries: resolved,
+          },
+        },
+        null,
+        2,
+      )}\n`,
     );
   } else {
-    console.error(`✗ ${failures.length} unresolvable @mms/mod-* frontend specifier(s):`);
-    for (const { file, specifier, reason } of failures)
-      console.error(`    ${file}\n      ${specifier}\n      ${reason}`);
-    console.error(
-      "\nFix: add an explicit exports entry in the module package.json for that subpath, or import\n" +
-        "the path the map already exports.",
-    );
+    if (failures.length === 0) {
+      console.log(
+        `✓ every @mms/mod-* frontend specifier resolves (${importCount} imports in ${byFile.size} files)`,
+      );
+    } else {
+      console.error(`✗ ${failures.length} unresolvable @mms/mod-* frontend specifier(s):`);
+      for (const { file, specifier, reason } of failures)
+        console.error(`    ${file}\n      ${specifier}\n      ${reason}`);
+      console.error(
+        "\nFix: add an explicit exports entry in the module package.json for that subpath, or import\n" +
+          "the path the map already exports.",
+      );
+    }
+    if (hardFailures.length === 0 && unexplained.length === 0 && resolved.length === 0) {
+      const registered = [...baseline.values()].reduce((total, keys) => total + keys.size, 0);
+      console.log(
+        `✓ workspace exports contract holds (${registered} registered dead keys; register only shrinks)`,
+      );
+    }
+    if (hardFailures.length > 0) {
+      console.error(`\n✗ ${hardFailures.length} exports-contract violation(s):`);
+      for (const { package: pkg, key, reason } of hardFailures)
+        console.error(`    ${pkg}\n      ${key}: ${reason}`);
+      console.error(
+        "\nNorm: mms-structure-naming.md §1 (packaging classes, extension-complete targets) · ADR-022.",
+      );
+    }
+    if (unexplained.length > 0) {
+      console.error(`\n✗ ${unexplained.length} new dead export target(s):`);
+      for (const { package: pkg, key, reason } of unexplained)
+        console.error(`    ${pkg}\n      ${key}: ${reason}`);
+      console.error("\nFix the key or remove it — the stale-target register only shrinks.");
+    }
+    if (resolved.length > 0) {
+      console.error(
+        `\n✗ ${resolved.length} registered dead key(s) now resolve — prune the register:`,
+      );
+      for (const { package: pkg, key } of resolved) console.error(`    ${pkg}\n      ${key}`);
+      console.error("\nRun: node scripts/check-module-exports.mjs --update-baseline");
+    }
   }
-  process.exitCode = failures.length === 0 ? 0 : 1;
+  process.exitCode = ok ? 0 : 1;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

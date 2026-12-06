@@ -136,6 +136,13 @@ Update this table in the same change that adds or removes a check.
 | Write-blocking index in a migration | `pnpm run check:migration-indexes` (CI) | ratchet |
 | Applied migrations are immutable (forward-only DDL — new files allowed, edits/deletes fail) | `pnpm run check:migrations-forward-only` (CI `typecheck-lint` `--base HEAD^1` + pre-PR gate) | ratchet |
 | Backend route→use-case→repository boundary (no direct `db/repositories` / `drizzle-orm` import from `routes/**`, static **or** dynamic) | `pnpm run check:backend-boundaries` (CI `typecheck-lint` + pre-PR gate) | ratchet |
+| Closed repository root set (only the declared top-level trees; `.gitignore`d scratch dirs forgiven) | `pnpm run check:topology` (`PROJECT_ROOTS`) | ratchet |
+| Module audience directories exist for every declared `package.json#exports` audience | `pnpm run check:topology` | ratchet |
+| Workspace `exports` contract — every target resolves, dist targets carry `types`, wildcards are extension-complete, source packages are `sideEffects: false`, dead keys only shrink via the register | `pnpm run check:module-exports` (CI + pre-PR gate) | ratchet |
+| File-structure rule roots equal the topology gate's declared roots (`structure-roots` block) | `scripts/ci/structure-contract.test.mjs` (`pnpm run test:scripts`) | test |
+| Local CI scope/buckets equal the workflow's `changes` filters (no duplicated globs) | `scripts/ci/ci-plan.mjs` + `pnpm run test:scripts` | test |
+| Every CI validation step is reproducible locally or explicitly cloud-only | `scripts/ci/ci-parity.test.mjs` (`pnpm run test:scripts`) | test |
+| Import path case matches the on-disk path (Linux portability) | `pnpm run check:path-case` (CI `ratchets` + pre-PR gate) | ratchet |
 | Canonical date/month schemas have a single definition (`isoDateSchema` / `monthKeySchema` / `billingPeriodSchema`; no re-declared canonical schema) | SSOT idiom guard inside `.agent/skills/mms-shared-package/scripts/check-shared-exports.sh`, via `pnpm run check:shared-purity` | ratchet |
 | Bundle budget | `pnpm run check:bundle` (CI, build-dist job) | ratchet |
 | i18n completeness across en/ar/ur/fa | `pnpm run check:i18n` (CI + pre-PR gate) — exits non-zero on any key missing or falling back to English | ratchet |
@@ -188,7 +195,7 @@ Update this table in the same change that adds or removes a check.
 | Aggregate month/year buckets use the workspace timezone | reference test: `packages/modules/contacts/src/backend/__tests__/contactRepositoryMetrics.test.ts` | test |
 | Derived projection lifecycle, archive/reactivate, batch-once, concurrency and read-only write stripping | reference test: `apps/api/src/__tests__/db-integration/contactsSystemTagsDb.integration.test.ts` | test |
 | Required-module denial semantics (reachable code only) | reference test: `apps/api/src/__tests__/moduleAccessGuard.integration.test.ts` | test |
-| Scoped offline outbox keys + single-flight flush | reference test: `apps/frontend/src/lib/contacts/contactsSyncOutbox*.test.ts` | test |
+| Scoped offline outbox keys + single-flight flush | reference test: `packages/modules/contacts/src/frontend/tenant/lib/contactsSyncOutbox*.test.ts` | test |
 | Restore provenance stamped by any resurrection (upsert/update) | reference test: `packages/modules/contacts/src/backend/__tests__/contactUseCases.test.ts` (upsert restore) | test |
 | Cross-module read minimization + viewer field visibility | reference tests: `packages/modules/messaging/src/backend/__tests__/messagingRecipientsService.test.ts`, `apps/api/src/__tests__/messaging.integration.test.ts` | test |
 | Attachment lifecycle (tenant path, owning-action gate, URL whitelist, unlink, sweep dry-run) | reference tests: `apps/api/src/__tests__/uploadsHardening.test.ts`, `apps/api/src/__tests__/attachmentStorageService.test.ts`, `apps/api/src/__tests__/attachmentSweepService.test.ts` | test |

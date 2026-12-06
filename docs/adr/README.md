@@ -27,6 +27,8 @@ Enforced unless noted. Open follow-ups live in [`../open-items.md`](../open-item
 | 020 | [Tenant console API under an additive `/api/tenant/*` namespace](./020-additive-tenant-api-namespace.md) | Accepted — implemented (legacy window to 2026-12-31) |
 | 021 | [Two web apps, one Fastify API host](./021-two-web-apps-one-api-host.md) | Accepted |
 | 022 | [Module package contents and audience-separated exports](./022-module-package-contents-and-exports.md) | Accepted |
+| 023 | [File-structure and packaging contract](./023-file-structure-and-packaging-contract.md) | Accepted |
+| 024 | [Local CI parity contract](./024-local-ci-parity-contract.md) | Accepted |
 
 ## Adding a record
 

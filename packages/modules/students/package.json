@@ -51,7 +51,6 @@
       "types": "./dist/backend/lib/*.d.ts"
     },
     "./frontend/tenant": "./src/frontend/tenant/index.ts",
-    "./frontend/components/*": "./src/frontend/components/*.tsx",
     "./frontend/tenant/lib/*": "./src/frontend/tenant/lib/*.ts",
     "./frontend/tenant/hooks/*": "./src/frontend/tenant/hooks/*.ts",
     "./frontend/tenant/components/*": "./src/frontend/tenant/components/*.tsx",
