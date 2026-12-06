@@ -9,6 +9,7 @@ import { useReducedMotion } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { formatDirectoryPageCountLabel } from "@mms/fe-core/tenant/formatDirectoryPageCountLabel";
 import { DistributionsRowActions } from "./DistributionsRowActions.js";
+import { DenominationIcon } from "./DenominationIcon.js";
 import {
   getDistributionDenomination,
   getDistributionStatuses,
@@ -65,7 +66,7 @@ function DistributionCard({
         subtitle:
           isColumnVisible("card") && denomination ? (
             <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
-              <span aria-hidden="true">{denomination.icon || "⭐"}</span>
+              <DenominationIcon name={denomination.icon} className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{distribution.denominationName}</span>
               {/* denomination.color is a tenant-configurable brand hex — inline style is the established MMS pattern */}
               <span className="font-bold" style={{ color: denomination.color }}>

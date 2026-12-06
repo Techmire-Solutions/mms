@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { QuestionBankQuestion } from "@mms/contracts";
-import { Button } from "@mms/ui";
+import { Button, Input } from "@mms/ui";
 import { Label } from "@mms/ui";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { FORM_INPUT } from "@mms/ui";
@@ -130,13 +130,13 @@ export function QuestionMediaSection({
           />
           <Label className="mb-0 inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-border px-3 text-sm font-normal normal-case tracking-normal">
             {busy ? t("common.loading") : t("questionBank.mediaUpload")}
-            <input
+            <Input
               type="file"
               aria-label={t("questionBank.mediaUpload")}
               className="sr-only"
               accept="image/avif,image/webp,image/png,image/jpeg,audio/mpeg,audio/ogg,audio/wav,audio/mp4"
               disabled={busy}
-              onChange={(event: any) => {
+              onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (file) void upload(file);
                 event.target.value = "";

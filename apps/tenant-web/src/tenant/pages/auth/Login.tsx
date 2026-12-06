@@ -1,11 +1,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import AuthLayout from "@/tenant/components/AuthLayout";
-import EntryPageHead, { formatEntryTitle } from "@/components/entry/EntryPageHead";
-import { AuthEmailField } from "@/components/entry/AuthEmailField";
-import { AuthPasswordField } from "@/components/entry/AuthPasswordField";
-import { AuthSubmitButton } from "@/components/entry/AuthFormControls";
-import { AuthStatusBanner } from "@/components/entry/AuthStatusBanner";
+import { EntryPageHead, formatEntryTitle } from "@mms/fe-core/entry";
+import { AuthEmailField } from "@mms/fe-core/entry";
+import { AuthPasswordField } from "@mms/fe-core/entry";
+import { AuthSubmitButton } from "@mms/fe-core/entry";
+import { AuthStatusBanner } from "@mms/fe-core/entry";
 import { ROUTES } from "@mms/fe-core/config/routes";
 import { apexUrl } from "@mms/fe-core/config/tenantConfig";
 import { CheckboxField } from "@mms/ui";

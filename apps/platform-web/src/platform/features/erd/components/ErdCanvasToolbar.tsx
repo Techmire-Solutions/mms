@@ -65,7 +65,7 @@ export function ErdCanvasToolbar({
           onClick={onResetZoom}
           className="px-2.5 text-xs font-mono font-bold text-foreground hover:bg-muted/80 rounded-lg transition-colors"
           title={t("platform.erdResetZoom")}
-          aria-label={t("platform.erdResetZoom")}
+          aria-label={`${zoomPercent}% — ${t("platform.erdResetZoom")}`}
         >
           {zoomPercent}%
         </Button>

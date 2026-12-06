@@ -47,7 +47,7 @@ export function WidgetBuilderColorOptions({
             >
               <LegendChip
                 dotStyle={{ background: cMap }}
-                dotClassName="border border-black/5"
+                dotClassName="border border-foreground/10"
                 label={t(colorOption.labelKey)}
               />
             </Button>

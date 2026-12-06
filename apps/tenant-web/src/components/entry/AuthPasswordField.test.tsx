@@ -2,7 +2,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthPasswordField } from "./AuthPasswordField";
+import { AuthPasswordField } from "@mms/fe-core/entry";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;

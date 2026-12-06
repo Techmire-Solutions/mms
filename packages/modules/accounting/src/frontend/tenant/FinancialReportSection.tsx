@@ -72,7 +72,12 @@ export function ReportSection({
               <ReportMoneyCard
                 key={reportRow.id}
                 title={
-                  <h4 className="truncate text-sm font-medium text-foreground">{reportRow.name}</h4>
+                  <h4
+                    className="truncate text-sm font-medium text-foreground"
+                    title={reportRow.name}
+                  >
+                    {reportRow.name}
+                  </h4>
                 }
                 meta={
                   <p className="text-xs text-muted-foreground font-mono m-0">

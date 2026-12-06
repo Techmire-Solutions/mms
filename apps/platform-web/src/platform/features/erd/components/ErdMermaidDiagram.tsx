@@ -137,7 +137,7 @@ export function ErdMermaidDiagram({ domain }: ErdMermaidDiagramProps): React.JSX
     <figure
       className={cn(
         isFullscreen
-          ? "fixed inset-0 z-50 bg-background/95 backdrop-blur-md p-6 flex flex-col overflow-hidden"
+          ? "fixed inset-0 z-modal bg-background/95 backdrop-blur-md p-6 flex flex-col overflow-hidden"
           : cn(WORK_SURFACE, "p-4 space-y-4"),
       )}
       aria-label={t("platform.erdDiagram")}

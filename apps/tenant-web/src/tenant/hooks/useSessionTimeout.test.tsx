@@ -32,7 +32,7 @@ vi.mock("@mms/fe-core/hooks/useIdleTimer", () => ({
     return mocks.idleState;
   },
 }));
-vi.mock("@/components/app/SessionTimeoutModal", () => ({
+vi.mock("@mms/fe-core/components/SessionTimeoutModal", () => ({
   SessionTimeoutModal: (props: Record<string, unknown>) => {
     mocks.modalProps = props;
     return null;

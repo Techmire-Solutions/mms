@@ -6,7 +6,6 @@
   "src/components/common/entityDescriptorFromFieldConfig.test.ts": 1073,
   "src/components/common/useDescriptorFilterChips.test.tsx": 1724,
   "src/components/app/BackgroundJobsTray.test.tsx": 1364,
-  "src/components/app/BulkSelectionStatusAction.test.tsx": 1062,
   "src/components/app/ContactAction.test.tsx": 1821,
   "src/components/app/DetailNotesBlock.test.tsx": 728,
   "src/components/app/DetailSectionCard.test.tsx": 731,
@@ -15,7 +14,6 @@
   "src/components/app/EditableMultiSelectParts.test.tsx": 1280,
   "src/components/app/EditableSelect.test.tsx": 1857,
   "src/components/app/EntityCard.test.tsx": 963,
-  "src/components/app/EntityDescriptorSections.test.tsx": 702,
   "src/components/app/EntityMessagingActions.test.tsx": 1470,
   "src/components/app/EntityNotesFormSection.test.tsx": 1379,
   "src/components/app/FeedbackStateLayout.test.tsx": 817,
@@ -114,7 +112,6 @@
   "src/lib/tenantWebSocket.test.ts": 528,
   "src/lib/passwordStrength.test.ts": 566,
   "src/components/llm/LlmConfigCard.test.tsx": 923,
-  "src/components/branding/ThemeSettingsPaletteSection.test.tsx": 751,
   "src/test/shardSequencer.test.ts": 523,
   "src/hooks/useModuleTierTabs.test.tsx": 807
 }

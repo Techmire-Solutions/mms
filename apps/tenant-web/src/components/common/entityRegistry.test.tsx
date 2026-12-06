@@ -22,7 +22,7 @@ import {
 } from "@/components/common/entityRegistry";
 import { DirectoryCardMetadata } from "@mms/fe-core/components/DirectoryCardMetadata";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
-import { EntityDescriptorSections } from "@/components/app/EntityDescriptorSections";
+import { EntityDescriptorSections } from "@mms/fe-core/components/EntityDescriptorSections";
 import { FilterChips } from "@mms/fe-core/components/FilterChips";
 import { useDescriptorFilterChips } from "@mms/fe-core/lib/useDescriptorFilterChips";
 import { AppShell } from "@mms/fe-core/components/AppShell";

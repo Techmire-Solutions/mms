@@ -22,7 +22,7 @@ import {
   sanitizeBrandingSocialLinks,
   resetBrandingIdentityFields,
 } from "@/lib/brandingIdentityDraft";
-import { loadBranding } from "@/components/branding/BrandingShared";
+import { loadBranding } from "@mms/fe-core/components/branding/BrandingShared";
 import { serverSyncErrorKey } from "@mms/fe-core/lib/serverSyncErrors";
 import { notify } from "@mms/fe-core/notify";
 import { useTranslation } from "@mms/fe-core/i18n";

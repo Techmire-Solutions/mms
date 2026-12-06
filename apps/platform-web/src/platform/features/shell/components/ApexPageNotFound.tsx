@@ -5,9 +5,9 @@ import { platformUserCan } from "@mms/contracts";
 import { usePlatformAuth } from "@/platform/features/auth/lib/PlatformAuthContext";
 import { ROUTES } from "@/lib/config/routes";
 import { useTranslation } from "@mms/fe-core/i18n";
-import EntryPageHead, { formatEntryTitle } from "@/components/entry/EntryPageHead";
-import { AuthCardShell, AuthPageFrame } from "@/components/entry/AuthPageShell";
-import { AuthStatusHeader } from "@/components/entry/AuthStatusBanner";
+import { EntryPageHead, formatEntryTitle } from "@mms/fe-core/entry";
+import { AuthCardShell, AuthPageFrame } from "@mms/fe-core/entry";
+import { AuthStatusHeader } from "@mms/fe-core/entry";
 import { Button } from "@mms/ui";
 
 /** 404 page for platform apex routes only — no tenant auth/RBAC coupling. */

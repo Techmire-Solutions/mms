@@ -1,7 +1,7 @@
 import React from "react";
 import { getAppDomain } from "@mms/fe-core/config/tenantConfig";
 import { useTranslation } from "@mms/fe-core/i18n";
-import EntryPageHead, { formatEntryTitle } from "@/components/entry/EntryPageHead";
+import { EntryPageHead, formatEntryTitle } from "@mms/fe-core/entry";
 import {
   AuthCardShell,
   AuthFormHeading,

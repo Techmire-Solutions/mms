@@ -86,7 +86,10 @@ export function AttendanceReportTables({
                 key={studentAttendance.studentName}
                 className={`${WORK_SURFACE_INNER} space-y-3 p-3`}
               >
-                <h4 className="truncate text-sm font-semibold text-foreground">
+                <h4
+                  className="truncate text-sm font-semibold text-foreground"
+                  title={studentAttendance.studentName}
+                >
                   {studentAttendance.studentName}
                 </h4>
                 <StatGrid>

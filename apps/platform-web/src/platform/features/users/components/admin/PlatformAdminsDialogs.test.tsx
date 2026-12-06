@@ -22,7 +22,7 @@ vi.mock("@/components/app/DetailDrawerShell", () => ({
     ) : null,
 }));
 
-vi.mock("@/components/app/EntityDescriptorSections", () => ({
+vi.mock("@mms/fe-core/components/EntityDescriptorSections", () => ({
   EntityDescriptorSections: () => <span>descriptor-body</span>,
 }));
 

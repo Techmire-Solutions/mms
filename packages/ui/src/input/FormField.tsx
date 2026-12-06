@@ -70,21 +70,28 @@ export function FormField({
   );
 }
 
-export interface FieldProps {
+interface FieldBaseProps {
   label: React.ReactNode;
   required?: boolean;
   hint?: string;
   error?: string;
   id?: string;
   errorId?: string;
-  /**
-   * Optional AI-generated context hint. When provided, a sparkle icon button
-   * appears beside the label that reveals the hint in an inline disclosure.
-   * Label: always shown as plain text — never represents AI as authoritative.
-   */
-  aiHint?: React.ReactNode;
   children: React.ReactNode;
 }
+
+/**
+ * Optional AI-generated context hint. When provided, a sparkle icon button
+ * appears beside the label that reveals the hint in an inline disclosure.
+ * Label: always shown as plain text — never represents AI as authoritative.
+ * `aiHintLabel` is required with `aiHint` so the icon-only trigger always has a
+ * localized accessible name (`mms-ui-ux-design` §3 — no hardcoded English).
+ */
+type FieldAiHintProps =
+  | { aiHint: React.ReactNode; aiHintLabel: string }
+  | { aiHint?: undefined; aiHintLabel?: undefined };
+
+export type FieldProps = FieldBaseProps & FieldAiHintProps;
 
 export function RequiredMark(): React.JSX.Element {
   return (
@@ -160,6 +167,7 @@ export function Field({
   id,
   errorId: customErrorId,
   aiHint,
+  aiHintLabel,
   children,
 }: FieldProps): React.JSX.Element {
   const [aiOpen, setAiOpen] = React.useState(false);
@@ -245,7 +253,7 @@ export function Field({
           </label>
           <button
             type="button"
-            aria-label="AI suggestion"
+            aria-label={aiHintLabel}
             aria-expanded={aiOpen}
             onClick={() => setAiOpen((o) => !o)}
             className="relative ms-auto inline-flex items-center justify-center w-5 h-5 rounded text-primary/60 hover:text-primary hover:bg-primary/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer before:absolute before:-inset-3 before:content-['']"

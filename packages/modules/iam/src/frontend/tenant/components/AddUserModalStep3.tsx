@@ -56,7 +56,7 @@ export function Step3({ form, setForm, errors }: AddUserStepProps): React.JSX.El
                         : previousForm.status,
                   }))
                 }
-                className={`p-3 rounded-xl border-2 text-start transition-all h-auto flex flex-col items-start shadow-none ${
+                className={`p-3 rounded-xl border-2 text-start transition-all h-auto flex flex-col items-start whitespace-normal shadow-none ${
                   active
                     ? "border-primary bg-primary/5 hover:bg-primary/5 text-foreground"
                     : "border-border bg-card hover:border-primary/40 text-muted-foreground hover:text-foreground"

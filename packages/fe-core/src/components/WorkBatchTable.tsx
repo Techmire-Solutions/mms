@@ -59,7 +59,7 @@ export function WorkBatchTable<TData extends { id: string | number }>({
   onRowHover,
   virtualize,
   estimateRowSize,
-  maxHeightClassName = "max-h-[calc(100vh-19rem)] min-h-75 max-h-150",
+  maxHeightClassName = "max-h-table-scroll min-h-75 max-h-150",
   rowClassName,
   className,
   tableBodyClassName,

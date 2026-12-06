@@ -45,12 +45,14 @@ vi.mock("react-router-dom", async (importOriginal) => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
-vi.mock("@/components/entry/EntryPageHead", () => ({
-  default: () => null,
+vi.mock("@mms/fe-core/entry", () => ({
+  EntryPageHead: () => null,
   formatEntryTitle: (title: string) => title,
 }));
 
-vi.mock("@/components/branding/BrandingIdentityPreview", () => ({ default: () => null }));
+vi.mock("@mms/fe-core/components/branding/BrandingIdentityPreview", () => ({
+  default: () => null,
+}));
 
 vi.mock("@/tenant/hooks/useInstitutionSetupStatus", () => ({
   useMarkInstitutionSetupComplete: () => mockMarkInstitutionSetupComplete,

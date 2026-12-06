@@ -1,5 +1,6 @@
 import type { Exam, ExamResult, RankedInExam, RankedPosition } from "@mms/contracts";
 import type { ModuleColumnCustomizerProps } from "@mms/fe-core/components/ModuleColumnCustomizer";
+import { Award, Medal, Trophy, type LucideIcon } from "lucide-react";
 import type { StudentResultItem } from "../components/StudentResultCard";
 
 export interface ResultsViewProps {
@@ -41,4 +42,4 @@ export interface ResultsViewStatsData {
   total: number;
 }
 
-export const RANK_ICONS = ["🥇", "🥈", "🥉"];
+export const RANK_ICONS: readonly LucideIcon[] = [Trophy, Medal, Award];

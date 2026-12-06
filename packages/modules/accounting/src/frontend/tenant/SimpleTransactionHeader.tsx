@@ -22,7 +22,10 @@ export function SimpleTransactionHeader({ type, onChangeType }: SimpleTransactio
           {createElement(type.icon, { className: "w-5 h-5" })}
         </div>
         <div className="min-w-0">
-          <h3 className="text-sm font-bold text-foreground truncate m-0">
+          <h3
+            className="text-sm font-bold text-foreground truncate m-0"
+            title={quickActionLabel(type, t)}
+          >
             {quickActionLabel(type, t)}
           </h3>
           <p className="text-xs text-muted-foreground truncate m-0">{t(type.groupKey)}</p>

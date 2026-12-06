@@ -10,7 +10,7 @@ import {
 } from "@/platform/features/workspaces/hooks/usePlatformWorkspaces";
 import { useRenameWorkspace } from "@/platform/features/workspaces/hooks/usePlatformWorkspaceListMutations";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
-import { EntityDescriptorSections } from "@/components/app/EntityDescriptorSections";
+import { EntityDescriptorSections } from "@mms/fe-core/components/EntityDescriptorSections";
 import type { EntityDescriptor } from "@mms/fe-core/components/entityRegistryTypes";
 import type { PlatformWorkspaceRow as PlatformWorkspaceRowData } from "@mms/contracts";
 import type { useWorkspaceDeleteState } from "@/platform/features/workspaces/hooks/useWorkspaceDeleteState";

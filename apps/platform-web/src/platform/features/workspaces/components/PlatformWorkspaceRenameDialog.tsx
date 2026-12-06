@@ -3,7 +3,7 @@ import type { PlatformWorkspaceRow as PlatformWorkspaceRowData } from "@mms/cont
 import { Pencil } from "lucide-react";
 import { FormModal } from "@mms/fe-core/components/FormModal";
 import { Field, Input } from "@mms/ui";
-import { NAME_MAX } from "@/components/branding/BrandingShared";
+import { NAME_MAX } from "@mms/fe-core/components/branding/BrandingShared";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useIdentityReset } from "@/lib/forms/useIdentityReset";
 import { useDirtySnapshot } from "@/lib/forms/useDirtySnapshot";

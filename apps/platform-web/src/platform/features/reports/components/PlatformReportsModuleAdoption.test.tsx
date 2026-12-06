@@ -9,7 +9,7 @@ vi.mock("@mms/fe-core/i18n", () => ({
   }),
 }));
 
-vi.mock("@/components/reports/ReportChartCard", () => ({
+vi.mock("@mms/ui/app/ReportChartCard", () => ({
   ReportChartCard: ({
     title,
     subtitle,

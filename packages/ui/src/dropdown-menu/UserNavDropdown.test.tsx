@@ -40,6 +40,9 @@ describe("UserNavDropdown Component (@mms/ui)", () => {
     expect(html).toContain("Syeda Fatima");
     expect(html).toContain("fatima@example.com");
     expect(html).toContain("SF");
+    // The header truncates long operator names/emails; keep the full values reachable.
+    expect(html).toContain('title="Syeda Fatima"');
+    expect(html).toContain('title="fatima@example.com"');
   });
 
   it("renders subtitle when provided", () => {

@@ -1,6 +1,6 @@
 import React from "react";
 import type { WorkspaceRole } from "@mms/contracts";
-import { Button, INPUT_CLASS, Input, Modal } from "@mms/ui";
+import { Button, FormSelect, Input, Modal } from "@mms/ui";
 import { useInviteMember } from "./hooks/useTeamMembers.js";
 
 export interface InviteMemberModalLabels {
@@ -89,18 +89,15 @@ export function InviteMemberModal({
         </label>
         <label className="block space-y-1 text-sm">
           <span>{labels.role}</span>
-          <select
+          <FormSelect
             aria-label={labels.role}
-            className={INPUT_CLASS}
-            onChange={(event) => setRole(event.target.value)}
+            onChange={setRole}
+            options={roles.map((workspaceRole) => ({
+              value: workspaceRole.id,
+              label: workspaceRole.customLabel ?? workspaceRole.id,
+            }))}
             value={role}
-          >
-            {roles.map((workspaceRole) => (
-              <option key={workspaceRole.id} value={workspaceRole.id}>
-                {workspaceRole.customLabel ?? workspaceRole.id}
-              </option>
-            ))}
-          </select>
+          />
         </label>
         {missingContact ? (
           <p className="text-sm text-destructive" role="alert">

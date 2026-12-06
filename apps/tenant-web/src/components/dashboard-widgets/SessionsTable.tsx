@@ -169,7 +169,9 @@ export default function SessionsTable({ title, items }: SessionsTableProps) {
               </div>
 
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-foreground truncate m-0">{session.name}</p>
+                <p className="text-sm font-bold text-foreground truncate m-0" title={session.name}>
+                  {session.name}
+                </p>
                 <p className="text-xs text-muted-foreground mt-0.5 m-0 font-medium">
                   {session.teacher}
                 </p>

@@ -22,6 +22,7 @@ export function WidgetCard({
   children,
   ref,
   narrativeText,
+  role,
   ...props
 }: WidgetCardProps) {
   return (
@@ -37,6 +38,7 @@ export function WidgetCard({
         accentColor === "destructive" && "border-destructive/30 hover:border-destructive/55",
         className,
       )}
+      role={role ?? (ariaLabelledby ? "group" : undefined)}
       aria-labelledby={ariaLabelledby}
       {...props}
     >

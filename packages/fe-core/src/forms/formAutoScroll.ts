@@ -96,11 +96,17 @@ export function scrollAndFocusFirstError(
 
   const retryDelaysMs = [50, 160, 280];
   const runRetry = (attempt: number): void => {
+    if (typeof window === "undefined" || typeof document === "undefined") {
+      return;
+    }
     if (tryFocus() || attempt >= retryDelaysMs.length) return;
     window.setTimeout(() => runRetry(attempt + 1), retryDelaysMs[attempt]);
   };
 
   requestAnimationFrame(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") {
+      return;
+    }
     requestAnimationFrame(() => {
       runRetry(0);
     });

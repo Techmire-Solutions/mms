@@ -61,7 +61,9 @@ export function CatalogListManager({
       fixed: true,
       render: (row: any) => (
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-medium">{row.name}</span>
+          <span className="truncate font-medium" title={row.name}>
+            {row.name}
+          </span>
           {row.isSystem ? (
             <span className="text-xs text-muted-foreground">{t("academicCatalog.system")}</span>
           ) : null}

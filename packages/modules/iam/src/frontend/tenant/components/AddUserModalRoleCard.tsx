@@ -30,22 +30,10 @@ export function RoleCard({ role, selected, onSelect }: RoleCardProps): React.JSX
   const [showPerms, setShowPerms] = useState(false);
   const permsId = `role-perms-${role.id}`;
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onSelect(role.id);
-    }
-  };
-
   return (
     <div
-      role="radio"
-      aria-checked={selected}
-      tabIndex={0}
-      onClick={() => onSelect(role.id)}
-      onKeyDown={handleKeyDown}
       className={cn(
-        "relative overflow-hidden group/card rounded-xl border-2 transition-all cursor-pointer select-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
+        "relative overflow-hidden group/card rounded-xl border-2 transition-all select-none",
         CARD_STRIPE_INSET,
         selected
           ? "border-primary bg-primary/5 shadow-xs"
@@ -61,37 +49,44 @@ export function RoleCard({ role, selected, onSelect }: RoleCardProps): React.JSX
         )}
       />
       <div className="p-3 flex items-start gap-3">
-        <div
-          className={cn(
-            "w-4 h-4 mt-0.5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-all",
-            selected ? "bg-primary border-primary" : "border-border",
-          )}
-          aria-hidden="true"
+        <Button
+          type="button"
+          variant="ghost"
+          role="radio"
+          aria-checked={selected}
+          tabIndex={0}
+          onClick={() => onSelect(role.id)}
+          className="h-auto min-w-0 flex-1 cursor-pointer select-none justify-start gap-3 whitespace-normal rounded-lg p-0 text-start font-normal shadow-none hover:bg-transparent active:scale-100 active:bg-transparent focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-0"
         >
-          {selected && <Check className="w-2.5 h-2.5 text-primary-foreground" />}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2">
+          <span
+            className={cn(
+              "w-4 h-4 mt-0.5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-all",
+              selected ? "bg-primary border-primary" : "border-border",
+            )}
+            aria-hidden="true"
+          >
+            {selected && <Check className="w-2.5 h-2.5 text-primary-foreground" />}
+          </span>
+          <span className="flex-1 min-w-0">
             <Badge pill tone="primary" className="px-2 font-bold bg-primary/15 border-primary/30">
               {workspaceRoleLabel(role, t)}
             </Badge>
-            <Button
-              type="button"
-              variant="link"
-              aria-expanded={showPerms}
-              aria-controls={permsId}
-              onClick={(event) => {
-                event.stopPropagation();
-                setShowPerms((visible) => !visible);
-              }}
-              className="text-xs text-primary font-semibold flex items-center gap-0.5 hover:underline min-h-11 px-2 shadow-none"
-            >
-              <Info className="w-3.5 h-3.5" aria-hidden />{" "}
-              {showPerms ? t("users.addHidePermissions") : t("users.addShowPermissions")}
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">{workspaceRoleDescription(role, t)}</p>
-        </div>
+            <span className="block text-xs text-muted-foreground mt-1">
+              {workspaceRoleDescription(role, t)}
+            </span>
+          </span>
+        </Button>
+        <Button
+          type="button"
+          variant="link"
+          aria-expanded={showPerms}
+          aria-controls={permsId}
+          onClick={() => setShowPerms((visible) => !visible)}
+          className="shrink-0 text-xs text-primary font-semibold flex items-center gap-0.5 hover:underline min-h-11 px-2 shadow-none"
+        >
+          <Info className="w-3.5 h-3.5" aria-hidden />{" "}
+          {showPerms ? t("users.addHidePermissions") : t("users.addShowPermissions")}
+        </Button>
       </div>
 
       <AnimatePresence>

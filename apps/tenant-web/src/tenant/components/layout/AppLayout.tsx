@@ -23,7 +23,7 @@ import { useInitializeUiState } from "@/tenant/hooks/useInitializeUiState";
 import { useModuleAccess } from "@/tenant/hooks/useModuleAccess";
 import { useIndustryTerminology } from "@/tenant/hooks/useIndustryTerminology";
 import { canShowRoute } from "@/lib/config/routeAccess";
-import { MotionPreferences } from "@/providers/MotionPreferences";
+import { MotionPreferences } from "@mms/fe-core/components/MotionPreferences";
 import { ContactConfigProvider } from "@mms/mod-contacts/frontend/tenant/components/ContactConfigContext";
 import { TenantModuleHostBridges } from "@/providers/TenantModuleHostBridges";
 

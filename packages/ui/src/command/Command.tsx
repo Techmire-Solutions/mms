@@ -106,10 +106,7 @@ export function CommandList({
   return (
     <CommandPrimitive.List
       data-slot="command-list"
-      className={cn(
-        "max-h-[min(60vh,20rem)] scroll-py-2 overflow-y-auto overflow-x-hidden",
-        className,
-      )}
+      className={cn("max-h-command-list scroll-py-2 overflow-y-auto overflow-x-hidden", className)}
       {...props}
     />
   );

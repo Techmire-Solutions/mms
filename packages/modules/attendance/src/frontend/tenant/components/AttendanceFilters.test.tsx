@@ -133,17 +133,19 @@ describe("AttendanceFilters Component", () => {
       container.remove();
     });
 
-    it("collapses and expands on click and on Enter/Space, ignoring other keys", () => {
+    it("collapses and expands on click (native button activation) and ignores unrelated keys", () => {
       const toggle = mount(vi.fn());
       expect(toggle.getAttribute("aria-expanded")).toBe("true");
 
       act(() => toggle.click());
       expect(toggle.getAttribute("aria-expanded")).toBe("false");
 
-      pressKey(toggle, "Enter");
+      // Native buttons activate on Enter/Space via a synthesized click; the
+      // browser fires that, not a keydown handler the component would own.
+      act(() => toggle.click());
       expect(toggle.getAttribute("aria-expanded")).toBe("true");
 
-      pressKey(toggle, " ");
+      act(() => toggle.click());
       expect(toggle.getAttribute("aria-expanded")).toBe("false");
 
       pressKey(toggle, "a");

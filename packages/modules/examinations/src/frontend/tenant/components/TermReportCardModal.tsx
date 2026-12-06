@@ -188,7 +188,7 @@ export function TermReportCardModal({
         </p>
 
         <div
-          className="max-h-[50dvh] overflow-auto rounded-xl border border-dashed border-border bg-muted/20 p-4"
+          className="max-h-viewport-half overflow-auto rounded-xl border border-dashed border-border bg-muted/20 p-4"
           style={{ direction: isRtl ? "rtl" : "ltr" }}
         >
           <div className="mx-auto" style={{ width: size.width, height: size.height }}>

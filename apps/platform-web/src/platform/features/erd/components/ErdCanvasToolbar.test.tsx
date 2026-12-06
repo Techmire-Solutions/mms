@@ -44,6 +44,8 @@ describe("ErdCanvasToolbar", () => {
     expect(html).toContain('title="Zoom In"');
     expect(html).toContain('title="Zoom Out"');
     expect(html).toContain('title="Reset Zoom"');
+    // Visible "125%" must be part of the accessible name (WCAG 2.5.3).
+    expect(html).toContain('aria-label="125% — Reset Zoom"');
     expect(html).toContain('title="Copy Mermaid"');
     expect(html).toContain('title="Download SVG"');
     expect(html).toContain('title="Fullscreen"');

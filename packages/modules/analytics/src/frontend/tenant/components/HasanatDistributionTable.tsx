@@ -81,7 +81,10 @@ export const HasanatDistributionTable = function HasanatDistributionTable({
           >
             <div className="flex min-w-0 items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
-                <h4 className="truncate text-sm font-semibold text-foreground">
+                <h4
+                  className="truncate text-sm font-semibold text-foreground"
+                  title={hasanatRow.studentName}
+                >
                   {hasanatRow.studentName}
                 </h4>
                 {hasanatRow.tierName ? (

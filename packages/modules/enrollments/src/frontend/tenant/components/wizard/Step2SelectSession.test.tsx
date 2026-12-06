@@ -53,5 +53,6 @@ describe("Step2SelectSession Component", () => {
     expect(html).toContain("Spring 2025");
     expect(html).toContain("15 spots left");
     expect(html).toContain("$200");
+    expect(html).toContain("whitespace-normal");
   });
 });

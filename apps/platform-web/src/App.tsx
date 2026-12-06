@@ -2,8 +2,8 @@ import React, { useEffect, Suspense } from "react";
 import { SETTINGS_PREVIEW_EVENT } from "@mms/fe-core/lib/settingsPreview";
 import { subscribePlatformBranding } from "@mms/fe-core/lib/platformBrandingStore";
 import RouteStatusFallback from "@/components/routing/RouteStatusFallback";
-import RouterBridge from "@/components/routing/RouterBridge";
-import { MotionPreferences } from "@/providers/MotionPreferences";
+import RouterBridge from "@mms/fe-core/routing/RouterBridge";
+import { MotionPreferences } from "@mms/fe-core/components/MotionPreferences";
 import { PlatformProviders } from "@/providers/PlatformProviders";
 import { PlatformAuthProvider } from "@/platform/features/auth/lib/PlatformAuthContext";
 

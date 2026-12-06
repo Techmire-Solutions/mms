@@ -12,7 +12,7 @@ export default function RootErrorBoundary({
   return (
     <ErrorBoundary
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <div className="flex min-h-dvh items-center justify-center bg-background p-6">
           <div className="text-center max-w-md space-y-4">
             <h2 className="text-xl font-bold text-foreground">
               {translateAppParams("errors.boundary.title", "en")}

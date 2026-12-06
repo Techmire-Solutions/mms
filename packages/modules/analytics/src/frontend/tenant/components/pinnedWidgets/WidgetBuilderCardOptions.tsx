@@ -1,4 +1,5 @@
 import React from "react";
+import { Zap } from "lucide-react";
 import { Button } from "@mms/ui";
 import { CompactSegmentedControl } from "@mms/ui/app/CompactSegmentedControl";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
@@ -107,7 +108,8 @@ export function WidgetBuilderCardTextOptions({
       <div className="space-y-1 col-span-1 sm:col-span-2">
         {trendType === "database" ? (
           <p className="text-xs text-muted-foreground italic leading-normal bg-primary/5 p-3 rounded-xl border border-primary/10">
-            ⚡ {t("reports.widgets.builder.dynamicModeDesc")}
+            <Zap className="inline-block w-3.5 h-3.5 me-1 align-text-bottom" aria-hidden />
+            {t("reports.widgets.builder.dynamicModeDesc")}
           </p>
         ) : (
           <>

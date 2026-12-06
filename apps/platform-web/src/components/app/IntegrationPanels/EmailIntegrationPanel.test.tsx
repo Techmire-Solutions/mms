@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_EMAIL_INTEGRATION, type EmailIntegrationConfig } from "@mms/contracts";
 import type { EmailIntegrationApi } from "@mms/ui/app/IntegrationPanels/types";
-import { EmailIntegrationPanel } from "./EmailIntegrationPanel";
+import { EmailIntegrationPanel } from "@mms/mod-messaging/frontend/components/IntegrationPanels/EmailIntegrationPanel";
 
 const notifyMock = vi.hoisted(() => ({
   success: vi.fn(),

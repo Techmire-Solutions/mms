@@ -15,12 +15,12 @@ import { SettingsAdminOnlyNotice } from "@mms/fe-core/components/SettingsAdminOn
 import { SectionCard } from "@mms/ui";
 import { Button } from "@mms/ui";
 import { SettingsFormActions } from "@mms/fe-core/components/SettingsFormActions";
-import ThemeModeSelector from "@/components/branding/ThemeModeSelector";
-import CornerStyleSelector from "@/components/branding/CornerStyleSelector";
-import { FieldHint } from "@/components/branding/BrandingShared";
+import ThemeModeSelector from "@mms/fe-core/components/branding/ThemeModeSelector";
+import CornerStyleSelector from "@mms/fe-core/components/branding/CornerStyleSelector";
+import { FieldHint } from "@mms/fe-core/components/branding/BrandingShared";
 import { SettingsColoursBadge, SettingsPanel } from "@mms/fe-core/components/SettingsShell";
-import { ThemeSettingsColoursSection } from "@/components/branding/ThemeSettingsColoursSection";
-import { ThemeSettingsFooterSection } from "@/components/branding/ThemeSettingsFooterSection";
+import { ThemeSettingsColoursSection } from "@mms/fe-core/components/branding/ThemeSettingsColoursSection";
+import { ThemeSettingsFooterSection } from "@mms/fe-core/components/branding/ThemeSettingsFooterSection";
 import { Badge } from "@mms/ui";
 
 /**

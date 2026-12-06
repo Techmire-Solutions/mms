@@ -49,7 +49,7 @@ export function FormSelectSearchContent({
       align="start"
       sideOffset={4}
       collisionPadding={8}
-      className="flex max-h-[var(--radix-popover-content-available-height)] w-[var(--radix-popover-trigger-width)] min-w-popover-lg flex-col overflow-hidden rounded-xl p-0 surface-overlay"
+      className="flex max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) min-w-popover-lg flex-col overflow-hidden rounded-xl p-0 surface-overlay"
       onOpenAutoFocus={() => {
         interactedOutsideRef.current = false;
       }}

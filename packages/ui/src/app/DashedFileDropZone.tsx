@@ -226,7 +226,7 @@ export function DashedFileDropZone({
         // description). The hidden file input keeps `inputAriaLabel`.
         aria-label={`${title} ${description}`}
         className={cn(
-          "h-auto w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed py-7 text-muted-foreground shadow-none transition-colors",
+          "h-auto w-full cursor-pointer flex-col items-center justify-center gap-2 whitespace-normal rounded-lg border-2 border-dashed py-7 text-muted-foreground shadow-none transition-colors",
           draggingClass,
           className,
         )}

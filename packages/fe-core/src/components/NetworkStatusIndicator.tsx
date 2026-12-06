@@ -74,7 +74,7 @@ export function NetworkStatusIndicator({
       aria-atomic="true"
       role="status"
       className={cn(
-        "fixed bottom-5 inset-x-0 z-50 flex justify-center pointer-events-none px-4 transition-all duration-300 animate-in fade-in slide-in-from-bottom-3",
+        "fixed bottom-5 inset-x-0 z-toast flex justify-center pointer-events-none px-4 transition-all duration-300 animate-in fade-in slide-in-from-bottom-3",
         className,
       )}
     >

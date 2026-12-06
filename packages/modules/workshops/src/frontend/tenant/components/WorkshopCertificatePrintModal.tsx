@@ -125,7 +125,7 @@ export function WorkshopCertificatePrintModal({
         </div>
       }
     >
-      <div className="max-h-[70vh] overflow-auto bg-muted/30 p-4">
+      <div className="max-h-scroll-pane overflow-auto bg-muted/30 p-4">
         <div ref={previewRef} className="mx-auto space-y-6" style={{ width: size.width }}>
           {printed.map((payload, index) => (
             <TemplateDocumentPreview

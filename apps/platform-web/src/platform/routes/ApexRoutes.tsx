@@ -8,7 +8,7 @@ import { PlatformFirstRunGate } from "@/platform/features/auth/components/Platfo
 import RouteStatusFallback from "@/components/routing/RouteStatusFallback";
 import { PlatformAuthProvider } from "@/platform/features/auth/lib/PlatformAuthContext";
 import { ApexBootPrefetch } from "@/platform/features/auth/components/ApexBootPrefetch";
-import { MotionPreferences } from "@/providers/MotionPreferences";
+import { MotionPreferences } from "@mms/fe-core/components/MotionPreferences";
 import {
   PLATFORM_CONSOLE_GROUPS,
   type ApexConsoleEntry,

@@ -9,6 +9,7 @@ import { ProgressBar } from "@mms/ui";
 import { SectionHeader } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { StockAddBatchModal } from "./StockAddBatchModal.js";
+import { DenominationIcon } from "./DenominationIcon.js";
 import { CARD_STRIPE_BASE, CARD_STRIPE_INSET } from "@mms/fe-core/ui/semanticTone";
 import { cn } from "@mms/ui";
 
@@ -90,11 +91,11 @@ export function StockManager({
               />
               <header className="flex items-center gap-3 border-b border-border/40 bg-muted/20 px-4 py-3 ps-4">
                 <div
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-foreground"
                   style={{ background: den.color }}
                   aria-hidden="true"
                 >
-                  {den.icon}
+                  <DenominationIcon name={den.icon} className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-sm font-bold text-foreground m-0">{den.name}</h3>

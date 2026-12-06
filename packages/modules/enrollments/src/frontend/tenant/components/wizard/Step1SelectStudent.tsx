@@ -124,7 +124,7 @@ export function Step1SelectStudent({
                 tabIndex={selected || (!value && students[0]?.id === student.id) ? 0 : -1}
                 onClick={() => onChange(student)}
                 variant="outline"
-                className={`w-full text-start flex items-start gap-3 p-4 rounded-xl border-2 transition-all h-auto justify-start hover:bg-transparent ${
+                className={`w-full text-start flex items-start gap-3 whitespace-normal p-4 rounded-xl border-2 transition-all h-auto justify-start hover:bg-transparent ${
                   selected
                     ? "border-primary bg-primary/5 hover:bg-primary/5 text-foreground hover:text-foreground"
                     : "border-border bg-card hover:border-primary/40 hover:bg-muted/30 text-foreground hover:text-foreground"

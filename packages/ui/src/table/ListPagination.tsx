@@ -153,7 +153,7 @@ export function ListPagination({
     >
       <p className="text-muted-foreground text-xs">{l.range(from, to, safeTotal)}</p>
       {safeTotal > safeLimit && (
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"

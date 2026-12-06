@@ -22,7 +22,7 @@ export interface RegistrationFormFieldsProps {
 /**
  * Applicant fields for the public registration form grouped into structured,
  * visually clear sections (Academic, Student & Guardian, Contact & Background)
- * with mobile-friendly touch targets (min-h-[44px]).
+ * with mobile-friendly touch targets (`min-h-11`, 44×44px).
  */
 export function RegistrationFormFields({
   view,

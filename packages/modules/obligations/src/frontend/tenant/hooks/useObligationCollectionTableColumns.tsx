@@ -1,7 +1,7 @@
 import React from "react";
 import { formatDate } from "@mms/contracts";
 import { StatusBadge } from "@mms/fe-core/components/StatusBadge";
-import { Badge } from "@mms/ui";
+import { Badge, Button } from "@mms/ui";
 import type { WorkBatchTableColumn } from "@mms/fe-core/components/WorkBatchTable";
 import type { ObligationCollection } from "../lib/obligationsData";
 import {
@@ -55,13 +55,15 @@ export function useObligationCollectionTableColumns(
         label: t("obligations.columns.receiptNo"),
         noWrap: true,
         render: (collection: any) => (
-          <button
+          <Button
             type="button"
-            onClick={(e: any) => {
-              e.stopPropagation();
+            variant="link"
+            size="sm"
+            onClick={(event) => {
+              event.stopPropagation();
               onViewVoucher?.(collection);
             }}
-            className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-primary hover:underline hover:text-primary/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1 py-0.5 -mx-1 -my-0.5 group"
+            className="group h-auto min-h-11 min-w-11 -my-0.5 justify-start gap-1.5 rounded px-0 text-start font-mono text-xs font-bold"
             title={t("obligations.actions.viewVoucher")}
           >
             <span>{collection.receipt_no}</span>
@@ -69,7 +71,7 @@ export function useObligationCollectionTableColumns(
               className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 text-muted-foreground group-hover:text-primary transition-opacity"
               aria-hidden="true"
             />
-          </button>
+          </Button>
         ),
       });
     }

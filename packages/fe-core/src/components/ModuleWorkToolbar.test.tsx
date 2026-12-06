@@ -114,6 +114,9 @@ describe("ModuleWorkToolbar", () => {
     );
     expect(html).toContain('role="toolbar"');
     expect(html).toContain('aria-label="common.layoutTools"');
+    // At 375 the view/density/columns controls exceed the row; the toolbar must wrap
+    // instead of pushing the Columns trigger off-screen.
+    expect(html).toContain("flex-wrap");
   });
 
   it("renders the divider only when both the filter and layout groups exist", () => {

@@ -57,7 +57,7 @@ export function DrawerContent({
         data-slot="drawer-content"
         aria-modal="true"
         className={cn(
-          "group/drawer-content fixed inset-x-0 bottom-0 z-modal mt-24 flex h-auto max-h-drawer flex-col rounded-t-3xl border-t bg-background text-foreground outline-none overscroll-contain",
+          "group/drawer-content fixed inset-x-0 bottom-0 z-modal mt-24 flex h-auto max-h-drawer flex-col rounded-t-3xl border-t bg-background text-foreground outline-none overscroll-contain ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)]",
           className,
         )}
         {...returnFocus}

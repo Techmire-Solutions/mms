@@ -1,7 +1,7 @@
 import React from "react";
 import { X } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Badge } from "@mms/ui";
+import { Badge, Button } from "@mms/ui";
 import { formatContactOptionLabel } from "./contactOptionI18n";
 import type { TranslationFunction } from "../i18n/index.js";
 import { isOptionSelected } from "@mms/ui/app/editableMultiSelectUtils";
@@ -45,21 +45,16 @@ export const EditableMultiSelectChipRow = React.memo(function EditableMultiSelec
       {visibleValues.map((val) => (
         <Badge key={val} tone="primary" className="gap-1 px-2 py-0.5 text-xs font-medium">
           <span>{formatContactOptionLabel(val, t) || val}</span>
-          <span
-            role="button"
-            tabIndex={0}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={(e) => onRemoveValue(val, e)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onRemoveValue(val, e);
-              }
-            }}
-            className="relative inline-flex h-4 w-4 items-center justify-center rounded-xs hover:bg-primary/15 text-primary hover:text-destructive transition-colors cursor-pointer after:absolute after:start-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 rtl:after:translate-x-1/2 after:-translate-y-1/2 after:content-['']"
+            className="relative h-4 w-4 min-h-0 min-w-0 rounded-xs p-0 text-primary hover:bg-primary/15 hover:text-destructive shadow-none active:scale-100 after:absolute after:start-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 rtl:after:translate-x-1/2 after:-translate-y-1/2 after:content-['']"
             aria-label={t("contacts.form.removeTag", { tag: val })}
           >
-            <X className="w-3 h-3" />
-          </span>
+            <X className="w-3 h-3" aria-hidden />
+          </Button>
         </Badge>
       ))}
       {remainingCount > 0 && (

@@ -28,12 +28,12 @@ export function CustomizeItemRow({
           id={id}
           checked={checked}
           onCheckedChange={onToggle}
-          onClick={(event: any) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
         />
         <label
           htmlFor={id}
           className="min-w-0 flex-1 cursor-pointer select-none space-y-0.5 truncate text-start"
-          onClick={(event: any) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
         >
           <p className="text-xs font-bold text-foreground leading-tight truncate">{title}</p>
           {subtitle && (
@@ -47,7 +47,7 @@ export function CustomizeItemRow({
       {actions && (
         <div
           className="flex items-center gap-1.5 shrink-0"
-          onClick={(event: any) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
         >
           {actions}
         </div>

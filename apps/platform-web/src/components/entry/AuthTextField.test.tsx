@@ -1,8 +1,8 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthTextField } from "./AuthTextField";
-import { AuthEmailField } from "./AuthEmailField";
+import { AuthTextField } from "@mms/fe-core/entry";
+import { AuthEmailField } from "@mms/fe-core/entry";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;

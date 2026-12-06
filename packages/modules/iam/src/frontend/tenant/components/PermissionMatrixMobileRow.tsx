@@ -32,7 +32,10 @@ export function PermissionMatrixMobileRow({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <h4 className="min-w-0 text-sm font-semibold text-foreground truncate">
+          <h4
+            className="min-w-0 text-pretty text-sm font-semibold text-foreground"
+            title={t(mod.labelKey)}
+          >
             {t(mod.labelKey)}
           </h4>
           <span
@@ -53,7 +56,9 @@ export function PermissionMatrixMobileRow({
             variant="outline"
             size="sm"
             onClick={() => (allChecked ? onClearAll(mod.id) : onSelectAll(mod.id))}
-            aria-label={`${t("users.permissions.colAll")}: ${t(mod.labelKey)}`}
+            aria-label={`${
+              allChecked ? t("common.deselect") : t("users.permissions.colAll")
+            }: ${t(mod.labelKey)}`}
             className="px-2.5 text-xs font-semibold gap-1 shrink-0 rounded-lg cursor-pointer"
           >
             {allChecked ? (

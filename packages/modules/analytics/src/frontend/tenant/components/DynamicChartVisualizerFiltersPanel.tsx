@@ -100,9 +100,10 @@ export function DynamicChartVisualizerFiltersPanel({
                 variant="ghost"
                 size="icon"
                 onClick={() => onDeleteFilter(rule.id)}
+                aria-label={t("common.delete")}
                 className="shrink-0 rounded hover:bg-destructive/15 text-muted-foreground hover:text-destructive shadow-none"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5" aria-hidden />
               </Button>
             </div>
           ))

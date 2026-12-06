@@ -2,9 +2,9 @@ import React from "react";
 import { ShieldAlert } from "lucide-react";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useAuth } from "@mms/fe-core/auth/AuthContext";
-import EntryPageHead, { formatEntryTitle } from "@/components/entry/EntryPageHead";
-import { AuthCardShell, AuthPageFrame } from "@/components/entry/AuthPageShell";
-import { AuthMutedPanel, AuthStatusHeader } from "@/components/entry/AuthStatusBanner";
+import { EntryPageHead, formatEntryTitle } from "@mms/fe-core/entry";
+import { AuthCardShell, AuthPageFrame } from "@mms/fe-core/entry";
+import { AuthMutedPanel, AuthStatusHeader } from "@mms/fe-core/entry";
 import { Button } from "@mms/ui";
 
 /** Shown when auth succeeds but the user is not registered in the tenant. */

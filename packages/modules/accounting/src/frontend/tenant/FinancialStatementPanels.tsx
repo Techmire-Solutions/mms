@@ -1,4 +1,5 @@
 import React from "react";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { useAccountingCurrency } from "./hooks/useAccountingCurrency";
 import { moneyToCents } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
@@ -46,10 +47,18 @@ export function IncomeStatementPanel({
       <div
         className={`flex items-center justify-between px-5 py-4 rounded-xl border-2 font-bold text-lg ${netSurplus >= 0 ? "border-success/40 bg-success/10 text-success" : "border-destructive/40 bg-destructive/10 text-destructive"}`}
       >
-        <span>
-          {netSurplus >= 0
-            ? `📈 ${t("accounting.reports.netSurplus")}`
-            : `📉 ${t("accounting.reports.netDeficit")}`}
+        <span className="inline-flex items-center gap-2">
+          {netSurplus >= 0 ? (
+            <>
+              <TrendingUp className="w-5 h-5" aria-hidden />
+              {t("accounting.reports.netSurplus")}
+            </>
+          ) : (
+            <>
+              <TrendingDown className="w-5 h-5" aria-hidden />
+              {t("accounting.reports.netDeficit")}
+            </>
+          )}
         </span>
         <span className="font-mono">{formatCurrency(Math.abs(netSurplus))}</span>
       </div>

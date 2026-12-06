@@ -62,10 +62,12 @@ function WorkBatchTableRowComponent<TData extends { id: string | number }>(
   const rowAriaLabel = selectRowAriaLabel ? selectRowAriaLabel(row) : `Select row ${idStr}`;
 
   const hasNestedInteractive = hasSelection || Boolean(renderRowActions);
-  // Clickable <tr role="button"> wrapping checkboxes/switches fails axe nested-interactive.
-  // Keep mouse click activation; keyboard users use the selection control / row actions.
-  // The onClick guard ignores clicks on nested controls so row activation never double-fires
-  // against a name button, checkbox, or inline quick action.
+  // Clickable rows keep their implicit `row` role: `role="button"` is not an
+  // allowed ARIA role on `<tr>` and would strip cell/row semantics from the
+  // accessibility tree. Keyboard activation stays available through the
+  // focusable row + Enter/Space handler when no nested control exists.
+  // The onClick guard ignores clicks on nested controls so row activation never
+  // double-fires against a name button, checkbox, or inline quick action.
   const trProps = {
     onClick: onRowClick
       ? (e: React.MouseEvent) => {
@@ -90,7 +92,6 @@ function WorkBatchTableRowComponent<TData extends { id: string | number }>(
           }
         : undefined,
     tabIndex: onRowClick && !hasNestedInteractive ? 0 : undefined,
-    role: onRowClick && !hasNestedInteractive ? ("button" as const) : undefined,
     onMouseEnter: onRowHover ? () => onRowHover(row) : undefined,
     className: cn(
       "group border-b border-border/40 transition-colors",

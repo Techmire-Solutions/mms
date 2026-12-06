@@ -36,6 +36,16 @@ describe("Badge component - Modern Web Guidance: precise-text-alignment", () => 
     expect(badge?.className).toContain("[text-box:trim-both_cap_alphabetic]");
   });
 
+  it("never compresses or clips its label in a flex row", async () => {
+    await act(async () => {
+      root.render(<Badge size="sm">Active</Badge>);
+    });
+
+    const badge = container.querySelector("div");
+    expect(badge?.className).toContain("shrink-0");
+    expect(badge?.className).toContain("whitespace-nowrap");
+  });
+
   it("renders with custom tone and pill styling", async () => {
     await act(async () => {
       root.render(

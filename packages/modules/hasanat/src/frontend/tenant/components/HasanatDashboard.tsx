@@ -9,6 +9,7 @@ import { chartTooltipStyle } from "@mms/ui/app/ChartGrid";
 import type { Denomination, StockBatch, Distribution } from "../lib/hasanatData";
 import { useBrandPalette } from "../hooks/useBrandPalette";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { DenominationIcon } from "./DenominationIcon.js";
 
 interface HasanatDashboardProps {
   denoms?: Denomination[];
@@ -204,8 +205,8 @@ export function HasanatDashboard({
                 <div key={denomination.id}>
                   <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="shrink-0 text-sm" aria-hidden="true">
-                        {denomination.icon}
+                      <span className="shrink-0 text-primary" aria-hidden="true">
+                        <DenominationIcon name={denomination.icon} className="h-4 w-4" />
                       </span>
                       <span className="min-w-0 truncate text-sm font-semibold text-foreground">
                         {denomination.name}

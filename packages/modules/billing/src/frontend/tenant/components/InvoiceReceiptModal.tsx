@@ -176,7 +176,7 @@ export const InvoiceReceiptModal = function InvoiceReceiptModal({
         role="region"
         tabIndex={0}
         aria-label={title}
-        className="mx-auto max-h-[70dvh] space-y-6 overflow-auto rounded-xl border border-dashed border-border bg-muted/20 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="mx-auto max-h-scroll-pane space-y-6 overflow-auto rounded-xl border border-dashed border-border bg-muted/20 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{ direction: isRtl ? "rtl" : "ltr" }}
       >
         {payloads.map((payload, index) => (

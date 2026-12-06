@@ -61,7 +61,7 @@ vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("@/providers/MotionPreferences", () => ({
+vi.mock("@mms/fe-core/components/MotionPreferences", () => ({
   MotionPreferences: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 

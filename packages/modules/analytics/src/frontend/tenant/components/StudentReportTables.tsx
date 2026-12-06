@@ -27,7 +27,10 @@ export const StudentReportTables = function StudentReportTables({
               className={`${WORK_SURFACE_INNER as any} space-y-3 p-3`}
             >
               <div className="flex min-w-0 items-start justify-between gap-3">
-                <h4 className="truncate text-sm font-semibold text-foreground">
+                <h4
+                  className="truncate text-sm font-semibold text-foreground"
+                  title={student.name as any}
+                >
                   {student.name as any}
                 </h4>
                 <StatusBadge status={student.status as any} config={statusBadgeConfig as any} />
@@ -162,7 +165,10 @@ export const StudentReportTables = function StudentReportTables({
             className={`${WORK_SURFACE_INNER as any} space-y-3 p-3`}
           >
             <div className="flex min-w-0 items-start justify-between gap-3">
-              <h4 className="truncate text-sm font-semibold text-foreground">
+              <h4
+                className="truncate text-sm font-semibold text-foreground"
+                title={enrollment.studentName as any}
+              >
                 {enrollment.studentName as any}
               </h4>
               <StatusBadge

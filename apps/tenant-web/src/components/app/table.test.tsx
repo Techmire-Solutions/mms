@@ -282,7 +282,7 @@ describe("table SSOT system", () => {
         </Table>,
       );
       expect(html).toContain("sticky bottom-0");
-      expect(html).toContain("z-10");
+      expect(html).toContain("z-elevated");
     });
 
     it("does NOT apply sticky footer styles by default (non-sticky)", () => {

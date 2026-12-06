@@ -47,6 +47,18 @@ describe("WidgetCard", () => {
     expect(card.classList.contains("sm:ps-6")).toBe(false);
   });
 
+  it("given ariaLabelledby, should expose a named group instead of a bare div", () => {
+    const html = renderToStaticMarkup(
+      <WidgetCard ariaLabelledby="widget-heading">Body</WidgetCard>,
+    );
+
+    const card = parseFirst(html);
+
+    // aria-labelledby is prohibited on a role-less div; group keeps the name valid.
+    expect(card.getAttribute("role")).toBe("group");
+    expect(card.getAttribute("aria-labelledby")).toBe("widget-heading");
+  });
+
   it("given narrative text, should render it after the widget body", () => {
     // Arrange
     const html = renderToStaticMarkup(

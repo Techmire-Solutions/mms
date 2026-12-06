@@ -72,13 +72,14 @@ export function TeamMembersPage({
           return (
             <li className="flex items-center justify-between gap-3 py-3" key={member.id}>
               {onOpenMember ? (
-                <button
-                  className="flex min-w-0 items-center gap-2 text-start"
+                <Button
+                  variant="ghost"
+                  className="h-auto min-h-11 min-w-0 justify-start gap-2 rounded-lg px-0 text-start font-normal hover:bg-transparent active:bg-transparent"
                   onClick={() => onOpenMember(member)}
                   type="button"
                 >
                   {identity}
-                </button>
+                </Button>
               ) : (
                 <div className="flex min-w-0 items-center gap-2">{identity}</div>
               )}

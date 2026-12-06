@@ -35,8 +35,9 @@ vi.mock("@/lib/brandingHydration", () => ({
   fetchBrandingFromServer: (...args: unknown[]) => mockFetchBrandingFromServer(...args),
 }));
 
-vi.mock("@/components/branding/BrandingShared", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/components/branding/BrandingShared")>();
+vi.mock("@mms/fe-core/components/branding/BrandingShared", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@mms/fe-core/components/branding/BrandingShared")>();
   const shared = await import("@mms/contracts");
   // Draft + baseline come from the same store in production; keep them aligned here.
   return {

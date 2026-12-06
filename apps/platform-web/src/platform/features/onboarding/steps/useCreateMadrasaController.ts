@@ -8,7 +8,7 @@ import {
 } from "@mms/contracts";
 import { getAppDomain } from "@/lib/config/tenantConfig";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { NAME_MAX } from "@/components/branding/BrandingShared";
+import { NAME_MAX } from "@mms/fe-core/components/branding/BrandingShared";
 import { usePlatformModuleCatalogQuery } from "@/platform/features/settings/hooks/usePlatformModules";
 
 export interface PlatformModuleCatalogEntry {

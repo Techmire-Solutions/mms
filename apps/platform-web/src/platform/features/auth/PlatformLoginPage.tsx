@@ -3,7 +3,7 @@ import { Navigate } from "react-router-dom";
 import { usePlatformAuth } from "@/platform/features/auth/lib/PlatformAuthContext";
 import { usePlatformSetupStatus } from "@/platform/features/auth/hooks/usePlatformSetupStatus";
 import RouteStatusFallback from "@/components/routing/RouteStatusFallback";
-import { AuthPageFrame } from "@/components/entry/AuthPageShell";
+import { AuthPageFrame } from "@mms/fe-core/entry";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { ErrorState } from "@mms/ui";
 import { ROUTES } from "@/lib/config/routes";

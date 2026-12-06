@@ -84,7 +84,7 @@ export function ProgressRing({
           <span
             className={cn(
               "absolute font-bold tracking-tight text-foreground select-none",
-              isCompact ? "text-[11px]" : "text-xs font-mono",
+              isCompact ? "text-3xs" : "text-xs font-mono",
             )}
             aria-hidden="true"
           >

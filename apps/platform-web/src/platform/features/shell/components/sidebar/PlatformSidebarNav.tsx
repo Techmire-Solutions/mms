@@ -7,7 +7,7 @@ import {
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { AppTranslationKey } from "@mms/contracts";
 import { isNavPathActive } from "@/lib/config/routes";
-import { AppSidebarNav, type AppNavSection } from "@/components/common/AppSidebarNav";
+import { AppSidebarNav, type AppNavSection } from "@mms/fe-core/components/AppSidebarNav";
 
 const SECTION_LABEL_KEYS: Record<PlatformNavSection, AppTranslationKey | null> = {
   overview: "platform.nav.sectionOverview",

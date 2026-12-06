@@ -1,6 +1,6 @@
 import React from "react";
 import { AlertTriangle, Upload, FileJson } from "lucide-react";
-import { SectionCard } from "@mms/ui";
+import { Input, SectionCard } from "@mms/ui";
 import { Label } from "@mms/ui";
 import { SettingsCallout } from "@mms/fe-core/components/SettingsShell";
 import { useTranslation } from "@mms/fe-core/i18n";
@@ -33,7 +33,6 @@ const BackupImportSection = function BackupImportSection({
         htmlFor="workspace-backup"
         tabIndex={0}
         role="button"
-        aria-label={t("backup.restoreFileTitle")}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
@@ -95,7 +94,7 @@ const BackupImportSection = function BackupImportSection({
           </div>
         ) : null}
 
-        <input
+        <Input
           id="workspace-backup"
           type="file"
           accept=".mmsbak"

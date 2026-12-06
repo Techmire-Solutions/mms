@@ -2,7 +2,7 @@ import { PlatformDistributionTooltip } from "@/platform/features/reports/compone
 import React from "react";
 import { PieChart, Pie, Cell, Tooltip, Legend } from "recharts";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { ReportChartCard } from "@/components/reports/ReportChartCard";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
 
 const LEGEND_FORMATTER = (value: string) => (
   <span className="text-xs font-semibold text-foreground">{value}</span>

@@ -5,7 +5,7 @@ import { isEntryPath } from "@mms/fe-core/config/routes";
 import { shouldShowUserNotRegisteredOverlay } from "@/lib/contexts/authErrorOverlay";
 import RouteStatusFallback from "@/components/routing/RouteStatusFallback";
 import { AppProviders } from "@/providers/AppProviders";
-import RouterBridge from "@/components/routing/RouterBridge";
+import RouterBridge from "@mms/fe-core/routing/RouterBridge";
 import { preloadLoginOnEntryBoot } from "@/tenant/routes/preloadLogin";
 
 const tenantRoutesPromise =

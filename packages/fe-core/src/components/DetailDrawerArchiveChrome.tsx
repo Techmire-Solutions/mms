@@ -61,11 +61,9 @@ export function DetailDrawerArchivedBanner({
     const retentionNote =
       remaining === null
         ? t("common.archivedIndefinitely")
-        : remaining <= 7
-          ? `⚠️ ${remaining === 1 ? t("common.purgesInOneDay") : t("common.purgesInDays", { count: remaining })}`
-          : remaining === 1
-            ? t("common.purgesInOneDay")
-            : t("common.purgesInDays", { count: remaining });
+        : remaining === 1
+          ? t("common.purgesInOneDay")
+          : t("common.purgesInDays", { count: remaining });
     resolvedDescription = resolvedDescription
       ? `${resolvedDescription} • ${retentionNote}`
       : retentionNote;

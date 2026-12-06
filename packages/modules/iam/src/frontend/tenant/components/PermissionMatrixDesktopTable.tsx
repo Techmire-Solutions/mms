@@ -130,7 +130,9 @@ export function PermissionMatrixDesktopTable({
                   onClick={onToggleGlobalAll}
                   className="h-7 touch-target-coarse px-2 text-2xs font-bold text-primary hover:bg-primary/10 gap-1 rounded-md cursor-pointer"
                   aria-label={
-                    allModulesChecked ? t("common.deselect") : t("users.permissions.colAll")
+                    allModulesChecked
+                      ? `${t("users.permissions.colAll")}: ${t("common.deselect")}`
+                      : t("users.permissions.colAll")
                   }
                   title={t("users.permissions.colAll")}
                 >

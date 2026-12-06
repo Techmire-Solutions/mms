@@ -55,7 +55,7 @@ export default function ProtectedRoute(): React.JSX.Element {
 
   if (canCompleteInstitutionSetup && institutionSetupStatus.isError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="flex min-h-dvh items-center justify-center bg-background p-6">
         <ErrorState type="network" onRetry={() => void institutionSetupStatus.refetch()} />
       </div>
     );

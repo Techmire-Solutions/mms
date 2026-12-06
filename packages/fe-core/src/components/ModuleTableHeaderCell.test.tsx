@@ -42,6 +42,9 @@ describe("ModuleTableHeaderCell", () => {
 
     expect(htmlAsc).toContain('aria-sort="ascending"');
     expect(htmlAsc).toContain("<button");
+    // The label truncates so the sort chevron keeps its reserved 12px.
+    expect(htmlAsc).toContain('title="Name"');
+    expect(htmlAsc).toContain("min-w-0 truncate");
 
     const htmlDesc = renderToStaticMarkup(
       <table>

@@ -73,11 +73,11 @@ export function SectionHeader({
         <div className="min-w-0">
           <HeadingTag
             id={headingId}
-            className="m-0 min-w-0 truncate text-sm font-bold text-foreground"
+            className="m-0 min-w-0 text-pretty text-sm font-bold text-foreground"
           >
             {title}
           </HeadingTag>
-          {subtitle && <p className="text-xs text-muted-foreground m-0 truncate">{subtitle}</p>}
+          {subtitle && <p className="text-pretty text-xs text-muted-foreground m-0">{subtitle}</p>}
         </div>
         {badge}
       </div>

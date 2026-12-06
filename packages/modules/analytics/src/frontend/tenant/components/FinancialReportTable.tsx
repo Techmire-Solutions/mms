@@ -90,7 +90,10 @@ export const FinancialInvoiceTable = function FinancialInvoiceTable({
           <article key={invoice.id} className={`${WORK_SURFACE_INNER} space-y-3 p-3`}>
             <div className="flex min-w-0 items-start justify-between gap-3">
               <div>
-                <h4 className="truncate text-sm font-semibold text-foreground">
+                <h4
+                  className="truncate text-sm font-semibold text-foreground"
+                  title={invoice.studentName}
+                >
                   {invoice.studentName}
                 </h4>
                 <p className="text-xs text-muted-foreground">

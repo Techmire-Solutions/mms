@@ -1,7 +1,7 @@
 import React from "react";
 import { X, Mail, Phone, Camera } from "lucide-react";
 import { type Contact, getDisplayName, getPrimaryPhone, getPrimaryEmail } from "@mms/contracts";
-import { cn } from "@mms/ui";
+import { cn, Input } from "@mms/ui";
 import { formatContactGenderLabel } from "@mms/fe-core/lib/contactI18n";
 import { getGenderBadgeTone } from "@mms/ui/app/genderUi";
 import { FORM_LABEL } from "@mms/ui";
@@ -81,7 +81,7 @@ export function ContactPickerSelected({
               <Camera className="w-4 h-4 text-background" aria-hidden />
             </div>
           )}
-          <input
+          <Input
             id={avatarInputId}
             name={`${resolvedName}-avatar`}
             type="file"
@@ -134,7 +134,7 @@ export function ContactPickerSelected({
           <X className="w-4 h-4" aria-hidden />
         </Button>
       </div>
-      <input type="hidden" id={resolvedId} name={resolvedName} value={value ?? ""} />
+      <Input type="hidden" id={resolvedId} name={resolvedName} value={value ?? ""} />
     </div>
   );
 }

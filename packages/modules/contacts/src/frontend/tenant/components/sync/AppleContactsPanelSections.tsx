@@ -1,6 +1,6 @@
 import type React from "react";
 import { CheckCircle2, Download } from "lucide-react";
-import { Button } from "@mms/ui";
+import { Button, Input } from "@mms/ui";
 import { Alert } from "@mms/ui";
 import type { TranslationFunction } from "@mms/fe-core/i18n";
 import type { ChangeEvent, RefObject } from "react";
@@ -102,7 +102,7 @@ export function AppleContactsFileInput({
   accept = ".vcf,text/vcard,.csv,text/csv",
 }: AppleContactsFileInputProps): React.JSX.Element {
   return (
-    <input
+    <Input
       id={inputId}
       name="contactsVcfFile"
       ref={fileRef}

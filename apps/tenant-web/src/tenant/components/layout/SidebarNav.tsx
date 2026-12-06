@@ -7,7 +7,7 @@ import {
   AppSidebarNav,
   type AppNavEntry,
   type AppNavSection,
-} from "@/components/common/AppSidebarNav";
+} from "@mms/fe-core/components/AppSidebarNav";
 import { prefetchRoute } from "@/lib/routing/routePrefetch";
 
 interface SidebarNavProps {

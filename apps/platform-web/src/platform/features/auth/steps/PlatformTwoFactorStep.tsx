@@ -2,12 +2,8 @@ import React from "react";
 import { ShieldCheck } from "lucide-react";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { FieldErrorMessage, OtpInput } from "@mms/ui";
-import {
-  AuthSubmitButton,
-  AuthResendCodeControl,
-  AuthBackLink,
-} from "@/components/entry/AuthFormControls";
-import { AuthStatusBanner } from "@/components/entry/AuthStatusBanner";
+import { AuthSubmitButton, AuthResendCodeControl, AuthBackLink } from "@mms/fe-core/entry";
+import { AuthStatusBanner } from "@mms/fe-core/entry";
 import { PlatformAuthForm } from "@/platform/features/auth/steps/PlatformAuthForm";
 
 export interface PlatformTwoFactorStepProps {

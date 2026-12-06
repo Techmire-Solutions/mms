@@ -11,6 +11,7 @@ import {
   type AccountingSettings,
   DEFAULT_ACCOUNTING_SETTINGS as DEFAULT_SETTINGS,
 } from "@mms/contracts";
+import { BarChart3, CreditCard, Landmark, TrendingDown, Wallet } from "lucide-react";
 
 export const ACCOUNT_TYPES = ACCOUNTING_ACCOUNT_TYPES;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
@@ -21,31 +22,31 @@ export const ACCOUNT_TYPE_META = {
     normalBalance: normalBalanceForAccountType("Asset"),
     color: "bg-info/15 text-info border-info/30",
     group: "balance" as const,
-    icon: "🏦",
+    icon: Landmark,
   },
   Liability: {
     normalBalance: normalBalanceForAccountType("Liability"),
     color: "bg-destructive/15 text-destructive border-destructive/30",
     group: "balance" as const,
-    icon: "💳",
+    icon: CreditCard,
   },
   Equity: {
     normalBalance: normalBalanceForAccountType("Equity"),
     color: "bg-primary/15 text-primary border-primary/30",
     group: "balance" as const,
-    icon: "📊",
+    icon: BarChart3,
   },
   Revenue: {
     normalBalance: normalBalanceForAccountType("Revenue"),
     color: "bg-success/15 text-success border-success/30",
     group: "income" as const,
-    icon: "💰",
+    icon: Wallet,
   },
   Expense: {
     normalBalance: normalBalanceForAccountType("Expense"),
     color: "bg-warning/15 text-warning border-warning/30",
     group: "income" as const,
-    icon: "📉",
+    icon: TrendingDown,
   },
 };
 

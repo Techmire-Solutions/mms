@@ -75,7 +75,10 @@ export function UserNavDropdown({
           {!compact ? (
             <>
               <div className="hidden sm:flex flex-col text-start">
-                <span className="text-xs font-bold text-foreground leading-tight truncate max-w-30">
+                <span
+                  className="text-xs font-bold text-foreground leading-tight truncate max-w-30"
+                  title={displayName}
+                >
                   {displayName}
                 </span>
                 {subtitle ? (
@@ -83,7 +86,9 @@ export function UserNavDropdown({
                     {subtitle}
                   </span>
                 ) : email ? (
-                  <span className="text-2xs text-muted-foreground truncate max-w-30">{email}</span>
+                  <span className="text-2xs text-muted-foreground truncate max-w-30" title={email}>
+                    {email}
+                  </span>
                 ) : null}
               </div>
               <ChevronDown
@@ -108,8 +113,14 @@ export function UserNavDropdown({
       >
         <DropdownMenuLabel className="p-2">
           <div className="flex flex-col text-start">
-            <p className="text-sm font-black text-foreground truncate">{displayName}</p>
-            {email && <p className="text-xs font-mono text-muted-foreground truncate">{email}</p>}
+            <p className="text-sm font-black text-foreground truncate" title={displayName}>
+              {displayName}
+            </p>
+            {email && (
+              <p className="text-xs font-mono text-muted-foreground truncate" title={email}>
+                {email}
+              </p>
+            )}
           </div>
         </DropdownMenuLabel>
         {children && (

@@ -72,17 +72,18 @@ export function SyncStatusBadge(): React.JSX.Element | null {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
+        <Button
           type="button"
-          role="alert"
+          variant="ghost"
+          size="icon"
           aria-label={t("sync.status.errorAria")}
-          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-full bg-transparent p-0 shadow-none hover:bg-transparent active:bg-transparent"
         >
           <Badge pill tone="destructive" className="min-h-11 min-w-11 gap-1.5 px-2.5">
             <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">{t("sync.status.error")}</span>
           </Badge>
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 space-y-3 p-4">
         <div className="space-y-1">

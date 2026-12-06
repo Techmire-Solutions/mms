@@ -72,6 +72,14 @@ describe("ExaminationsListCards", () => {
     expect(html).not.toContain("examinations.columns.exam.duration");
   });
 
+  it("labels the primary card action Edit to match its accessible name", () => {
+    const html = renderToStaticMarkup(<ExaminationsListCards {...baseProps} />);
+    // The action opens the editor; the footer used to say "View" while the
+    // aria-label said "Edit exam", tripping label-in-name (WCAG 2.5.3).
+    expect(html).toContain("common.edit");
+    expect(html).toContain("examinations.editExamAria");
+  });
+
   it("renders row actions", () => {
     const html = renderToStaticMarkup(<ExaminationsListCards {...baseProps} />);
     expect(html).toContain("Row Actions");

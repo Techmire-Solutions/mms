@@ -11,6 +11,8 @@ export const TREND_DISPLAY_CAP = 999;
 export interface StatCardTrendProps {
   trend: number;
   trendLabel?: string;
+  /** Compact KPI cards keep only the percentage on narrow viewports. */
+  compact?: boolean;
 }
 
 /**
@@ -33,6 +35,7 @@ export function formatTrendDelta(trend: number, unit: "percent" | "points" = "pe
 export const StatCardTrend = React.memo(function StatCardTrend({
   trend,
   trendLabel,
+  compact = false,
 }: StatCardTrendProps): React.JSX.Element {
   const { t } = useTranslation();
   return (
@@ -49,7 +52,14 @@ export const StatCardTrend = React.memo(function StatCardTrend({
         {formatTrendDelta(trend)}
       </span>
       {trendLabel && (
-        <span className="text-2xs text-muted-foreground font-normal leading-tight">
+        <span
+          className={
+            compact
+              ? "hidden text-2xs text-muted-foreground font-normal leading-tight xl:inline"
+              : "text-2xs text-muted-foreground font-normal leading-tight"
+          }
+          title={trendLabel}
+        >
           {trendLabel}
         </span>
       )}

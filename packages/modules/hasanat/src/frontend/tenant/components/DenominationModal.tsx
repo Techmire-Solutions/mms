@@ -17,6 +17,12 @@ import { Label } from "@mms/ui";
 import { CheckboxField } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useDirtySnapshot } from "@mms/fe-core/forms/useDirtySnapshot";
+import {
+  DENOMINATION_ICON_LABEL_KEYS,
+  DENOMINATION_ICON_NAMES,
+  DenominationIcon,
+  normalizeDenominationIcon,
+} from "./DenominationIcon.js";
 
 const EMPTY: Denomination = {
   id: "",
@@ -24,10 +30,15 @@ const EMPTY: Denomination = {
   points: 100,
   color: DEFAULT_DENOMINATION_COLOR,
   description: "",
-  icon: "⭐",
+  icon: "Star",
   active: true,
 };
-const PRESET_ICONS = ["⭐", "🌟", "✨", "💎", "👑", "🏆", "🎖️", "📿"];
+
+/** Seed the editor with a semantic icon name (legacy emoji rows are normalized). */
+function seedDenomination(denom: Denomination | null): Denomination {
+  if (!denom) return { ...EMPTY };
+  return { ...denom, icon: normalizeDenominationIcon(denom.icon) };
+}
 
 export interface DenominationModalProps {
   open: boolean;
@@ -46,7 +57,7 @@ export function DenominationModal({
   onSave,
 }: DenominationModalProps) {
   const { t } = useTranslation();
-  const [data, setData] = useState<Denomination>(denom || { ...EMPTY });
+  const [data, setData] = useState<Denomination>(seedDenomination(denom));
   const [submitting, setSubmitting] = useState(false);
   /** Synchronous guard: two events in the same frame both read `submitting === false`. */
   const submittingRef = useRef(false);
@@ -55,7 +66,7 @@ export function DenominationModal({
   const [previousOpen, setPreviousOpen] = useState(open);
   const [previousDenom, setPreviousDenom] = useState(denom);
   const presetColors = getDenominationPresetColors();
-  const resetDenomination = denom || { ...EMPTY };
+  const resetDenomination = seedDenomination(denom);
   const { isDirty } = useDirtySnapshot(data, `${open}:${denom?.id ?? "new"}`, resetDenomination);
 
   const updateField = <K extends keyof Denomination>(field: K, value: Denomination[K]) => {
@@ -74,7 +85,7 @@ export function DenominationModal({
     setPreviousOpen(open);
     setPreviousDenom(denom);
     if (open) {
-      setData(denom || { ...EMPTY });
+      setData(seedDenomination(denom));
       setErrors({});
       setSubmitError(null);
     }
@@ -129,7 +140,7 @@ export function DenominationModal({
       points: parsed.data.points,
       color: parsed.data.color ?? DEFAULT_DENOMINATION_COLOR,
       description: parsed.data.description ?? "",
-      icon: parsed.data.icon ?? "Star",
+      icon: normalizeDenominationIcon(parsed.data.icon),
       active: parsed.data.active ?? true,
     };
 
@@ -176,7 +187,7 @@ export function DenominationModal({
             className="w-24 h-14 rounded-xl flex items-center justify-center shadow-md text-primary-foreground text-2xl"
             style={{ background: `linear-gradient(135deg, ${data.color}, ${data.color}99)` }}
           >
-            {data.icon}
+            <DenominationIcon name={data.icon} className="h-7 w-7" />
           </div>
         </div>
 
@@ -228,18 +239,21 @@ export function DenominationModal({
         <fieldset>
           <legend className={FORM_LABEL}>{t("hasanat.denominations.icon")}</legend>
           <div className="flex gap-2 flex-wrap">
-            {PRESET_ICONS.map((icon) => (
-              <Button
-                type="button"
-                aria-pressed={data.icon === icon}
-                aria-label={`${t("hasanat.denominations.icon")}: ${icon}`}
-                key={icon}
-                onClick={() => updateField("icon", icon)}
-                className={`min-h-11 min-w-11 rounded-lg text-lg flex items-center justify-center transition-all ${data.icon === icon ? "bg-primary/15 ring-2 ring-primary" : "bg-muted hover:bg-muted/80"}`}
-              >
-                {icon}
-              </Button>
-            ))}
+            {DENOMINATION_ICON_NAMES.map((icon) => {
+              const iconLabel = t(DENOMINATION_ICON_LABEL_KEYS[icon]);
+              return (
+                <Button
+                  type="button"
+                  aria-pressed={data.icon === icon}
+                  aria-label={`${t("hasanat.denominations.icon")}: ${iconLabel}`}
+                  key={icon}
+                  onClick={() => updateField("icon", icon)}
+                  className={`min-h-11 min-w-11 rounded-lg flex items-center justify-center transition-colors ${data.icon === icon ? "bg-primary/15 text-primary ring-2 ring-primary" : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"}`}
+                >
+                  <DenominationIcon name={icon} className="h-5 w-5" />
+                </Button>
+              );
+            })}
           </div>
         </fieldset>
 
@@ -266,7 +280,7 @@ export function DenominationModal({
               type="color"
               value={data.color}
               onChange={(event) => updateField("color", event.target.value)}
-              className="min-h-11 min-w-11 rounded cursor-pointer border-0 p-0"
+              className="h-11 w-11 min-h-11 min-w-11 shrink-0 cursor-pointer rounded border-0 p-0"
               title={t("hasanat.denominations.customColor")}
             />
           </div>

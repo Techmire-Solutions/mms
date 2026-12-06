@@ -3,7 +3,7 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { useBrandPalette } from "../../host/useBrandPalette";
 import { useContactsReportAnalytics } from "../../host/collections";
 import { ErrorState } from "@mms/fe-core/components/ErrorState";
-import { ReportChartCard } from "../../components/ReportChartCard";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
 import { ReportDataGridContainer } from "../../components/ReportDataGridContainer";
 import PinnedWidgets from "./PinnedWidgets";
 import { Skeleton } from "@mms/ui";

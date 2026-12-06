@@ -237,7 +237,7 @@ export function DuplicateDetectionModal({
           ) : (
             <>
               {isVirtualized ? (
-                <div ref={listScrollRef} className="max-h-[min(60vh,640px)] overflow-y-auto pe-1">
+                <div ref={listScrollRef} className="max-h-dialog-scroll overflow-y-auto pe-1">
                   <div
                     style={{ height: pairVirtualizer.getTotalSize(), position: "relative" }}
                     data-testid="duplicate-pairs-virtual-window"

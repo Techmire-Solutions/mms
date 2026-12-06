@@ -7,7 +7,7 @@ import {
   type SmsIntegrationConfig,
 } from "@mms/contracts";
 import type { SmsIntegrationApi } from "@mms/ui/app/IntegrationPanels/types";
-import { SmsIntegrationPanel } from "./SmsIntegrationPanel";
+import { SmsIntegrationPanel } from "@mms/mod-messaging/frontend/components/IntegrationPanels/SmsIntegrationPanel";
 
 const notifyMock = vi.hoisted(() => ({
   success: vi.fn(),

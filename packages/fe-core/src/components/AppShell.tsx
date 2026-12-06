@@ -66,7 +66,7 @@ export function AppShell({
     <div
       dir={dir}
       lang={lang}
-      className="box-border min-h-screen w-full max-w-full overflow-x-clip bg-background selection:bg-primary/10 selection:text-primary"
+      className="box-border min-h-dvh w-full max-w-full overflow-x-clip bg-background selection:bg-primary/10 selection:text-primary"
     >
       <SkipToContentLink />
 
@@ -117,7 +117,7 @@ export function AppShell({
         id="main-content"
         tabIndex={-1}
         className={cn(
-          "flex min-h-screen min-w-0 max-w-full flex-col outline-none transition-[padding] duration-150 ease-out",
+          "flex min-h-dvh min-w-0 max-w-full flex-col outline-none transition-[padding] duration-150 ease-out",
           // The mobile header is `sticky` (in flow), so it already reserves its own
           // height; only the `fixed` desktop top bar needs a matching offset.
           topBar ? "lg:pt-16" : "",

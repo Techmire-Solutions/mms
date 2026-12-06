@@ -45,7 +45,10 @@ export function JournalRecentEntryCard({
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <h4 className="text-sm font-semibold text-foreground truncate m-0">
+          <h4
+            className="text-sm font-semibold text-foreground truncate m-0"
+            title={entry.description}
+          >
             {entry.description}
           </h4>
           <div className="flex flex-wrap items-center gap-2 mt-0.5">

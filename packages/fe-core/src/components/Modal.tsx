@@ -175,7 +175,7 @@ export function Modal<K extends string = string>({
         onKeyDown={handlePanelKeyDown}
         data-print-unclamp
         className={cn(
-          "@container flex max-h-modal w-dialog-mobile min-w-0 flex-col gap-0 rounded-2xl border-foreground/12 bg-card p-0 text-card-foreground shadow-surface-lg sm:w-[calc(100%-2rem)] print:static print:w-auto print:max-h-none print:translate-x-0 print:translate-y-0 print:overflow-visible print:rounded-none print:border-none print:bg-transparent print:p-0 print:m-0 print:shadow-none",
+          "@container flex max-h-modal w-dialog-mobile min-w-0 flex-col gap-0 rounded-2xl border-foreground/12 bg-card p-0 text-card-foreground shadow-surface-lg sm:w-modal-sm print:static print:w-auto print:max-h-none print:translate-x-0 print:translate-y-0 print:overflow-visible print:rounded-none print:border-none print:bg-transparent print:p-0 print:m-0 print:shadow-none",
           SIZE[effectiveSize],
           panelClassName,
         )}
@@ -229,7 +229,7 @@ export function Modal<K extends string = string>({
           <div
             data-slot="modal-footer"
             data-print-hide
-            className="relative z-20 px-4 py-3 sm:px-6 border-t border-border/40 bg-muted/20 flex items-center justify-end rounded-b-2xl print:hidden"
+            className="relative z-sticky px-4 py-3 sm:px-6 border-t border-border/40 bg-muted/20 flex items-center justify-end rounded-b-2xl print:hidden"
           >
             {resolvedFooter}
           </div>

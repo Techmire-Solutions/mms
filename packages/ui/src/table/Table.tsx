@@ -98,7 +98,7 @@ export function TableFooter({ className, sticky, ref, ...props }: TableFooterPro
       ref={ref}
       className={cn(
         "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
-        sticky && "sticky bottom-0 z-10 bg-background/95 backdrop-blur-xs",
+        sticky && "sticky bottom-0 z-elevated bg-background/95 backdrop-blur-xs",
         className,
       )}
       {...props}

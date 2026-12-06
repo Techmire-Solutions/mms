@@ -45,12 +45,12 @@ export function CardTitleBar({
           {title && (
             <HeadingTag
               id={headingId}
-              className="m-0 min-w-0 truncate text-sm font-bold text-foreground"
+              className="m-0 min-w-0 text-pretty text-sm font-bold text-foreground"
             >
               {title}
             </HeadingTag>
           )}
-          {subtitle && <p className="m-0 truncate text-xs text-muted-foreground">{subtitle}</p>}
+          {subtitle && <p className="m-0 text-pretty text-xs text-muted-foreground">{subtitle}</p>}
         </div>
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
