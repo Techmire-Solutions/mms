@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import type { RowData } from "@tanstack/react-table";
 import { useModuleColumnLayout } from "@mms/fe-core/hooks/useModuleColumnLayout";
 import { useWorkDirectoryViewMode, type WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import type {
@@ -15,7 +16,7 @@ import {
 } from "./dataTableUtils";
 import { useDataTableSortedRows } from "./useDataTableSortedRows";
 
-export interface UseDataTableStateOptions<TData> {
+export interface UseDataTableStateOptions<TData extends RowData> {
   tableId: string;
   data: readonly TData[];
   columns: readonly DataTableColumn<TData>[];
@@ -27,7 +28,7 @@ export interface UseDataTableStateOptions<TData> {
 const NO_FILTERS: readonly never[] = [];
 
 /** Client-side search, facet filters, view mode, and persisted column layout for {@link DataTable}. */
-export function useDataTableState<TData>({
+export function useDataTableState<TData extends RowData>({
   tableId,
   data,
   columns,
