@@ -11,8 +11,10 @@ bash .agent/skills/mms-dev-setup/scripts/verify-env.sh   # env + services check
 node scripts/verify-rules-integrity.mjs                  # rules/skills gate
 pnpm run check:forms                                     # form contract / lifecycle ratchet
 pnpm run forms:inventory                                 # regenerate docs/forms-inventory.md
-pnpm ci:local                                            # path-aware local CI before commit/push
-pnpm ci:local:full                                       # + i18n/build/bundle
+pnpm ci:local                                            # parity before push: gates + full typecheck/lint + tests WITH coverage + build budgets
+pnpm ci:fast                                             # affected-only iteration (no coverage/build) — not a pre-push substitute
+pnpm ci:local:full                                       # parity + DB/RLS + e2e + Lighthouse
+pnpm ci:explain                                          # map a red GitHub run to its local reproduction command
 pnpm verify:all                                          # typechecks + all gates + both suites + script tests
 ```
 
@@ -28,8 +30,14 @@ packages/be-core/   @mms/be-core — auth/session/RBAC guards, logger+correlatio
 packages/fe-core/   @mms/fe-core — typed API SDK, auth/tenant contexts, query factories, form hooks, i18n init
 packages/ui/        @mms/ui — primitives, layout shells, tables, form controls, dumb UI (zero API/router/domain)
 packages/modules/   @mms/mod-<slice> — audience-separated vertical modules (shared/backend/frontend; no root export)
+tooling/           Shared eslint-config / typescript-config / tailwind-config presets
+scripts/           Quality gates (scripts/check-*.mjs, scripts/ci/) + i18n tooling + ops/deploy
+docs/              ADR journal (docs/adr/), audit records, registers
 e2e/               Playwright suites + axe helpers
+perf/ docker/      Performance baselines · local compose assets
 ```
+
+The root set is **closed**: a new top-level tree requires an ADR, a `check:topology` allowlist entry, and a `.github/CODEOWNERS` row (`mms-structure-naming.mdc` §1).
 
 ## Agent standards layout
 

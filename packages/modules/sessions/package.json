@@ -60,7 +60,10 @@
     "./frontend/tenant/hooks/*": "./src/frontend/tenant/hooks/*.ts",
     "./frontend/tenant/components/*": "./src/frontend/tenant/components/*.tsx",
     "./frontend/tenant/host": "./src/frontend/tenant/host.ts",
-    "./backend/repository/db/*": "./dist/backend/repository/db/*.js",
+    "./backend/repository/db/*": {
+      "import": "./dist/backend/repository/db/*.js",
+      "types": "./dist/backend/repository/db/*.d.ts"
+    },
     "./frontend/vite-env.d": "./src/frontend/vite-env.d.ts",
     "./frontend/tenant/SessionsPage": "./src/frontend/tenant/SessionsPage.tsx",
     "./frontend/tenant/index": "./src/frontend/tenant/index.ts",

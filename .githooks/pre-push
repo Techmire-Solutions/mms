@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Git hook: guard pushes before they reach GitHub.
 # - Blocks direct pushes to `main` (use a PR instead).
-# - Runs pnpm ci:local (affected typecheck, changed-file lint, changed-related tests).
-#   Run `pnpm ci:local:full` manually before opening a PR.
+# - Runs `pnpm ci:local` (parity): install check, shared build, every gate, full
+#   typecheck/lint, unit suites WITH coverage, build + bundle/PWA/deploy-artifact
+#   budgets, dependency audit. Scope/buckets come from .github/workflows/ci.yml.
+#   Use `pnpm ci:fast` for the affected-only iteration path (not a pre-push substitute).
 set -euo pipefail
 
 if [[ "${SKIP_LOCAL_CI:-}" == "1" ]]; then
@@ -20,9 +22,24 @@ while IFS=' ' read -r _local_ref _local_sha remote_ref _remote_sha; do
   fi
 done
 
-echo "🔍 Pre-push: running local CI (pnpm ci:local)..."
+# Which CI jobs will the PR run? Used only to warn about checks local CI cannot run.
+PLAN_LINE="$( (git diff --name-only origin/main...HEAD 2>/dev/null || true) \
+  | node scripts/ci/ci-plan.mjs --event pull_request --format lines 2>/dev/null || true )"
+DB_BUCKET=0
+E2E_BUCKET=0
+if [[ -n "$PLAN_LINE" ]]; then
+  read -r _scope _fe _be DB_BUCKET E2E_BUCKET <<< "$PLAN_LINE"
+fi
+
+echo "🔍 Pre-push: running local CI parity (pnpm ci:local) — this mirrors the GitHub"
+echo "   deterministic jobs and can take 10–30 minutes on a full-scope diff."
 pnpm ci:local < /dev/null
 
 echo "✅ Pre-push checks passed — pushing."
-echo "   Reminder: run \`pnpm ci:local:full\` (and --with-db / --with-e2e if needed) before opening a PR."
+if [[ "$DB_BUCKET" == "1" || "$E2E_BUCKET" == "1" ]]; then
+  echo "⚠ CI will also run checks that need services on this diff:"
+  [[ "$DB_BUCKET" == "1" ]] && echo "   - DB integration + RLS:  pnpm ci:local --with-db"
+  [[ "$E2E_BUCKET" == "1" ]] && echo "   - Playwright e2e:        pnpm ci:local --with-e2e"
+  echo "   Run them before opening the PR if you touched those surfaces."
+fi
 echo "   Prefer squash-merge with a Conventional Commits PR title."

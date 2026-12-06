@@ -6,9 +6,18 @@
 /apps/api/src/services/auth/                @hasnainwasaya88
 /apps/api/src/plugins/registerWebApps.ts    @hasnainwasaya88
 
+# Closed root set (mms-structure-naming §1, ADR-023): a new top-level tree needs an
+# ADR, a PROJECT_ROOTS entry in scripts/check-topology.mjs, and a row here.
+/apps/api/                                  @hasnainwasaya88
+/docs/                                      @hasnainwasaya88
+/e2e/                                       @hasnainwasaya88
+/perf/                                      @hasnainwasaya88
+/docker/                                    @hasnainwasaya88
+
 # Ratchets, quality gates, and the agent-standards source/mirror trees.
 # A baseline bump (scripts/check-*.mjs) or a direct mirror edit must be reviewed.
 /scripts/check-*.mjs                        @hasnainwasaya88
+/scripts/ci/                                @hasnainwasaya88
 /scripts/lib/                               @hasnainwasaya88
 /scripts/i18n/                              @hasnainwasaya88
 /scripts/verify-rules-integrity.mjs         @hasnainwasaya88

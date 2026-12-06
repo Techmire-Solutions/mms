@@ -4,6 +4,7 @@
   "private": true,
   "description": "MMS data layer: Drizzle schema, forward-only DDL migrations, seed fixtures, soft-delete helpers and the tenant-scoped database client.",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

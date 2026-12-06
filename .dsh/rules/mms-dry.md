@@ -35,8 +35,8 @@ description: DRY guidelines, duplication thresholds, extraction patterns, and @m
 
 ## 3. Monorepo Layer Boundaries
 - **`@mms/contracts`:** Pure validation schemas, types, constants, default configs, and formatters. Named exports only; no `@mms/contracts/src/**` deep imports — only the root entry point and the subpaths declared in `packages/contracts/package.json` `exports` (`mms-structure-naming.md` §1). Zero React, DOM, Fastify, or DB dependencies.
-- **`apps/tenant-web`:** React hooks, UI primitives, providers, TanStack Query facades. Ban direct cross-feature imports (`featureA` from `featureB`); route via `@/tenant/hooks/collections/*` facades or promote to `components/app` (composites) / `@mms/ui` (`packages/ui`) (primitives).
-- **`apps/api`:** Fastify routes, services, repositories, and Drizzle schemas/queries.
+- **`apps/tenant-web` / `apps/platform-web`:** shells only — providers, routing, app-level composites (`components/app`), cross-feature facades (`@/tenant/hooks/collections/*`). Reusable primitives come from `@mms/ui`; domain feature logic lives in `@mms/mod-*/frontend/{tenant,platform}` (`mms-structure-naming.md` §1). Ban direct cross-feature imports (`featureA` from `featureB`).
+- **`apps/api`:** Fastify kernel and composition only — `app.ts`, `bootstrap`, `config`, `plugins`, `middleware`, app-level `routes/`, `modules/<slice>/adapters.ts`, `worker`, `scripts`. Domain routes, use-cases, services, repositories, and Drizzle schemas live in `@mms/mod-*` and `@mms/db` (`mms-module-architecture.md` §9, ADR-019).
 
 ## 4. Quality Bar & Code Cleanup
 - **Strict Typing:** Strict TypeScript required. Use `unknown` + narrowing. Explicit `any` is banned (`@typescript-eslint/no-explicit-any`).

@@ -180,3 +180,29 @@ test("exposes the declared app and module rosters", () => {
   assert.equal(MODULE_SLICES["question-bank"], "question-bank");
   assert.equal(Object.keys(MODULE_SLICES).length, 21);
 });
+
+test("rejects an undeclared top-level root directory (closed root set)", () => {
+  const root = makeRepo();
+  write(root, "scratch/notes.md", "local only\n");
+  assert.match(
+    errorsOf(root).join("\n"),
+    /undeclared root directory: scratch\/ — declare it in PROJECT_ROOTS/,
+  );
+});
+
+test("forgives a .gitignore'd scratch directory at the root", () => {
+  const root = makeRepo();
+  write(root, ".gitignore", "node_modules/\nscratch/\n");
+  write(root, "scratch/notes.md", "local only\n");
+  assert.deepEqual(errorsOf(root), []);
+});
+
+test("rejects a declared audience with no source folder", () => {
+  const root = makeRepo({
+    moduleExports: { "./frontend/components/*": "./src/frontend/components/*.tsx" },
+  });
+  assert.match(
+    errorsOf(root).join("\n"),
+    /declares "\.\/frontend\/components" in exports but has no src\/frontend\/components\//,
+  );
+});

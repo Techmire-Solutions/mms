@@ -1,38 +1,64 @@
 #!/usr/bin/env bash
-# Path-aware local CI (mirrors high-signal jobs from .github/workflows/ci.yml).
-# Usage: bash scripts/ci/local-ci.sh [--full] [--with-db] [--with-e2e]
-# Bash 3.2 compatible (macOS /bin/bash).
-# Default run is affected-only: turbo typecheck --affected, ESLint on changed files,
-# vitest --changed <merge-base>. Tooling/config changes fall back to full runs.
-# Enforced by .githooks/pre-push; pre-commit only checks secrets + lints staged files.
-# Escape: SKIP_LOCAL_CI=1
+# Local CI — a faithful predictor of the deterministic jobs in .github/workflows/ci.yml.
+#
+# Usage: bash scripts/ci/local-ci.sh [--fast] [--full] [--with-db] [--with-e2e]
+#                                    [--with-lighthouse] [--allow-node-mismatch] [--offline]
+#
+#   (default, parity)  Full-scope mirrors CI: frozen install, shared build, every gate,
+#                      full typecheck/lint, full unit suites WITH coverage, production
+#                      build + bundle/PWA/deploy-artifact budgets, dependency audit.
+#   --fast             Iteration mode: affected typecheck, changed-file lint, changed
+#                      unit tests. NOT a pre-push substitute (no coverage/build).
+#   --full             Parity + DB integration + RLS + Playwright + Lighthouse.
+#   --with-db          DB integration + RLS when the backend_db bucket changed.
+#   --with-e2e         Playwright when the e2e bucket changed.
+#   --with-lighthouse  Lighthouse CI (mobile + desktop).
+#   --offline          Skip network checks (dependency audit); recorded as skipped.
+#   --allow-node-mismatch  Proceed when the Node major differs from .nvmrc (parity only).
+#
+# Path buckets and test scope are parsed from the workflow by scripts/ci/ci-plan.mjs,
+# so a CI filter change cannot silently desynchronise local scope.
+# Bash 3.2 compatible (macOS /bin/bash). Escape: SKIP_LOCAL_CI=1
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
+FAST=0
 FULL=0
 WITH_DB=0
 WITH_E2E=0
 WITH_LIGHTHOUSE=0
+ALLOW_NODE_MISMATCH=0
+OFFLINE=0
 for arg in "$@"; do
   case "$arg" in
+    --fast) FAST=1 ;;
     --full) FULL=1 ;;
     --with-db) WITH_DB=1 ;;
     --with-e2e) WITH_E2E=1 ;;
     --with-lighthouse) WITH_LIGHTHOUSE=1 ;;
+    --allow-node-mismatch) ALLOW_NODE_MISMATCH=1 ;;
+    --offline) OFFLINE=1 ;;
     -h|--help)
-      echo "Usage: bash scripts/ci/local-ci.sh [--full] [--with-db] [--with-e2e] [--with-lighthouse]"
-      echo "  default           pre-pr gates (affected typecheck, changed-file lint) + changed-related unit tests"
-      echo "  --full            full typecheck/lint/test suites + i18n/build/bundle + Lighthouse; shared test:coverage"
-      echo "  --with-db         DB integration when backend_db paths changed"
-      echo "  --with-e2e        Playwright when e2e paths changed"
-      echo "  --with-lighthouse Lighthouse CI (mobile + desktop) against the production build"
+      sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) echo "Unknown flag: $arg (try --help)" >&2; exit 2 ;;
   esac
 done
+
+if [[ "$FAST" -eq 1 && "$FULL" -eq 1 ]]; then
+  echo "--fast and --full are mutually exclusive." >&2
+  exit 2
+fi
+if [[ "$FULL" -eq 1 ]]; then
+  WITH_DB=1
+  WITH_E2E=1
+  WITH_LIGHTHOUSE=1
+fi
+PARITY=$((1 - FAST))
+START_TIME=$SECONDS
 
 RAN=""
 SKIPPED=""
@@ -76,36 +102,8 @@ paths_match() {
   return 1
 }
 
-COMMON_ROOT=('packages/contracts/*' 'packages/db/*' 'packages/be-core/*' 'packages/fe-core/*' 'packages/ui/*' 'packages/modules/*' 'packages/modules/iam/*' 'tooling/*' 'package.json' 'pnpm-lock.yaml' '.github/*')
-
-bucket() {
-  case "$1" in
-    # Target app roots (migration plan P0/P7/P8): harmless no-ops today, but a PR
-    # touching only a future app root must not skip its bucket silently.
-    frontend)
-      paths_match 'apps/tenant-web/*' 'apps/platform-web/*' "${COMMON_ROOT[@]}" <<< "$CHANGED_TEXT"
-      ;;
-    backend_unit)
-      paths_match 'apps/api/*' "${COMMON_ROOT[@]}" <<< "$CHANGED_TEXT"
-      ;;
-    backend_db)
-      paths_match \
-        'apps/api/src/db/*' 'packages/db/*' 'packages/be-core/*' \
-        'packages/db/drizzle.config.ts' \
-        'apps/api/src/*/repository/*' \
-        'apps/api/src/*/ledgerPosting/*' \
-        'apps/api/src/__tests__/db-integration/*' \
-        'apps/api/src/__tests__/rls/*' \
-        'apps/api/vitest.db.config.ts' \
-        'apps/api/vitest.rls.config.ts' \
-        "${COMMON_ROOT[@]}" <<< "$CHANGED_TEXT"
-      ;;
-    e2e) paths_match 'e2e/*' 'apps/*' "${COMMON_ROOT[@]}" <<< "$CHANGED_TEXT" ;;
-  esac
-}
-
 echo "=================================================="
-echo "MMS local CI (path-aware)"
+echo "MMS local CI (parity=$PARITY)"
 echo "=================================================="
 
 BASE="$(resolve_base)"
@@ -114,26 +112,79 @@ CHANGED_COUNT=0
 [[ -n "$CHANGED_TEXT" ]] && CHANGED_COUNT="$(printf '%s\n' "$CHANGED_TEXT" | grep -c . || true)"
 echo "Diff base: $BASE ($CHANGED_COUNT paths)"
 
-# Tooling/config changes invalidate per-file selection: run everything in full.
-TOOLING=('package.json' '*/package.json' 'pnpm-lock.yaml' 'pnpm-workspace.yaml' 'turbo.json'
-  'tsconfig*.json' '*/tsconfig*.json' '*eslint.config.*' 'scripts/eslint-ts-compat.cjs'
-  'tooling/*')
-SCOPE=affected
-if [[ "$FULL" -eq 1 ]] || paths_match "${TOOLING[@]}" <<< "$CHANGED_TEXT"; then
-  SCOPE=full
-fi
-echo "Scope: $SCOPE"
-export MMS_CI_SCOPE="$SCOPE" MMS_CI_BASE="$BASE" MMS_CI_CHANGED="$CHANGED_TEXT"
+# ── Environment preflight ────────────────────────────────────────────────────
+EXPECTED_NODE="$(tr -d '[:space:]' < .nvmrc)"
+EXPECTED_PNPM="$(node -e 'process.stdout.write(require("./package.json").packageManager.replace(/^pnpm@/, ""))')"
+NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
+PNPM_VERSION="$(pnpm -v)"
+echo "Runtime: node v${NODE_MAJOR} (nvmrc ${EXPECTED_NODE}) · pnpm ${PNPM_VERSION} (packageManager ${EXPECTED_PNPM})"
 
-# Usage: run_vitest <pnpm filter> <full-run trigger globs...>
-run_vitest() {
-  local filter="$1"; shift
-  if [[ "$SCOPE" == "full" ]] || paths_match "$@" <<< "$CHANGED_TEXT"; then
-    pnpm --filter "$filter" exec vitest run
-  else
-    pnpm --filter "$filter" exec vitest run --changed "$BASE" --passWithNoTests
+if [[ "$PNPM_VERSION" != "$EXPECTED_PNPM" ]]; then
+  echo "✗ pnpm ${PNPM_VERSION} != packageManager ${EXPECTED_PNPM} — CI installs ${EXPECTED_PNPM}." >&2
+  echo "  Fix: corepack enable && corepack prepare pnpm@${EXPECTED_PNPM} --activate" >&2
+  exit 1
+fi
+if [[ "$NODE_MAJOR" != "$EXPECTED_NODE" ]]; then
+  if [[ "$PARITY" -eq 1 && "$ALLOW_NODE_MISMATCH" -ne 1 ]]; then
+    echo "✗ node v${NODE_MAJOR} != .nvmrc ${EXPECTED_NODE} — CI and deploy run Node ${EXPECTED_NODE}." >&2
+    echo "  Fix: nvm use  (or pass --allow-node-mismatch to accept a non-parity run)" >&2
+    exit 1
   fi
-}
+  echo "⚠ node v${NODE_MAJOR} != .nvmrc ${EXPECTED_NODE} — CI runs Node ${EXPECTED_NODE}; results may differ."
+  note_skip "node-mismatch(v${NODE_MAJOR}!=${EXPECTED_NODE})"
+fi
+
+if [[ "$PARITY" -eq 1 ]]; then
+  # CI installs with --frozen-lockfile; a stale lockfile must fail here, not on GitHub.
+  run_required "install-frozen-lockfile" pnpm install --frozen-lockfile --prefer-offline
+fi
+
+# ── Scope from the workflow (single source of truth) ────────────────────────
+EVENT="${MMS_CI_EVENT:-pull_request}"
+PLAN_LINE="$(printf '%s\n' "$CHANGED_TEXT" | node scripts/ci/ci-plan.mjs --event "$EVENT" --format lines)"
+read -r CI_SCOPE NEED_FE NEED_BE_UNIT NEED_BE_DB NEED_E2E <<< "$PLAN_LINE"
+if [[ "$FULL" -eq 1 ]]; then
+  CI_SCOPE=full
+  NEED_FE=1
+  NEED_BE_UNIT=1
+  NEED_BE_DB=1
+  NEED_E2E=1
+fi
+echo "Scope: ${CI_SCOPE} (CI test_scope) · buckets frontend=${NEED_FE} backend_unit=${NEED_BE_UNIT} backend_db=${NEED_BE_DB} e2e=${NEED_E2E}"
+
+# pre-pr-review.sh narrows typecheck/lint when MMS_CI_SCOPE=affected. Parity always
+# mirrors CI's typecheck-lint job, which is full regardless of the test scope.
+if [[ "$PARITY" -eq 1 ]]; then
+  MMS_CI_SCOPE=full
+else
+  MMS_CI_SCOPE=affected
+fi
+export MMS_CI_SCOPE MMS_CI_BASE="$BASE" MMS_CI_CHANGED="$CHANGED_TEXT"
+
+# ── Dependency audit (CI: typecheck-lint) ───────────────────────────────────
+if [[ "$PARITY" -eq 1 ]]; then
+  if [[ "$OFFLINE" -eq 1 ]]; then
+    note_skip "dependency-audit(offline)"
+  else
+    echo ""
+    echo "Phase 0: dependency audit (high/critical)"
+    if ! (pnpm audit --audit-level=high || (sleep 30 && pnpm audit --audit-level=high)); then
+      echo "✗ dependency audit found a high/critical advisory" >&2
+      exit 1
+    fi
+    note_ran "dependency-audit"
+  fi
+fi
+
+# ── Build workspace libraries (CI: setup-mms build-shared) ──────────────────
+# Apps and tests resolve @mms/contracts, @mms/db, @mms/be-core and module backend
+# audiences through dist/. Without this, local suites can run against stale output.
+if [[ "$PARITY" -eq 1 ]]; then
+  echo ""
+  echo "Phase 0b: build workspace libraries"
+  run_required "build-shared" \
+    pnpm exec turbo run build --filter='./packages/*' --filter='./packages/modules/*'
+fi
 
 echo ""
 echo "Phase A: quality gates (pre-pr-review.sh)"
@@ -147,7 +198,7 @@ unset MMS_CI_CHANGED
 echo ""
 echo "Phase A2: formatting (Prettier)"
 PRETTIER_BIN="$ROOT/node_modules/.bin/prettier"
-if [[ "$SCOPE" == "full" ]]; then
+if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
   "$PRETTIER_BIN" --check --end-of-line auto .
   note_ran "prettier"
 else
@@ -167,18 +218,8 @@ else
   fi
 fi
 
-NEED_FE=0; NEED_BE_UNIT=0; NEED_BE_DB=0; NEED_E2E=0
-if [[ "$FULL" -eq 1 ]]; then
-  NEED_FE=1; NEED_BE_UNIT=1; NEED_BE_DB=1; NEED_E2E=1
-else
-  bucket frontend && NEED_FE=1
-  bucket backend_unit && NEED_BE_UNIT=1
-  bucket backend_db && NEED_BE_DB=1
-  bucket e2e && NEED_E2E=1
-fi
 echo ""
-echo "Phase B: buckets frontend=$NEED_FE backend_unit=$NEED_BE_UNIT backend_db=$NEED_BE_DB e2e=$NEED_E2E"
-
+echo "Phase B: structural gates"
 run_required "module-boundaries" pnpm run check:module-boundaries
 run_required "topology" pnpm run check:topology
 run_required "web-app-isolation" pnpm run check:web-app-isolation
@@ -193,54 +234,127 @@ if [[ "$NEED_FE" -eq 1 || "$NEED_BE_UNIT" -eq 1 ]]; then
   done
 fi
 
+# Usage: run_vitest <pnpm filter> <full-run trigger globs...>  (fast mode only)
+run_vitest() {
+  local filter="$1"; shift
+  if paths_match "$@" <<< "$CHANGED_TEXT"; then
+    pnpm --filter "$filter" exec vitest run
+  else
+    pnpm --filter "$filter" exec vitest run --changed "$BASE" --passWithNoTests
+  fi
+}
+
+# Changed-file coverage mirrors the CI PR path: collect coverage for touched files,
+# then enforce the per-app floor (frontend 60, backend 55) on the delta.
+run_changed_coverage() {
+  local app="$1" filter="$2" min="$3" root="apps/$1/src"
+  rm -rf "apps/${app}/coverage-changed"
+  run_required "${app}-changed-coverage" \
+    pnpm --filter "$filter" exec vitest run \
+      --changed "$BASE" --passWithNoTests \
+      --coverage --coverage.reporter=json \
+      --coverage.reportsDirectory=coverage-changed \
+      --coverage.thresholds.lines=0 --coverage.thresholds.statements=0 \
+      --coverage.thresholds.functions=0 --coverage.thresholds.branches=0
+  run_required "${app}-changed-coverage-gate" \
+    node scripts/ci/check-changed-coverage.mjs \
+      --coverage "apps/${app}/coverage-changed" --root "$root" --base "$BASE" --min "$min"
+}
+
 echo ""
-echo "Phase C: affected unit tests"
-if [[ "$NEED_FE" -eq 1 ]]; then
-  run_vitest mms-tenant-web 'packages/contracts/*' 'apps/tenant-web/vite*.config.ts' 'apps/tenant-web/src/test/*'
-  note_ran "frontend-vitest"
-  run_vitest mms-platform-web 'packages/contracts/*' 'apps/platform-web/vite*.config.ts' 'apps/platform-web/src/test/*'
-  note_ran "platform-vitest"
-  run_required "ui-test" pnpm --filter @mms/ui test
-  run_required "fe-core-test" pnpm --filter @mms/fe-core test
-else
-  note_skip "frontend-vitest"
+echo "Phase C: unit tests (${CI_SCOPE} scope)"
+# CI sets CI=true for every runner; the vitest configs switch pool/maxWorkers on it.
+if [[ "$PARITY" -eq 1 ]]; then
+  export CI=true
 fi
 
-if [[ "$NEED_BE_UNIT" -eq 1 ]]; then
-  if [[ "$FULL" -eq 1 ]]; then
-    pnpm --filter @mms/contracts test:coverage
-    note_ran "shared-test-coverage"
+if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
+  if [[ "$NEED_FE" -eq 1 ]]; then
+    run_required "ui-test" pnpm --filter @mms/ui test
+    run_required "fe-core-test" pnpm --filter @mms/fe-core test
+    # CI: test-frontend-coverage (thresholds from each app's vitest.config.ts).
+    run_required "tenant-web-coverage" pnpm --filter mms-tenant-web exec vitest run --coverage
+    run_required "platform-web-coverage" pnpm --filter mms-platform-web exec vitest run --coverage
   else
+    note_skip "frontend-tests(bucket-unchanged)"
+  fi
+  if [[ "$NEED_BE_UNIT" -eq 1 ]]; then
+    run_required "db-test" pnpm --filter @mms/db test
+    run_required "be-core-test" pnpm --filter @mms/be-core test
+    run_required "contracts-coverage" pnpm --filter @mms/contracts run test:coverage
+    # CI: test-backend-coverage (thresholds from apps/api/vitest.config.ts).
+    run_required "api-coverage" pnpm --filter mms-api exec vitest run --coverage
+  else
+    note_skip "backend-tests(bucket-unchanged)"
+  fi
+elif [[ "$PARITY" -eq 1 ]]; then
+  if [[ "$NEED_FE" -eq 1 ]]; then
+    run_required "ui-test" pnpm --filter @mms/ui test
+    run_required "fe-core-test" pnpm --filter @mms/fe-core test
+    run_changed_coverage tenant-web mms-tenant-web 60
+    run_changed_coverage platform-web mms-platform-web 60
+  else
+    note_skip "frontend-tests(bucket-unchanged)"
+  fi
+  if [[ "$NEED_BE_UNIT" -eq 1 ]]; then
+    run_required "db-test" pnpm --filter @mms/db test
+    run_required "be-core-test" pnpm --filter @mms/be-core test
+    rm -rf apps/api/coverage-changed
+    run_required "api-changed-coverage" \
+      pnpm --filter mms-api exec vitest run \
+        --changed "$BASE" --passWithNoTests \
+        --coverage --coverage.reporter=json \
+        --coverage.reportsDirectory=coverage-changed \
+        --coverage.thresholds.lines=0 --coverage.thresholds.statements=0 \
+        --coverage.thresholds.functions=0 --coverage.thresholds.branches=0
+    run_required "api-changed-coverage-gate" \
+      node scripts/ci/check-changed-coverage.mjs \
+        --coverage apps/api/coverage-changed --root apps/api/src --base "$BASE" --min 55
+  else
+    note_skip "backend-tests(bucket-unchanged)"
+  fi
+else
+  # --fast: affected-only iteration path (not a pre-push substitute).
+  if [[ "$NEED_FE" -eq 1 ]]; then
+    run_vitest mms-tenant-web 'packages/contracts/*' 'apps/tenant-web/vite*.config.ts' 'apps/tenant-web/src/test/*'
+    note_ran "frontend-vitest"
+    run_vitest mms-platform-web 'packages/contracts/*' 'apps/platform-web/vite*.config.ts' 'apps/platform-web/src/test/*'
+    note_ran "platform-vitest"
+    run_required "ui-test" pnpm --filter @mms/ui test
+    run_required "fe-core-test" pnpm --filter @mms/fe-core test
+  else
+    note_skip "frontend-vitest"
+  fi
+  if [[ "$NEED_BE_UNIT" -eq 1 ]]; then
     run_vitest @mms/contracts 'packages/contracts/vitest.config.ts'
     note_ran "shared-test"
+    run_vitest mms-api 'packages/contracts/*' 'apps/api/vitest.config.ts'
+    note_ran "backend-vitest"
+    run_required "db-test" pnpm --filter @mms/db test
+    run_required "be-core-test" pnpm --filter @mms/be-core test
+  else
+    note_skip "shared+backend-unit"
   fi
-  run_vitest mms-api 'packages/contracts/*' 'apps/api/vitest.config.ts'
-  note_ran "backend-vitest"
-  run_required "db-test" pnpm --filter @mms/db test
-  run_required "be-core-test" pnpm --filter @mms/be-core test
-else
-  note_skip "shared+backend-unit"
 fi
 
-if [[ "$FULL" -eq 1 ]]; then
+if [[ "$PARITY" -eq 1 ]]; then
   echo ""
-  echo "Phase D: --full extras"
-  run_required "check:i18n" pnpm run check:i18n
+  echo "Phase D: production build & budgets (CI: build job)"
   run_required "build" pnpm build
   run_required "check:bundle" pnpm run check:bundle
-  run_required "check:examinations-tests" pnpm run check:examinations-tests
-  run_required "check:obligations-tests" pnpm run check:obligations-tests
-  run_required "check:obligations-route-injection" pnpm run check:obligations-route-injection
-  run_required "check:examinations-route-injection" pnpm run check:examinations-route-injection
-  run_required "check:examinations-route-security" pnpm run check:examinations-route-security
+  run_required "check:pwa" pnpm run check:pwa
+  run_required "check:deploy-artifact" pnpm run check:deploy-artifact
+  note_skip "package-dist(main-only: scripts/ci/package-dist.sh)"
+  note_skip "attest-release-provenance(cloud-only)"
+else
+  note_skip "build+bundle+pwa+deploy-artifact(pass-without--fast)"
 fi
 
-# Lighthouse CI (mobile + desktop) — runs with --full (reusing its build) or
-# standalone with --with-lighthouse (which builds the frontend first).
-if [[ "$FULL" -eq 1 || "$WITH_LIGHTHOUSE" -eq 1 ]]; then
+# Lighthouse CI (mobile + desktop) — runs with --full/--with-lighthouse (reusing its build).
+if [[ "$WITH_LIGHTHOUSE" -eq 1 ]]; then
   echo ""
   echo "Phase G: Lighthouse CI (mobile + desktop)"
-  if [[ "$FULL" -ne 1 ]]; then
+  if [[ "$PARITY" -ne 1 ]]; then
     pnpm --filter mms-tenant-web build
   fi
   # Clean up stale results from a previous local run (the `mv` below would
@@ -266,7 +380,7 @@ postgres_ready() {
 if [[ "$WITH_DB" -eq 1 && "$NEED_BE_DB" -eq 1 ]]; then
   if postgres_ready; then
     echo ""
-    echo "Phase E: backend DB (--with-db)"
+    echo "Phase E: backend DB + RLS (--with-db)"
     pnpm --filter mms-api run db:migrate
     for mod_dir in packages/modules/*/; do
       [[ -f "${mod_dir}vitest.db.config.ts" ]] || continue
@@ -280,13 +394,55 @@ if [[ "$WITH_DB" -eq 1 && "$NEED_BE_DB" -eq 1 ]]; then
         pnpm --filter "@mms/mod-${mod_slice}" run test:db
       fi
     done
-    pnpm --filter mms-api run test:db
+    # Mirrors CI test-backend-db (real Postgres, coverage ratchets per domain).
+    pnpm --filter @mms/mod-accounting run test:db:coverage:finance
+    pnpm --filter mms-api run test:db:coverage
+    node scripts/ci/check-session-coverage.mjs --coverage apps/api/coverage-sessions-db
+    pnpm --filter mms-api run test:db:coverage:enrollments
+    node scripts/ci/check-enrollment-coverage.mjs --coverage apps/api/coverage-enrollments-db
     pnpm --filter mms-api run test:db:coverage:attendance
     node scripts/ci/check-attendance-coverage.mjs --coverage apps/api/coverage-attendance-db
+    pnpm --filter mms-api run test:db:coverage:examinations
+    node scripts/ci/check-examinations-coverage.mjs --coverage apps/api/coverage-examinations-db
     node scripts/ci/check-db-test-hygiene.mjs
     node scripts/ci/check-db-test-manifest.mjs
     pnpm --filter mms-api run test:db:concurrency
-    note_ran "backend-db"
+    pnpm --filter mms-api run test:db:coverage:finance
+    node scripts/ci/check-finance-coverage.mjs --coverage apps/api/coverage-finance-db --coverage packages/modules/accounting/coverage-finance-db
+    pnpm run check:accounting-coverage
+    # CI: test-backend-rls (non-bypass role) — matches test-backend-rls in ci.yml.
+    RLS_INFO="$(node scripts/ci/rls-env.mjs)"
+    {
+      IFS= read -r BASE_DB_URL
+      IFS= read -r CANDIDATE_RLS_URL
+      IFS= read -r EXPLICIT_RLS_URL
+    } <<< "$RLS_INFO"
+    RLS_PASSWORD="${MMS_DB_PASSWORD:-mms_app_test}"
+    RLS_TEST_DB_URL="$BASE_DB_URL"
+    if [[ "$EXPLICIT_RLS_URL" == "1" ]]; then
+      RLS_TEST_DB_URL="$CANDIDATE_RLS_URL"
+    else
+      ROLE_STATE="$(cd packages/db && CHECK_DB_URL="$BASE_DB_URL" node --input-type=module -e '
+        import pg from "pg";
+        const c = new pg.Client({ connectionString: process.env.CHECK_DB_URL });
+        await c.connect();
+        try {
+          const { rows } = await c.query(
+            "SELECT r.rolsuper OR r.rolbypassrls AS bypasses FROM pg_roles r WHERE r.rolname = current_user",
+          );
+          process.stdout.write(rows[0] && !rows[0].bypasses ? "non-bypass" : "bypass");
+        } finally {
+          await c.end();
+        }
+      ')"
+      if [[ "$ROLE_STATE" == "bypass" ]]; then
+        ADMIN_DATABASE_URL="$BASE_DB_URL" MMS_DB_PASSWORD="$RLS_PASSWORD" \
+          pnpm --filter @mms/db exec node src/scripts/provisionRlsRole.ts
+        RLS_TEST_DB_URL="$CANDIDATE_RLS_URL"
+      fi
+    fi
+    DATABASE_URL="$RLS_TEST_DB_URL" MMS_DB_ROLE_ENFORCEMENT=strict pnpm --filter mms-api run test:rls
+    note_ran "backend-db+rls"
   else
     echo "SKIP backend-db: Postgres not ready (pg_isready)."
     note_skip "backend-db(no-postgres)"
@@ -308,11 +464,18 @@ else
   note_skip "e2e(pass--with-e2e)"
 fi
 
+note_skip "workflow-lint(cloud-only: actionlint + zizmor)"
+note_skip "dependency-review(cloud-only: PR diff API)"
+
+RUNTIME=$((SECONDS - START_TIME))
 echo ""
 echo "=================================================="
-echo "Local CI summary"
+echo "Local CI summary (parity=$PARITY, ci-scope=${CI_SCOPE}, local=${MMS_CI_SCOPE}, ${RUNTIME}s)"
 echo "  ran:     ${RAN:-none}"
 echo "  skipped: ${SKIPPED:-none}"
 echo "=================================================="
+if [[ "$PARITY" -eq 0 ]]; then
+  echo "⚠ --fast skipped coverage, build and dependency audit — run 'pnpm ci:local' before pushing."
+fi
 echo "Local CI passed."
 exit 0

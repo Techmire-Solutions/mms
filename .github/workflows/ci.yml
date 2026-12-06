@@ -352,6 +352,11 @@ jobs:
       - name: Living docs paths
         run: pnpm run check:docs-paths
 
+      # Imports must match the on-disk path case exactly. A macOS developer volume is
+      # case-insensitive, so this is the one portability failure Linux CI sees first.
+      - name: Path case (Linux portability)
+        run: pnpm run check:path-case
+
       # Ratchet: the two web apps stay independent shells (no app<->app imports,
       # no cross-audience module imports). Baseline freezes the pre-existing backlog.
       - name: Web-app isolation ratchet
