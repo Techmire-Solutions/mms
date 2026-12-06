@@ -369,7 +369,7 @@
     "@photostructure/tz-lookup": "^11.8.0",
     "@sentry/react": "^11.23.0",
     "@tanstack/react-query": "catalog:",
-    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-table": "^9.3.1",
     "@tanstack/react-virtual": "^3.14.32",
     "@ts-rest/core": "^3.52.1",
     "@ts-rest/react-query": "catalog:",
