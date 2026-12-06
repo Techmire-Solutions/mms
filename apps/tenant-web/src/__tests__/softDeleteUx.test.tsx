@@ -443,8 +443,9 @@ describe("Soft-Delete UX Architecture Integration", () => {
         const warningHtml = renderToStaticMarkup(
           <RetentionCountdownBadge deletedAt="2026-02-26T12:00:00Z" retentionDays={8} />,
         );
-        expect(warningHtml).toContain("⚠️ common.purgesInDays");
+        expect(warningHtml).toContain("common.purgesInDays");
         expect(warningHtml).toContain("text-destructive");
+        expect(warningHtml).not.toContain("⚠");
 
         const indefiniteHtml = renderToStaticMarkup(
           <RetentionCountdownBadge deletedAt="2026-02-26T12:00:00Z" retentionDays={null} />,
@@ -468,7 +469,7 @@ describe("Soft-Delete UX Architecture Integration", () => {
           />,
         );
         expect(bannerHtml).toContain("Term ended");
-        expect(bannerHtml).toContain("⚠️ common.purgesInDays");
+        expect(bannerHtml).toContain("common.purgesInDays");
       } finally {
         vi.useRealTimers();
       }
@@ -568,7 +569,7 @@ describe("Soft-Delete UX Architecture Integration", () => {
         } as unknown as Student;
         const html = renderToStaticMarkup(<StudentArchivedBanner student={student} />);
         expect(html).toContain("Graduated");
-        expect(html).toContain("⚠️ common.purgesInDays");
+        expect(html).toContain("common.purgesInDays");
       } finally {
         vi.useRealTimers();
       }

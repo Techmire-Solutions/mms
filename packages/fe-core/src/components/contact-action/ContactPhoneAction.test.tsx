@@ -17,5 +17,7 @@ describe("ContactPhoneAction BiDi isolation", () => {
     expect(html).toContain('dir="ltr"');
     expect(html).toContain("+92");
     expect(html).toContain("300 1234567");
+    // Truncated value keeps the full number reachable as a tooltip.
+    expect(html).toMatch(/title="[^"]*300 1234567/);
   });
 });

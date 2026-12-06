@@ -23,7 +23,7 @@ vi.mock("@mms/ui", async (importOriginal: any) => {
   };
 });
 
-vi.mock("@/components/reports/ReportChartCard", () => ({
+vi.mock("@mms/ui/app/ReportChartCard", () => ({
   ReportChartCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 

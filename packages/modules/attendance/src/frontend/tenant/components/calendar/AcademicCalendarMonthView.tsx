@@ -140,7 +140,9 @@ export function AcademicCalendarMonthView({
                 variant="ghost"
                 size="sm"
                 className="min-h-11 justify-between gap-1 px-1 text-xs"
-                aria-label={`${date}${teaching ? "" : ` — ${t("attendance.calendar.nonTeachingDay")}`}`}
+                aria-label={`${date} ${Number(date.slice(8))}${
+                  hijriDays[date] != null ? ` ${hijriDays[date]}` : ""
+                }${teaching ? "" : ` — ${t("attendance.calendar.nonTeachingDay")}`}`}
                 onClick={() => onDayClick?.(date)}
               >
                 <span>{Number(date.slice(8))}</span>

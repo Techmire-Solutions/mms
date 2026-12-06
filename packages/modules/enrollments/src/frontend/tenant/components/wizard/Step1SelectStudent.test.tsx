@@ -47,5 +47,7 @@ describe("Step1SelectStudent Component", () => {
     expect(html).toContain("enrollments.wizard.step1Title");
     expect(html).toContain("Bilal Ahmad");
     expect(html).toContain("GR-001");
+    // Card copy must wrap; Button defaults to whitespace-nowrap.
+    expect(html).toContain("whitespace-normal");
   });
 });

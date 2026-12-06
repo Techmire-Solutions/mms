@@ -83,7 +83,7 @@ export function DropdownSelectBase<T = string>({
         sideOffset={6}
         collisionPadding={8}
         className={cn(
-          "p-0 w-[var(--radix-popover-trigger-width)] min-w-popover-lg max-h-[var(--radix-popover-content-available-height)] flex flex-col overflow-hidden rounded-xl surface-overlay divide-y divide-border/60",
+          "p-0 w-(--radix-popover-trigger-width) min-w-popover-lg max-h-(--radix-popover-content-available-height) flex flex-col overflow-hidden rounded-xl surface-overlay divide-y divide-border/60",
           contentClassName,
         )}
         onKeyDown={handleKeyDown}

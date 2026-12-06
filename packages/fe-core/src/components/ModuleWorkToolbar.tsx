@@ -164,7 +164,7 @@ export const ModuleWorkToolbar = function ModuleWorkToolbar({
               ref={layoutToolbarRef}
               role="toolbar"
               aria-label={t("common.layoutTools")}
-              className="inline-flex items-center gap-2"
+              className="inline-flex flex-wrap items-center gap-2"
             >
               {viewModeToggle && (
                 <WorkViewModeToggle

@@ -32,7 +32,7 @@ export function EnrollmentWizardFooter({
   onSubmit,
 }: EnrollmentWizardFooterProps): React.JSX.Element {
   return (
-    <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card/95 pt-3 pb-1 backdrop-blur-sm">
+    <div className="sticky bottom-0 z-elevated flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card/95 pt-3 pb-1 backdrop-blur-sm">
       <div>
         {step === 0 ? (
           <Button

@@ -126,7 +126,11 @@ export const ContactEmailAction = function ContactEmailAction({
               aria-hidden="true"
               className="w-3.5 h-3.5 text-primary/80 flex-shrink-0 group-hover/pill:text-primary transition-colors"
             />
-            <bdi dir="ltr" className="font-semibold tracking-tight truncate select-all">
+            <bdi
+              dir="ltr"
+              className="font-semibold tracking-tight truncate select-all"
+              title={cleanEmail}
+            >
               {cleanEmail}
             </bdi>
           </div>

@@ -114,7 +114,12 @@ export const ModuleTableHeaderCell = function ModuleTableHeaderCell({
                 : "justify-start text-start",
           )}
         >
-          {children}
+          <span
+            className="min-w-0 truncate"
+            title={typeof children === "string" ? children : undefined}
+          >
+            {children}
+          </span>
           {isSorted ? (
             sortDir === "asc" ? (
               <ChevronUp className="w-3 h-3 shrink-0 text-primary" aria-hidden="true" />

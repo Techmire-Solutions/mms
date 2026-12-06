@@ -1,5 +1,5 @@
 import type { TooltipContentProps } from "recharts";
-import { ChartTooltip } from "@/components/app/ChartTooltip";
+import { ChartTooltip } from "@mms/ui/app/ChartTooltip";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { TranslationFunction } from "@mms/fe-core/i18n";
 

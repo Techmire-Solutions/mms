@@ -14,10 +14,7 @@ export interface WorkBatchTableFooterProps {
 export function WorkBatchTableFooter({ footerRow }: WorkBatchTableFooterProps): React.JSX.Element {
   return (
     <TableFooter
-      className={cn(
-        "border-t border-border bg-[--color-surface-table-footer]",
-        footerRow.className,
-      )}
+      className={cn("border-t border-border bg-surface-table-footer", footerRow.className)}
     >
       <TableRow className="hover:bg-transparent">
         {footerRow.cells.map((cell, idx) => (

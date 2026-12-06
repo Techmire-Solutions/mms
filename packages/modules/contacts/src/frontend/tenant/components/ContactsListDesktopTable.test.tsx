@@ -152,8 +152,10 @@ describe("ContactsListDesktopTable Component", () => {
     // `phone` and `city` render visible ArrowUpDown indicators; `lunarDob` is not sortable.
     expect(activeSortIndicators).toHaveLength(1);
     expect(inactiveSortIndicators).toHaveLength(2);
-    expect(thead).toMatch(/<button[^>]*>Phone/);
-    expect(thead).not.toMatch(/<button[^>]*>Lunar DOB/);
+    // The label is wrapped in a truncating span with a title fallback (round 27),
+    // so the sort button's visible text is one level deeper than the button tag.
+    expect(thead).toMatch(/<button[^>]*>(?:<span[^>]*>)?Phone/);
+    expect(thead).not.toMatch(/<button[^>]*>(?:<span[^>]*>)?Lunar DOB/);
   });
 
   it("renders bottom padding and horizontal scrollbar container without clipping", () => {

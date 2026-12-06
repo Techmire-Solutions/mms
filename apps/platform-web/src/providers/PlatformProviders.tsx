@@ -91,7 +91,7 @@ export function PlatformProviders({ children }: { children: React.ReactNode }): 
   return (
     <ErrorBoundary
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <div className="flex min-h-dvh items-center justify-center bg-background p-6">
           <div className="max-w-md space-y-4 text-center">
             <h2 className="text-xl font-bold text-foreground">
               {translateAppParams("errors.boundary.title", "en")}

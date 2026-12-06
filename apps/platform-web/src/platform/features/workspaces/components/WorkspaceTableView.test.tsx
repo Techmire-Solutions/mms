@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { PlatformWorkspaceRow } from "@mms/contracts";
-import { platformWorkspacesEntityDescriptor } from "@/components/common/descriptors/platformDescriptors";
+import { platformWorkspacesEntityDescriptor } from "@mms/fe-core/components/descriptors/platformDescriptors";
 import { WorkspaceTableView } from "@/platform/features/workspaces/components/WorkspaceTableView";
 
 vi.mock("@mms/fe-core/i18n", () => ({

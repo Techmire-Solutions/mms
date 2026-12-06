@@ -34,6 +34,7 @@ export function TrialBalanceTypeGroup({
   if (accountTypeRows.length === 0) return null;
 
   const typeMeta = ACCOUNT_TYPE_META[type];
+  const TypeIcon = typeMeta?.icon;
 
   const groupDebit = accountTypeRows.reduce(
     (sum, trialBalanceRow) => sum + trialBalanceRow.totalDebit,
@@ -64,7 +65,10 @@ export function TrialBalanceTypeGroup({
           tone="inherit"
           className="min-w-0 truncate m-0"
         >
-          {typeMeta?.icon} {t(`accounting.type.${type}` as AppTranslationKey)} —{" "}
+          {TypeIcon ? (
+            <TypeIcon className="inline-block w-3.5 h-3.5 me-1 align-text-bottom" aria-hidden />
+          ) : null}{" "}
+          {t(`accounting.type.${type}` as AppTranslationKey)} —{" "}
           {t(`accounting.reports.views.${typeMeta?.group}` as AppTranslationKey)}
         </SectionLabel>
         <span className="shrink-0 text-xs font-semibold text-muted-foreground">
@@ -81,7 +85,10 @@ export function TrialBalanceTypeGroup({
                   <p className="font-mono text-xs font-bold text-muted-foreground m-0">
                     {trialBalanceRow.code}
                   </p>
-                  <h4 className="truncate text-sm font-medium text-foreground m-0 mt-0.5">
+                  <h4
+                    className="truncate text-sm font-medium text-foreground m-0 mt-0.5"
+                    title={trialBalanceRow.name}
+                  >
                     {trialBalanceRow.name}
                   </h4>
                 </>
@@ -175,7 +182,7 @@ export function TrialBalanceTypeGroup({
           className="border-t-0"
           rowClassName={() => "hover:bg-muted/20 transition-colors"}
           footerRow={{
-            className: "border-t border-border bg-[--color-surface-table-footer]",
+            className: "border-t border-border bg-surface-table-footer",
             cells: [
               {
                 colSpan: 3,

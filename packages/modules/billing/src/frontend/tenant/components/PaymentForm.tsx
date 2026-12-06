@@ -242,10 +242,16 @@ export function PaymentForm({
           <SectionCard accentColor="primary" padding="p-5">
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <h4 className="truncate text-sm font-bold text-foreground m-0">
+                <h4
+                  className="truncate text-sm font-bold text-foreground m-0"
+                  title={invoice.studentName}
+                >
                   {invoice.studentName}
                 </h4>
-                <p className="truncate text-xs text-muted-foreground m-0 mt-0.5">
+                <p
+                  className="truncate text-xs text-muted-foreground m-0 mt-0.5"
+                  title={`${invoice.id} · ${invoice.class}`}
+                >
                   {invoice.id} · {invoice.class}
                 </p>
               </div>

@@ -51,7 +51,7 @@ export function WidgetCardHeader({
           <HeadingTag
             id={headingId}
             className={cn(
-              "min-w-0 truncate text-sm font-bold m-0",
+              "min-w-0 text-pretty text-sm font-bold m-0",
               variant === "destructive" ? "text-destructive" : "text-foreground",
             )}
           >

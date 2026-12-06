@@ -37,10 +37,11 @@ export function StudentIdCardFlipItem({
     <div className="relative group break-inside-avoid print:break-inside-avoid">
       {/* Interactive 3D flip card for screen */}
       <div className="print:hidden">
-        <button
+        <Button
           type="button"
+          variant="ghost"
           style={{ perspective: 1000 }}
-          className="relative cursor-pointer select-none w-full text-start p-0 bg-transparent border-0 block"
+          className="relative h-auto w-full cursor-pointer select-none justify-start whitespace-normal rounded-none border-0 bg-transparent p-0 text-start shadow-none hover:bg-transparent active:scale-100 active:bg-transparent"
           onClick={onToggleFlip}
           aria-label={t("students.idCard.flipCard")}
           title={t("students.idCard.flipCard")}
@@ -90,7 +91,7 @@ export function StudentIdCardFlipItem({
               />
             </div>
           </div>
-        </button>
+        </Button>
 
         {/* Quick flip badge */}
         <Button

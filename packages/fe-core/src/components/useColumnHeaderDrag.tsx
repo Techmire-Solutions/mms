@@ -209,7 +209,7 @@ export function useColumnHeaderDrag({
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-y-1 w-1 bg-primary z-40 rounded-full shadow-[0_0_8px_hsl(var(--primary))]",
+            "pointer-events-none absolute inset-y-1 w-1 bg-primary z-header rounded-full shadow-[0_0_8px_hsl(var(--primary))]",
             dragState.dropPosition === "before" ? "start-0" : "end-0",
           )}
         />

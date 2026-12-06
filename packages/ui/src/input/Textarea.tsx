@@ -51,7 +51,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         name={resolvedName}
         className={cn(
           TEXTAREA_CLASS,
-          autoResize && "[field-sizing:content] min-h-[3lh] max-h-[12lh]",
+          autoResize && "field-sizing-content min-h-textarea-auto max-h-textarea-auto",
           hasError &&
             "border-destructive focus-visible:ring-destructive focus-visible:border-destructive",
           className,

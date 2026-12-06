@@ -47,8 +47,10 @@ describe("AcademicCalendarMonthView — Hijri display", () => {
     const html = render();
 
     // Assert
+    const firstHijriDay = hijriDayOfMonth("2026-10-01");
     expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain('aria-label="2026-10-01"');
+    // The visible Hijri number must be part of the accessible name (WCAG 2.5.3).
+    expect(html).toContain(`aria-label="2026-10-01 1 ${firstHijriDay}"`);
   });
 
   it("still renders the grid when the month changes", () => {

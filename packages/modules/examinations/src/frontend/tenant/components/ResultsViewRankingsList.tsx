@@ -22,6 +22,11 @@ export interface ResultsViewRankingsListProps {
   t: TranslationFunction;
 }
 
+function RankIcon({ rank }: { rank: number }): React.JSX.Element {
+  const Icon = RANK_ICONS[rank - 1] ?? Award;
+  return <Icon className="w-5 h-5" aria-hidden />;
+}
+
 export function ResultsViewRankingsList({
   exam,
   rankedResults,
@@ -73,10 +78,10 @@ export function ResultsViewRankingsList({
                 <div className="w-8 text-center flex-shrink-0">
                   {rankedResult.rank <= 3 ? (
                     <span
-                      className="text-lg"
+                      className="inline-flex text-warning"
                       aria-label={t("examinations.rankLabel", { rank: rankedResult.rank })}
                     >
-                      {RANK_ICONS[rankedResult.rank - 1]}
+                      <RankIcon rank={rankedResult.rank} />
                     </span>
                   ) : (
                     <span className="text-sm font-bold text-muted-foreground">

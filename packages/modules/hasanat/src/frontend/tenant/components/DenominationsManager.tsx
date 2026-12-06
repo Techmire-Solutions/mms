@@ -8,6 +8,7 @@ import { SectionHeader } from "@mms/ui";
 import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { DenominationModal } from "./DenominationModal.js";
+import { DenominationIcon } from "./DenominationIcon.js";
 import { cn } from "@mms/ui";
 import { CARD_STRIPE_BASE, CARD_STRIPE_INSET } from "@mms/fe-core/ui/semanticTone";
 
@@ -107,9 +108,7 @@ export function DenominationsManager({
                 background: `linear-gradient(135deg, ${denomination.color}, color-mix(in srgb, ${denomination.color} 60%, transparent))`,
               }}
             >
-              <span className="shrink-0 text-3xl" aria-hidden="true">
-                {denomination.icon}
-              </span>
+              <DenominationIcon name={denomination.icon} className="h-8 w-8 shrink-0" />
               <div className="min-w-0">
                 <h3 className="m-0 truncate text-sm font-bold">{denomination.name}</h3>
                 <p className="m-0 truncate text-xs opacity-80">

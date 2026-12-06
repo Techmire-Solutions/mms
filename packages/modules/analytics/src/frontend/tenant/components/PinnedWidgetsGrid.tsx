@@ -81,10 +81,24 @@ export function PinnedWidgetsGrid({
           >
             <div className="flex min-w-0 items-start justify-between gap-2">
               <div className="min-w-0 flex-1 space-y-0.5">
-                <span className="block truncate text-xs font-black uppercase leading-none tracking-widest text-foreground">
+                <span
+                  className="block truncate text-xs font-black uppercase leading-none tracking-widest text-foreground"
+                  title={resolveWidgetTitle(widget, t)}
+                >
                   {resolveWidgetTitle(widget, t)}
                 </span>
-                <SectionLabel as="p" weight="bold" tracking="wider" className="truncate">
+                <SectionLabel
+                  as="p"
+                  weight="bold"
+                  tracking="wider"
+                  className="text-pretty"
+                  title={`${typeLabelKey ? t(typeLabelKey) : widget.widgetType || "kpi"} • ${getCollectionLabel(
+                    widget.collection,
+                    METADATA_FIELDS[widget.collection as keyof typeof METADATA_FIELDS]?.name ||
+                      widget.collection.replace("_", " "),
+                    t,
+                  )}`}
+                >
                   {typeLabelKey ? t(typeLabelKey) : widget.widgetType || "kpi"} •{" "}
                   {getCollectionLabel(
                     widget.collection,

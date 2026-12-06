@@ -35,8 +35,13 @@ export function buildTasksWorkBatchColumns(
       label: t("tasks.title"),
       width: widthOf?.("title"),
       render: (task) => (
-        <TableCellLink tap className="text-start font-medium" onClick={() => onView(task)}>
-          {task.title}
+        <TableCellLink
+          tap
+          className="w-full min-w-0 max-w-full justify-start text-start font-medium"
+          onClick={() => onView(task)}
+          title={task.title}
+        >
+          <span className="truncate">{task.title}</span>
         </TableCellLink>
       ),
     },

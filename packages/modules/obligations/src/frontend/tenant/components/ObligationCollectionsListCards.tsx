@@ -73,13 +73,15 @@ function ObligationCollectionCard({
         displayName,
         subtitle: isColumnVisible("receiptNo") ? (
           onViewVoucher ? (
-            <button
+            <Button
               type="button"
-              onClick={(e: any) => {
-                e.stopPropagation();
+              variant="link"
+              size="sm"
+              onClick={(event) => {
+                event.stopPropagation();
                 onViewVoucher(collection);
               }}
-              className="mt-0.5 inline-flex items-center gap-1 truncate font-mono text-xs font-bold text-primary hover:underline group"
+              className="mt-0.5 h-auto min-h-11 min-w-11 justify-start gap-1 truncate px-0 text-start font-mono text-xs font-bold"
               title={t("obligations.actions.viewVoucher")}
             >
               <span>{collection.receipt_no}</span>
@@ -87,7 +89,7 @@ function ObligationCollectionCard({
                 className="w-3 h-3 opacity-70 group-hover:opacity-100 text-muted-foreground group-hover:text-primary transition-opacity"
                 aria-hidden="true"
               />
-            </button>
+            </Button>
           ) : (
             <p className="mt-0.5 truncate font-mono text-xs font-bold text-primary">
               {collection.receipt_no}

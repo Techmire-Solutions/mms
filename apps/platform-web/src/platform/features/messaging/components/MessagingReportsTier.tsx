@@ -3,7 +3,7 @@ import { BarChart3 } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip } from "recharts";
 import { StatCard } from "@mms/fe-core/components/StatCard";
 import { SectionCard } from "@/components/app/SectionCard";
-import { ReportChartCard } from "@/components/reports/ReportChartCard";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
 import { chartTooltipStyle } from "@mms/ui/app/ChartGrid";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { usePlatformMessagingMetrics } from "@/platform/features/messaging/hooks/usePlatformMessaging";

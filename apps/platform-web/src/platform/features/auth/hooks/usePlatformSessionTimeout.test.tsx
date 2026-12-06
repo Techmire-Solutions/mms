@@ -49,7 +49,7 @@ vi.mock("@mms/fe-core/hooks/useIdleTimer", () => ({
     return { remainingMs: 0, isWarning: false, reset: idleTimerMock.reset };
   },
 }));
-vi.mock("@/components/app/SessionTimeoutModal", () => ({
+vi.mock("@mms/fe-core/components/SessionTimeoutModal", () => ({
   SessionTimeoutModal: (props: {
     open: boolean;
     busy: boolean;

@@ -28,5 +28,6 @@ describe("DashedFileDropZone (shadcn styling)", () => {
     expect(idle).not.toMatch(/(^|\s)opacity-40(\s|")/);
     expect(idle).not.toContain("hover:scale-105");
     expect(idle).toContain("rounded-lg");
+    if (browseLabel === undefined) expect(idle).toContain("whitespace-normal");
   });
 });

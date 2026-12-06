@@ -23,7 +23,7 @@ export function TableCell({
   const wrapClass = getTableCellWrapClass(noWrap, truncate);
   const alignClass = getTableCellAlignClass(align, variant);
   const stickyClass =
-    isSticky && "sticky inset-inline-start-0 z-1 bg-background/95 backdrop-blur-xs shadow-2xs";
+    isSticky && "sticky inset-inline-start-0 z-cell bg-background/95 backdrop-blur-xs shadow-2xs";
   const isNumeric = variant === "currency" || variant === "number";
   const content = isNumeric ? (
     <bdi dir="ltr" className="tabular-nums">

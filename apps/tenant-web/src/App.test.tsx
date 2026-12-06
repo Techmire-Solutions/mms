@@ -25,7 +25,7 @@ vi.mock("@/providers/AppProviders", () => ({
   ),
 }));
 
-vi.mock("@/components/routing/RouterBridge", () => ({
+vi.mock("@mms/fe-core/routing/RouterBridge", () => ({
   default: () => <div data-testid="router-bridge" />,
 }));
 

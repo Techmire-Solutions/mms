@@ -110,39 +110,33 @@ export function AttendanceFilters({
   return (
     <Card accentColor="primary" className="p-0 overflow-hidden">
       {/* The Clear action is a sibling of the toggle, never a descendant: a button inside the
-          `role="button"` header is a nested-interactive axe violation (serious). */}
+          toggle button is a nested-interactive axe violation (serious). */}
       <div className="flex w-full min-h-11 items-center gap-2 px-4 py-3 border-b border-transparent hover:bg-muted/50 transition-colors text-foreground">
-        <div
-          role="button"
-          tabIndex={0}
+        <Button
+          type="button"
+          variant="ghost"
           onClick={() => setOpen((isOpen) => !isOpen)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              setOpen((isOpen) => !isOpen);
-            }
-          }}
           aria-expanded={open}
           aria-controls="filters-panel"
-          className="flex min-h-11 min-w-0 flex-1 cursor-pointer select-none items-center justify-between gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="h-auto min-h-11 min-w-0 flex-1 cursor-pointer select-none justify-between gap-2 rounded-md px-0 py-0 text-start font-normal shadow-none hover:bg-transparent active:bg-transparent"
         >
-          <div className="flex min-w-0 items-center gap-2">
+          <span className="flex min-w-0 items-center gap-2">
             <Filter className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-foreground m-0 truncate">
+            <span className="text-sm font-semibold text-foreground m-0 truncate">
               {t("attendance.filters.title")}
-            </h2>
+            </span>
             {activeCount > 0 && (
               <Badge pill className="px-1.5 font-bold">
                 {activeCount}
               </Badge>
             )}
-          </div>
+          </span>
           {open ? (
             <ChevronUp className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           ) : (
             <ChevronDown className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           )}
-        </div>
+        </Button>
         {activeCount > 0 && (
           <Button
             type="button"

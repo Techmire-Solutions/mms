@@ -3,8 +3,8 @@ import { Area, AreaChart, Cell, Legend, Pie, PieChart, Tooltip, XAxis, YAxis } f
 import { ChartGrid, chartAxisTick } from "@mms/ui/app/ChartGrid";
 import { ChartTooltip, ChartTooltipRow } from "../host/ChartTooltip";
 import { ProgressBar } from "@mms/ui";
-import { ReportChartCard } from "./ReportChartCard";
-import { Card } from "@mms/ui";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
+import { Button, Card } from "@mms/ui";
 import { CARD_STRIPE_INSET } from "@mms/fe-core/ui/semanticTone";
 import { cn } from "@mms/ui";
 import { useFinanceCurrency } from "../host/useCurrency";
@@ -127,13 +127,14 @@ export const FinancialReportCharts = function FinancialReportCharts({
             {t("finance.report.collectionRateTitle")}
           </h3>
           <div className="space-y-2">
-            {monthlyFeeCollection.map((monthTotals: any) => (
-              <button
+            {monthlyFeeCollection.map((monthTotals: MonthlyFeeCollectionItem) => (
+              <Button
                 key={monthTotals.month}
                 type="button"
+                variant="ghost"
                 onClick={() => onToggleMonthFilter(monthTotals.month)}
                 aria-pressed={selectedMonth === monthTotals.month}
-                className={`flex min-h-11 h-auto w-full items-center gap-3 rounded-lg px-2 py-1.5 text-start transition-colors hover:bg-muted ${
+                className={`h-auto w-full justify-start gap-3 rounded-lg px-2 py-1.5 text-start font-normal ${
                   selectedMonth === monthTotals.month ? "bg-primary/10 text-primary" : ""
                 }`}
               >
@@ -149,7 +150,7 @@ export const FinancialReportCharts = function FinancialReportCharts({
                   label={`${monthTotals.rate}%`}
                   labelClassName="w-10 text-end text-foreground"
                 />
-              </button>
+              </Button>
             ))}
           </div>
         </Card>

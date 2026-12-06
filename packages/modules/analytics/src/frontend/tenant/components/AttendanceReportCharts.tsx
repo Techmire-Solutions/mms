@@ -1,7 +1,7 @@
 import React from "react";
 import { Bar, BarChart, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartGrid, chartAxisTick } from "@mms/ui/app/ChartGrid";
-import { ReportChartCard } from "./ReportChartCard";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { buildChartTooltip } from "../host/dashboardWidgets";
 

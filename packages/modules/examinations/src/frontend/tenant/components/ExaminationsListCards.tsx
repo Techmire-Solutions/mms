@@ -68,6 +68,7 @@ function ExaminationCard({
           <p className="mt-0.5 truncate text-xs text-muted-foreground">{exam.subject}</p>
         ) : undefined,
       }}
+      viewLabel={t("common.edit")}
       viewAriaLabel={t("examinations.editExamAria", { name: exam.name })}
       metadataSlot={
         <EntityCard.MetaGrid>

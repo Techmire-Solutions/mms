@@ -4,7 +4,7 @@ import { Bar, BarChart, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartGrid, chartAxisTick } from "@mms/ui/app/ChartGrid";
 import { ChartTooltip, ChartTooltipRow } from "../host/ChartTooltip";
 import { buildChartTooltip } from "../host/dashboardWidgets";
-import { ReportChartCard } from "./ReportChartCard";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
 import { BarChart2 } from "lucide-react";
 import { EmptyState } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";

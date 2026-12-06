@@ -46,5 +46,6 @@ describe("Step4ClassAssignment Component", () => {
     expect(html).toContain("Class 1A");
     expect(html).toContain("Ustadh Khalid");
     expect(html).toContain("10/20");
+    expect(html).toContain("whitespace-normal");
   });
 });

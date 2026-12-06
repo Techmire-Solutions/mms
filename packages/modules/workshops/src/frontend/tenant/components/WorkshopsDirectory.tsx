@@ -9,7 +9,7 @@ import type { WorkshopEvent, WorkshopStatus } from "@mms/contracts";
 import { WorkBatchTable } from "@mms/fe-core/components/WorkBatchTable";
 import { DataTableRowActions } from "@mms/fe-core/components/data-table";
 import { ModuleTableFooterCount } from "@mms/ui/app/ModuleTableFooterCount";
-import { EmptyState } from "@mms/ui";
+import { Button, EmptyState } from "@mms/ui";
 import { ModuleDirectoryCards } from "@mms/fe-core/components/ModuleDirectoryCards";
 import { useCurrency } from "../host/useCurrency";
 import { useTranslation } from "@mms/fe-core/i18n";
@@ -149,13 +149,14 @@ export function WorkshopsDirectory({
                       className="mt-1"
                     />
                   ) : null}
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     onClick={() => onView(workshop)}
-                    className="min-h-11 flex-1 text-start font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                    className="h-auto min-h-11 flex-1 justify-start whitespace-normal rounded-sm px-0 text-start font-medium text-foreground hover:bg-transparent hover:underline active:bg-transparent"
                   >
                     {workshop.title}
-                  </button>
+                  </Button>
                   {actions.length > 0 ? <DataTableRowActions actions={actions} /> : null}
                 </div>
                 <dl className="mt-3 grid gap-1.5 text-sm text-muted-foreground">

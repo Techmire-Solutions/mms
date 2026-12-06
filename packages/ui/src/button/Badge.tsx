@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { cn } from "../utils";
 
 export const badgeVariants = cva(
-  "inline-flex items-center rounded-md border font-semibold transition-[color,box-shadow] overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&>svg]:size-3 [&>svg]:pointer-events-none [text-box:trim-both_cap_alphabetic]",
+  "inline-flex shrink-0 items-center whitespace-nowrap rounded-md border font-semibold transition-[color,box-shadow] overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&>svg]:size-3 [&>svg]:pointer-events-none [text-box:trim-both_cap_alphabetic]",
   {
     variants: {
       variant: {

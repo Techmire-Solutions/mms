@@ -163,7 +163,11 @@ export const ContactPhoneAction = function ContactPhoneAction({
               aria-hidden="true"
               className="w-3.5 h-3.5 text-primary/80 flex-shrink-0 group-hover/pill:text-primary transition-colors"
             />
-            <bdi dir="ltr" className="font-semibold tracking-tight truncate select-all">
+            <bdi
+              dir="ltr"
+              className="font-semibold tracking-tight truncate select-all"
+              title={formattedPhone}
+            >
               {formattedPhone}
             </bdi>
           </div>
@@ -183,6 +187,7 @@ export const ContactPhoneAction = function ContactPhoneAction({
       <bdi
         dir="ltr"
         className="text-sm font-mono text-foreground font-medium tracking-wide truncate select-all"
+        title={phoneDisplay}
       >
         {phoneDisplay}
       </bdi>

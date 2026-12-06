@@ -36,7 +36,7 @@ export function Step2({ form, setForm, errors }: AddUserStepProps): React.JSX.El
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
+      <div className="space-y-2" role="radiogroup" aria-label={t("users.fieldRole")}>
         {assignableRoles.map((role) => (
           <RoleCard
             key={role.id}

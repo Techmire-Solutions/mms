@@ -71,9 +71,10 @@ describe("DistributionsListCards", () => {
     expect(html).toContain("Hamza Ali");
   });
 
-  it("renders denomination icon and name in subtitle", () => {
+  it("renders a Lucide denomination icon and name in subtitle", () => {
     const html = renderToStaticMarkup(<DistributionsListCards {...baseProps} />);
-    expect(html).toContain("⭐");
+    expect(html).toContain("lucide-star");
+    expect(html).not.toContain("⭐");
     expect(html).toContain("Gold Star");
   });
 

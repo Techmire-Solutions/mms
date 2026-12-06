@@ -3,6 +3,7 @@ import { Field, FormSelectWithQuickCreate } from "@mms/fe-core/components/FormPr
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { Denomination, Distribution } from "../lib/hasanatData";
 import { DenominationModal } from "./DenominationModal.js";
+import { DenominationIcon } from "./DenominationIcon.js";
 import type { DistributionFieldUpdate } from "./DistributeRecipientFields.js";
 
 export interface DistributeDenominationFieldProps {
@@ -45,7 +46,7 @@ export function DistributeDenominationField({
             .filter((denomination) => denomination.active)
             .map((denomination) => ({
               value: denomination.id,
-              label: `${denomination.icon} ${denomination.name} (${t("hasanat.form.pointsShort", { points: denomination.points })})`,
+              label: `${denomination.name} (${t("hasanat.form.pointsShort", { points: denomination.points })})`,
             }))}
           canAdd={canAdd}
           onOpenAdd={() => setCreateOpen(true)}
@@ -58,7 +59,7 @@ export function DistributeDenominationField({
             className="flex h-8 flex-1 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-primary-foreground"
             style={{ background: selectedDenomination.color }}
           >
-            <span>{selectedDenomination.icon}</span>
+            <DenominationIcon name={selectedDenomination.icon} className="h-3.5 w-3.5" />
             <span>{selectedDenomination.name}</span>
           </div>
           <span

@@ -3,7 +3,7 @@ import { PlatformCountTooltip } from "@/platform/features/reports/components/pla
 import React, { useId, useMemo, useState } from "react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { ReportChartCard } from "@/components/reports/ReportChartCard";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
 import { SubTabBar } from "@mms/ui/app/SubTabBar";
 import type { PlatformWorkspaceRow } from "@mms/contracts";
 

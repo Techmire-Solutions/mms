@@ -144,7 +144,7 @@ export function TranslationProvider({
 
   if (isHydrating || (!isLanguageLoaded && !hasLoadedAnyLanguage)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-dvh items-center justify-center bg-background">
         <div className="flex flex-col items-center space-y-4">
           <div className="relative h-12 w-12">
             <div className="absolute inset-0 rounded-full border-4 border-muted/30" />

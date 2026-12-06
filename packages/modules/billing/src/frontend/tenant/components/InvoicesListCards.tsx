@@ -67,7 +67,11 @@ function InvoiceCard({
       accentClassName={getInvoiceAccentClass(invoice.status)}
       header={{
         displayName: invoice.studentName,
-        subtitle: <p className="font-mono text-xs text-muted-foreground truncate">{invoice.id}</p>,
+        subtitle: (
+          <p className="font-mono text-xs text-muted-foreground truncate" title={invoice.id}>
+            {invoice.id}
+          </p>
+        ),
       }}
       viewLabel={t("finance.table.viewProfile")}
       viewAriaLabel={`${t("finance.table.viewProfile")} - ${invoice.studentName}`}

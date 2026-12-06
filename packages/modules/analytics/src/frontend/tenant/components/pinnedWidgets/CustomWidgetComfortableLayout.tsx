@@ -85,6 +85,7 @@ export function CustomWidgetComfortableLayout({
   }
 
   const colorTheme = COLOR_MAP[widget.color || ""] || COLOR_MAP.emerald;
+  const widgetSubtitle = getWidgetSubtitle(widget, resolvedWidgetType, t);
 
   return (
     <m.div
@@ -117,11 +118,12 @@ export function CustomWidgetComfortableLayout({
           ) : null}
           <p
             className={cn(
-              "truncate text-xs font-bold uppercase tracking-wider",
+              "text-pretty text-xs font-bold uppercase tracking-wider",
               alertScheme ? "text-foreground" : "text-muted-foreground",
             )}
+            title={widgetSubtitle}
           >
-            {getWidgetSubtitle(widget, resolvedWidgetType, t)}
+            {widgetSubtitle}
           </p>
         </div>
 
@@ -143,7 +145,7 @@ export function CustomWidgetComfortableLayout({
         {resolvedWidgetType === "kpi" && (
           <Button
             onClick={() => onMetricClick(widget)}
-            className="h-auto text-start select-none outline-none group/kpi shadow-none px-0 py-0 hover:bg-transparent"
+            className="h-auto whitespace-normal text-start select-none outline-none group/kpi shadow-none px-0 py-0 hover:bg-transparent"
             type="button"
             variant="ghost"
           >

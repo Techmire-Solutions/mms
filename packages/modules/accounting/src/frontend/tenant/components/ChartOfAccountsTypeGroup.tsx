@@ -141,6 +141,8 @@ export function AccountTypeGroup({
     return cols;
   }, [isColumnVisible, t, getColumnWidth, balanceConfig, summaryIds]);
 
+  const TypeIcon = ACCOUNT_TYPE_META[type]?.icon;
+
   return (
     <article className={`${WORK_SURFACE} overflow-hidden`}>
       <header
@@ -153,7 +155,9 @@ export function AccountTypeGroup({
           tone="inherit"
           className="min-w-0 truncate m-0"
         >
-          <span aria-hidden="true">{ACCOUNT_TYPE_META[type]?.icon}</span>{" "}
+          {TypeIcon ? (
+            <TypeIcon className="inline-block w-3.5 h-3.5 me-1 align-text-bottom" aria-hidden />
+          ) : null}{" "}
           {t("accounting.coa.groupHeader", {
             type: t(`accounting.type.${type}` as AppTranslationKey),
             group: t(

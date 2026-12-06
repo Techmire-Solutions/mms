@@ -98,7 +98,7 @@ export function ToastProvider({
   return (
     <div
       className={cn(
-        "pointer-events-none fixed top-0 z-toast flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:end-0 sm:top-auto sm:flex-col md:max-w-toast",
+        "pointer-events-none fixed top-0 z-toast flex max-h-dvh w-full flex-col-reverse p-4 sm:bottom-0 sm:end-0 sm:top-auto sm:flex-col md:max-w-toast",
         className,
       )}
       {...props}
@@ -113,7 +113,7 @@ export function ToastViewport({
   return (
     <div
       className={cn(
-        "pointer-events-none fixed top-0 z-toast flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:end-0 sm:top-auto sm:flex-col md:max-w-toast",
+        "pointer-events-none fixed top-0 z-toast flex max-h-dvh w-full flex-col-reverse p-4 sm:bottom-0 sm:end-0 sm:top-auto sm:flex-col md:max-w-toast",
         className,
       )}
       {...props}

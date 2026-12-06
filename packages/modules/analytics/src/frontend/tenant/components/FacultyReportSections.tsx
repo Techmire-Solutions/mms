@@ -1,7 +1,7 @@
 import React from "react";
 import type { TooltipContentProps } from "recharts";
 import { BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
-import { ReportChartCard } from "./ReportChartCard";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
 import { ChartGrid, chartAxisTick } from "@mms/ui/app/ChartGrid";
 import { ChartTooltip, ChartTooltipRow } from "../host/ChartTooltip";
 import type { FacultyWorkloadItem } from "./facultyReportTypes";

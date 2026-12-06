@@ -94,17 +94,37 @@ describe("StatCard Component", () => {
     expect(html).toContain('title="Average latency: 12 ms"');
   });
 
-  it("hides the decorative compact icon below sm so the label keeps the card width", () => {
+  it("hides the decorative compact icon below xl so the label keeps the card width", () => {
+    // 2026-12-06 round 3: at 1024 the icon + sparkline + trend left ~4px for the
+    // label, which broke "Madrasas" into one letter per line. Decorative chrome
+    // returns at xl, where the 3-up cards have room.
     const html = renderToStaticMarkup(
       <StatCard label="Total enrollments" value={0} variant="compact" icon={Users} />,
     );
 
     const doc = new DOMParser().parseFromString(html, "text/html");
     const iconBox = [...doc.querySelectorAll('[aria-hidden="true"]')].find((element) =>
-      element.className.includes("sm:flex"),
+      element.className.includes("xl:flex"),
     );
     expect(iconBox?.className).toContain("hidden");
-    expect(iconBox?.className).toContain("sm:flex");
+    expect(iconBox?.className).toContain("xl:flex");
+  });
+
+  it("hides the compact sparkline and trend period below xl so the label stays readable", () => {
+    const html = renderToStaticMarkup(
+      <StatCard
+        label="Madrasas"
+        value={231}
+        variant="compact"
+        trend={12}
+        trendLabel="vs prior period"
+        sparklineData={[1, 2, 3]}
+      />,
+    );
+
+    expect(html).toContain("hidden xl:block");
+    expect(html).toContain("hidden text-2xs");
+    expect(html).toContain('title="vs prior period"');
   });
 
   it("supports interactive button mode with aria-pressed", () => {

@@ -39,7 +39,7 @@ export function PlatformActivityLogsTimeline({
   return (
     <div
       ref={scrollRef}
-      className="relative max-h-[70vh] overflow-y-auto ms-4 ps-6 pt-2"
+      className="relative max-h-scroll-pane overflow-y-auto ms-4 ps-6 pt-2"
       tabIndex={0}
       role="region"
       aria-label={t("platform.activityLogs.timeline")}

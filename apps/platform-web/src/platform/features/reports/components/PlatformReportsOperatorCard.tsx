@@ -48,7 +48,10 @@ export function PlatformReportsOperatorCard({
             >
               {platformUser?.name}
             </BiDiText>
-            <p className="text-xs font-mono text-muted-foreground truncate">
+            <p
+              className="break-all text-xs font-mono text-muted-foreground"
+              title={platformUser?.email}
+            >
               {platformUser?.email}
             </p>
           </div>

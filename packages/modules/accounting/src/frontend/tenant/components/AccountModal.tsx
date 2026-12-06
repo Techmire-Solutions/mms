@@ -88,6 +88,7 @@ export function AccountModal({ initial, onSave, onClose, existingCodes }: Accoun
   // subscription form is used instead of disabling the compiler for the component.
   const form = useWatch({ control });
   const type = form.type as AccountType;
+  const TypeIcon = type && ACCOUNT_TYPE_META[type] ? ACCOUNT_TYPE_META[type].icon : null;
   const subtypes = type ? ACCOUNT_SUBTYPES[type] || [] : [];
 
   const errors = useMemo(() => {
@@ -195,7 +196,7 @@ export function AccountModal({ initial, onSave, onClose, existingCodes }: Accoun
           className={`mt-4 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold border ${ACCOUNT_TYPE_META[type].color}`}
           aria-live="polite"
         >
-          <span aria-hidden="true">{ACCOUNT_TYPE_META[type].icon}</span>
+          {TypeIcon ? <TypeIcon className="w-3.5 h-3.5" aria-hidden /> : null}
           <span>
             {t(`accounting.type.${type}` as AppTranslationKey)} ·{" "}
             {t("accounting.columns.account.normalBalance")}:{" "}

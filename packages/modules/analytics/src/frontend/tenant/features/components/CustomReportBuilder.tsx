@@ -71,10 +71,11 @@ export default function CustomReportBuilder({
           onClick={onClose}
           variant="ghost"
           size="icon"
+          aria-label={t("common.close")}
           className="shrink-0 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
           type="button"
         >
-          <X className="w-5 h-5" />
+          <X className="w-5 h-5" aria-hidden />
         </Button>
       </div>
 

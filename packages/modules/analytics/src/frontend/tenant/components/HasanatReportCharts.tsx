@@ -5,7 +5,7 @@ import { ChartGrid, chartAxisTick } from "@mms/ui/app/ChartGrid";
 import { ChartTooltip, ChartTooltipRow } from "../host/ChartTooltip";
 import { buildChartTooltip } from "../host/dashboardWidgets";
 import { formatNumber } from "@mms/contracts";
-import { ReportChartCard } from "./ReportChartCard";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
 import { LegendChip } from "@mms/ui/app/LegendChip";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { HasanatFacultyBarItem, HasanatPieItem } from "./hasanatReportSectionTypes";

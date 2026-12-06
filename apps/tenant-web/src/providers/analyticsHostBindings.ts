@@ -40,7 +40,7 @@ import * as pinnedWidgetsFacade from "@/tenant/components/reports/pinnedWidgetsF
 import { useNotificationReadState } from "@/tenant/hooks/notifications/useNotificationReadState";
 import { useOpenTenantNotification } from "@/tenant/hooks/notifications/useOpenTenantNotification";
 import * as moduleReportAdapters from "@/tenant/components/reports/moduleReportAdapters";
-import { ChartTooltip, ChartTooltipRow } from "@/components/app/ChartTooltip";
+import { ChartTooltip, ChartTooltipRow } from "@mms/ui/app/ChartTooltip";
 import SessionsTable from "@/components/dashboard-widgets/SessionsTable";
 import { MessagingReportsVolumeChart } from "@/tenant/components/reports/MessagingReportsVolumeChart";
 

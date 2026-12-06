@@ -41,6 +41,8 @@ describe("AddUserModalStep3", () => {
     });
 
     expect(container.textContent).toContain("users.addInviteTitle");
+    // Setup-method cards are multi-line; Button defaults to nowrap.
+    expect(container.innerHTML).toContain("whitespace-normal");
     expect(container.textContent).toContain("users.addInviteBody");
 
     // Click password option button

@@ -5,8 +5,11 @@ import { Field } from "@mms/fe-core/components/FormPrimitives";
 import { SectionCard } from "@/components/app/SectionCard";
 import { SettingsFormActions } from "@mms/fe-core/components/SettingsFormActions";
 import { SettingsPanel } from "@mms/fe-core/components/SettingsShell";
-import { ImageUploadField, SocialLinksEditor } from "@/components/branding/BrandingShared";
-import BrandingIdentityPreview from "@/components/branding/BrandingIdentityPreview";
+import {
+  ImageUploadField,
+  SocialLinksEditor,
+} from "@mms/fe-core/components/branding/BrandingShared";
+import BrandingIdentityPreview from "@mms/fe-core/components/branding/BrandingIdentityPreview";
 import { Alert } from "@/components/app/Alert";
 import { PlatformSettingsLoadError } from "@/platform/features/settings/components/PlatformSettingsLoadError";
 import { CardSkeleton, Input, Label } from "@mms/ui";

@@ -17,6 +17,8 @@ describe("SectionHeader Component (@mms/ui)", () => {
     expect(html).toContain('id="fiscal-years-heading"');
     expect(html).toContain("Fiscal Years");
     expect(html).toContain("Manage fiscal periods");
+    // Subtitles reflow at narrow widths instead of clipping.
+    expect(html).toContain("text-pretty");
   });
 
   it("supports h3 heading level when specified", () => {

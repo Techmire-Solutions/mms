@@ -20,14 +20,16 @@ export function ChartOfAccountsTypeCountsBar({
           (account) => account.type === type && account.isActive !== false,
         ).length;
         if (count === 0) return null;
+        const meta = ACCOUNT_TYPE_META[type];
+        const MetaIcon = meta.icon;
         return (
           <Badge
             key={type}
             pill
             variant="outline"
-            className={`px-2.5 py-1 font-bold ${ACCOUNT_TYPE_META[type]?.color}`}
+            className={`px-2.5 py-1 font-bold ${meta?.color}`}
           >
-            <span aria-hidden="true">{ACCOUNT_TYPE_META[type]?.icon}</span>{" "}
+            <MetaIcon className="w-3.5 h-3.5" aria-hidden />{" "}
             {t(`accounting.type.${type}` as AppTranslationKey)}: {count}
           </Badge>
         );

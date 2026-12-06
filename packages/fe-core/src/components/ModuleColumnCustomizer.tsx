@@ -79,7 +79,7 @@ export const ModuleColumnCustomizer = function ModuleColumnCustomizer({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="max-h-[min(70vh,32rem)] w-76 overflow-y-auto p-3 space-y-3 rounded-xl border border-border/80 shadow-lg"
+        className="max-h-popover-tall w-76 overflow-y-auto p-3 space-y-3 rounded-xl border border-border/80 shadow-lg"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2">
           <div className="flex items-center gap-1.5 min-w-0">

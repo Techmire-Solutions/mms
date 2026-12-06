@@ -1,6 +1,6 @@
 import React from "react";
 import { Paperclip, Trash2 } from "lucide-react";
-import { Button } from "@mms/ui";
+import { Button, Input } from "@mms/ui";
 import { FieldErrorMessage } from "@mms/fe-core/components/FormPrimitives";
 import { useTranslation } from "@mms/fe-core/i18n";
 
@@ -27,7 +27,7 @@ export function AttendanceExcuseAttachmentField({
 
   return (
     <div className="space-y-2" aria-busy={uploading || undefined}>
-      <input
+      <Input
         id={FILE_INPUT_ID}
         type="file"
         accept="application/pdf,image/jpeg,image/png,image/webp"

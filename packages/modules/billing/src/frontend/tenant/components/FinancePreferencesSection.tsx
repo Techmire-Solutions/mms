@@ -123,8 +123,8 @@ export function FinancePreferencesSection({
                   className={cn(
                     "min-h-11 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-all capitalize",
                     active
-                      ? "bg-primary/10 border-primary/40 text-primary font-bold shadow-xs"
-                      : "border-border text-muted-foreground hover:bg-muted",
+                      ? "bg-primary border-primary text-primary-foreground font-bold shadow-xs"
+                      : "border-border bg-card text-muted-foreground hover:bg-muted",
                   )}
                 >
                   {t(`finance.paymentMethod.${method}` as AppTranslationKey)}

@@ -15,6 +15,7 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { useWorkspaceToday } from "../hooks/useWorkspaceToday";
 import { useDirtySnapshot } from "@mms/fe-core/forms/useDirtySnapshot";
 import { DenominationModal } from "./DenominationModal.js";
+import { DenominationIcon } from "./DenominationIcon.js";
 
 interface StockAddBatchModalProps {
   open: boolean;
@@ -187,7 +188,7 @@ export function StockAddBatchModal({
               .filter((denomination) => denomination.active)
               .map((denomination) => ({
                 value: denomination.id,
-                label: `${denomination.icon} ${denomination.name} (${t("hasanat.form.pointsShort", { points: denomination.points })})`,
+                label: `${denomination.name} (${t("hasanat.form.pointsShort", { points: denomination.points })})`,
               }))}
             canAdd={typeof onDenomsChange === "function"}
             onOpenAdd={() => setCreateDenomOpen(true)}
@@ -199,7 +200,7 @@ export function StockAddBatchModal({
             className="h-10 rounded-xl flex items-center gap-2 px-3 text-primary-foreground text-sm font-semibold"
             style={{ background: selectedDenomination.color }}
           >
-            <span aria-hidden="true">{selectedDenomination.icon}</span>
+            <DenominationIcon name={selectedDenomination.icon} className="h-4 w-4" />
             <span>{selectedDenomination.name}</span>
           </div>
         )}

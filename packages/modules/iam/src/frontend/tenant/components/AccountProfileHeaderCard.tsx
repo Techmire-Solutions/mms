@@ -7,7 +7,7 @@ import {
   type AppTranslationKey,
   type TenantUserProfile,
 } from "@mms/contracts";
-import { Button } from "@mms/ui";
+import { Button, Input } from "@mms/ui";
 import { Badge } from "@mms/ui";
 import { Card, CardContent } from "@mms/ui";
 import { ProgressBar } from "@mms/ui";
@@ -42,7 +42,7 @@ export function AccountProfileHeaderCard({
       <CardContent className="p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 justify-between">
         <div className="flex flex-col md:flex-row items-center gap-6 text-center md:text-start">
           <div className="relative group/avatar">
-            <input
+            <Input
               id="profile-avatar-upload"
               name="avatar"
               type="file"

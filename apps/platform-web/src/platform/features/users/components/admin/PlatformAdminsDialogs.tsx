@@ -1,7 +1,7 @@
 import React from "react";
 import type { PlatformUserProfile } from "@mms/contracts";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
-import { EntityDescriptorSections } from "@/components/app/EntityDescriptorSections";
+import { EntityDescriptorSections } from "@mms/fe-core/components/EntityDescriptorSections";
 import { PlatformEditAdminAccessDialog } from "@/platform/features/users/components/admin/PlatformEditAdminAccessDialog";
 import { PlatformAdminDangerDialog } from "@/platform/features/users/components/admin/PlatformAdminDangerDialog";
 import type { DangerMode } from "@/platform/features/users/components/admin/PlatformAdminsTableView";

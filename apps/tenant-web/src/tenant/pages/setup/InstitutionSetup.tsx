@@ -15,8 +15,8 @@ import { serverSyncErrorKey } from "@mms/fe-core/lib/serverSyncErrors";
 import { ROUTES } from "@mms/fe-core/config/routes";
 import { notify } from "@mms/fe-core/notify";
 import { Button } from "@mms/ui";
-import BrandingIdentityPreview from "@/components/branding/BrandingIdentityPreview";
-import EntryPageHead, { formatEntryTitle } from "@/components/entry/EntryPageHead";
+import BrandingIdentityPreview from "@mms/fe-core/components/branding/BrandingIdentityPreview";
+import { EntryPageHead, formatEntryTitle } from "@mms/fe-core/entry";
 import { useMarkInstitutionSetupComplete } from "@/tenant/hooks/useInstitutionSetupStatus";
 import {
   InstitutionSetupFormSections,
@@ -134,7 +134,7 @@ export default function InstitutionSetup(): React.JSX.Element {
     <>
       <EntryPageHead title={pageTitle} description={t("institutionSetup.subtitle")} />
 
-      <main className="min-h-screen bg-muted/20 py-8 px-4 sm:px-6 lg:px-8">
+      <main className="min-h-dvh bg-muted/20 py-8 px-4 sm:px-6 lg:px-8">
         <div className="w-full max-w-none space-y-6">
           {/* Header Banner */}
           <div className="rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6 sm:p-8">

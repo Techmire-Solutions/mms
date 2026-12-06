@@ -15,7 +15,7 @@ export default function RouteStatusFallback({
   return (
     <div
       className={`bg-background text-foreground ${
-        fullScreen ? "min-h-screen w-full flex flex-col" : "w-full"
+        fullScreen ? "min-h-dvh w-full flex flex-col" : "w-full"
       }`}
       role="status"
       aria-live="polite"

@@ -6,15 +6,15 @@ import { SectionCard } from "@mms/ui";
 import { Input } from "@mms/ui";
 import { Label } from "@mms/ui";
 import { SettingsFormActions } from "@mms/fe-core/components/SettingsFormActions";
-import BrandingIdentityPreview from "@/components/branding/BrandingIdentityPreview";
+import BrandingIdentityPreview from "@mms/fe-core/components/branding/BrandingIdentityPreview";
 import { SettingsPanel } from "@mms/fe-core/components/SettingsShell";
-import { SocialLinksEditor } from "@/components/branding/BrandingShared";
+import { SocialLinksEditor } from "@mms/fe-core/components/branding/BrandingShared";
 import { SettingsAdminOnlyNotice } from "@mms/fe-core/components/SettingsAdminOnlyNotice";
 import { usePermissions } from "@/tenant/hooks/usePermissions";
 import {
   BrandingSettingsContactSection,
   BrandingSettingsProfileSection,
-} from "@/components/branding/BrandingIdentitySections";
+} from "@mms/fe-core/components/branding/BrandingIdentitySections";
 
 /**
  * Institution identity — name, logo, contact, address, and social profiles.

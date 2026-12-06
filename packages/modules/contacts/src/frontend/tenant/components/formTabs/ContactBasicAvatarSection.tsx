@@ -16,7 +16,7 @@ import {
 } from "@mms/contracts";
 import { ContactIdentityMeta } from "../ContactIdentityMeta";
 import { genderAvatarGradient } from "@mms/fe-core/ui/semanticTone";
-import { Button } from "@mms/ui";
+import { Button, Input } from "@mms/ui";
 import { Label } from "@mms/ui";
 import { Skeleton } from "@mms/ui";
 import { notify } from "@mms/fe-core/notify";
@@ -157,7 +157,7 @@ export function ContactBasicAvatarSection({
               className="h-6 w-6 scale-90 transition-transform duration-300 group-hover:scale-100"
               aria-hidden
             />
-            <input
+            <Input
               id={avatarInputId}
               name="avatarFile"
               type="file"

@@ -34,6 +34,8 @@ describe("PlatformReportsOperatorCard Component", () => {
 
     expect(html).toContain("Platform Operator");
     expect(html).toContain("op@mms.platform");
+    expect(html).toContain('title="op@mms.platform"');
+    expect(html).toContain("break-all");
     expect(html).toContain("platform.operatorIdentityTitle");
     expect(html).toContain("platform.roleSuperUser");
     expect(html).toContain("platform.capabilitiesLabel");

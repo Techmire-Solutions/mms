@@ -8,6 +8,7 @@ import {
   type DistributionsListContentProps,
 } from "../lib/distributionsListShared";
 import type { TranslationFunction } from "@mms/fe-core/i18n";
+import { DenominationIcon } from "../components/DenominationIcon.js";
 
 export interface UseDistributionsTableColumnsOptions {
   denoms: DistributionsListContentProps["denoms"];
@@ -43,9 +44,10 @@ export function useDistributionsTableColumns({
           const denomination = getDistributionDenomination(denomsById, distribution.denominationId);
           return (
             <div className="flex items-center gap-2">
-              <span className="text-base" aria-hidden="true">
-                {denomination?.icon || "⭐"}
-              </span>
+              <DenominationIcon
+                name={denomination?.icon}
+                className="h-4 w-4 shrink-0 text-primary"
+              />
               <div>
                 <p className="text-sm font-semibold text-foreground m-0">
                   {distribution.denominationName}

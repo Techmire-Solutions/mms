@@ -73,11 +73,11 @@ vi.mock("@/platform/features/messaging/hooks/usePlatformGatewaysStatus", () => (
   }),
 }));
 
-vi.mock("@/components/app/IntegrationPanels/SmsIntegrationPanel", () => ({
+vi.mock("@mms/mod-messaging/frontend/components/IntegrationPanels/SmsIntegrationPanel", () => ({
   SmsIntegrationPanel: () => <div data-testid="platform-sms-panel">SMS Panel</div>,
 }));
 
-vi.mock("@/components/app/IntegrationPanels/EmailIntegrationPanel", () => ({
+vi.mock("@mms/mod-messaging/frontend/components/IntegrationPanels/EmailIntegrationPanel", () => ({
   EmailIntegrationPanel: () => <div data-testid="platform-email-panel">Email Panel</div>,
 }));
 

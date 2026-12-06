@@ -68,7 +68,6 @@ export function RetentionCountdownBadge({
       size="sm"
       className={cn(isWarning && "font-semibold", className)}
     >
-      {isWarning ? "⚠️ " : ""}
       {remaining === 1
         ? t("common.purgesInOneDay")
         : t("common.purgesInDays", { count: remaining })}

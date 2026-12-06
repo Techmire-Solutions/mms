@@ -1,7 +1,7 @@
 import React from "react";
 import { SYSTEM_MODULES, type ModuleDefinition } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { ReportChartCard } from "@/components/reports/ReportChartCard";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
 import { Badge } from "@mms/ui";
 import { resolveModuleIcon } from "@/lib/config/moduleIcons";
 

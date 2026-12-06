@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 import { PermissionMatrix } from "./PermissionMatrix";
-import { RBAC_MODULE_REGISTRY } from "@mms/contracts";
+import { PERMISSION_ACTIONS, RBAC_MODULE_REGISTRY } from "@mms/contracts";
 
 // Mock useTranslation
 vi.mock("@mms/fe-core/i18n", () => ({
@@ -51,5 +51,22 @@ describe("PermissionMatrix", () => {
     const html = renderToStaticMarkup(<PermissionMatrix {...defaultProps} viewMode="table" />);
     expect(html).toContain("<table");
     expect(html).toContain("users.permissions.colModule");
+  });
+
+  it("keeps the visible All text inside the deselect header button's accessible name", () => {
+    const module = RBAC_MODULE_REGISTRY[0]!;
+    const html = renderToStaticMarkup(
+      <PermissionMatrix
+        {...defaultProps}
+        modules={[module]}
+        perms={{ [module.id]: [...PERMISSION_ACTIONS] }}
+        viewMode="table"
+      />,
+    );
+
+    // WCAG 2.5.3: the aria-label previously said only "Deselect" while the
+    // visible label was "All", which axe reports as label-content-name-mismatch.
+    expect(html).toContain('aria-label="users.permissions.colAll: common.deselect"');
+    expect(html).toContain("users.permissions.colAll");
   });
 });

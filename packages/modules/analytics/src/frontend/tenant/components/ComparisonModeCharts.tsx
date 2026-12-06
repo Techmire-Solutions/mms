@@ -1,6 +1,6 @@
 import { useBrandPalette } from "../host/useBrandPalette";
 import { useFinanceCurrency } from "../host/useCurrency";
-import { ReportChartCard } from "./ReportChartCard";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { formatNumber } from "@mms/contracts";
 import { Bar, BarChart, Legend, Tooltip, XAxis, YAxis } from "recharts";

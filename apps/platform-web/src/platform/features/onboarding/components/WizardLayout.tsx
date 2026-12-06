@@ -4,7 +4,7 @@ import { m } from "framer-motion";
 import { X } from "lucide-react";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useReducedMotion } from "@mms/ui/app/useReducedMotion";
-import { AuthPageBackdrop } from "@/components/entry/AuthPageShell";
+import { AuthPageBackdrop } from "@mms/fe-core/entry";
 import { Button, PlatformLogoMark, WizardStepIndicator } from "@mms/ui";
 import { ROUTES } from "@/lib/config/routes";
 

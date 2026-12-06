@@ -48,50 +48,46 @@ export function RolesListSidebar({
       {roles.map((workspaceRole) => (
         <div
           key={workspaceRole.id}
-          role="button"
-          tabIndex={0}
-          onClick={() => requestSelectRole(workspaceRole)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              requestSelectRole(workspaceRole);
-            }
-          }}
-          className={`w-full cursor-pointer rounded-xl border-2 p-3 text-start transition-all ${
+          className={`w-full rounded-xl border-2 p-3 text-start transition-all ${
             displayRole?.id === workspaceRole.id
               ? "border-primary bg-primary/5"
               : "border-border bg-card hover:border-primary/40"
           }`}
         >
           <div className="flex min-w-0 items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {workspaceRole.isSystem ? (
-                  <UserRoleBadge roleId={workspaceRole.id} />
-                ) : (
-                  <Badge as="span" tone={workspaceRole.badgeVariant} size="sm">
-                    {workspaceRoleLabel(workspaceRole, t)}
-                  </Badge>
-                )}
-                {workspaceRole.isSystem ? (
-                  <Badge as="span" tone="muted" size="sm">
-                    {t("users.permissions.systemBadge")}
-                  </Badge>
-                ) : null}
-              </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {workspaceRoleDescription(workspaceRole, t)}
-              </p>
-            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-pressed={displayRole?.id === workspaceRole.id}
+              onClick={() => requestSelectRole(workspaceRole)}
+              className="h-auto min-w-0 flex-1 cursor-pointer justify-start whitespace-normal rounded-lg px-0 py-0 text-start font-normal shadow-none hover:bg-transparent active:scale-100 active:bg-transparent"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  {workspaceRole.isSystem ? (
+                    <UserRoleBadge roleId={workspaceRole.id} />
+                  ) : (
+                    <Badge as="span" tone={workspaceRole.badgeVariant} size="sm">
+                      {workspaceRoleLabel(workspaceRole, t)}
+                    </Badge>
+                  )}
+                  {workspaceRole.isSystem ? (
+                    <Badge as="span" tone="muted" size="sm">
+                      {t("users.permissions.systemBadge")}
+                    </Badge>
+                  ) : null}
+                </span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  {workspaceRoleDescription(workspaceRole, t)}
+                </span>
+              </span>
+            </Button>
             {!workspaceRole.isSystem && isAdmin ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  requestEditRole(workspaceRole);
-                }}
+                onClick={() => requestEditRole(workspaceRole)}
                 className="shrink-0 rounded text-muted-foreground transition-colors hover:text-primary shadow-none hover:bg-transparent"
                 aria-label={t("users.permissions.editRoleDetails", {
                   name: workspaceRoleLabel(workspaceRole, t),

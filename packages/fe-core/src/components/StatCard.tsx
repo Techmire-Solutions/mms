@@ -103,7 +103,7 @@ export const StatCard = function StatCard({
                   // At 375px the two-up metric grid leaves ~90px for the label;
                   // the decorative icon consumed 44px of it and forced labels like
                   // "Total enrollments" to ellipsize. Icon returns from `sm`.
-                  "hidden w-8 h-8 rounded-lg sm:flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110 shadow-sm ring-4",
+                  "hidden w-8 h-8 rounded-lg xl:flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110 shadow-sm ring-4",
                   theme.iconBg,
                   theme.ring,
                 )}
@@ -112,7 +112,7 @@ export const StatCard = function StatCard({
                 <Icon className={cn("w-4 h-4", theme.iconText)} />
               </div>
             )}
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <SectionLabel
                 as="p"
                 weight="semibold"
@@ -135,8 +135,12 @@ export const StatCard = function StatCard({
               )}
             </div>
           </div>
-          {trend !== undefined && <StatCardTrend trend={trend} trendLabel={trendLabel} />}
-          {sparklineData && <StatCardSparkline data={sparklineData} />}
+          {trend !== undefined && <StatCardTrend trend={trend} trendLabel={trendLabel} compact />}
+          {sparklineData && (
+            <div className="hidden xl:block">
+              <StatCardSparkline data={sparklineData} />
+            </div>
+          )}
         </Card>
       </Comp>
     );
@@ -192,8 +196,12 @@ export const StatCard = function StatCard({
           </div>
 
           <div className="flex flex-col items-end gap-1 shrink-0">
-            {trend !== undefined && <StatCardTrend trend={trend} trendLabel={trendLabel} />}
-            {sparklineData && <StatCardSparkline data={sparklineData} />}
+            {trend !== undefined && <StatCardTrend trend={trend} trendLabel={trendLabel} compact />}
+            {sparklineData && (
+              <div className="hidden xl:block">
+                <StatCardSparkline data={sparklineData} />
+              </div>
+            )}
           </div>
         </div>
 

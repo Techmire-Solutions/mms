@@ -36,16 +36,16 @@ vi.mock("@/lib/contexts/SettingsBrandingDraftContext", () => ({
   }),
 }));
 
-vi.mock("@/components/branding/BrandingIdentityPreview", () => ({
+vi.mock("@mms/fe-core/components/branding/BrandingIdentityPreview", () => ({
   default: () => <div data-testid="identity-preview">IdentityPreview</div>,
 }));
 
-vi.mock("@/components/branding/BrandingIdentitySections", () => ({
+vi.mock("@mms/fe-core/components/branding/BrandingIdentitySections", () => ({
   BrandingSettingsProfileSection: () => <div data-testid="profile-section">ProfileSection</div>,
   BrandingSettingsContactSection: () => <div data-testid="contact-section">ContactSection</div>,
 }));
 
-vi.mock("@/components/branding/BrandingShared", () => ({
+vi.mock("@mms/fe-core/components/branding/BrandingShared", () => ({
   SocialLinksEditor: () => <div data-testid="social-editor">SocialLinksEditor</div>,
 }));
 

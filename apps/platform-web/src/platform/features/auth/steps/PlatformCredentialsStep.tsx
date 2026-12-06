@@ -1,9 +1,9 @@
 import React from "react";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { AuthEmailField } from "@/components/entry/AuthEmailField";
-import { AuthPasswordField } from "@/components/entry/AuthPasswordField";
-import { AuthSubmitButton } from "@/components/entry/AuthFormControls";
-import { AuthStatusBanner } from "@/components/entry/AuthStatusBanner";
+import { AuthEmailField } from "@mms/fe-core/entry";
+import { AuthPasswordField } from "@mms/fe-core/entry";
+import { AuthSubmitButton } from "@mms/fe-core/entry";
+import { AuthStatusBanner } from "@mms/fe-core/entry";
 import { ROUTES } from "@/lib/config/routes";
 import { PlatformAuthForm } from "@/platform/features/auth/steps/PlatformAuthForm";
 

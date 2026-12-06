@@ -88,7 +88,7 @@ describe("Table component - Modern Web Guidance: responsive-table", () => {
     expect(rowHeader).not.toBeNull();
     expect(rowHeader?.className).toContain("sticky");
     expect(rowHeader?.className).toContain("inset-inline-start-0");
-    expect(rowHeader?.className).toContain("z-1");
+    expect(rowHeader?.className).toContain("z-cell");
 
     const cells = container.querySelectorAll("td");
     expect(cells[0]?.className).toContain("sticky");

@@ -7,7 +7,7 @@ import {
 import { useAuth } from "@mms/fe-core/auth/AuthContext";
 import { useGlobalSettings } from "@/tenant/hooks/useGlobalSettings";
 import { useIdleTimer } from "@mms/fe-core/hooks/useIdleTimer";
-import { SessionTimeoutModal } from "@/components/app/SessionTimeoutModal";
+import { SessionTimeoutModal } from "@mms/fe-core/components/SessionTimeoutModal";
 import { notify } from "@mms/fe-core/notify";
 
 /**

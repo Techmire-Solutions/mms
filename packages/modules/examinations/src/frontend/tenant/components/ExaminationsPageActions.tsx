@@ -32,10 +32,11 @@ export function ExaminationsPageActions({
 }: ExaminationsPageActionsProps): React.JSX.Element {
   const { t } = useTranslation();
 
-  if ((!canWrite && !canManage) || showDeleted) return <div className="flex items-center gap-2" />;
+  if ((!canWrite && !canManage) || showDeleted)
+    return <div className="flex flex-wrap items-center gap-2" />;
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {canWrite && canExport && onExport ? (
         <Button
           variant="ghost"

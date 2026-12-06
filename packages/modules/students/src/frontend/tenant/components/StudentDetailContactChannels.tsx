@@ -1,5 +1,5 @@
 import React from "react";
-import { Mail, Phone } from "lucide-react";
+import { Mail, Phone, Star } from "lucide-react";
 import type { EmailAddress, PhoneNumber } from "@mms/contracts";
 import { EntityMessagingActions } from "@mms/fe-core/components/EntityMessagingActions";
 import { useTranslation } from "@mms/fe-core/i18n";
@@ -51,7 +51,8 @@ export function StudentDetailContactChannels({
                 )}
                 {phone.isPrimary && (
                   <span className="text-2xs text-primary font-bold uppercase tracking-tight">
-                    ★ {t("theme.tokenPrimary")}
+                    <Star className="inline-block w-3 h-3 me-1 align-text-bottom" aria-hidden />{" "}
+                    {t("theme.tokenPrimary")}
                   </span>
                 )}
               </div>
@@ -99,7 +100,8 @@ export function StudentDetailContactChannels({
                 )}
                 {email.isPrimary && (
                   <span className="text-2xs text-primary font-bold uppercase tracking-tight">
-                    ★ {t("theme.tokenPrimary")}
+                    <Star className="inline-block w-3 h-3 me-1 align-text-bottom" aria-hidden />{" "}
+                    {t("theme.tokenPrimary")}
                   </span>
                 )}
               </div>

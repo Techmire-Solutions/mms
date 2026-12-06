@@ -14,7 +14,7 @@ import {
   Area,
 } from "recharts";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { ReportChartCard } from "@/components/reports/ReportChartCard";
+import { ReportChartCard } from "@mms/ui/app/ReportChartCard";
 import { WidgetCard, WidgetCardHeader } from "@mms/ui";
 import { usePlatformActivityTrend } from "@/platform/features/system/hooks/usePlatformTelemetry";
 

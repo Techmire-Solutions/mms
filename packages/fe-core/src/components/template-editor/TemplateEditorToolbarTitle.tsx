@@ -20,7 +20,7 @@ export function TemplateEditorToolbarTitle({
     <div className="flex items-center gap-2 shrink-0">
       <h2
         id={titleId}
-        className="font-bold text-sm text-foreground m-0 whitespace-nowrap max-w-[38ch] truncate"
+        className="font-bold text-sm text-foreground m-0 whitespace-nowrap max-w-toolbar-title truncate"
       >
         {title || t("templateEditor.title")}
       </h2>

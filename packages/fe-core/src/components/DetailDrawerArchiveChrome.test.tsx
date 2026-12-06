@@ -51,13 +51,14 @@ describe("DetailDrawerArchiveChrome retention utilities", () => {
       expect(html).toContain("common.archivedIndefinitely");
     });
 
-    it("renders warning tone with emoji when <= 7 days remain", () => {
+    it("renders warning tone when <= 7 days remain", () => {
       // Deleted 5 days ago (Feb 24), retention = 8 days -> 3 days remaining
       const html = renderToStaticMarkup(
         <RetentionCountdownBadge deletedAt="2026-02-24T12:00:00Z" retentionDays={8} />,
       );
-      expect(html).toContain("⚠️ common.purgesInDays");
+      expect(html).toContain("common.purgesInDays");
       expect(html).toContain("text-destructive");
+      expect(html).not.toContain("⚠");
     });
 
     it("renders standard tone when > 7 days remain", () => {
@@ -66,7 +67,7 @@ describe("DetailDrawerArchiveChrome retention utilities", () => {
         <RetentionCountdownBadge deletedAt="2026-02-28T12:00:00Z" retentionDays={30} />,
       );
       expect(html).toContain("common.purgesInDays");
-      expect(html).not.toContain("⚠️");
+      expect(html).not.toContain("⚠");
     });
   });
 
@@ -80,7 +81,8 @@ describe("DetailDrawerArchiveChrome retention utilities", () => {
         />,
       );
       expect(html).toContain("Archived Record");
-      expect(html).toContain("⚠️ common.purgesInDays");
+      expect(html).toContain("common.purgesInDays");
+      expect(html).not.toContain("⚠");
     });
 
     it("appends 'Archived indefinitely' when retentionDays is null", () => {

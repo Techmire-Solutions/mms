@@ -3,7 +3,7 @@ import { resolvePlatformSessionPolicy, type SessionTimeoutPolicy } from "@mms/co
 import { notify } from "@/lib/notify";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useIdleTimer } from "@mms/fe-core/hooks/useIdleTimer";
-import { SessionTimeoutModal } from "@/components/app/SessionTimeoutModal";
+import { SessionTimeoutModal } from "@mms/fe-core/components/SessionTimeoutModal";
 import { apiContract } from "@/lib/api";
 
 interface PlatformSessionTimeoutOptions {

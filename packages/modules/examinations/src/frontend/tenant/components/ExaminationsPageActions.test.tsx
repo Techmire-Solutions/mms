@@ -42,6 +42,9 @@ describe("ExaminationsPageActions", () => {
       );
     });
 
+    // At 375 the action cluster must wrap; otherwise the last CTA is pushed off-screen.
+    expect(container.firstElementChild?.className).toContain("flex-wrap");
+
     const exportBtn = container.querySelector("button:has(svg.lucide-download)");
     const importBtn = container.querySelector("button:has(svg.lucide-upload)");
     expect(exportBtn).toBeInstanceOf(HTMLButtonElement);

@@ -1,5 +1,5 @@
 import React from "react";
-import { User } from "lucide-react";
+import { Crown, User } from "lucide-react";
 import {
   AuthEmailField,
   AuthPasswordField,
@@ -50,7 +50,7 @@ export function PlatformSetupRegisterForm({
       >
         <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-primary/15 flex items-center justify-center text-primary font-bold text-xs shrink-0">
-            👑
+            <Crown className="w-4 h-4" aria-hidden />
           </div>
           <div className="text-xs min-w-0">
             <p className="font-bold text-foreground">{t("platform.setupNoticeTitle")}</p>
