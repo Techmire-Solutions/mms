@@ -58,4 +58,30 @@ describe("scrollAndFocusFirstError", () => {
     expect(scrollSpy).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
     expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
   });
+
+  it("stops pending retries cleanly if window/document are torn down before timers fire", () => {
+    vi.restoreAllMocks();
+    vi.useFakeTimers();
+    const originalWindow = globalThis.window;
+    const originalDocument = globalThis.document;
+    try {
+      const handled = scrollAndFocusFirstError(["missing-field"]);
+      expect(handled).toBe(true);
+
+      // Flush the initial requestAnimationFrame ticks so the retry setTimeout is queued,
+      // then simulate happy-dom tearing down globals after a test file finishes.
+      vi.advanceTimersByTime(40);
+      Object.defineProperty(globalThis, "window", { value: undefined, configurable: true });
+      Object.defineProperty(globalThis, "document", { value: undefined, configurable: true });
+
+      expect(() => vi.runAllTimers()).not.toThrow();
+    } finally {
+      Object.defineProperty(globalThis, "window", { value: originalWindow, configurable: true });
+      Object.defineProperty(globalThis, "document", {
+        value: originalDocument,
+        configurable: true,
+      });
+      vi.useRealTimers();
+    }
+  });
 });
