@@ -6,7 +6,7 @@ import {
   type WorkshopCompletionRow,
   type WorkshopEvent,
 } from "@mms/contracts";
-import { PRINT_NEUTRAL } from "../host/printHelpers";
+import { PRINT_NEUTRAL } from "@mms/fe-core/print/printBrandingTokens";
 import { formatWorkshopDates } from "../components/workshopsWorkColumns";
 
 /**

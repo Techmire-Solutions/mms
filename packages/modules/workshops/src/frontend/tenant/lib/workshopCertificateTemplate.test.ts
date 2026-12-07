@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { PRINT_NEUTRAL } from "@mms/fe-core/print/printBrandingTokens";
 import {
   buildWorkshopCertificatePayload,
   DEFAULT_WORKSHOP_CERTIFICATE_TEMPLATE,
@@ -37,5 +38,32 @@ describe("workshop certificate template", () => {
     });
     expect(payload.period).toContain("2099");
     expect(payload.issuedOn).toContain("2099");
+  });
+
+  it("populates valid PRINT_NEUTRAL hex colours on template elements", () => {
+    for (const element of DEFAULT_WORKSHOP_CERTIFICATE_TEMPLATE.elements) {
+      expect(typeof element.style?.color, element.id).toBe("string");
+      expect(element.style?.color, element.id).toBeTruthy();
+    }
+    const byId = new Map(
+      DEFAULT_WORKSHOP_CERTIFICATE_TEMPLATE.elements.map((element) => [element.id, element]),
+    );
+    expect(byId.get("cert_heading")?.style?.color).toBe(PRINT_NEUTRAL.emphasis);
+    expect(byId.get("cert_divider")?.style?.color).toBe(PRINT_NEUTRAL.border);
+    expect(byId.get("cert_statement")?.style?.color).toBe(PRINT_NEUTRAL.body);
+    expect(byId.get("cert_period")?.style?.color).toBe(PRINT_NEUTRAL.caption);
+  });
+
+  it("evaluates cleanly in production mode before configureWorkshopsHost is called", async () => {
+    vi.resetModules();
+    vi.stubEnv("MODE", "production");
+    try {
+      const mod = await import("./workshopCertificateTemplate");
+      expect(mod.DEFAULT_WORKSHOP_CERTIFICATE_TEMPLATE.elements[0]?.style?.color).toBe(
+        PRINT_NEUTRAL.emphasis,
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
