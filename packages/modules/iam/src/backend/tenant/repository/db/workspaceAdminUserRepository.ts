@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { isAdminRole, isSuperAdminRole } from "@mms/contracts";
 import { randomBytes } from "node:crypto";
 import { tenantUsers } from "@mms/db/schema";
@@ -42,41 +42,42 @@ export async function getWorkspaceAdminEmailsMap(
   subdomains: string[],
 ): Promise<Map<string, string>> {
   if (subdomains.length === 0) return new Map();
-  const cleanSubdomains = subdomains.map((s) => s.toLowerCase());
+  const cleanSubdomains = [...new Set(subdomains.map((s) => s.toLowerCase()))];
 
   return withGlobalTenant(async (db) => {
-    const rows = await db
-      .select({
-        subdomain: tenantUsers.workspaceSubdomain,
-        email: tenantUsers.loginEmail,
-        role: tenantUsers.role,
-        createdAt: tenantUsers.createdAt,
-      })
-      .from(tenantUsers)
-      .where(
-        and(
-          inArray(tenantUsers.workspaceSubdomain, cleanSubdomains),
-          isNull(tenantUsers.deletedAt),
-        ),
-      );
+    /**
+     * Rank inside SQL: the previous version loaded every member of up to 25
+     * workspaces and sorted them in JS just to keep the first row per workspace.
+     * `DISTINCT ON` returns exactly one candidate per workspace; the priority
+     * CASE mirrors `adminPriority` (tenant apex → admin → everyone else).
+     */
+    const result = await db.execute<{ subdomain: string; email: string }>(sql`
+      SELECT DISTINCT ON (tenant_users.workspace_subdomain)
+        tenant_users.workspace_subdomain AS subdomain,
+        tenant_users.login_email AS email
+      FROM tenant_users
+      WHERE tenant_users.workspace_subdomain IN (${sql.join(
+        cleanSubdomains.map((subdomain) => sql`${subdomain}`),
+        sql`, `,
+      )})
+        AND tenant_users.deleted_at IS NULL
+      ORDER BY
+        tenant_users.workspace_subdomain,
+        CASE
+          WHEN replace(replace(lower(trim(tenant_users.role)), ' ', '_'), '-', '_')
+            IN ('super_admin', 'super_user', 'owner') THEN 0
+          WHEN replace(replace(lower(trim(tenant_users.role)), ' ', '_'), '-', '_') = 'admin' THEN 1
+          ELSE 2
+        END,
+        tenant_users.created_at ASC
+    `);
 
-    rows.sort(
-      (
-        a: { role?: string; createdAt?: Date | null },
-        b: { role?: string; createdAt?: Date | null },
-      ) => {
-        const byPriority = adminPriority(a.role) - adminPriority(b.role);
-        if (byPriority !== 0) return byPriority;
-        return (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0);
-      },
-    );
-
+    const rows = ((result as { rows?: Array<{ subdomain: string; email: string }> }).rows ??
+      (Array.isArray(result) ? result : [])) as Array<{ subdomain: string; email: string }>;
     const map = new Map<string, string>();
     for (const row of rows) {
-      const key = row.subdomain.toLowerCase();
-      if (!map.has(key)) {
-        map.set(key, row.email);
-      }
+      const key = String(row.subdomain ?? "").toLowerCase();
+      if (key && row.email) map.set(key, String(row.email));
     }
     return map;
   });

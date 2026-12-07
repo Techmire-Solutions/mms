@@ -334,6 +334,23 @@ else
   echo "Notice: dist/scripts/migrateDb.js not found — migrations will run on backend startup."
 fi
 
+# Activate out-of-band search indexes that cannot live in a Drizzle migration
+# (CONCURRENTLY is illegal inside a transaction). Runs in the background so a
+# first build on a large table never blocks the release; IF NOT EXISTS makes
+# repeat deploys cheap. The script is idempotent and logs to .logs/search-indexes.log.
+if [ -f "$ROOT_DIR/apps/api/dist/scripts/createIndexConcurrently.js" ]; then
+  mkdir -p "$ROOT_DIR/.logs"
+  for index_file in \
+    "$ROOT_DIR/packages/db/scripts/sql/0197_search_indexes_concurrent.sql" \
+    "$ROOT_DIR/packages/db/scripts/sql/0284_message_logs_search_indexes_concurrent.sql"; do
+    if [ -f "$index_file" ]; then
+      echo "Queueing concurrent index build: $(basename "$index_file")"
+      (cd "$ROOT_DIR/apps/api" && nohup node dist/scripts/createIndexConcurrently.js --file "$index_file" \
+        >> "$ROOT_DIR/.logs/search-indexes.log" 2>&1 &)
+    fi
+  done
+fi
+
 if command -v pm2 >/dev/null 2>&1; then
   STALE_PM2_APPS="$(pm2 jlist 2>/dev/null | node -e '
     const fs = require("node:fs");

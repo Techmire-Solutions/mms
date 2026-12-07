@@ -75,7 +75,11 @@ describe("PlatformDashboard section order", () => {
     const banner = html.indexOf('data-testid="dashboard-banner"');
     const metrics = html.indexOf('data-testid="dashboard-metrics"');
     const fleet = html.indexOf('data-testid="dashboard-fleet"');
-    const charts = html.indexOf('data-testid="dashboard-charts"');
+    // Lazy charts render their Suspense placeholder during static markup.
+    const charts = Math.max(
+      html.indexOf('data-testid="dashboard-charts"'),
+      html.indexOf('data-testid="dashboard-charts-fallback"'),
+    );
     const health = html.indexOf('data-testid="dashboard-health-summary"');
 
     expect(banner).toBeGreaterThan(-1);

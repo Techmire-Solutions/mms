@@ -36,9 +36,12 @@ export async function fetchDashboardSummaryAsync(
   date?: string,
   role?: string,
   signal?: AbortSignal,
+  sections?: readonly string[],
 ): Promise<DashboardSummaryResponse> {
   const res = await apiContract.dashboard.getSummary({
-    query: { date, role },
+    // The server intersects this subset with the caller's readable sections;
+    // callers that need the whole picture omit it.
+    query: { date, role, ...(sections?.length ? { sections: sections.join(",") } : {}) },
     fetchOptions: { signal },
   });
   if (res.status === 200) {

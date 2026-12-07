@@ -1,6 +1,6 @@
 /** Platform-configuration backup snapshot contracts (settings + branding; no secrets). */
 import { z } from "zod";
-import { platformBrandingUpdateSchema } from "../branding/platformBrandingTypes.js";
+import { platformBrandingUpdateSchema } from "../branding/platformBrandingSchemas.js";
 import { DATE_FORMAT_PRESET_IDS } from "../core/dateFormatPresets.js";
 import { isValidIanaTimezone } from "../core/timezoneCore.js";
 import { SYSTEM_MODULES_BY_ID } from "../settings/globalSettingsModuleRegistry.js";

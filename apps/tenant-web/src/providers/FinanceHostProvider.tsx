@@ -20,7 +20,7 @@ import { UserActorSelect } from "@/tenant/components/selectors/UserActorSelect";
 import { RegistryPersonSelect } from "@/tenant/components/selectors/RegistryPersonSelect";
 import { SessionClassSectionSelect } from "@/components/common/SessionClassSectionSelect";
 import { WorkListFiltersScaffold } from "@/components/common";
-import { ModuleReportsTier } from "@/tenant/components/moduleReports";
+import { ModuleReportsTier } from "@/tenant/components/lazyModuleReports";
 import TenantMessageComposer from "@/tenant/components/messaging/TenantMessageComposer";
 
 /** Binds the app's RBAC, currency, collections, and shared UI into the billing module host. */

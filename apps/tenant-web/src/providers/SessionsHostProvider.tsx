@@ -32,7 +32,7 @@ import { completionCertificateHtml } from "@/lib/ui/completionCertificateHtml";
 import TenantMessageComposerLauncher from "@/tenant/components/messaging/TenantMessageComposerLauncher";
 import { NotifyGuardiansButton } from "@/tenant/components/messaging/NotifyGuardiansButton";
 import { ModuleTierPage } from "@/components/app/ModuleTierPage";
-import { ModuleReportsTier } from "@/tenant/components/moduleReports";
+import { ModuleReportsTier } from "@/tenant/components/lazyModuleReports";
 
 /** Binds the app's RBAC, catalog, branding, collections and overlays into the sessions module host. */
 export function SessionsHostBridge({ children }: { children: React.ReactNode }): React.JSX.Element {

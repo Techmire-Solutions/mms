@@ -1,13 +1,18 @@
 import React from "react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pie, Cell } from "recharts";
-import { SafeResponsiveContainer } from "@mms/ui/app/SafeResponsiveContainer";
-import { ChartGrid, chartAxisTick, chartTooltipStyle } from "@mms/ui/app/ChartGrid";
 import { Card } from "@mms/ui";
 import { EmptyState } from "@mms/ui";
 import { CARD_STRIPE_INSET } from "@mms/fe-core/ui/semanticTone";
 import { cn } from "@mms/ui";
 import { isRtlLanguage } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
+
+// Recharts is deferred: cards, legend and the sr-only table paint first.
+const RevenueExpensesChart = React.lazy(() =>
+  import("./AccountingDashboardChartPlots").then((m) => ({ default: m.RevenueExpensesChart })),
+);
+const ExpenseBreakdownChart = React.lazy(() =>
+  import("./AccountingDashboardChartPlots").then((m) => ({ default: m.ExpenseBreakdownChart })),
+);
 export interface ExpenseBreakdownItem {
   name: string;
   value: number;
@@ -52,38 +57,19 @@ export function AccountingDashboardCharts({
         ) : (
           <>
             <div aria-hidden="true">
-              <SafeResponsiveContainer height={200}>
-                <BarChart data={monthlyData} barGap={4}>
-                  <ChartGrid />
-                  <XAxis dataKey="month" tick={chartAxisTick(11)} reversed={isRtl} />
-                  <YAxis
-                    tick={chartAxisTick(11)}
-                    tickFormatter={(val) =>
-                      val === 0
-                        ? formatCurrency(0)
-                        : val >= 1000 || val <= -1000
-                          ? `${formatCurrency(Math.round(val / 1000))}k`
-                          : formatCurrency(val)
-                    }
-                  />
-                  <Tooltip
-                    formatter={(val) => (val !== undefined ? formatCurrency(Number(val)) : "")}
-                    contentStyle={chartTooltipStyle()}
-                  />
-                  <Bar
-                    dataKey="revenue"
-                    name={t("accounting.dashboard.revenue")}
-                    fill={primary}
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="expenses"
-                    name={t("accounting.dashboard.expenses")}
-                    fill={secondary}
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </SafeResponsiveContainer>
+              <React.Suspense
+                fallback={<div className="h-[200px] w-full animate-pulse rounded-lg bg-muted/40" />}
+              >
+                <RevenueExpensesChart
+                  monthlyData={monthlyData}
+                  primary={primary}
+                  secondary={secondary}
+                  isRtl={isRtl}
+                  formatCurrency={formatCurrency}
+                  revenueLabel={t("accounting.dashboard.revenue")}
+                  expensesLabel={t("accounting.dashboard.expenses")}
+                />
+              </React.Suspense>
             </div>
             {/* intentional: sr-only accessible data table for the Recharts BarChart (WCAG 1.1.1).
                 Do NOT migrate to WorkBatchTable — this is an invisible a11y annotation that must
@@ -125,27 +111,15 @@ export function AccountingDashboardCharts({
         ) : (
           <>
             <div aria-hidden="true">
-              <SafeResponsiveContainer height={150}>
-                <PieChart>
-                  <Pie
-                    data={expenseBreakdown}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={40}
-                    outerRadius={65}
-                    dataKey="value"
-                    paddingAngle={2}
-                  >
-                    {expenseBreakdown.map((_, index) => (
-                      <Cell key={index} fill={pieColors[index % pieColors.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(val) => (val !== undefined ? formatCurrency(Number(val)) : "")}
-                    contentStyle={chartTooltipStyle()}
-                  />
-                </PieChart>
-              </SafeResponsiveContainer>
+              <React.Suspense
+                fallback={<div className="h-[150px] w-full animate-pulse rounded-lg bg-muted/40" />}
+              >
+                <ExpenseBreakdownChart
+                  expenseBreakdown={expenseBreakdown}
+                  pieColors={pieColors}
+                  formatCurrency={formatCurrency}
+                />
+              </React.Suspense>
             </div>
             <div className="space-y-1 mt-2">
               {legendItems.map((item, index) => (

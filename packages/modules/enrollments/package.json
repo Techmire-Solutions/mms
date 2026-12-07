@@ -30,10 +30,6 @@
       "import": "./dist/backend/services/index.js",
       "types": "./dist/backend/services/index.d.ts"
     },
-    "./backend/jobs": {
-      "import": "./dist/backend/jobs/index.js",
-      "types": "./dist/backend/jobs/index.d.ts"
-    },
     "./backend/domain": {
       "import": "./dist/backend/domain/index.js",
       "types": "./dist/backend/domain/index.d.ts"

@@ -21,7 +21,15 @@ export {
   useCreateWorkspaceAdmin,
 } from "@/platform/features/workspaces/hooks/usePlatformWorkspaceAdminMutations";
 
-export type PlatformWorkspacesListParams = PlatformWorkspacesListQuery;
+export type PlatformWorkspacesListParams = PlatformWorkspacesListQuery & {
+  /**
+   * Extra gate for on-demand surfaces (header switcher, command palette).
+   * The query still requires an authenticated platform user with the
+   * `workspaces` capability; this only suppresses the fetch until the surface
+   * that needs the data is actually open.
+   */
+  enabled?: boolean;
+};
 
 /** Stable query key for one workspace directory page (shared by single/all hooks). */
 export function workspaceListQueryKey(params: PlatformWorkspacesListQuery) {
@@ -84,7 +92,7 @@ export function usePlatformWorkspaces(params: PlatformWorkspacesListParams = {})
   const query = useQuery({
     queryKey: workspaceListQueryKey(listParams),
     queryFn: ({ signal }) => fetchPlatformWorkspacesPage(listParams, signal),
-    enabled: isPlatformAuthenticated && canWorkspaces,
+    enabled: isPlatformAuthenticated && canWorkspaces && (params.enabled ?? true),
     staleTime: 60_000,
     placeholderData: keepPreviousData,
   });

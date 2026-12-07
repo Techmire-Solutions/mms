@@ -49,15 +49,21 @@ vi.mock("@mms/db/context", async (importOriginal) => ({
   },
 }));
 
+const subjectKeys = new Map([["s-1", Buffer.from("subject-key")]]);
+
 vi.mock("@mms/be-core/audit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mms/be-core/audit")>()),
-  isEncryptedSubjectState: (value: unknown) =>
-    typeof value === "string" && value.startsWith("enc:subject:"),
-  decryptSubjectAuditState: async (_tenant: string, value: string) => {
-    // The bug: decryption ran after the transaction callback returned, so the
-    // subject-key lookup hit the root pool with no tenant GUC.
+  parseEncryptedSubjectState: (value: unknown) =>
+    typeof value === "string" && value.startsWith("enc:subject:") ? { subjectId: "s-1" } : null,
+  getExistingSubjectKeysBatch: async (_tenant: string, _ids: readonly string[]) => {
+    // The bug: key loading ran after the transaction callback returned, so the
+    // lookup hit the root pool with no tenant GUC.
+    if (!state.inTenantTransaction) throw new Error("keys loaded outside the tenant transaction");
+    return subjectKeys;
+  },
+  decryptSubjectAuditStateWithKey: (value: string, key: Buffer | null) => {
     if (!state.inTenantTransaction) throw new Error("decrypt ran outside the tenant transaction");
-    return `decrypted:${value}`;
+    return key ? `decrypted:${value}` : "[DATA_SHREDDED]";
   },
 }));
 

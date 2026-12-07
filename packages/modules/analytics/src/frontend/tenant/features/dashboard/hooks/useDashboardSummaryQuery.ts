@@ -21,8 +21,11 @@ export { DASHBOARD_SUMMARY_QUERY_KEY_ROOT };
  * deliberately kept out of the cache key (otherwise the view-role resolving at
  * boot would fetch the same summary twice).
  */
-export const DASHBOARD_SUMMARY_QUERY_KEY = (date?: string) =>
-  [...DASHBOARD_SUMMARY_QUERY_KEY_ROOT, { date }] as const;
+export const DASHBOARD_SUMMARY_QUERY_KEY = (date?: string, sections?: readonly string[]) =>
+  [
+    ...DASHBOARD_SUMMARY_QUERY_KEY_ROOT,
+    sections?.length ? { date, sections: sections.join(",") } : { date },
+  ] as const;
 
 export interface DashboardSummaryQueryOptions {
   date?: string;
@@ -31,16 +34,25 @@ export interface DashboardSummaryQueryOptions {
   enabled?: boolean;
   /** Staleness bound when the realtime socket is unavailable. */
   refetchInterval?: number;
+  /** Request only these sections (server still intersects with readable ones). */
+  sections?: readonly string[];
   /** Session gate; unauthenticated queries never execute. */
   authenticated?: boolean;
 }
 
 /** Colocated queryOptions factory — reusable in `useQuery`/`prefetchQuery` call sites. */
 export function dashboardSummaryQueryOptions(options: DashboardSummaryQueryOptions = {}) {
-  const { date, role, enabled = true, refetchInterval = 60_000, authenticated = true } = options;
+  const {
+    date,
+    role,
+    enabled = true,
+    refetchInterval = 60_000,
+    sections,
+    authenticated = true,
+  } = options;
   return queryOptions({
-    queryKey: DASHBOARD_SUMMARY_QUERY_KEY(date),
-    queryFn: ({ signal }) => fetchDashboardSummaryAsync(date, role, signal),
+    queryKey: DASHBOARD_SUMMARY_QUERY_KEY(date, sections),
+    queryFn: ({ signal }) => fetchDashboardSummaryAsync(date, role, signal, sections),
     enabled: authenticated && enabled,
     // Match the SSOT dashboard-KPI staleness bound (module `/metrics` + widget
     // aggregates share the same constant) instead of a divergent 30s magic number.
@@ -56,7 +68,7 @@ export function dashboardSummaryQueryOptions(options: DashboardSummaryQueryOptio
 export function useDashboardSummaryQuery(
   date?: string,
   role?: DashboardRole,
-  options?: { enabled?: boolean; refetchInterval?: number },
+  options?: { enabled?: boolean; refetchInterval?: number; sections?: readonly string[] },
 ) {
   const { isAuthenticated } = useAuth();
   const query = useQuery(
@@ -65,6 +77,7 @@ export function useDashboardSummaryQuery(
       role,
       enabled: options?.enabled ?? true,
       refetchInterval: options?.refetchInterval,
+      sections: options?.sections,
       authenticated: isAuthenticated,
     }),
   );

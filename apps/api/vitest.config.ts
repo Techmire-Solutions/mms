@@ -23,6 +23,7 @@ export default defineConfig({
       MMS_LOG_DEV_CREDENTIALS: "true",
     },
     include: ["src/__tests__/**/*.{test,spec}.ts"],
+    setupFiles: ["./src/__tests__/i18nTestSetup.ts"],
     // Real-Postgres integration tests live in db-integration/ and rls/ and are
     // opt-in (run via test:db / test:rls when a database is available). They are
     // excluded from the default suite so the mocked unit suite stays green

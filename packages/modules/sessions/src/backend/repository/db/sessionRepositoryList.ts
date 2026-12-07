@@ -231,6 +231,38 @@ export async function aggregateSessionsCommandMetrics(
 
     const num = (k: string): number => Number(row[k] ?? 0) || 0;
 
+    /**
+     * Today's class time windows. The dashboard banner used to call the whole
+     * sessions report-aggregates endpoint (capacity/trends/completion) just to
+     * build a two-time string; the summary now ships the small list instead.
+     */
+    const timesResult = await tx.execute(sql`
+      SELECT DISTINCT (tt.start_time || ' - ' || tt.end_time) AS time
+      FROM sessions s
+      INNER JOIN session_classes c
+        ON c.workspace_subdomain = s.workspace_subdomain
+        AND c.session_id = s.id
+      INNER JOIN LATERAL (
+        SELECT min(p.start_time) AS start_time, max(p.end_time) AS end_time
+        FROM session_class_timetables t
+        INNER JOIN session_class_timetable_periods p
+          ON p.workspace_subdomain = t.workspace_subdomain
+          AND p.timetable_id = t.id
+        WHERE t.workspace_subdomain = s.workspace_subdomain
+          AND t.session_class_id = c.id
+          AND t.date = ${todayIso}::date
+      ) tt ON tt.start_time IS NOT NULL AND tt.end_time IS NOT NULL
+      WHERE s.workspace_subdomain = ${subdomain}
+        AND s.deleted_at IS NULL
+        AND s.status = 'in_progress'
+      ORDER BY time ASC
+    `);
+    const timeRows = ((timesResult as { rows?: Record<string, unknown>[] }).rows ??
+      (Array.isArray(timesResult) ? timesResult : [])) as Record<string, unknown>[];
+    const todaySessionTimes = timeRows
+      .map((timeRow) => String(timeRow.time ?? "").trim())
+      .filter((value) => value.length > 0);
+
     return {
       total: num("total"),
       active: num("active"),
@@ -242,6 +274,7 @@ export async function aggregateSessionsCommandMetrics(
       totalClasses: num("total_classes"),
       sessionsThisWeek: num("sessions_this_week"),
       sessionsLastWeek: num("sessions_last_week"),
+      todaySessionTimes,
     };
   });
 }

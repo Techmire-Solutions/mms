@@ -1,24 +1,36 @@
-import { and, eq, desc, or } from "drizzle-orm";
-import { BACKGROUND_JOBS_MAX_PER_USER, type BackgroundJobRecord } from "@mms/contracts";
+import { type BackgroundJobRecord } from "@mms/contracts";
 import { getRequestTenant } from "../lib/tenantContext.js";
 import { withTenant } from "@mms/db/context";
-import { backgroundJobs } from "@mms/db/schema";
-import { resolveEffectiveTenantUserId } from "../db/repositories/backgroundJobCleanupRepository.js";
-export {
+import { BackgroundJobLimitError } from "@mms/be-core/jobs";
+import {
   CLEARABLE_BACKGROUND_JOB_STATUSES,
   clearFinishedUserBackgroundJobs,
   clearTenantBackgroundJobs,
-} from "../db/repositories/backgroundJobCleanupRepository.js";
-import {
   countBackgroundJobsForUser,
+  dismissBackgroundJobRow,
   findLiveBackgroundJob,
+  insertBackgroundJobRow,
+  listBackgroundJobRowsForUser,
+  resolveEffectiveTenantUserId,
   rowToJobRecord,
-} from "../db/repositories/backgroundJobQueryRepository.js";
+  selectBackgroundJobPayload,
+  selectBackgroundJobRow,
+  upsertBackgroundJobRow,
+} from "../db/ports/backgroundJobsPort.js";
 
-export { rowToJobRecord } from "../db/repositories/backgroundJobQueryRepository.js";
+export {
+  CLEARABLE_BACKGROUND_JOB_STATUSES,
+  BackgroundJobLimitError,
+  clearFinishedUserBackgroundJobs,
+  clearTenantBackgroundJobs,
+  rowToJobRecord,
+};
 
-import { BackgroundJobLimitError } from "@mms/be-core/jobs";
-export { BackgroundJobLimitError };
+/**
+ * Background-job lifecycle. Storage access goes through `db/ports/backgroundJobsPort.ts`;
+ * the Drizzle queries live in `db/repositories/backgroundJob*Repository.ts`
+ * (`mms-structure-naming.mdc` §1).
+ */
 
 /** Retained-job count for the caller (requests the tenant from ALS). */
 export async function countUserBackgroundJobs(userId: string): Promise<number> {
@@ -45,30 +57,7 @@ export async function listUserBackgroundJobs(userId: string): Promise<Background
 
   return withTenant(tenantId, async (tx) => {
     const effectiveUserId = await resolveEffectiveTenantUserId(tx, tenantId, userId);
-    const rows = await tx
-      .select({
-        id: backgroundJobs.id,
-        moduleId: backgroundJobs.moduleId,
-        kind: backgroundJobs.kind,
-        status: backgroundJobs.status,
-        label: backgroundJobs.label,
-        progressCurrent: backgroundJobs.progressCurrent,
-        progressTotal: backgroundJobs.progressTotal,
-        hasDownload: backgroundJobs.hasDownload,
-        error: backgroundJobs.error,
-        errors: backgroundJobs.errors,
-        completedAt: backgroundJobs.completedAt,
-        createdAt: backgroundJobs.createdAt,
-      })
-      .from(backgroundJobs)
-      .where(
-        and(
-          eq(backgroundJobs.tenantId, tenantId),
-          or(eq(backgroundJobs.userId, userId), eq(backgroundJobs.userId, effectiveUserId)),
-        ),
-      )
-      .orderBy(desc(backgroundJobs.createdAt))
-      .limit(BACKGROUND_JOBS_MAX_PER_USER);
+    const rows = await listBackgroundJobRowsForUser(tx, tenantId, userId, effectiveUserId);
 
     const validJobs: BackgroundJobRecord[] = [];
     for (const row of rows) {
@@ -110,22 +99,7 @@ export async function upsertUserBackgroundJob(
   await withTenant(tenantId, async (tx) => {
     const effectiveUserId = await resolveEffectiveTenantUserId(tx, tenantId, userId);
     values.userId = effectiveUserId;
-    await tx
-      .insert(backgroundJobs)
-      .values(values)
-      .onConflictDoUpdate({
-        target: backgroundJobs.id,
-        set: {
-          status: job.status,
-          label: job.label,
-          progressCurrent: job.progress?.current ?? null,
-          progressTotal: job.progress?.total ?? null,
-          hasDownload: job.hasDownload ?? false,
-          error: job.error ?? null,
-          completedAt: job.completedAt ? new Date(job.completedAt) : null,
-          updatedAt: new Date(),
-        },
-      });
+    await upsertBackgroundJobRow(tx, values, job);
   });
 
   return job;
@@ -143,26 +117,21 @@ export async function createDatabaseBackgroundJob(
 ): Promise<boolean> {
   return withTenant(tenantId, async (tx) => {
     const effectiveUserId = await resolveEffectiveTenantUserId(tx, tenantId, userId);
-    const inserted = await tx
-      .insert(backgroundJobs)
-      .values({
-        id: job.id,
-        tenantId,
-        userId: effectiveUserId,
-        moduleId: job.moduleId,
-        kind: job.kind,
-        status: job.status,
-        label: job.label,
-        payload: payload as Record<string, unknown>,
-        progressCurrent: job.progress?.current ?? null,
-        progressTotal: job.progress?.total ?? null,
-        hasDownload: job.hasDownload ?? false,
-        error: job.error ?? null,
-        completedAt: job.completedAt ? new Date(job.completedAt) : null,
-      })
-      .onConflictDoNothing({ target: backgroundJobs.id })
-      .returning({ id: backgroundJobs.id });
-    return inserted.length > 0;
+    return insertBackgroundJobRow(tx, {
+      id: job.id,
+      tenantId,
+      userId: effectiveUserId,
+      moduleId: job.moduleId,
+      kind: job.kind,
+      status: job.status,
+      label: job.label,
+      payload: payload as Record<string, unknown>,
+      progressCurrent: job.progress?.current ?? null,
+      progressTotal: job.progress?.total ?? null,
+      hasDownload: job.hasDownload ?? false,
+      error: job.error ?? null,
+      completedAt: job.completedAt ? new Date(job.completedAt) : null,
+    });
   });
 }
 
@@ -180,18 +149,7 @@ export async function dismissUserBackgroundJob(
 
   return withTenant(tenantId, async (tx) => {
     const effectiveUserId = await resolveEffectiveTenantUserId(tx, tenantId, userId);
-    const deleted = await tx
-      .delete(backgroundJobs)
-      .where(
-        and(
-          eq(backgroundJobs.tenantId, tenantId),
-          eq(backgroundJobs.id, jobId),
-          or(eq(backgroundJobs.userId, userId), eq(backgroundJobs.userId, effectiveUserId)),
-        ),
-      )
-      .returning({ id: backgroundJobs.id, userId: backgroundJobs.userId });
-
-    return deleted[0]?.userId ?? null;
+    return dismissBackgroundJobRow(tx, tenantId, jobId, userId, effectiveUserId);
   });
 }
 
@@ -211,32 +169,7 @@ export async function getUserBackgroundJob(
 
   return withTenant(tenantId, async (tx) => {
     const effectiveUserId = await resolveEffectiveTenantUserId(tx, tenantId, userId);
-    const rows = await tx
-      .select({
-        id: backgroundJobs.id,
-        moduleId: backgroundJobs.moduleId,
-        kind: backgroundJobs.kind,
-        status: backgroundJobs.status,
-        label: backgroundJobs.label,
-        progressCurrent: backgroundJobs.progressCurrent,
-        progressTotal: backgroundJobs.progressTotal,
-        hasDownload: backgroundJobs.hasDownload,
-        error: backgroundJobs.error,
-        errors: backgroundJobs.errors,
-        completedAt: backgroundJobs.completedAt,
-        createdAt: backgroundJobs.createdAt,
-      })
-      .from(backgroundJobs)
-      .where(
-        and(
-          eq(backgroundJobs.tenantId, tenantId),
-          eq(backgroundJobs.id, jobId),
-          or(eq(backgroundJobs.userId, userId), eq(backgroundJobs.userId, effectiveUserId)),
-        ),
-      )
-      .limit(1);
-
-    const row = rows[0];
+    const row = await selectBackgroundJobRow(tx, tenantId, jobId, userId, effectiveUserId);
     if (!row) return null;
     try {
       return rowToJobRecord(row);
@@ -257,18 +190,6 @@ export async function getUserBackgroundJobPayload(
 
   return withTenant(tenantId, async (tx) => {
     const effectiveUserId = await resolveEffectiveTenantUserId(tx, tenantId, userId);
-    const rows = await tx
-      .select({ payload: backgroundJobs.payload })
-      .from(backgroundJobs)
-      .where(
-        and(
-          eq(backgroundJobs.tenantId, tenantId),
-          or(eq(backgroundJobs.userId, userId), eq(backgroundJobs.userId, effectiveUserId)),
-          eq(backgroundJobs.id, jobId),
-        ),
-      )
-      .limit(1);
-
-    return rows[0]?.payload ?? null;
+    return selectBackgroundJobPayload(tx, tenantId, jobId, userId, effectiveUserId);
   });
 }

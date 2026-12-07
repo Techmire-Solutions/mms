@@ -33,14 +33,18 @@ export async function listAttendancePage(
     }
     const whereClause = and(...conditions);
 
-    let total = 0;
-    if (!query.skipCount) {
+    const countBase = async (): Promise<number> => {
       const countRows = await tx
         .select({ count: sql<number>`count(*)::int` })
         .from(attendance)
         .where(and(...baseConditions));
-      total = Number(countRows[0]?.count ?? 0);
-    }
+      return Number(countRows[0]?.count ?? 0);
+    };
+    // Offset pages carry their total as a window over the same joined rows (so
+    // session/faculty filters are counted correctly); cursor reads keep the
+    // base count.
+    let total = 0;
+    if (isCursorPaging && !query.skipCount) total = await countBase();
 
     const classJoinConditions: SQL[] = [
       eq(attendance.workspaceSubdomain, sessionClasses.workspaceSubdomain),
@@ -81,6 +85,9 @@ export async function listAttendancePage(
         sessionId: sessionClasses.sessionId,
         sessionName: sessions.name,
         facultyId: sessionClasses.facultyId,
+        ...(!isCursorPaging && !query.skipCount
+          ? { __listTotal: sql<number>`count(*) over ()::int` }
+          : {}),
       })
       .from(attendance)
       .leftJoin(sessionClasses, and(...classJoinConditions))
@@ -96,6 +103,10 @@ export async function listAttendancePage(
       .limit(limit)
       .offset(offset);
 
+    if (!isCursorPaging && !query.skipCount) {
+      total = Number((rows[0] as { __listTotal?: number } | undefined)?.__listTotal ?? 0);
+      if (rows.length === 0 && page > 1) total = await countBase();
+    }
     const records = rows.map((r) => {
       const rec = rowToRecord(r.attendance as AttendanceRow);
       rec.sessionId = r.sessionId ?? "";

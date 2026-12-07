@@ -5,7 +5,7 @@ import { getAppDomain } from "@/lib/config/tenantConfig";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { EntryPageHead, formatEntryTitle } from "@mms/fe-core/entry";
 import { AuthCardShell, AuthFormHeading, AuthMutedPanel, AuthPageFrame } from "@/components/entry";
-import { PlatformLogoMark } from "@mms/ui";
+import { PlatformLogoMark } from "@mms/ui/data-display/LogoMark";
 
 /**
  * Platform apex "Tenant Not Found" page.

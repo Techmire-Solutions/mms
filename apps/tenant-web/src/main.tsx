@@ -5,6 +5,8 @@ import App from "@/App";
 import "@/index.css";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 import { installChunkLoadRecovery } from "@/lib/chunkLoadRecovery";
+import { isEntryPath } from "@mms/fe-core/config/routes";
+import { ensureEnglishModulePackForPath } from "@mms/fe-core/i18n";
 import { runAfterFirstPaint } from "@/lib/runAfterFirstPaint";
 
 // Hashed chunk names change on every deploy while the PWA service worker keeps
@@ -12,6 +14,17 @@ import { runAfterFirstPaint } from "@/lib/runAfterFirstPaint";
 // release would otherwise throw straight into the root boundary; reload once
 // (throttled) instead. Registered before render so no dynamic import can race it.
 installChunkLoadRecovery();
+
+// Deep links (bookmarks, refresh) start the tenant-module dictionary in parallel
+// with the session check instead of waiting for auth to finish. Entry/login
+// routes keep it off the payload entirely; failures fall back to the core pack.
+if (
+  typeof window !== "undefined" &&
+  window.location.pathname &&
+  !isEntryPath(window.location.pathname, { isApex: false })
+) {
+  void ensureEnglishModulePackForPath(window.location.pathname).catch(() => undefined);
+}
 
 // Error reporting is non-interactive: defer initialization until after first paint
 // so Sentry and its network setup do not contend with initial rendering.

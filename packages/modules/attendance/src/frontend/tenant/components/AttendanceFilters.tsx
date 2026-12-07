@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Card } from "@mms/ui";
 import { Filter, X, ChevronDown, ChevronUp } from "lucide-react";
 import { m, AnimatePresence } from "framer-motion";
@@ -56,21 +56,31 @@ export function AttendanceFilters({
     (activeFacultyPage?.body?.faculty ?? []) as FacultyMember[],
   );
 
-  const allClasses = sessions.flatMap((session: any) =>
-    (session.classes || []).map((sessionClass: any) => ({
-      ...sessionClass,
-      sessionId: session.id,
-      sessionName: session.name,
-    })),
+  const allClasses = useMemo(
+    () =>
+      sessions.flatMap((session: any) =>
+        (session.classes || []).map((sessionClass: any) => ({
+          ...sessionClass,
+          sessionId: session.id,
+          sessionName: session.name,
+        })),
+      ),
+    [sessions],
   );
 
   const setFilterValue = (key: keyof AttendanceFilterState, value: string) =>
     onChange({ ...filters, [key]: value });
 
-  const sessionClasses = allClasses.filter(
-    (sessionClass: any) =>
-      (!filters.sessionId || sessionClass.sessionId === filters.sessionId) &&
-      (!filters.facultyId || resolveClassFacultyId(sessionClass) === filters.facultyId),
+  // Memoized so a date keystroke or an unrelated filter change does not
+  // re-flatten/re-filter every class of every session in the workspace.
+  const sessionClasses = useMemo(
+    () =>
+      allClasses.filter(
+        (sessionClass: any) =>
+          (!filters.sessionId || sessionClass.sessionId === filters.sessionId) &&
+          (!filters.facultyId || resolveClassFacultyId(sessionClass) === filters.facultyId),
+      ),
+    [allClasses, filters.sessionId, filters.facultyId],
   );
 
   const setRelationFilter = (key: "sessionId" | "facultyId", value: string): void => {

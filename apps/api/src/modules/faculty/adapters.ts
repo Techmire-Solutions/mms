@@ -29,6 +29,7 @@ import { tenantUserHasPermission } from "../../lib/tenantRoleCatalog.js";
 import { invalidateTenantRbac } from "../../services/rbacService.js";
 import { registerModuleCsvExportJobRunner } from "../../lib/registerModuleCsvExportJobRunner.js";
 import { configureAccountDeletionGuard } from "../../middleware/accountDeletionGuard.js";
+import { cacheAccountDeletedState, readAccountDeletedState } from "@mms/be-core/auth";
 
 export function configureFacultyAccountDeletionGuard(): void {
   configureFacultyPorts({
@@ -50,7 +51,14 @@ export function configureFacultyAccountDeletionGuard(): void {
         options as Parameters<typeof registerModuleCsvExportJobRunner>[0],
       ),
   });
-  configureAccountDeletionGuard((tenant: string, userId: string) =>
-    facultyRepository.isDeletedByUserId(tenant, userId),
-  );
+  configureAccountDeletionGuard(async (tenant: string, userId: string) => {
+    // The auth pipeline already reads this flag in its batched Redis round-trip;
+    // this resolver only runs on a cache miss, and writes the answer back so the
+    // next request skips the per-request tombstone transaction entirely.
+    const cached = await readAccountDeletedState(tenant, userId);
+    if (cached !== null) return cached;
+    const deleted = await facultyRepository.isDeletedByUserId(tenant, userId);
+    await cacheAccountDeletedState(tenant, userId, deleted);
+    return deleted;
+  });
 }

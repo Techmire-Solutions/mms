@@ -7,6 +7,7 @@ import {
   type RedisBatchOp,
 } from "../redis/index.js";
 import { redisBatchStrict, redisExistsStrict, redisGetStrict } from "./authRedisReads.js";
+import { accountDeletedCacheKey } from "./accountDeletionCache.js";
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS } from "@mms/contracts";
 
 const REVOKED_TOKEN_PREFIX = "session:revoked:";
@@ -123,6 +124,8 @@ export interface TenantAuthPipelineBatch {
   userSessionRevoked: boolean;
   globalSettingsCached: string | null;
   workspaceCached: string | null;
+  /** Cached faculty soft-delete flag: true/false when known, null to probe the DB. */
+  accountDeletedCached: boolean | null;
 }
 
 /**
@@ -182,12 +185,15 @@ export async function checkTenantAuthPipelineBatch(params: {
   const userKey = params.userId ? `${USER_REVOKED_AT_PREFIX}${params.userId}` : null;
   const settingsKey = tenantClean ? redisKeys.globalSettings(tenantClean) : null;
   const workspaceKey = tenantClean ? redisKeys.workspace(tenantClean) : null;
+  const accountDeletedKey =
+    tenantClean && params.userId ? accountDeletedCacheKey(tenantClean, params.userId) : null;
 
   if (tenantKey) ops.push({ key: tenantKey, type: "exists" });
   if (jtiKey) ops.push({ key: jtiKey, type: "exists" });
   if (userKey) ops.push({ key: userKey, type: "get" });
   if (settingsKey) ops.push({ key: settingsKey, type: "get" });
   if (workspaceKey) ops.push({ key: workspaceKey, type: "get" });
+  if (accountDeletedKey) ops.push({ key: accountDeletedKey, type: "get" });
 
   const results = await redisBatchStrict(ops);
   let i = 0;
@@ -195,7 +201,10 @@ export async function checkTenantAuthPipelineBatch(params: {
   const tokenRevoked = jtiKey ? (results[i++] as boolean) : false;
   const userRevokedAtStr = userKey ? (results[i++] as string | null) : null;
   const globalSettingsCached = settingsKey ? (results[i++] as string | null) : null;
-  const workspaceCached = workspaceKey ? (results[i] as string | null) : null;
+  const workspaceCached = workspaceKey ? (results[i++] as string | null) : null;
+  const accountDeletedValue = accountDeletedKey ? (results[i] as string | null) : null;
+  const accountDeletedCached =
+    accountDeletedValue === "1" ? true : accountDeletedValue === "0" ? false : null;
 
   let userSessionRevoked = false;
   if (userRevokedAtStr && params.issuedAtMs) {
@@ -210,5 +219,6 @@ export async function checkTenantAuthPipelineBatch(params: {
     userSessionRevoked,
     globalSettingsCached,
     workspaceCached,
+    accountDeletedCached,
   };
 }

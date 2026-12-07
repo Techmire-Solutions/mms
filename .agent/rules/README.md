@@ -136,6 +136,8 @@ Update this table in the same change that adds or removes a check.
 | Write-blocking index in a migration | `pnpm run check:migration-indexes` (CI) | ratchet |
 | Applied migrations are immutable (forward-only DDL — new files allowed, edits/deletes fail) | `pnpm run check:migrations-forward-only` (CI `typecheck-lint` `--base HEAD^1` + pre-PR gate) | ratchet |
 | Backend route→use-case→repository boundary (no direct `db/repositories` / `drizzle-orm` import from `routes/**`, static **or** dynamic) | `pnpm run check:backend-boundaries` (CI `typecheck-lint` + pre-PR gate) | ratchet |
+| Kernel services and use-cases reach storage through the typed seam (`apps/api/src/db/ports/**`) — zero direct `db/repositories`/`drizzle-orm` imports | `pnpm run check:backend-structure` (CI `ratchets` + pre-PR gate) | ratchet |
+| Tenant route modules are folder-per-module (`routes/tenant/{module}/index.ts`, no top-level aggregator files) | `pnpm run check:backend-structure` (CI `ratchets` + pre-PR gate) | ratchet |
 | Closed repository root set (only the declared top-level trees; `.gitignore`d scratch dirs forgiven) | `pnpm run check:topology` (`PROJECT_ROOTS`) | ratchet |
 | Module audience directories exist for every declared `package.json#exports` audience | `pnpm run check:topology` | ratchet |
 | Workspace `exports` contract — every target resolves, dist targets carry `types`, wildcards are extension-complete, source packages are `sideEffects: false`, dead keys only shrink via the register | `pnpm run check:module-exports` (CI + pre-PR gate) | ratchet |

@@ -34,10 +34,6 @@
       "import": "./dist/backend/jobs/index.js",
       "types": "./dist/backend/jobs/index.d.ts"
     },
-    "./backend/domain": {
-      "import": "./dist/backend/domain/index.js",
-      "types": "./dist/backend/domain/index.d.ts"
-    },
     "./backend/ports": {
       "import": "./dist/backend/ports.js",
       "types": "./dist/backend/ports.d.ts"

@@ -114,7 +114,7 @@ describe("TenantModuleHostBridges", () => {
     expect(container.textContent).toContain("ALL_HOSTS_READY");
   });
 
-  it("given mounted TenantModuleHostBridges, should delegate collection shims to arrays and report cards to host components when rendered", () => {
+  it("given mounted TenantModuleHostBridges, should delegate collection shims to arrays and report cards to host components when rendered", async () => {
     // Arrange
     function CollectionAndReportProbe() {
       const sessionsEnrollments = useSessionsEnrollmentsCollection({
@@ -155,8 +155,9 @@ describe("TenantModuleHostBridges", () => {
     document.body.appendChild(container);
     root = createRoot(container);
 
-    // Act
-    act(() => {
+    // Act — the report bindings are lazy (they load only for Reports tabs), so
+    // let their chunks resolve before asserting the host-wired chart titles.
+    await act(async () => {
       root!.render(
         <QueryClientProvider client={qc}>
           <MemoryRouter>
@@ -170,8 +171,10 @@ describe("TenantModuleHostBridges", () => {
 
     // Assert
     expect(container.textContent).toContain("COLLECTIONS_ARE_ARRAYS");
-    expect(container.textContent).toContain("Attendance Chart Title");
-    expect(container.textContent).toContain("Tasks Chart Title");
+    await vi.waitFor(() => {
+      expect(container!.textContent).toContain("Attendance Chart Title");
+      expect(container!.textContent).toContain("Tasks Chart Title");
+    });
   });
 
   it("evaluates module imports cleanly under production mode before host bridges render", async () => {
@@ -228,6 +231,7 @@ describe("TenantModuleHostBridges", () => {
     try {
       const [
         { TenantModuleHostBridges: FreshBridges },
+        { AnalyticsHostScope: FreshAnalyticsScope },
         { DashboardPage },
         { default: AccountingPage },
         { ExaminationsPage },
@@ -238,6 +242,7 @@ describe("TenantModuleHostBridges", () => {
         { NotificationsPage },
       ] = await Promise.all([
         import("./TenantModuleHostBridges"),
+        import("./AnalyticsHostScope"),
         import("@mms/mod-analytics/frontend/tenant"),
         import("@mms/mod-accounting/frontend/tenant/AccountingPage"),
         import("@mms/mod-examinations/frontend/tenant"),
@@ -258,7 +263,9 @@ describe("TenantModuleHostBridges", () => {
             <QueryClientProvider client={qc}>
               <MemoryRouter>
                 <FreshBridges>
-                  <DashboardPage />
+                  <FreshAnalyticsScope>
+                    <DashboardPage />
+                  </FreshAnalyticsScope>
                   <AccountingPage />
                   <ExaminationsPage />
                   <ObligationsPage />

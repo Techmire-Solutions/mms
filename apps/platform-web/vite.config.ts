@@ -110,13 +110,11 @@ export default defineConfig({
       // OSS licences don't require in-binary comment preservation for web bundles.
       legalComments: "none",
     },
-    // Disabled: the Workbox SW intercepts every modulepreload fetch via the
-    // CacheFirst /assets/ rule and returns a response from the SW's world.
-    // The browser refuses to use that response for module preloading (cross-world
-    // security boundary), producing a warning for every chunk. Since the SW's
-    // CacheFirst strategy already serves all assets from cache after first install,
-    // preload hints are redundant and only create noise.
-    modulePreload: false,
+    // The platform app has no service worker (legacy SWs are evicted on boot in
+    // `main.tsx`), so module preload hints are useful again: they let the browser
+    // discover a lazy route's static dependency graph while the parent chunk is
+    // still executing instead of paying an extra discovery round-trip.
+    modulePreload: { polyfill: false },
     rollupOptions: {
       output: {
         banner: chunkBanner,

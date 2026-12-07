@@ -81,21 +81,27 @@ export async function listTasks(
 
     const whereClause = and(...conditions);
 
-    const [{ count }] = await tx
-      .select({ count: sql<number>`count(*)::int` })
-      .from(tasks)
-      .where(whereClause);
-
-    const rows = await tx
-      .select(SELECT_COLS)
+    // `total` rides on the page query as a window; only an offset past the last
+    // row needs the separate count.
+    const rowsWithTotal = await tx
+      .select({ ...SELECT_COLS, __listTotal: sql<number>`count(*) over ()::int` })
       .from(tasks)
       .where(whereClause)
       .orderBy(desc(tasks.createdAt))
       .limit(query.limit)
       .offset(query.offset);
 
-    if (rows.length === 0) return { tasks: [], total: count };
+    const rows = rowsWithTotal.map(({ __listTotal: _ignored, ...row }) => row);
+    let total = Number(rowsWithTotal[0]?.__listTotal ?? 0);
+    if (rowsWithTotal.length === 0 && query.offset > 0) {
+      const [{ count }] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(tasks)
+        .where(whereClause);
+      total = Number(count ?? 0);
+    }
 
+    if (rows.length === 0) return { tasks: [], total };
     const assigneesByTaskId = await fetchAssigneesByTaskIds(
       tx,
       subdomain,
@@ -109,7 +115,7 @@ export async function listTasks(
 
     return {
       tasks: rows.map((r) => mapTaskRow(r, assigneesByTaskId, creatorNames)),
-      total: count,
+      total,
     };
   });
 }

@@ -1,5 +1,5 @@
 import React from "react";
-import { cn } from "@mms/ui";
+import { cn } from "@mms/ui/utils";
 import { useTranslation } from "@mms/fe-core/i18n";
 
 export function AuthPageBackdrop(): React.JSX.Element {

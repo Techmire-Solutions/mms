@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  DEFAULT_PLATFORM_BRANDING,
-  platformBrandingUpdateSchema,
-} from "../branding/platformBrandingTypes.js";
+import { DEFAULT_PLATFORM_BRANDING } from "../branding/platformBrandingTypes.js";
+import { platformBrandingUpdateSchema } from "../branding/platformBrandingSchemas.js";
 import {
   formatPlatformFooterDefault,
   isPlatformBrandingFieldsDirty,

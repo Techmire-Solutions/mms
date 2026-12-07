@@ -6,7 +6,11 @@ import {
   auditTrailEvents,
   auditVerificationRuns,
 } from "@mms/db/schema/auditTrail";
-import { decryptSubjectAuditState, isEncryptedSubjectState } from "@mms/be-core/audit";
+import {
+  decryptSubjectAuditStateWithKey,
+  getExistingSubjectKeysBatch,
+  parseEncryptedSubjectState,
+} from "@mms/be-core/audit";
 
 /**
  * Drizzle-backed read queries for the tenant audit trail. Every read runs inside
@@ -95,17 +99,27 @@ export async function listAuditEventsForExport(tenant: string, limit = 1000) {
       .orderBy(desc(auditTrailEvents.transactionTimestamp))
       .limit(limit);
 
-    return Promise.all(
-      rows.map(async (row) => ({
-        ...row,
-        oldState: isEncryptedSubjectState(row.oldState)
-          ? await decryptSubjectAuditState(tenant, row.oldState)
-          : row.oldState,
-        newState: isEncryptedSubjectState(row.newState)
-          ? await decryptSubjectAuditState(tenant, row.newState)
-          : row.newState,
-      })),
-    );
+    // Load every subject key for the page in one query, then decrypt locally:
+    // the per-row helper resolved the key with a query per encrypted state.
+    const subjectIds = new Set<string>();
+    for (const row of rows) {
+      for (const state of [row.oldState, row.newState]) {
+        const parsed = parseEncryptedSubjectState(state);
+        if (parsed) subjectIds.add(parsed.subjectId);
+      }
+    }
+    const subjectKeys = await getExistingSubjectKeysBatch(tenant, [...subjectIds]);
+    const decryptState = (state: string | null): string | null => {
+      const parsed = parseEncryptedSubjectState(state);
+      if (!parsed) return state;
+      return decryptSubjectAuditStateWithKey(state, subjectKeys.get(parsed.subjectId) ?? null);
+    };
+
+    return rows.map((row) => ({
+      ...row,
+      oldState: decryptState(row.oldState),
+      newState: decryptState(row.newState),
+    }));
   });
 }
 

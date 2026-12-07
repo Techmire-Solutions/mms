@@ -1,4 +1,5 @@
 import type { Permission } from "../auth/permissions.js";
+import type { ModuleAccessDenialCode } from "./moduleAccessDenialCodes.js";
 import { SYSTEM_MODULES, normalizeEnabledModules } from "./globalSettingsTypes.js";
 import { ACCOUNTING_MODULE_MANIFEST } from "../finance/accountingModuleManifest.js";
 import { ATTENDANCE_MODULE_MANIFEST } from "../attendance/attendanceModuleManifest.js";
@@ -28,13 +29,11 @@ export type ModulePermissionAction =
 export type ModuleAction = ModulePermissionAction | "availability";
 
 /** Stable, machine-readable denial reasons shared by API responses and UI states. */
-export const MODULE_ACCESS_DENIAL_CODES = [
-  "MODULE_NOT_GRANTED",
-  "MODULE_DISABLED",
-  "PERMISSION_DENIED",
-  "MODULE_ACCESS_UNAVAILABLE",
-] as const;
-export type ModuleAccessDenialCode = (typeof MODULE_ACCESS_DENIAL_CODES)[number];
+export {
+  MODULE_ACCESS_DENIAL_CODES,
+  isModuleAccessDenialCode,
+  type ModuleAccessDenialCode,
+} from "./moduleAccessDenialCodes.js";
 
 /** Live-update object keys whose change may alter grants or enablement. */
 export const MODULE_ACCESS_INVALIDATION_KEYS: ReadonlySet<string> = new Set([
@@ -44,11 +43,6 @@ export const MODULE_ACCESS_INVALIDATION_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** True for 403 bodies produced by the module gate (vs. other `forbidden` errors). */
-export function isModuleAccessDenialCode(value: unknown): value is ModuleAccessDenialCode {
-  return (
-    typeof value === "string" && (MODULE_ACCESS_DENIAL_CODES as readonly string[]).includes(value)
-  );
-}
 
 /** Per-module platform grant and tenant enablement, resolved from server data. */
 export interface ModuleAvailability {

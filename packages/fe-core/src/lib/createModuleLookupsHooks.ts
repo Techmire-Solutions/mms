@@ -28,14 +28,14 @@ export function createModuleLookupsHooks<
   // across every component render pass and does not trigger render-phase loops.
   const staticDefaults = defaults();
 
-  function useLookupsQuery() {
+  function useLookupsQuery(options?: { enabled?: boolean }) {
     const auth = useAuthOrNull();
     const queryClient = useQueryClientOrFallback();
     return useQuery<TMap, Error, TMap>(
       {
         queryKey,
         queryFn: ({ signal }) => fetchLookups(signal),
-        enabled: Boolean(auth?.isAuthenticated),
+        enabled: Boolean(auth?.isAuthenticated) && (options?.enabled ?? true),
         // TanStack Query NonFunctionGuard cannot be proven for generic TMap (plain object at runtime).
         // @ts-expect-error generic placeholderData vs NonFunctionGuard<TMap>
         placeholderData: (previousData) => previousData ?? staticDefaults,

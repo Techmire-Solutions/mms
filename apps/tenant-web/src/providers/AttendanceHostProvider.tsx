@@ -30,7 +30,7 @@ import {
   ModuleReports,
   ModuleReportsTier,
   ReportChartCard,
-} from "@/tenant/components/moduleReports";
+} from "@/tenant/components/lazyModuleReports";
 import TenantMessageComposer from "@/tenant/components/messaging/TenantMessageComposer";
 import { WorkBatchTable } from "@mms/fe-core/components/WorkBatchTable";
 import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";

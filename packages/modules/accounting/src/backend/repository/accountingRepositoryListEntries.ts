@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AccountingListQuery, AccountingEntriesListPageResult } from "@mms/contracts";
 import {
   accountingEntries,
@@ -8,7 +8,6 @@ import {
 } from "@mms/db/schema";
 import { withTenantRead } from "@mms/db/context";
 import { entryRowToRecord, type JournalLineRow } from "./accountingRepositoryTypes.js";
-import { activeReversalEntryIdSql } from "./accountingEntriesHydrate.js";
 import { buildEntryListConditions, buildEntryOrderBy } from "./accountingRepositoryListQuery.js";
 
 interface LineSummaryRow {
@@ -71,7 +70,6 @@ export async function listEntriesPage(
         sourceId: accountingEntries.sourceId,
         transactionType: accountingEntries.transactionType,
         reversedRef: accountingEntries.reversedRef,
-        activeReversalEntryId: activeReversalEntryIdSql(),
         simpleMode: accountingEntries.simpleMode,
         deletedAt: accountingEntries.deletedAt,
         deletedBy: accountingEntries.deletedBy,
@@ -99,6 +97,32 @@ export async function listEntriesPage(
     }
 
     const entryIds = rows.map((r) => r.id);
+    const entryRefs = [
+      ...new Set(rows.map((row) => row.ref).filter((ref): ref is string => Boolean(ref))),
+    ];
+    /**
+     * One page-scoped reversal lookup instead of a correlated subquery per row.
+     * The previous projection ran `SELECT … LIMIT 1` for every entry on the page
+     * (12–500 scans), and its `reversed_ref` arm had no index.
+     */
+    const reversalsPromise = tx
+      .select({
+        id: accountingEntries.id,
+        sourceId: accountingEntries.sourceId,
+        reversedRef: accountingEntries.reversedRef,
+      })
+      .from(accountingEntries)
+      .where(
+        and(
+          eq(accountingEntries.workspaceSubdomain, subdomain),
+          isNull(accountingEntries.deletedAt),
+          eq(accountingEntries.sourceType, "reversal"),
+          or(
+            inArray(accountingEntries.sourceId, entryIds),
+            entryRefs.length > 0 ? inArray(accountingEntries.reversedRef, entryRefs) : sql`false`,
+          ),
+        ),
+      );
     const lineRows = includeLines
       ? tx
           .select({
@@ -117,7 +141,7 @@ export async function listEntriesPage(
             ),
           )
       : Promise.resolve([] as Array<{ entryId: string } & JournalLineRow>);
-    const [allLines, allTags, allAttachments, lineSummaries] = await Promise.all([
+    const [allLines, allTags, allAttachments, lineSummaries, allReversals] = await Promise.all([
       lineRows,
       tx
         .select({
@@ -164,6 +188,7 @@ export async function listEntriesPage(
               ),
             )
             .groupBy(accountingJournalLines.entryId),
+      reversalsPromise,
     ]);
     const summariesByEntry = new Map(lineSummaries.map((row) => [row.entryId, row]));
 
@@ -200,9 +225,20 @@ export async function listEntriesPage(
       }
     }
 
+    const reversalByEntryId = new Map<string, string>();
+    const reversalByRef = new Map<string, string>();
+    for (const reversal of allReversals) {
+      if (reversal.sourceId) reversalByEntryId.set(reversal.sourceId, reversal.id);
+      if (reversal.reversedRef) reversalByRef.set(reversal.reversedRef, reversal.id);
+    }
+
     const items = rows.map((r) => {
       const record = entryRowToRecord(
-        r,
+        {
+          ...r,
+          activeReversalEntryId:
+            reversalByEntryId.get(r.id) ?? (r.ref ? reversalByRef.get(r.ref) : undefined) ?? null,
+        },
         linesByEntry.get(r.id) ?? [],
         tagsByEntry.get(r.id) ?? [],
         attachmentsByEntry.get(r.id) ?? [],

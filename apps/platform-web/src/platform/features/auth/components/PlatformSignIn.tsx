@@ -4,7 +4,7 @@ import type { NotificationChannel } from "@mms/contracts";
 import PlatformAuthLayout from "@/platform/features/auth/components/PlatformAuthLayout";
 import { EntryPageHead, formatEntryTitle } from "@mms/fe-core/entry";
 import { useSignInCredentialsForm } from "@/components/entry/useSignInCredentialsForm";
-import { createEmptyOtp, isOtpComplete } from "@mms/ui";
+import { createEmptyOtp, isOtpComplete } from "@mms/ui/input/OtpInput";
 import { useResendCountdown } from "@mms/fe-core/hooks/useResendCountdown";
 import {
   usePlatformAuth,

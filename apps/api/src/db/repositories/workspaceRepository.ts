@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { count, eq, sql } from "drizzle-orm";
 import type { Workspace } from "@mms/contracts";
 import { activeDb } from "@mms/db/client";
 import { workspaces as workspacesTable } from "@mms/db/schema";
@@ -131,4 +131,24 @@ export async function updateWorkspaceEnabledRow(
 export async function deleteWorkspaceRow(subdomain: string): Promise<void> {
   await activeDb().delete(workspacesTable).where(eq(workspacesTable.subdomain, subdomain));
   invalidateWorkspaceCache(subdomain);
+}
+
+/** Cheap fleet KPI counts for the platform dashboard / toolbar. */
+export async function countWorkspaceFleetStatus(): Promise<{
+  total: number;
+  active: number;
+  inactive: number;
+}> {
+  const [row] = await activeDb()
+    .select({
+      total: count(),
+      active: sql<number>`count(*) filter (where ${workspacesTable.enabled} is distinct from false)`,
+      inactive: sql<number>`count(*) filter (where ${workspacesTable.enabled} = false)`,
+    })
+    .from(workspacesTable);
+  return {
+    total: Number(row?.total ?? 0),
+    active: Number(row?.active ?? 0),
+    inactive: Number(row?.inactive ?? 0),
+  };
 }

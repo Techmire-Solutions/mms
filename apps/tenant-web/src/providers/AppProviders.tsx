@@ -8,12 +8,14 @@ import { cachePublicBranding } from "@mms/fe-core/lib/dbObjects";
 import { TranslationProvider } from "@/lib/contexts/TranslationContext";
 import { DirectionProvider } from "@/providers/DirectionProvider";
 import { queryClientInstance } from "@mms/fe-core/query/queryClient";
-import { UiConfigProvider } from "@mms/ui";
+import { UiConfigProvider } from "@mms/ui/theme/UiConfigContext";
 import { useTranslation } from "@mms/fe-core/i18n";
 import RootErrorBoundary from "@/components/routing/RootErrorBoundary";
 import QueryDevtools from "@/components/dev/QueryDevtools";
 
-const LazyToaster = React.lazy(() => import("@mms/ui").then((m) => ({ default: m.Toaster })));
+const LazyToaster = React.lazy(() =>
+  import("@mms/ui/toast/Toaster").then((m) => ({ default: m.Toaster })),
+);
 
 export interface AppProvidersProps {
   children: React.ReactNode;

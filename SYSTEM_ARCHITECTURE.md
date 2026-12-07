@@ -114,8 +114,11 @@ composition root (`apps/api/src/modules/<slice>/adapters.ts`) binds it.
   `apps/api/src/db/repositories/**`) — the only layer importing `drizzle-orm`. The domain
   `repository/<slice>RepositoryAdapter.ts` is a thin binding of that SQL to the module's port.
   The enforced direction is `routes → use-cases → port → adapter → db/**`. Route files must not import
-  `drizzle-orm` (`check:backend-boundaries`); use-case/service storage imports are ratcheted by
-  `check:backend-structure`.
+  `drizzle-orm` (`check:backend-boundaries`). Kernel services under `apps/api/src/services/**` reach
+  storage through the typed seam in `apps/api/src/db/ports/**`; services and use-cases must not import
+  `db/repositories/**` directly (adapters, composition and existing `apps/api/src/lib/**` helpers remain
+  allowed importers). `check:backend-structure` enforces **zero** direct use-case and kernel-service
+  storage imports.
 - **PostgreSQL 16 & Drizzle ORM:** Normalized 3NF/BCNF schemas, typed columns, foreign keys with referential integrity.
 - **Tenant Isolation:** Transaction-scoped Row Level Security (`SET LOCAL app.current_tenant = ...`).
 - **Soft Deletion:** Tenant entity tables implement `deleted_at timestamp with time zone` with partial indexes (`WHERE deleted_at IS NULL`).

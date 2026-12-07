@@ -17,7 +17,8 @@ import {
   loadContactsWidgetAggregates,
 } from "../use-cases/index.js";
 import { loadContactFieldConfig } from "../use-cases/index.js";
-import { loadDuplicatePairs } from "../use-cases/index.js";
+import { getDuplicateScanCache, loadDuplicatePairs } from "../use-cases/index.js";
+import { loadContactPreferences } from "../use-cases/contactPreferencesService.js";
 import type { ContactsRepository } from "../repository/index.js";
 
 vi.mock("../use-cases/contactConfigService.js", () => ({
@@ -26,6 +27,10 @@ vi.mock("../use-cases/contactConfigService.js", () => ({
 
 vi.mock("../use-cases/contactDuplicateScanUseCases.js", () => ({
   loadDuplicatePairs: vi.fn(),
+  getDuplicateScanCache: vi.fn(),
+}));
+vi.mock("../use-cases/contactPreferencesService.js", () => ({
+  loadContactPreferences: vi.fn(),
 }));
 
 const TENANT = "tenant-analytics";
@@ -112,6 +117,40 @@ describe("contactAnalyticsUseCases", () => {
           { duplicatePairCount: 3 },
         );
         expect(loadDuplicatePairs).toHaveBeenCalledWith(mockRepo);
+      });
+    });
+
+    it("given cached-only mode, should use the stored scan count and never rescan", async () => {
+      // Arrange
+      vi.mocked(loadContactFieldConfig).mockResolvedValue(null);
+      vi.mocked(getDuplicateScanCache).mockResolvedValue({
+        computedAt: new Date().toISOString(),
+        contactCount: 10,
+        pairCount: 4,
+        pairs: [createPair("p1", "phone"), createPair("p2", "email")],
+      } as never);
+      vi.mocked(loadContactPreferences).mockResolvedValue({
+        dismissedDuplicatePairs: ["p1"],
+      } as never);
+      const mockRepo = {
+        aggregateCommandMetrics: vi.fn().mockResolvedValue({
+          total: 10,
+          newThisPeriod: 0,
+          whatsappCount: 0,
+          incompleteCount: 0,
+          duplicatePairCount: 1,
+        }),
+      } as unknown as ContactsRepository;
+
+      // Act
+      await runWithTenant(TENANT, () =>
+        loadContactsCommandMetrics(mockRepo, { duplicatePairCount: "cached" }),
+      );
+
+      // Assert — one dismissed pair is excluded; the full scan is not invoked.
+      expect(loadDuplicatePairs).not.toHaveBeenCalled();
+      expect(mockRepo.aggregateCommandMetrics).toHaveBeenCalledWith(TENANT, expect.any(Object), {
+        duplicatePairCount: 1,
       });
     });
 

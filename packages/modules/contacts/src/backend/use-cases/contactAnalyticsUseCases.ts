@@ -12,7 +12,8 @@ import {
 import { getRequestTenant } from "@mms/be-core/http";
 import { logger } from "@mms/be-core/logger";
 import { loadContactFieldConfig } from "./contactConfigService.js";
-import { loadDuplicatePairs } from "./contactDuplicateScanUseCases.js";
+import { getDuplicateScanCache, loadDuplicatePairs } from "./contactDuplicateScanUseCases.js";
+import { loadContactPreferences } from "./contactPreferencesService.js";
 import type { ContactsRepository } from "../repository/contactsRepository.js";
 import { contactsRepository } from "../repository/contactsRepositoryAdapter.js";
 
@@ -37,8 +38,40 @@ async function countDuplicatePairs(repo: ContactsRepository): Promise<number> {
   }
 }
 
+/**
+ * Cached-only duplicate count for the composite dashboard summary.
+ *
+ * The summary runs inside a read-only transaction, so a cold duplicate scan
+ * cannot persist its snapshot there and would re-run the full-tenant UNION +
+ * hydration on every 30 s cache window. When the scan cache is warm the count
+ * is exact (dismissals applied); when it is cold the summary reports 0 and the
+ * Contacts surface warms the cache on its next metrics load.
+ */
+async function countCachedDuplicatePairs(): Promise<number> {
+  try {
+    const cache = await getDuplicateScanCache();
+    if (!cache) return 0;
+    const preferences = await loadContactPreferences();
+    const dismissed = new Set(preferences?.dismissedDuplicatePairs ?? []);
+    if (dismissed.size === 0) return cache.pairCount;
+    return cache.pairs.filter((pair) => !dismissed.has(pair.id)).length;
+  } catch (error) {
+    logger.warn({ err: error }, "Contact duplicate count unavailable; reporting 0");
+    return 0;
+  }
+}
+
+export interface ContactsCommandMetricsOptions {
+  /**
+   * `scan` (interactive Contacts surface) computes and caches the pair list;
+   * `cached` (dashboard summary) never scans and returns only a warm count.
+   */
+  duplicatePairCount?: "scan" | "cached";
+}
+
 export async function loadContactsCommandMetrics(
   repo: ContactsRepository = contactsRepository,
+  options: ContactsCommandMetricsOptions = {},
 ): Promise<ContactsCommandMetricsSnapshot> {
   const tenant = getRequestTenant();
   if (!tenant) {
@@ -53,7 +86,10 @@ export async function loadContactsCommandMetrics(
   const fieldConfig = await loadContactFieldConfig();
   // Same pair set as the Potential Duplicates list (name matches included): the cached
   // scan when warm, otherwise one SQL-blocked scan that is then cached for the list.
-  const duplicatePairCount = await countDuplicatePairs(repo);
+  const duplicatePairCount =
+    options.duplicatePairCount === "cached"
+      ? await countCachedDuplicatePairs()
+      : await countDuplicatePairs(repo);
   return repo.aggregateCommandMetrics(tenant, metricsFieldConfig(fieldConfig), {
     duplicatePairCount,
   });

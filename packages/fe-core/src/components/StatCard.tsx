@@ -9,7 +9,16 @@ import { useReducedMotion } from "../tenant/index.js";
 import { resolveAccent, type AccentColor } from "./statCardAccent";
 import { CARD_STRIPE_INSET } from "../ui/semanticTone.js";
 import { StatCardTrend } from "./StatCardTrend";
-import { StatCardSparkline } from "@mms/ui/app/StatCardSparkline";
+/**
+ * The sparkline is the only thing in `StatCard` that depends on Recharts
+ * (~528 KB raw / ~146 KB gzip). Most callers never pass `sparklineData`, yet a
+ * static import put the whole chart runtime in the authenticated shell and on
+ * every module page. Keep it lazy: only cards that actually render a sparkline
+ * (the platform dashboard, design-system gallery) pay for it.
+ */
+const StatCardSparkline = React.lazy(() =>
+  import("@mms/ui/app/StatCardSparkline").then((m) => ({ default: m.StatCardSparkline })),
+);
 
 export interface StatCardProps {
   label: string;
@@ -138,7 +147,9 @@ export const StatCard = function StatCard({
           {trend !== undefined && <StatCardTrend trend={trend} trendLabel={trendLabel} compact />}
           {sparklineData && (
             <div className="hidden xl:block">
-              <StatCardSparkline data={sparklineData} />
+              <React.Suspense fallback={null}>
+                <StatCardSparkline data={sparklineData} />
+              </React.Suspense>
             </div>
           )}
         </Card>
@@ -199,7 +210,9 @@ export const StatCard = function StatCard({
             {trend !== undefined && <StatCardTrend trend={trend} trendLabel={trendLabel} compact />}
             {sparklineData && (
               <div className="hidden xl:block">
-                <StatCardSparkline data={sparklineData} />
+                <React.Suspense fallback={null}>
+                  <StatCardSparkline data={sparklineData} />
+                </React.Suspense>
               </div>
             )}
           </div>

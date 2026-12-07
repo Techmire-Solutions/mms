@@ -61,6 +61,9 @@ export function AppShell({
   const notifications = adapter?.notifications ?? propNotifications;
 
   const { t } = useTranslation();
+  // Reference equality: only hosts that intentionally pass one responsive
+  // header element to both slots opt into the single-header render.
+  const sharedHeader = topBar != null && topBar === mobileHeader;
 
   return (
     <div
@@ -83,25 +86,53 @@ export function AppShell({
       {/* Mobile Navigation Drawer */}
       {mobileSidebar}
 
-      {/* Desktop Top Header Bar */}
-      {topBar ? (
+      {/*
+       * Hosts that pass the SAME responsive header element for both slots (the
+       * platform console) render it once. Rendering it twice mounted two copies
+       * of every header query/listener/timer (workspace list, health poll,
+       * notifications) on every page, and only one copy is ever visible.
+       */}
+      {sharedHeader ? (
         <header
           role="banner"
           className={cn(
-            "hidden lg:block fixed top-0 end-0 z-header transition-[inset-inline-start] duration-300",
-            sidebar ? (sidebarCollapsed ? "start-sidebar-collapsed" : "start-sidebar") : "start-0",
+            "sticky top-0 z-header w-full lg:fixed lg:top-0 lg:end-0 lg:transition-[inset-inline-start] lg:duration-300",
+            sidebar
+              ? sidebarCollapsed
+                ? "lg:start-sidebar-collapsed"
+                : "lg:start-sidebar"
+              : "lg:start-0",
           )}
         >
           {topBar}
         </header>
-      ) : null}
+      ) : (
+        <>
+          {/* Desktop Top Header Bar */}
+          {topBar ? (
+            <header
+              role="banner"
+              className={cn(
+                "hidden lg:block fixed top-0 end-0 z-header transition-[inset-inline-start] duration-300",
+                sidebar
+                  ? sidebarCollapsed
+                    ? "start-sidebar-collapsed"
+                    : "start-sidebar"
+                  : "start-0",
+              )}
+            >
+              {topBar}
+            </header>
+          ) : null}
 
-      {/* Mobile Top Header Bar */}
-      {mobileHeader ? (
-        <header role="banner" className="lg:hidden sticky top-0 z-header">
-          {mobileHeader}
-        </header>
-      ) : null}
+          {/* Mobile Top Header Bar */}
+          {mobileHeader ? (
+            <header role="banner" className="lg:hidden sticky top-0 z-header">
+              {mobileHeader}
+            </header>
+          ) : null}
+        </>
+      )}
 
       {/* Global Command Palette */}
       {commandPalette}

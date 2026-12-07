@@ -9,6 +9,7 @@
 import { changeBase, changedFiles, readAtBase, readCurrent } from "./changed-files.mjs";
 import {
   HARD_LIMIT,
+  isGeneratedTranslationPack,
   isScannedCss,
   isScannedSource,
   measureCss,
@@ -33,12 +34,12 @@ const SANCTIONED_HEX_SOURCE_MODULES = new Set([
   "packages/fe-core/src/print/qrCodeGenerator.ts",
 ]);
 
-function sourceRegressions(rel) {
-  const current = readCurrent(rel);
+/** Compare current and previous source contents for per-file code-norm regressions. */
+export function findSourceRegressions(rel, current, previous) {
   if (current === null) return [];
   const now = measureSource(rel, current);
-  const previous = readAtBase(rel);
   const before = previous === null ? EMPTY : measureSource(rel, previous);
+  const generatedSplitPack = isGeneratedTranslationPack(rel);
   const found = [];
   if (now.anySites.length > before.anySites.length) {
     found.push(
@@ -48,14 +49,24 @@ function sourceRegressions(rel) {
   if (now.arbitrarySites.length > before.arbitrarySites.length) {
     found.push(`Tailwind arbitrary colour: ${now.arbitrarySites.slice(0, 3).join(", ")}`);
   }
-  if (now.hasHex && !before.hasHex && !SANCTIONED_HEX_SOURCE_MODULES.has(rel)) {
+  if (
+    now.hasHex &&
+    !before.hasHex &&
+    !generatedSplitPack &&
+    !SANCTIONED_HEX_SOURCE_MODULES.has(rel)
+  ) {
     found.push(`Raw hex colour added to ${rel}`);
   }
-  const overNow = now.lineCount > HARD_LIMIT && !/\.(test|spec)\.(ts|tsx)$/.test(rel);
+  const overNow =
+    now.lineCount > HARD_LIMIT && !/\.(test|spec)\.(ts|tsx)$/.test(rel) && !generatedSplitPack;
   if (overNow && before.lineCount <= HARD_LIMIT) {
     found.push(`${rel} grew past the ${HARD_LIMIT}-line hard ceiling (${now.lineCount} lines)`);
   }
   return found;
+}
+
+function sourceRegressions(rel) {
+  return findSourceRegressions(rel, readCurrent(rel), readAtBase(rel));
 }
 
 function cssRegressions(rel) {

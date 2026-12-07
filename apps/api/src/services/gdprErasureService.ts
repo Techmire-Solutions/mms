@@ -1,13 +1,6 @@
-import { and, eq } from "drizzle-orm";
 import type { DbClient } from "@mms/db/client";
 import { activeDb } from "@mms/db/client";
-import {
-  contacts,
-  contactPhones,
-  contactEmails,
-  contactAddresses,
-  contactSocials,
-} from "@mms/db/schema";
+import { pseudonymizeContactRow, scrubContactChildPii } from "../db/ports/gdprErasurePort.js";
 import { executeSubjectErasure } from "@mms/mod-audit/backend/services";
 import { recordModernAuditEvent } from "@mms/be-core/audit";
 import { logger } from "../lib/logger.js";
@@ -97,35 +90,7 @@ export async function executeGdprErasure(
   // to child tables (migrations 0056/0075) and are handled below; the previous
   // raw UPDATE referenced those dropped columns and was silently swallowed.
   try {
-    if (typeof db.update === "function") {
-      await db
-        .update(contacts)
-        .set({
-          firstName: "Anonymized",
-          lastName: "Subject",
-          name: "Anonymized Subject",
-          // Every remaining identifying/scalar attribute must be scrubbed too —
-          // omitting these left DOB, gender, and WhatsApp status in place.
-          gender: null,
-          dob: null,
-          whatsappStatus: "unknown",
-          isSyed: false,
-          lastCheckedAt: null,
-          cnic: null,
-          avatar: null,
-          notes: null,
-          aiSummary: null,
-          deletedAt: now,
-          deletionReason: "GDPR Article 17 Erasure Request",
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(contacts.workspaceSubdomain, normalizedTenant),
-            eq(contacts.id, normalizedContactId),
-          ),
-        );
-    }
+    await pseudonymizeContactRow(db, normalizedTenant, normalizedContactId, now);
   } catch (err) {
     logger.warn(
       { contactId: normalizedContactId, err },
@@ -135,58 +100,7 @@ export async function executeGdprErasure(
 
   // Scrub plain PII in normalized child tables (emails, phones, addresses, socials)
   try {
-    if (typeof db.delete === "function") {
-      // Clear phone numbers
-      await db
-        .delete(contactPhones)
-        .where(
-          and(
-            eq(contactPhones.workspaceSubdomain, normalizedTenant),
-            eq(contactPhones.contactId, normalizedContactId),
-          ),
-        );
-
-      // Clear addresses
-      await db
-        .delete(contactAddresses)
-        .where(
-          and(
-            eq(contactAddresses.workspaceSubdomain, normalizedTenant),
-            eq(contactAddresses.contactId, normalizedContactId),
-          ),
-        );
-
-      // Clear social links
-      await db
-        .delete(contactSocials)
-        .where(
-          and(
-            eq(contactSocials.workspaceSubdomain, normalizedTenant),
-            eq(contactSocials.contactId, normalizedContactId),
-          ),
-        );
-
-      // Replace email with pseudonymized address
-      await db
-        .delete(contactEmails)
-        .where(
-          and(
-            eq(contactEmails.workspaceSubdomain, normalizedTenant),
-            eq(contactEmails.contactId, normalizedContactId),
-          ),
-        );
-    }
-
-    if (typeof db.insert === "function") {
-      await db.insert(contactEmails).values({
-        id: `email-gdpr-${normalizedContactId}`,
-        workspaceSubdomain: normalizedTenant,
-        contactId: normalizedContactId,
-        address: pseudonymizedEmail,
-        isPrimary: true,
-        label: "GDPR Erasure",
-      });
-    }
+    await scrubContactChildPii(db, normalizedTenant, normalizedContactId, pseudonymizedEmail);
   } catch (childErr) {
     logger.warn(
       { contactId: normalizedContactId, err: childErr },

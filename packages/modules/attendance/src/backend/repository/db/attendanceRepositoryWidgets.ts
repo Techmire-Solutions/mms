@@ -1,5 +1,6 @@
 import { and, eq, gte, isNull, lte, sql, type SQL } from "drizzle-orm";
 import type { WidgetAggregateResult, WidgetQuery } from "@mms/contracts";
+import { groupIdenticalWidgetQueries } from "@mms/contracts";
 import { attendance } from "@mms/db/schema";
 import { withTenantRead } from "@mms/db/context";
 
@@ -148,7 +149,9 @@ export async function aggregateAttendanceWidgetQueries(
   if (queries.length === 0) return results;
 
   return withTenantRead(subdomain, async (tx) => {
-    const ranges = queries.map((query) => resolveWidgetRange(query));
+    const groups = groupIdenticalWidgetQueries(queries);
+    const uniqueQueries = groups.map((group) => group[0]);
+    const ranges = uniqueQueries.map((query) => resolveWidgetRange(query));
     // The widest range is the one "all widgets" denominator; a no-filter widget counts within its
     // own range, which is what the widget actually displays.
     const totalCounts = new Map<string, number>();
@@ -162,7 +165,7 @@ export async function aggregateAttendanceWidgetQueries(
       totalCounts.set(key, Number(row?.count ?? 0));
     }
 
-    const computed = await runWidgetQueries(queries, async (query, index) => {
+    const computed = await runWidgetQueries(uniqueQueries, async (query, index) => {
       const range = ranges[index]!;
       const filterSql = singleFilterSql(query);
       const whereClause = filterSql
@@ -200,7 +203,7 @@ export async function aggregateAttendanceWidgetQueries(
         .orderBy(sql`count(*) desc`)
         .limit(chartLimit);
       return {
-        id: query.id,
+        ids: groups[index].map((entry) => entry.id),
         result: {
           value,
           totalCount,
@@ -212,7 +215,11 @@ export async function aggregateAttendanceWidgetQueries(
       };
     });
 
-    for (const { id, result } of computed) results[id] = result;
+    for (const { ids, result } of computed) {
+      for (const id of ids) {
+        results[id] = result;
+      }
+    }
     return results;
   });
 }

@@ -1,8 +1,8 @@
 import React from "react";
 import type { LucideIcon } from "lucide-react";
-import { Input } from "@mms/ui";
-import { FORM_ERROR, FORM_LABEL } from "@mms/ui";
-import { cn } from "@mms/ui";
+import { Input } from "@mms/ui/input/Input";
+import { FORM_ERROR, FORM_LABEL } from "@mms/ui/theme/formStyles";
+import { cn } from "@mms/ui/utils";
 
 /** Shared labeled text/email field with optional leading icon — SSOT for auth entry inputs. */
 export function AuthTextField({

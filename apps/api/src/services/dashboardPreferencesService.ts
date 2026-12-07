@@ -5,7 +5,7 @@ import {
   saveDashboardPreferencesCas as saveDashboardPreferencesCasRepo,
   upsertDashboardPreferences,
   evictDashboardPreferencesCache as evictRepoCache,
-} from "../db/repositories/dashboardPreferencesRepository.js";
+} from "../db/ports/dashboardPreferencesPort.js";
 import { createModulePreferencesService } from "../lib/createModulePreferencesService.js";
 import { broadcastCollection } from "../lib/livePush.js";
 import { requireTenant } from "../lib/tenantContext.js";

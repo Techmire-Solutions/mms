@@ -58,8 +58,30 @@ export async function loadAttendanceOverview(
   const dateRangeFilter = sql`${
     range?.dateFrom ? sql`AND a.date_on >= ${range.dateFrom}` : sql``
   } ${range?.dateTo ? sql`AND a.date_on <= ${range.dateTo}` : sql``}`;
-  const sessionClassFilter = classId ? sql`AND sc.id = ${classId}` : sql``;
   const presentOrLate = isAttendedSql("a");
+  const sessionClassFilter = classId ? sql`AND sc.id = ${classId}` : sql``;
+
+  /**
+   * Evaluate the (3-subquery) countable predicate once per attendance row and
+   * reuse the result for class, status, monthly and per-student aggregates. The
+   * previous shape evaluated it in four separate scans of the same window.
+   */
+  await tx.execute(sql`
+    CREATE TEMP TABLE tmp_attendance_countable ON COMMIT DROP AS
+    SELECT
+      a.class_id,
+      a.student_id,
+      a.status,
+      a.date_on,
+      a.student_name,
+      (${isAttendedSql("a")}) AS attended
+    FROM attendance a
+    WHERE a.workspace_subdomain = ${subdomain}
+      AND a.deleted_at IS NULL
+      AND ${countable("a")}
+      ${attendanceClassFilter}
+      ${dateRangeFilter}
+  `);
 
   const classResult = await tx.execute(sql`
     SELECT
@@ -94,36 +116,26 @@ export async function loadAttendanceOverview(
 
   const statusResult = await tx.execute(sql`
     SELECT
-      lower(trim(a.status)) AS status,
+      lower(trim(t.status)) AS status,
       COUNT(*)::int AS count
-    FROM attendance a
-    WHERE a.workspace_subdomain = ${subdomain}
-      AND a.deleted_at IS NULL
-      AND ${countable("a")}
-      ${attendanceClassFilter}
-      ${dateRangeFilter}
+    FROM tmp_attendance_countable t
     GROUP BY 1
     ORDER BY 1
   `);
 
   const monthlyResult = await tx.execute(sql`
     SELECT
-      date_trunc('month', a.date_on)::date AS "monthKey",
-      COUNT(*) FILTER (WHERE ${presentOrLate})::int AS "presentCount",
+      date_trunc('month', t.date_on)::date AS "monthKey",
+      COUNT(*) FILTER (WHERE t.attended)::int AS "presentCount",
       COUNT(*)::int AS total,
       COALESCE(
         ROUND(
-          100.0 * COUNT(*) FILTER (WHERE ${presentOrLate})
+          100.0 * COUNT(*) FILTER (WHERE t.attended)
           / NULLIF(COUNT(*), 0)
         ),
         0
       )::int AS rate
-    FROM attendance a
-    WHERE a.workspace_subdomain = ${subdomain}
-      AND a.deleted_at IS NULL
-      AND ${countable("a")}
-      ${attendanceClassFilter}
-      ${dateRangeFilter}
+    FROM tmp_attendance_countable t
     GROUP BY 1
     ORDER BY 1 ASC
   `);
@@ -134,24 +146,19 @@ export async function loadAttendanceOverview(
   await tx.execute(sql`
     CREATE TEMP TABLE tmp_attendance_student_rates ON COMMIT DROP AS
     SELECT
-      a.student_id AS "studentId",
-      COALESCE(MAX(NULLIF(btrim(a.student_name), '')), 'Unknown') AS name,
-      COUNT(*) FILTER (WHERE ${presentOrLate})::int AS "presentCount",
+      t.student_id AS "studentId",
+      COALESCE(MAX(NULLIF(btrim(t.student_name), '')), 'Unknown') AS name,
+      COUNT(*) FILTER (WHERE t.attended)::int AS "presentCount",
       COUNT(*)::int AS total,
       COALESCE(
         ROUND(
-          100.0 * COUNT(*) FILTER (WHERE ${presentOrLate})
+          100.0 * COUNT(*) FILTER (WHERE t.attended)
           / NULLIF(COUNT(*), 0)
         ),
         0
       )::int AS rate
-    FROM attendance a
-    WHERE a.workspace_subdomain = ${subdomain}
-      AND a.deleted_at IS NULL
-      AND ${countable("a")}
-      ${attendanceClassFilter}
-      ${dateRangeFilter}
-    GROUP BY a.student_id
+    FROM tmp_attendance_countable t
+    GROUP BY t.student_id
   `);
 
   const studentRateResult = await tx.execute(sql`

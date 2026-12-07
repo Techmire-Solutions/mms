@@ -22,9 +22,17 @@ interface BrandingSnapshot {
  * stable-identity contract.
  */
 let cachedSnapshot: BrandingSnapshot | null = null;
+/** Increments on every store event; lets `getSnapshot` skip repeated storage parses. */
+let brandingRevision = 0;
+let cachedRevision = -1;
+let subscriberCount = 0;
 
 function subscribeToBrandingUpdates(onStoreChange: () => void): () => void {
-  const handleUpdate = (): void => onStoreChange();
+  subscriberCount += 1;
+  const handleUpdate = (): void => {
+    brandingRevision += 1;
+    onStoreChange();
+  };
   window.addEventListener("local-database-update", handleUpdate);
   window.addEventListener("storage", handleUpdate);
   window.addEventListener(SETTINGS_PREVIEW_EVENT, handleUpdate);
@@ -34,14 +42,25 @@ function subscribeToBrandingUpdates(onStoreChange: () => void): () => void {
     window.removeEventListener("storage", handleUpdate);
     window.removeEventListener(SETTINGS_PREVIEW_EVENT, handleUpdate);
     unsubscribePlatform();
+    subscriberCount -= 1;
+    // Do not let a cached revision leak across a server render or a later mount
+    // that happens after an unobserved write.
+    if (subscriberCount === 0) cachedRevision = -1;
   };
 }
 
 function getBrandingSnapshot(): BrandingSettings {
+  if (subscriberCount > 0 && cachedSnapshot && cachedRevision === brandingRevision) {
+    return cachedSnapshot.value;
+  }
   const next = getScopedBrandingSettings();
   const raw = JSON.stringify(next);
-  if (cachedSnapshot && cachedSnapshot.raw === raw) return cachedSnapshot.value;
+  if (cachedSnapshot && cachedSnapshot.raw === raw) {
+    cachedRevision = brandingRevision;
+    return cachedSnapshot.value;
+  }
   cachedSnapshot = { raw, value: next };
+  cachedRevision = brandingRevision;
   return next;
 }
 

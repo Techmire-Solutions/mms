@@ -91,7 +91,39 @@ describe("useDashboardSummaryQuery & dashboard query helpers", () => {
       "2026-08-31",
       "admin",
       expect.any(AbortSignal),
+      undefined,
     );
+  });
+
+  it("requests a section subset with its own cache key when the caller passes sections", async () => {
+    fetchDashboardSummaryAsync.mockResolvedValueOnce({ students: { total: 3 } });
+
+    function Probe() {
+      useDashboardSummaryQuery("2026-08-31", "admin", {
+        sections: ["students", "finance", "attendance"],
+        refetchInterval: 0,
+      });
+      return null;
+    }
+    act(() => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <Probe />
+        </QueryClientProvider>,
+      );
+    });
+
+    await vi.waitFor(() =>
+      expect(fetchDashboardSummaryAsync).toHaveBeenCalledWith(
+        "2026-08-31",
+        "admin",
+        expect.any(AbortSignal),
+        ["students", "finance", "attendance"],
+      ),
+    );
+    expect(
+      DASHBOARD_SUMMARY_QUERY_KEY("2026-08-31", ["students", "finance", "attendance"]),
+    ).not.toEqual(DASHBOARD_SUMMARY_QUERY_KEY("2026-08-31"));
   });
 
   it("does not execute query when unauthenticated or explicitly disabled", async () => {

@@ -51,6 +51,19 @@ export async function loadCashMovementCounterparties(
           [...cashAccountIds].map((id) => sql`${id}`),
           sql`, `,
         )})`,
+        // Only counterpart lines of entries that actually carry a cash leg.
+        // Without this EXISTS the loader fetched every non-cash journal line in
+        // the date window and the caller discarded almost all of them.
+        sql`EXISTS (
+          SELECT 1
+          FROM accounting_journal_lines cash_line
+          WHERE cash_line.workspace_subdomain = ${accountingJournalLines.workspaceSubdomain}
+            AND cash_line.entry_id = ${accountingJournalLines.entryId}
+            AND cash_line.account_id IN (${sql.join(
+              [...cashAccountIds].map((id) => sql`${id}`),
+              sql`, `,
+            )})
+        )`,
       ),
     );
   const byEntry = new Map<string, string[]>();

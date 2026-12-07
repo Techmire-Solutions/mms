@@ -127,14 +127,11 @@ export async function queryFilteredMessageLogs(
 
     const whereClause = and(...conditions);
 
-    const countRows = await tx
-      .select({ count: sql<number>`count(*)::int` })
-      .from(messageLogs)
-      .where(whereClause);
-    const total = Number(countRows[0]?.count ?? 0);
-
-    const rows = await tx
+    // `total` rides on the page query as a window, avoiding a second scan of
+    // the (search-heavy) message_logs filter.
+    const rowsWithTotal = await tx
       .select({
+        __listTotal: sql<number>`count(*) over ()::int`,
         id: messageLogs.id,
         workspaceSubdomain: messageLogs.workspaceSubdomain,
         userId: messageLogs.userId,
@@ -165,7 +162,20 @@ export async function queryFilteredMessageLogs(
       .limit(pageSize)
       .offset(offset);
 
-    const logs = rows.map(logRowToRecord);
+    let total = Number(
+      (rowsWithTotal[0] as { __listTotal?: number } | undefined)?.__listTotal ?? 0,
+    );
+    if (rowsWithTotal.length === 0 && page > 1) {
+      const countRows = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(messageLogs)
+        .where(whereClause);
+      total = Number(countRows[0]?.count ?? 0);
+    }
+    const logs = rowsWithTotal.map((row) => {
+      const { __listTotal: _ignored, ...record } = row as Record<string, unknown>;
+      return logRowToRecord(record as Parameters<typeof logRowToRecord>[0]);
+    });
 
     return {
       logs,

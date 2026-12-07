@@ -1,5 +1,5 @@
 import crypto, { createCipheriv, createDecipheriv } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { activeDb } from "@mms/db/client";
 import { cryptoShreddingKeys } from "@mms/db/schema/auditTrail";
 import { decryptSecretAtRest, encryptSecretAtRest } from "./cryptoAtRest.js";
@@ -165,6 +165,82 @@ export async function encryptSubjectAuditState(
 ): Promise<string | null> {
   if (canonical === null) return null;
   return (await encryptSubjectData(workspaceSubdomain, subjectId, canonical)) ?? null;
+}
+
+/** The subject id encoded in a stored `enc:subject:` state, or null. */
+export function parseEncryptedSubjectState(stored: string | null): { subjectId: string } | null {
+  if (!stored || !stored.startsWith(SUBJECT_ENC_PREFIX)) return null;
+  const encodedSubject = stored.slice(SUBJECT_ENC_PREFIX.length).split(":")[0];
+  if (!encodedSubject) return null;
+  return { subjectId: decodeSubject(encodedSubject) };
+}
+
+/**
+ * Batch-loads subject envelope keys for an export page.
+ *
+ * A per-row `decryptSubjectAuditState` resolved the key with one query per row
+ * (up to two per event). Batch consumers collect the page's subject ids and load
+ * them in one query, then decrypt locally.
+ */
+export async function getExistingSubjectKeysBatch(
+  workspaceSubdomain: string,
+  subjectIds: readonly string[],
+): Promise<Map<string, Buffer | null>> {
+  const tenant = workspaceSubdomain.trim().toLowerCase();
+  const unique = [...new Set(subjectIds.map((id) => id.trim()).filter((id) => id.length > 0))];
+  const keys = new Map<string, Buffer | null>();
+  if (unique.length === 0) return keys;
+
+  const rows = await activeDb()
+    .select({
+      subjectId: cryptoShreddingKeys.subjectId,
+      encryptedKey: cryptoShreddingKeys.encryptedKey,
+      status: cryptoShreddingKeys.status,
+    })
+    .from(cryptoShreddingKeys)
+    .where(
+      and(
+        eq(cryptoShreddingKeys.workspaceSubdomain, tenant),
+        inArray(cryptoShreddingKeys.subjectId, unique),
+      ),
+    );
+
+  for (const row of rows) {
+    if (row.status === "SHREDDED") {
+      keys.set(row.subjectId, null);
+      continue;
+    }
+    const decryptedHex = decryptSecretAtRest(row.encryptedKey);
+    keys.set(row.subjectId, decryptedHex ? Buffer.from(decryptedHex, "hex") : null);
+  }
+  return keys;
+}
+
+/** Decrypts a stored subject state with an already-loaded envelope key. */
+export function decryptSubjectAuditStateWithKey(
+  stored: string | null,
+  key: Buffer | null,
+): string | null {
+  if (!stored || !stored.startsWith(SUBJECT_ENC_PREFIX)) return stored;
+  if (!key) return "[DATA_SHREDDED]";
+  const parts = stored.slice(SUBJECT_ENC_PREFIX.length).split(":");
+  if (parts.length < 4) return null;
+  try {
+    const dataHex = parts.pop()!;
+    const tagHex = parts.pop()!;
+    const ivHex = parts.pop()!;
+    const decipher = createDecipheriv(ALGORITHM, key, Buffer.from(ivHex, "hex"));
+    decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+    return Buffer.concat([decipher.update(Buffer.from(dataHex, "hex")), decipher.final()]).toString(
+      "utf8",
+    );
+  } catch (error) {
+    logger.warn(
+      { err: error instanceof Error ? error.message : String(error) },
+      "[subject-key] decrypt with loaded key failed",
+    );
+    return "[DATA_SHREDDED]";
+  }
 }
 
 /**

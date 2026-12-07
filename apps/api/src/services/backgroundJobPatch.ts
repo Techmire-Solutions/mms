@@ -1,10 +1,11 @@
-import { and, eq } from "drizzle-orm";
 import type { BackgroundJobRecord } from "@mms/contracts";
-import { withTenant } from "@mms/db/context";
-import { backgroundJobs } from "@mms/db/schema";
+import { patchBackgroundJobRow } from "../db/ports/backgroundJobsPort.js";
 import { rowToJobRecord } from "./backgroundJobService.js";
 
-/** Patches a background-job row inside its tenant transaction. */
+/**
+ * Patches a background-job row inside its tenant transaction. Storage access goes
+ * through `db/ports/backgroundJobsPort.ts` (`mms-structure-naming.mdc` §1).
+ */
 export async function patchJob(
   tenantId: string,
   _userId: string,
@@ -53,13 +54,7 @@ export async function patchJob(
     updateValues.deadLetteredAt = patch.deadLetteredAt;
   }
 
-  const [updated] = await withTenant(tenantId, async (tx) => {
-    return tx
-      .update(backgroundJobs)
-      .set(updateValues)
-      .where(and(eq(backgroundJobs.tenantId, tenantId), eq(backgroundJobs.id, jobId)))
-      .returning();
-  });
+  const updated = await patchBackgroundJobRow(tenantId, jobId, updateValues);
 
   if (!updated) {
     throw new Error(`Background job ${jobId} not found for tenant ${tenantId}`);

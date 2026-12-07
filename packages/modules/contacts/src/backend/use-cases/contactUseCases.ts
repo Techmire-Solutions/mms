@@ -38,7 +38,9 @@ export function createContactsUseCases(repo: ContactsRepository = contactsReposi
       loadUseCases.loadContactsByIdsForTenant(tenant, ids, repo),
     loadContactsSummaryByIdsForTenant: (tenant: string, ids: string[]) =>
       loadUseCases.loadContactsSummaryByIdsForTenant(tenant, ids, repo),
-    loadContactsCommandMetrics: () => loadUseCases.loadContactsCommandMetrics(repo),
+    loadContactsCommandMetrics: (
+      options?: Parameters<typeof loadUseCases.loadContactsCommandMetrics>[1],
+    ) => loadUseCases.loadContactsCommandMetrics(repo, options),
     loadContactRuntimeDefaults: () => loadUseCases.loadContactRuntimeDefaults(),
     loadContactsReportAnalytics: (
       options?: Parameters<typeof loadUseCases.loadContactsReportAnalytics>[0],

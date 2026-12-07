@@ -10,7 +10,7 @@ import {
   getEmailIntegrationRow,
   upsertEmailIntegrationConfigRow,
   upsertEmailIntegrationSecretsRow,
-} from "../../db/repositories/emailIntegrationRepository.js";
+} from "../../db/ports/emailIntegrationPort.js";
 import { type EmailIntegrationRow } from "@mms/db/schema/messaging";
 
 function rowToConfig(row: EmailIntegrationRow): EmailIntegrationConfig {

@@ -7,8 +7,9 @@ import { AuthPasswordField } from "@mms/fe-core/entry";
 import { AuthSubmitButton } from "@mms/fe-core/entry";
 import { AuthStatusBanner } from "@mms/fe-core/entry";
 import { ROUTES } from "@mms/fe-core/config/routes";
+import { ensureDashboardEnglishModulePack } from "@mms/fe-core/i18n";
 import { apexUrl } from "@mms/fe-core/config/tenantConfig";
-import { CheckboxField } from "@mms/ui";
+import { CheckboxField } from "@mms/ui/input/CheckboxField";
 import { useTenantLoginController } from "./useTenantLoginController";
 
 export default function Login(): React.ReactElement {
@@ -34,6 +35,11 @@ export default function Login(): React.ReactElement {
   } = useTenantLoginController();
 
   const pageTitle = formatEntryTitle(t("auth.signInTitle"), t("entry.productName"));
+  // Start the post-login module dictionary while the user is still typing, so
+  // the authenticated shell does not wait for a cold 109 KB fetch on redirect.
+  const warmModulePack = React.useCallback(() => {
+    void ensureDashboardEnglishModulePack().catch(() => undefined);
+  }, []);
 
   return (
     <>
@@ -64,6 +70,8 @@ export default function Login(): React.ReactElement {
         }
       >
         <form
+          onFocus={warmModulePack}
+          onPointerDown={warmModulePack}
           onSubmit={(event) => void handleSubmit(event)}
           className="space-y-4"
           noValidate

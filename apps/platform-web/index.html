@@ -13,9 +13,159 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0f766e" />
     <title>MMS — Platform</title>
+    <script src="/theme-init.js" defer></script>
   </head>
   <body>
-    <div id="root"></div>
+    <noscript>
+      <div style="padding: 2rem; text-align: center; font-family: system-ui, sans-serif">
+        <h2>JavaScript Required</h2>
+        <p>Please enable JavaScript in your browser to access the platform console.</p>
+      </div>
+    </noscript>
+    <div id="root">
+      <!-- Pre-React boot skeleton: keeps the first paint stable while the console
+           bundle loads instead of showing a blank page. Removed on mount. -->
+      <div class="mms-apex-boot" aria-hidden="true">
+        <style>
+          :root {
+            --mms-boot-bg: #fbf9f4;
+            --mms-boot-card: #ffffff;
+            --mms-boot-border: rgba(0, 0, 0, 0.08);
+            --mms-boot-muted: rgba(0, 0, 0, 0.06);
+          }
+          html.dark,
+          .dark {
+            --mms-boot-bg: #171410;
+            --mms-boot-card: #221e1a;
+            --mms-boot-border: rgba(255, 255, 255, 0.08);
+            --mms-boot-muted: rgba(255, 255, 255, 0.06);
+          }
+          body {
+            background-color: var(--mms-boot-bg);
+            margin: 0;
+          }
+          .mms-apex-boot {
+            min-height: 100vh;
+            background-color: var(--mms-boot-bg);
+            font-family:
+              system-ui,
+              -apple-system,
+              BlinkMacSystemFont,
+              "Segoe UI",
+              Roboto,
+              sans-serif;
+            display: flex;
+            flex-direction: column;
+          }
+          .mms-apex-topbar {
+            height: 56px;
+            border-bottom: 1px solid var(--mms-boot-border);
+            background-color: var(--mms-boot-card);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            box-sizing: border-box;
+          }
+          .mms-apex-main {
+            flex: 1;
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-sizing: border-box;
+          }
+          .mms-apex-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+          }
+          @media (min-width: 768px) {
+            .mms-apex-grid {
+              grid-template-columns: repeat(4, minmax(0, 1fr));
+              gap: 16px;
+            }
+          }
+          .mms-apex-card {
+            border-radius: 16px;
+            border: 1px solid var(--mms-boot-border);
+            background-color: var(--mms-boot-card);
+            padding: 18px;
+            min-height: 112px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            box-sizing: border-box;
+          }
+          .mms-apex-shimmer {
+            background-color: var(--mms-boot-muted);
+            border-radius: 6px;
+          }
+          @media (prefers-reduced-motion: no-preference) {
+            .mms-apex-pulse {
+              animation: mms-apex-fade 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
+          }
+          @keyframes mms-apex-fade {
+            0%,
+            100% {
+              opacity: 1;
+            }
+            50% {
+              opacity: 0.55;
+            }
+          }
+        </style>
+        <header class="mms-apex-topbar">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <div
+              class="mms-apex-shimmer"
+              style="width: 36px; height: 36px; border-radius: 8px"
+            ></div>
+            <div class="mms-apex-shimmer" style="width: 128px; height: 18px"></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <div
+              class="mms-apex-shimmer"
+              style="width: 36px; height: 36px; border-radius: 8px"
+            ></div>
+            <div
+              class="mms-apex-shimmer"
+              style="width: 36px; height: 36px; border-radius: 8px"
+            ></div>
+          </div>
+        </header>
+        <main class="mms-apex-main mms-apex-pulse">
+          <div class="mms-apex-shimmer" style="width: 240px; height: 26px"></div>
+          <div class="mms-apex-grid">
+            <div class="mms-apex-card">
+              <div class="mms-apex-shimmer" style="width: 80px; height: 24px"></div>
+              <div class="mms-apex-shimmer" style="width: 110px; height: 12px"></div>
+            </div>
+            <div class="mms-apex-card">
+              <div class="mms-apex-shimmer" style="width: 80px; height: 24px"></div>
+              <div class="mms-apex-shimmer" style="width: 110px; height: 12px"></div>
+            </div>
+            <div class="mms-apex-card">
+              <div class="mms-apex-shimmer" style="width: 80px; height: 24px"></div>
+              <div class="mms-apex-shimmer" style="width: 110px; height: 12px"></div>
+            </div>
+            <div class="mms-apex-card">
+              <div class="mms-apex-shimmer" style="width: 80px; height: 24px"></div>
+              <div class="mms-apex-shimmer" style="width: 110px; height: 12px"></div>
+            </div>
+          </div>
+          <div class="mms-apex-card" style="min-height: 220px">
+            <div class="mms-apex-shimmer" style="width: 180px; height: 18px"></div>
+            <div class="mms-apex-shimmer" style="width: 100%; height: 120px"></div>
+          </div>
+        </main>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

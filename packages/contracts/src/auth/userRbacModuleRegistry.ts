@@ -3,7 +3,8 @@
  * @description Single source of truth for RBAC permission modules and system-settings integration.
  */
 
-import { SYSTEM_MODULES_BY_ID, normalizeEnabledModules } from "../settings/settingsTypes.js";
+import { SYSTEM_MODULES_BY_ID } from "../settings/globalSettingsModuleRegistry.js";
+import { normalizeEnabledModules } from "../settings/globalSettingsCore.js";
 import type { RbacModuleDef } from "./userEntityTypes.js";
 
 /** Canonical tuple of all 19 RBAC module identifiers (includes Tasks elevate capability). */

@@ -1,7 +1,8 @@
 import React from "react";
 import { ShieldCheck } from "lucide-react";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { FieldErrorMessage, OtpInput } from "@mms/ui";
+import { FieldErrorMessage } from "@mms/ui/input/FormField";
+import { OtpInput } from "@mms/ui/input/OtpInput";
 import { AuthSubmitButton, AuthResendCodeControl, AuthBackLink } from "@mms/fe-core/entry";
 import { AuthStatusBanner } from "@mms/fe-core/entry";
 import { PlatformAuthForm } from "@/platform/features/auth/steps/PlatformAuthForm";

@@ -52,8 +52,7 @@ describe("Faculty repository review regressions", () => {
       updatedBy: null,
     };
     tx.execute
-      .mockResolvedValueOnce({ rows: [{ count: 1 }] }) // count
-      .mockResolvedValueOnce({ rows: [stored] }) // page
+      .mockResolvedValueOnce({ rows: [{ ...stored, __listTotal: 1 }] }) // page + window total
       .mockResolvedValueOnce({ rows: [] }) // subordinate batch
       .mockResolvedValue({ rows: [] }); // hydrate appointments if any
     tx.select.mockImplementation(() => {

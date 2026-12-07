@@ -49,6 +49,14 @@ export const tenantNotifications = pgTable(
       table.workspaceSubdomain,
       table.recipientUserId,
     ),
+    // Permission-audience branch of `visibleTo` (the unread badge query): without
+    // it the only usable predicate is the 90-day `created_at` range, and every
+    // candidate row is rechecked against the caller's ~68 permissions.
+    index("tenant_notifications_workspace_audience_created_idx").on(
+      table.workspaceSubdomain,
+      table.audiencePermission,
+      sql`${table.createdAt} DESC`,
+    ),
   ],
 );
 

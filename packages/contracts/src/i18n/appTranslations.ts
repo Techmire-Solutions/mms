@@ -1,8 +1,9 @@
-import { APP_TRANSLATIONS_EN } from "./appTranslationsEn.js";
+import { APP_TRANSLATIONS_EN_CORE } from "./appTranslationsEnCore.js";
+import type { APP_TRANSLATIONS_EN } from "./appTranslationsEn.js";
 import { normalizeAppLanguage, getIntlLocaleForLanguage } from "../core/languageUtils.js";
 import { normalizeModuleTierTabId } from "../settings/moduleTierTabs.js";
 
-export { APP_TRANSLATIONS_EN };
+export { APP_TRANSLATIONS_EN_CORE };
 
 /** App-wide UI string keys (navigation, settings shell, auth, module tiers). */
 export type AppTranslationKey = keyof typeof APP_TRANSLATIONS_EN;
@@ -38,15 +39,47 @@ export type TranslationArgs<K extends AppTranslationKey> = [AppTranslationKey] e
     ? [params?: never]
     : [params: Record<ExtractPlaceholders<(typeof APP_TRANSLATIONS_EN)[K]>, string | number>];
 
-// Global runtime cache for loaded translation packs.
-// English is statically loaded by default.
+// Global runtime cache for loaded translation packs. The English entry pack is
+// statically loaded; tenant module strings are registered by `ensureEnglishModulePack`
+// after authentication so they stay off the login/entry payload.
 const TRANSLATION_CACHE: Record<string, Record<string, string>> = {
-  en: APP_TRANSLATIONS_EN,
+  en: APP_TRANSLATIONS_EN_CORE as Record<string, string>,
 };
+
+const packListeners = new Set<() => void>();
+let packRevision = 0;
+
+function notifyLanguagePackChanged(): void {
+  packRevision += 1;
+  for (const listener of packListeners) listener();
+}
+
+/** Subscribe to pack registrations/merges so providers can re-render with new strings. */
+export function subscribeLanguagePack(listener: () => void): () => void {
+  packListeners.add(listener);
+  return () => packListeners.delete(listener);
+}
+
+/** Monotonic revision used with `useSyncExternalStore`. */
+export function getLanguagePackRevision(): number {
+  return packRevision;
+}
 
 /** Registers an asynchronously-loaded language translation dictionary pack. */
 export function registerLanguagePack(lang: string, dict: Record<string, string>): void {
   TRANSLATION_CACHE[lang] = dict;
+  notifyLanguagePackChanged();
+}
+
+/** Merges a partial pack over whatever is already registered for the language. */
+export function mergeLanguagePack(lang: string, dict: Record<string, string>): void {
+  TRANSLATION_CACHE[lang] = { ...(TRANSLATION_CACHE[lang] ?? {}), ...dict };
+  notifyLanguagePackChanged();
+}
+
+/** True when the active English pack already has this key (core or loaded modules). */
+export function hasTranslationKey(key: string): boolean {
+  return TRANSLATION_CACHE.en[key] !== undefined;
 }
 
 /** Resolves an app-wide UI string for the active language (falls back to English). */

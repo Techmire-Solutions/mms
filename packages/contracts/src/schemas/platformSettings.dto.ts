@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { LLM_PROVIDER_KEYS, llmConfigInputSchema } from "../auth/llmSettingsTypes.js";
-import { platformBrandingUpdateSchema } from "../branding/platformBrandingTypes.js";
+import { platformBrandingUpdateSchema } from "../branding/platformBrandingSchemas.js";
 import { DATE_FORMAT_PRESET_IDS } from "../core/dateFormatPresets.js";
 import { THEME_MODE_VALUES } from "../settings/globalSettingsThemeUtils.js";
 import { platformConfigBackupApplyResultSchema } from "../backup/platformConfigBackupTypes.js";

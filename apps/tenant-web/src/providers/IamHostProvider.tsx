@@ -14,7 +14,7 @@ import { useTenantProfile } from "@/tenant/hooks/useTenantProfile";
 import * as reportDateUtils from "@mms/mod-analytics/frontend/tenant/lib/reportDateUtils";
 import ContactPicker from "@/components/contactLink/ContactPicker";
 import { TenantMessageComposerLauncher } from "@/tenant/components/messaging/TenantMessageComposerLauncher";
-import { ReportDataGridContainer } from "@/tenant/components/moduleReports";
+import { ReportDataGridContainer } from "@/tenant/components/lazyModuleReports";
 
 /** Binds the app's RBAC, config, collections, composer and reports surfaces into the IAM host. */
 export function IamHostBridge({ children }: { children: React.ReactNode }): React.JSX.Element {

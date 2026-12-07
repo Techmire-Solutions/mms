@@ -8,6 +8,7 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import type { AppTranslationKey } from "@mms/contracts";
 import { isNavPathActive } from "@/lib/config/routes";
 import { AppSidebarNav, type AppNavSection } from "@mms/fe-core/components/AppSidebarNav";
+import { prefetchPlatformRoute } from "@/platform/routes/routePrefetch";
 
 const SECTION_LABEL_KEYS: Record<PlatformNavSection, AppTranslationKey | null> = {
   overview: "platform.nav.sectionOverview",
@@ -66,6 +67,7 @@ export function PlatformSidebarNav({
       isMobile={isMobile}
       reducedMotion={reducedMotion}
       collapsedTooltips
+      onPrefetch={prefetchPlatformRoute}
       dir="ltr"
       layoutId="platform-sidebar-indicator"
       centerIconWhenCollapsed

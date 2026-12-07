@@ -508,9 +508,10 @@ describe("DatePicker Component", () => {
         triggerButton.click();
       });
 
-      // Year grid is visible
-      const yearGrid = document.body.querySelector('[role="grid"]');
-      expect(yearGrid).not.toBeNull();
+      // The year grid chunk is lazy; wait for it to resolve before asserting.
+      await vi.waitFor(() => {
+        expect(document.body.querySelector('[role="grid"]')).not.toBeNull();
+      });
 
       // Decade range header
       expect(document.body.textContent).toContain("2020 – 2031");

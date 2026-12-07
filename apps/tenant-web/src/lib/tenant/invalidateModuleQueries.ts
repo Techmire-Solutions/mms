@@ -27,6 +27,23 @@ import {
 } from "@/tenant/hooks/collections/dashboard";
 
 /**
+ * True when something actually observes the composite dashboard summary.
+ *
+ * Every tenant page mounts the shell notification bell, which used to pull the
+ * 10-section `/api/dashboard/summary`; that made every collection event from
+ * every client invalidate (and refetch) the aggregate everywhere. When no
+ * summary observer is mounted there is nothing to refresh, so the invalidate is
+ * skipped. Clients without a query cache (tests, non-Query hosts) keep the old
+ * behaviour.
+ */
+function dashboardSummaryIsObserved(queryClient: QueryClient): boolean {
+  const cache = queryClient.getQueryCache?.();
+  if (!cache) return true;
+  const query = cache.find({ queryKey: DASHBOARD_SUMMARY_QUERY_KEY_ROOT });
+  return (query?.getObserversCount() ?? 0) > 0;
+}
+
+/**
  * Dynamically loaded dispatcher for live WebSocket collection invalidations.
  * Kept in an isolated chunk so the WebSocket listener hook does not statically
  * bundle all 15 module query invalidators into the initial entry path.
@@ -40,10 +57,12 @@ export function invalidateModuleQueries(queryClient: QueryClient, key: string): 
     key !== "message_logs" &&
     key !== "message_templates"
   ) {
-    void queryClient.invalidateQueries({ queryKey: DASHBOARD_SUMMARY_QUERY_KEY_ROOT });
-    // Reports widgets are server-side aggregates over these same collections;
-    // nothing invalidated them before, so edited charts showed stale numbers.
-    void queryClient.invalidateQueries({ queryKey: DYNAMIC_WIDGET_AGGREGATES_QUERY_KEY });
+    if (dashboardSummaryIsObserved(queryClient)) {
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_SUMMARY_QUERY_KEY_ROOT });
+      // Reports widgets are server-side aggregates over these same collections;
+      // nothing invalidated them before, so edited charts showed stale numbers.
+      void queryClient.invalidateQueries({ queryKey: DYNAMIC_WIDGET_AGGREGATES_QUERY_KEY });
+    }
   }
 
   switch (key) {

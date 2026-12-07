@@ -1,12 +1,10 @@
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useFinanceCurrency } from "@/hooks/useCurrency";
+import { todayISO } from "@mms/contracts";
 import { usePermissions } from "@/tenant/hooks/usePermissions";
-import { useModuleAccess } from "@/tenant/hooks/useModuleAccess";
 import { resolveDashboardRole } from "@/lib/dashboardRole";
-import {
-  useDashboardData,
-  useDashboardPreferencesQuery,
-} from "@/tenant/hooks/collections/dashboard";
+import { useDashboardPreferencesQuery } from "@/tenant/hooks/collections/dashboard";
+import { useDashboardSummaryQuery } from "@mms/mod-analytics/frontend/tenant/features/dashboard/hooks/useDashboardSummaryQuery";
 import {
   buildDashboardNotifications,
   type DashboardNotificationItem,
@@ -28,19 +26,21 @@ export interface TenantNotification extends DashboardNotificationItem {
 export function useTenantNotifications() {
   const { t } = useTranslation();
   const { can } = usePermissions();
-  const { effectiveModules } = useModuleAccess();
   const { formatCurrency } = useFinanceCurrency();
   const { data: preferences } = useDashboardPreferencesQuery();
   const dashboardRole = resolveDashboardRole(can);
-  // The shell renders on every page, so it must obey the same module gate as the dashboard:
-  // without `effectiveModules`/`can` the fallback metrics request every role-permitted module,
-  // including modules disabled for this workspace (e.g. finance → 403 on /api/finance/metrics).
-  const { financeMetrics, attendanceMetrics, studentMetricsInactive } = useDashboardData(
-    [],
-    dashboardRole,
-    effectiveModules,
-    can,
-  );
+  // The bell needs exactly three numbers. Ask the composite summary for only
+  // those sections (the server intersects with the caller's readable modules,
+  // so a disabled/unreadable module simply comes back absent) instead of
+  // mounting the full 10-section dashboard aggregate on every page — and do not
+  // poll it: realtime events invalidate it, and the badge refreshes on focus.
+  const { summary } = useDashboardSummaryQuery(todayISO(), dashboardRole, {
+    sections: ["students", "finance", "attendance"],
+    refetchInterval: 0,
+  });
+  const financeMetrics = summary?.finance;
+  const attendanceMetrics = summary?.attendance;
+  const studentMetricsInactive = summary?.students?.inactive ?? 0;
   const { isRead, markRead, markAllRead } = useNotificationReadState();
   const stored = useStoredNotifications();
 

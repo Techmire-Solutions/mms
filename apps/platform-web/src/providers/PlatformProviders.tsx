@@ -1,7 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { BrowserRouter as Router } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { translateAppParams, type AppTranslationKey, type TranslationArgs } from "@mms/contracts";
+import {
+  translateAppParams,
+  hasTranslationKey,
+  getLanguagePackRevision,
+  subscribeLanguagePack,
+  type AppTranslationKey,
+  type TranslationArgs,
+} from "@mms/contracts";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 import {
   TranslationProvider as FeTranslationProvider,
@@ -10,17 +17,23 @@ import {
 } from "@mms/fe-core/i18n";
 import { applyDocumentLanguage } from "@mms/fe-core/i18n/documentLanguage";
 import { ensureLocaleFontsLoaded } from "@mms/fe-core/i18n/localeFonts";
-import { warnIfKeyMissingAtRuntime } from "@mms/fe-core/i18n/translationContextHelpers";
+import {
+  ensureEnglishModulePack,
+  warnIfKeyMissingAtRuntime,
+} from "@mms/fe-core/i18n/translationContextHelpers";
 import {
   getPlatformBrandingState,
   subscribePlatformBranding,
 } from "@mms/fe-core/lib/platformBrandingStore";
 import { queryClientInstance } from "@mms/fe-core/query/queryClient";
-import { Button, UiConfigProvider } from "@mms/ui";
+import { Button } from "@mms/ui/button/Button";
+import { UiConfigProvider } from "@mms/ui/theme/UiConfigContext";
 import { AuthProvider } from "@/lib/contexts/AuthContext";
 import { TenantProvider } from "@/lib/contexts/TenantContext";
 
-const LazyToaster = React.lazy(() => import("@mms/ui").then((m) => ({ default: m.Toaster })));
+const LazyToaster = React.lazy(() =>
+  import("@mms/ui/toast/Toaster").then((m) => ({ default: m.Toaster })),
+);
 
 function PlatformTranslationBridge({ children }: { children: React.ReactNode }): React.JSX.Element {
   const platformBranding = useSyncExternalStore(
@@ -40,14 +53,24 @@ function PlatformTranslationBridge({ children }: { children: React.ReactNode }):
     }
   }, []);
 
+  const packRevision = useSyncExternalStore(
+    subscribeLanguagePack,
+    getLanguagePackRevision,
+    getLanguagePackRevision,
+  );
   const t = useCallback(
     <K extends AppTranslationKey>(key: K, ...args: TranslationArgs<K>): string => {
+      void packRevision;
       warnIfKeyMissingAtRuntime(key);
       if (key === "entry.productName" && productName) return productName;
       if (key === "platform.consoleTitle" && consoleTitle) return consoleTitle;
-      return translateAppParams(key, "en", ...args);
+      const text = translateAppParams(key, "en", ...args);
+      if (text === key && !hasTranslationKey(key)) {
+        void ensureEnglishModulePack().catch(() => undefined);
+      }
+      return text;
     },
-    [productName, consoleTitle],
+    [productName, consoleTitle, packRevision],
   );
 
   const value = useMemo<TranslationContextValue>(

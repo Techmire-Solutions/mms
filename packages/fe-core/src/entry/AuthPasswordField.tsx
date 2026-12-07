@@ -1,8 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { PasswordInput } from "@mms/fe-core/components/PasswordInput";
-import { FORM_ERROR } from "@mms/ui";
-import { cn } from "@mms/ui";
+import { FORM_ERROR } from "@mms/ui/theme/formStyles";
+import { cn } from "@mms/ui/utils";
 
 export function AuthForgotPasswordLink({
   to,

@@ -1,16 +1,28 @@
 import * as React from "react";
 import { Calendar as CalendarIcon, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@mms/ui";
-import { YearPickerGrid } from "./YearPickerGrid";
 import { cn } from "@mms/ui";
 import { useTranslation } from "../i18n";
 import { useDatePickerState } from "./useDatePickerState";
-import { DatePickerCalendarContent } from "./DatePickerCalendarContent";
 import { keepOpenForChrome, resolveDatePickerHiddenValue } from "@mms/ui/app/datePickerBounds";
 import type { DatePickerProps } from "@mms/ui/app/datePickerTypes";
 import { isImeSafeEnter } from "@mms/ui";
 
 export type { DatePickerProps };
+
+/**
+ * The calendar grid (react-day-picker + the month/year chrome) is only needed
+ * once the popover opens. Loading it lazily keeps ~27 KB gzip of calendar code
+ * off every page that merely renders a date field/filter bar.
+ */
+const YearPickerGrid = React.lazy(() =>
+  import("./YearPickerGrid").then((m) => ({ default: m.YearPickerGrid })),
+);
+const DatePickerCalendarContent = React.lazy(() =>
+  import("./DatePickerCalendarContent").then((m) => ({
+    default: m.DatePickerCalendarContent,
+  })),
+);
 
 export function DatePicker({
   ref,
@@ -124,41 +136,50 @@ export function DatePicker({
             onInteractOutside={(e) => keepOpenForChrome(e, rootRef.current)}
             onFocusOutside={(e) => keepOpenForChrome(e, rootRef.current)}
           >
-            {state.isYearMode ? (
-              <YearPickerGrid
-                selectedYear={state.selectedYear}
-                yearPageStart={state.yearPageStart}
-                minYear={state.resolvedMinYear}
-                maxYear={state.resolvedMaxYear}
-                onSelectYear={state.handleSelectYear}
-                onPreviousPage={state.goToPreviousYearPage}
-                onNextPage={state.goToNextYearPage}
-                onClear={state.handleClear}
-                onSelectThisYear={state.handleSelectThisYear}
-                isThisYearAllowed={state.isThisYearAllowed}
-                hasValue={Boolean(value)}
-                disabled={disabled}
-              />
-            ) : (
-              <DatePickerCalendarContent
-                dateValue={state.dateValue}
-                displayMonth={state.displayMonth}
-                setDisplayMonth={state.setDisplayMonth}
-                disabledDays={state.disabledDays}
-                holidays={holidays}
-                startMonth={state.startMonth}
-                endMonth={state.endMonth}
-                handleSelect={state.handleSelect}
-                handleClear={state.handleClear}
-                handleSelectToday={state.handleSelectToday}
-                handleSelectYesterday={state.handleSelectYesterday}
-                isTodayAllowed={state.isTodayAllowed}
-                isYesterdayAllowed={state.isYesterdayAllowed}
-                hasValue={Boolean(value)}
-                disabled={disabled}
-                t={t}
-              />
-            )}
+            <React.Suspense
+              fallback={
+                <div
+                  className="h-72 w-72 animate-pulse rounded-xl bg-muted/40"
+                  aria-hidden="true"
+                />
+              }
+            >
+              {state.isYearMode ? (
+                <YearPickerGrid
+                  selectedYear={state.selectedYear}
+                  yearPageStart={state.yearPageStart}
+                  minYear={state.resolvedMinYear}
+                  maxYear={state.resolvedMaxYear}
+                  onSelectYear={state.handleSelectYear}
+                  onPreviousPage={state.goToPreviousYearPage}
+                  onNextPage={state.goToNextYearPage}
+                  onClear={state.handleClear}
+                  onSelectThisYear={state.handleSelectThisYear}
+                  isThisYearAllowed={state.isThisYearAllowed}
+                  hasValue={Boolean(value)}
+                  disabled={disabled}
+                />
+              ) : (
+                <DatePickerCalendarContent
+                  dateValue={state.dateValue}
+                  displayMonth={state.displayMonth}
+                  setDisplayMonth={state.setDisplayMonth}
+                  disabledDays={state.disabledDays}
+                  holidays={holidays}
+                  startMonth={state.startMonth}
+                  endMonth={state.endMonth}
+                  handleSelect={state.handleSelect}
+                  handleClear={state.handleClear}
+                  handleSelectToday={state.handleSelectToday}
+                  handleSelectYesterday={state.handleSelectYesterday}
+                  isTodayAllowed={state.isTodayAllowed}
+                  isYesterdayAllowed={state.isYesterdayAllowed}
+                  hasValue={Boolean(value)}
+                  disabled={disabled}
+                  t={t}
+                />
+              )}
+            </React.Suspense>
           </PopoverContent>
         </Popover>
 

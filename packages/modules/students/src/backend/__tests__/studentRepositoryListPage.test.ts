@@ -80,7 +80,12 @@ describe("listStudentsPage", () => {
   });
 
   it("pages with offset/limit and derives hasMore from the count", async () => {
-    mocks.selectResults = [[{ count: 120 }], [{ id: "s-1" }, { id: "s-2" }]];
+    mocks.selectResults = [
+      [
+        { id: "s-1", __listTotal: 120 },
+        { id: "s-2", __listTotal: 120 },
+      ],
+    ];
 
     const page = await listStudentsPage("demo", { page: 2, limit: 25 });
 
@@ -88,9 +93,9 @@ describe("listStudentsPage", () => {
     expect(page.limit).toBe(25);
     expect(page.total).toBe(120);
     expect(page.hasMore).toBe(true);
-    expect(mocks.captured[1]?.offset).toBe(25);
-    expect(mocks.captured[1]?.limit).toBe(25);
-    expect(mocks.captured[1]?.orderBy).toEqual(expect.any(String));
+    expect(mocks.captured[0]?.offset).toBe(25);
+    expect(mocks.captured[0]?.limit).toBe(25);
+    expect(mocks.captured[0]?.orderBy).toEqual(expect.any(String));
   });
 
   it("skips the count query when skipCount is set", async () => {
@@ -174,18 +179,18 @@ describe("listStudentsPage", () => {
   });
 
   it("opts into soft-deleted rows for trash paging", async () => {
-    mocks.selectResults = [[{ count: 0 }], []];
+    mocks.selectResults = [[]];
     await listStudentsPage("demo", { page: 1, limit: 10, includeDeleted: true });
     expect(mocks.enableIncludeDeleted).toHaveBeenCalledTimes(1);
 
     mocks.enableIncludeDeleted.mockClear();
-    mocks.selectResults = [[{ count: 0 }], []];
+    mocks.selectResults = [[]];
     await listStudentsPage("demo", { page: 1, limit: 10 });
     expect(mocks.enableIncludeDeleted).not.toHaveBeenCalled();
   });
 
   it("hydrates the page rows before returning them", async () => {
-    mocks.selectResults = [[{ count: 1 }], [{ id: "s-1" }]];
+    mocks.selectResults = [[{ id: "s-1", __listTotal: 1 }]];
     mocks.hydrate.mockResolvedValueOnce([{ id: "s-1", name: "Hydrated" }]);
 
     const page = await listStudentsPage("demo", { page: 1, limit: 10 });
@@ -195,13 +200,13 @@ describe("listStudentsPage", () => {
   });
 
   it("joins contacts only when the query needs contact-derived filters", async () => {
-    mocks.selectResults = [[{ count: 0 }], []];
+    mocks.selectResults = [[]];
     await listStudentsPage("demo", { page: 1, limit: 10, search: "ali" });
-    expect(mocks.captured.length).toBe(2);
+    expect(mocks.captured.length).toBe(1);
 
     mocks.captured = [];
-    mocks.selectResults = [[{ count: 0 }], []];
+    mocks.selectResults = [[]];
     await listStudentsPage("demo", { page: 1, limit: 10 });
-    expect(mocks.captured.length).toBe(2);
+    expect(mocks.captured.length).toBe(1);
   });
 });

@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Loader2, RefreshCw, type LucideIcon } from "lucide-react";
-import { Button } from "@mms/ui";
+import { Button } from "@mms/ui/button/Button";
 
 export function AuthBackLink({
   to,

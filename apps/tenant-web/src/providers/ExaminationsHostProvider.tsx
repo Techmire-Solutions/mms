@@ -11,7 +11,7 @@ import { useStudentsByIds } from "@/tenant/hooks/collections/students";
 import { useModuleSettingsEditor } from "@/tenant/hooks/useModuleSettingsEditor";
 import { useModulePermissions } from "@/tenant/hooks/usePermissions";
 import { AcademicCatalogSelect } from "@/components/common/catalog/AcademicCatalogSelect";
-import { KPISummary, ModuleReports } from "@/tenant/components/moduleReports";
+import { KPISummary, ModuleReports } from "@/tenant/components/lazyModuleReports";
 
 /** Binds the app academic term/config hooks, collections and report shells into the examinations host. */
 export function ExaminationsHostBridge({

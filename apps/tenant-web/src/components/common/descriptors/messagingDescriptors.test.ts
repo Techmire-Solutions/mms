@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_TRANSLATIONS_EN } from "@mms/contracts";
+import { APP_TRANSLATIONS_EN } from "@mms/contracts/translations/en";
 import { messagingEntityDescriptor } from "@/components/common/descriptors/messagingDescriptors";
 
 type TranslationKey = keyof typeof APP_TRANSLATIONS_EN;

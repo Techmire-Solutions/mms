@@ -1,12 +1,16 @@
-import React, { useEffect, Suspense } from "react";
+import React, { useEffect, Suspense, useState } from "react";
 import { SETTINGS_PREVIEW_EVENT } from "@mms/fe-core/lib/settingsPreview";
 import { useAuth } from "@mms/fe-core/auth/AuthContext";
+import { queryClientInstance } from "@mms/fe-core/query/queryClient";
 import { isEntryPath } from "@mms/fe-core/config/routes";
+import { ensureEnglishModulePackForPath } from "@mms/fe-core/i18n";
 import { shouldShowUserNotRegisteredOverlay } from "@/lib/contexts/authErrorOverlay";
 import RouteStatusFallback from "@/components/routing/RouteStatusFallback";
 import { AppProviders } from "@/providers/AppProviders";
 import RouterBridge from "@mms/fe-core/routing/RouterBridge";
 import { preloadLoginOnEntryBoot } from "@/tenant/routes/preloadLogin";
+import { prefetchRouteForPath } from "@/lib/routing/routePrefetch";
+import { useLocation } from "react-router-dom";
 
 const tenantRoutesPromise =
   import.meta.env.MODE === "test" ? null : import("@/tenant/routes/TenantRoutes");
@@ -25,12 +29,51 @@ const LazyNetworkStatusIndicator = React.lazy(() =>
 );
 
 const AuthenticatedTenant = (): React.JSX.Element | null => {
-  const { isLoadingAuth, authError, authChecked } = useAuth();
+  const { isLoadingAuth, authError, authChecked, isAuthenticated } = useAuth();
 
-  const pathname = typeof window !== "undefined" ? window.location.pathname : "";
+  const location = useLocation();
+  const pathname =
+    location?.pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
   const isEntry = pathname !== "" && isEntryPath(pathname, { isApex: false });
+  const [loadedPackPath, setLoadedPackPath] = useState<string | null>(null);
+  const modulePackReady = !isAuthenticated || isEntry || loadedPackPath === pathname;
+
+  // Login/2FA/forgot render from the core English pack. The dashboard landing
+  // route needs only dashboard/reports strings; every other module route loads
+  // the full tenant pack before the shell mounts. Packs merge, so navigating
+  // back and forth never drops keys.
+  useEffect(() => {
+    if (!isAuthenticated || isEntry) return;
+    let active = true;
+    void ensureEnglishModulePackForPath(pathname)
+      .catch(() => {
+        /* keep the core pack usable if the module chunk fails */
+      })
+      .finally(() => {
+        if (active) setLoadedPackPath(pathname);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, isEntry, pathname]);
+
+  // Start the module-access snapshot and the current page chunk as soon as the
+  // session is known, instead of waiting for the lazy route tree to mount and
+  // its `ModuleAccessRoute` gate to resolve. Both are cached/idempotent, so the
+  // gates below hit warm data instead of adding a round-trip before first paint.
+  useEffect(() => {
+    if (!isAuthenticated || isEntry) return;
+    void import("@mms/fe-core/query/moduleAccessQuery").then(({ moduleAccessQueryOptions }) =>
+      queryClientInstance.prefetchQuery(moduleAccessQueryOptions(true)),
+    );
+    prefetchRouteForPath(pathname);
+  }, [isAuthenticated, isEntry, pathname]);
   const bootLoading = !isEntry && isLoadingAuth && !authChecked;
   if (bootLoading) {
+    return <RouteStatusFallback fullScreen />;
+  }
+
+  if (!modulePackReady) {
     return <RouteStatusFallback fullScreen />;
   }
 

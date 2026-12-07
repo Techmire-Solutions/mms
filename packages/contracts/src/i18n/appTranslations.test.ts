@@ -1,9 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  APP_TRANSLATIONS_EN,
-  translateAppParams,
-  registerLanguagePack,
-} from "./appTranslations.js";
+import { translateAppParams, registerLanguagePack } from "./appTranslations.js";
+import { APP_TRANSLATIONS_EN } from "./appTranslationsEn.js";
 import { APP_TRANSLATIONS_AR } from "./appTranslationsAr.js";
 import { APP_TRANSLATIONS_UR } from "./appTranslationsUr.js";
 import { APP_TRANSLATIONS_FA } from "./appTranslationsFa.js";

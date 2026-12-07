@@ -104,8 +104,6 @@ export function filterActiveUsers<T extends { deletedAt?: string | null }>(users
 export const DEFAULT_WORKSPACE_USERS: WorkspaceUser[] = [];
 
 /** Types of actions recorded in the activity log. */
-import { z } from "zod";
-
 export const ACTIVITY_ACTION_VALUES = [
   "login",
   "login_failed",
@@ -117,34 +115,9 @@ export const ACTIVITY_ACTION_VALUES = [
 
 export type ActivityAction = (typeof ACTIVITY_ACTION_VALUES)[number];
 
-export const activityLogSchema = z
-  .object({
-    id: z.string(),
-    userId: z.string(),
-    userName: z.string().optional(),
-    action: z.enum(ACTIVITY_ACTION_VALUES),
-    module: z.string(),
-    detail: z.string(),
-    ts: z.string(),
-    ip: z.string(),
-  })
-  .strict();
-
-export const activityLogInsertSchema = z
-  .object({
-    id: z.string().optional(),
-    userId: z.string(),
-    userName: z.string().optional(),
-    action: z.enum(ACTIVITY_ACTION_VALUES),
-    module: z.string(),
-    detail: z.string().default(""),
-    ts: z.string(),
-    ip: z.string().default(""),
-  })
-  .strict();
-
-/** A single activity log entry. */
-export type ActivityLog = z.infer<typeof activityLogSchema>;
-export type ActivityLogInsert = z.infer<typeof activityLogInsertSchema>;
+// Zod schemas live in `userActivitySchemas.ts` so importing these runtime
+// constants does not pull zod into the browser entry graph.
+import type { ActivityLog, ActivityLogInsert } from "./userActivitySchemas.js";
+export type { ActivityLog, ActivityLogInsert };
 
 export const DEFAULT_USER_ACTIVITY_LOGS: ActivityLog[] = [];

@@ -5,7 +5,7 @@ import { usePlatformSetupStatus } from "@/platform/features/auth/hooks/usePlatfo
 import RouteStatusFallback from "@/components/routing/RouteStatusFallback";
 import { AuthPageFrame } from "@mms/fe-core/entry";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { ErrorState } from "@mms/ui";
+import { ErrorState } from "@mms/ui/feedback/ErrorState";
 import { ROUTES } from "@/lib/config/routes";
 import PlatformSignIn from "@/platform/features/auth/components/PlatformSignIn";
 import PlatformSetup from "@/platform/features/auth/components/PlatformSetup";

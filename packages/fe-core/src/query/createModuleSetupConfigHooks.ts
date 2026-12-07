@@ -32,14 +32,14 @@ export function createModuleSetupConfigHooks<
   // across every component render pass and does not trigger render-phase loops.
   const staticPlaceholder = resolveValue(preferencesPlaceholder);
 
-  function usePreferencesQuery() {
+  function usePreferencesQuery(options?: { enabled?: boolean }) {
     const auth = useAuthOrNull();
     const queryClient = useQueryClientOrFallback();
     return useQuery<TPreferences, Error, TPreferences>(
       {
         queryKey: preferencesQueryKey,
         queryFn: ({ signal }) => fetchPreferences(signal),
-        enabled: Boolean(auth?.isAuthenticated),
+        enabled: Boolean(auth?.isAuthenticated) && (options?.enabled ?? true),
         // TanStack Query NonFunctionGuard cannot be proven for generic TPreferences.
         // @ts-expect-error generic placeholderData vs NonFunctionGuard<TPreferences>
         placeholderData: (previousData) => previousData ?? staticPlaceholder,

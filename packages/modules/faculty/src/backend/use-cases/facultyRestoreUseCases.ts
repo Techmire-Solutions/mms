@@ -13,6 +13,7 @@ import { cascadeRestoreFacultyEmployments } from "../repository/db/facultyEmploy
 import { cascadeRestoreFacultyEmployDesignations } from "../repository/db/facultyEmployDesignationRepository.js";
 import { reconcileFacultyContactsByFacultyIds } from "../deps.js";
 import { appendCollectionAuditInTx } from "@mms/be-core/audit/collection-audit";
+import { clearAccountDeletedState } from "@mms/be-core/auth";
 
 export async function restoreFacultyById(
   id: string,
@@ -84,6 +85,10 @@ export async function restoreFacultyById(
   });
 
   if (restored) {
+    const tenant = getRequestTenant();
+    if (tenant && restored.userId) {
+      await clearAccountDeletedState(tenant, [restored.userId]);
+    }
     await broadcastCollection("faculty");
   }
   return restored;
@@ -98,7 +103,7 @@ export async function bulkRestoreFaculty(
   if (uniqueIds.length === 0) return { succeeded: 0, failed: 0 };
   const result = await runInTransaction(async () => {
     const tenant = getRequestTenant();
-    if (!tenant) return { succeeded: 0, failed: uniqueIds.length };
+    if (!tenant) return { succeeded: 0, failed: uniqueIds.length, userIds: [] as string[] };
     let succeeded = 0;
     let failed = 0;
     const toSave: Faculty[] = [];
@@ -179,11 +184,21 @@ export async function bulkRestoreFaculty(
         });
       }
     }
-    return { succeeded, failed };
+    return {
+      succeeded,
+      failed,
+      userIds: toSave
+        .map((member) => member.userId)
+        .filter((id): id is string => typeof id === "string" && id.length > 0),
+    };
   });
 
   if (result.succeeded > 0) {
+    const tenant = getRequestTenant();
+    if (tenant && result.userIds.length > 0) {
+      await clearAccountDeletedState(tenant, result.userIds);
+    }
     await broadcastCollection("faculty");
   }
-  return result;
+  return { succeeded: result.succeeded, failed: result.failed };
 }

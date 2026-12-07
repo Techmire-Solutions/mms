@@ -131,6 +131,14 @@ export const dashboardContract = c.router({
         date: z.iso.date().optional(),
         /** Presentation-only hint kept for the FE client; the server filters sections by permission. */
         role: z.string().optional(),
+        /**
+         * Optional comma-separated subset of summary sections (e.g. the shell
+         * notification badge only needs `students,finance,attendance`). The
+         * server still intersects it with the caller's readable sections, so a
+         * client can never widen its access; it only skips aggregates it will
+         * not consume.
+         */
+        sections: z.string().optional(),
       })
       .optional(),
     responses: {

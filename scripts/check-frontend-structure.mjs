@@ -3,10 +3,11 @@
  * Frontend structural ratchets.
  *
  * The companion to scripts/check-code-norms.mjs: that script guards file *size*
- * and colour/type hygiene; this one guards where files *live*. Five norms:
+ * and colour/type hygiene; this one guards where files *live*. Six norms:
  *
- *   1. `components/ui/` holds design-system *primitives only*. App-level
- *      composites belong in `components/app/` (mms-structure-naming §1).
+ *   1. No app-local `components/ui/`: the primitive layer lives in `@mms/ui`
+ *      and app adapters belong in `components/app/` (mms-structure-naming §1,
+ *      mms-shared-ui §2).
  *   2. Tenant features use the canonical shape: `{Module}Page.tsx` (+ `components/`
  *      and `hooks/`) — no stray root-level components, no `controllers/`.
  *   3. Feature logic files (hooks/helpers/types) live in `features/<module>/hooks`
@@ -70,9 +71,9 @@ assertScanDirs(
   "frontend structure",
 );
 
-// `components/ui/` is no longer a required root: the primitive layer moved to `@mms/ui` and the app-local
-// re-export shims were deleted (P12a/P12b), so an app may legitimately have no local ui directory. The
-// norm still runs wherever the directory exists.
+// `components/ui/` is retired: the primitive layer moved to `@mms/ui` and the app-local
+// re-export shims were deleted (P12a/P12b). An app must keep no local primitive directory;
+// norm 1 fails on any file that reappears there.
 for (const root of ROOTS) {
   const localUi = fs.existsSync(root.uiDir) && fs.statSync(root.uiDir).isDirectory();
   if (!localUi) root.uiDir = null;
@@ -112,39 +113,6 @@ function walkFiles(dir, out = []) {
   }
   return out;
 }
-
-/** Norm 1 — the only files allowed in components/ui/. */
-const PRIMITIVE_FILES = new Set([
-  "alert-dialog.tsx",
-  "avatar.tsx",
-  "badge.tsx",
-  "button.tsx",
-  "calendar.tsx",
-  "CalendarDropdown.tsx",
-  "card.tsx",
-  "checkbox.tsx",
-  "dropdown-menu.tsx",
-  "dropdown-menu-items.tsx",
-  "form.tsx",
-  "formStyles.ts",
-  "formPrimitiveStyles.ts",
-  "input.tsx",
-  "label.tsx",
-  "popover.tsx",
-  "select.tsx",
-  "skeleton.tsx",
-  "slider.tsx",
-  "switch.tsx",
-  "table.tsx",
-  "textarea.tsx",
-  "toast.tsx",
-  "toastStore.ts",
-  "toaster.tsx",
-  "tooltip.tsx",
-  "use-toast.tsx",
-]);
-/** Subdirectories allowed under components/ui/ (generic engines). */
-const PRIMITIVE_DIRS = new Set(["table"]);
 
 /** Norm 4 — UI-presentation helpers that belong under lib/ui. */
 const UI_HELPER_BASENAMES = new Set([
@@ -188,20 +156,13 @@ const KEEP_BARRELS = new Set([
   "apps/platform-web/src/components/template-editor/index.ts",
 ]);
 
-// --- Norm 1: primitives only in components/ui/ -------------------------------
-const uiViolations = ROOTS.flatMap((root) => {
-  const out = [];
-  if (!root.uiDir) return out;
-  for (const file of walkFiles(root.uiDir)) {
-    const rel = path.relative(root.uiDir, file).split(path.sep);
-    if (rel.length === 1) {
-      if (!PRIMITIVE_FILES.has(rel[0])) out.push(toRel(file));
-    } else if (!PRIMITIVE_DIRS.has(rel[0])) {
-      out.push(toRel(file));
-    }
-  }
-  return out;
-});
+// --- Norm 1: no app-local components/ui/ layer -------------------------------
+// A local primitive file only exists to be imported by that app, which makes it a
+// second source of truth. Primitives come from `@mms/ui`; app-specific composition
+// goes in `components/app/`.
+const uiViolations = ROOTS.flatMap((root) =>
+  root.uiDir ? walkFiles(root.uiDir).map((file) => toRel(file)) : [],
+);
 
 // --- Norm 2: canonical feature shape -----------------------------------------
 const featureViolations = ROOTS.flatMap((root) => {
@@ -306,7 +267,7 @@ const uniqueLegacyTemplatePersistence = [...new Set(legacyTemplatePersistenceVio
 
 const results = [
   {
-    name: "Non-primitive files in components/ui/",
+    name: "App-local components/ui/ files (retired primitive layer)",
     norm: "mms-structure-naming.md §1",
     count: uiViolations.length,
     baseline: BASELINE.primitivesInUiLayer,

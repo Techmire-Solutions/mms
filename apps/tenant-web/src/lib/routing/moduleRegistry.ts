@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import type { AccessControlledModuleId, AppTranslationKey, ModuleAction } from "@mms/contracts";
 import { TENANT_PATHS, type TenantPathId } from "@mms/fe-core/routing/tenantPaths";
+import { loadDashboardEntry } from "./dashboardEntry";
 
 export { TENANT_PATHS, type TenantPathId };
 
@@ -99,8 +100,7 @@ export const TENANT_APP_ENTRIES: readonly TenantAppEntry[] = [
     id: "home",
     path: TENANT_PATHS.home,
     access: { kind: "landing", moduleId: "dashboard" },
-    loader: () =>
-      import("@mms/mod-analytics/frontend/tenant").then((m) => ({ default: m.DashboardPage })),
+    loader: loadDashboardEntry,
     nav: { labelKey: "nav.dashboard", icon: LayoutDashboard, order: 0 },
   },
   {

@@ -1,5 +1,6 @@
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { WidgetAggregateResult, WidgetQuery } from "@mms/contracts";
+import { groupIdenticalWidgetQueries } from "@mms/contracts";
 import { questionCategories, questions } from "@mms/db/schema";
 import { withTenantRead } from "@mms/db/context";
 import { HttpDomainError } from "@mms/be-core/http/errors";
@@ -51,8 +52,11 @@ export async function aggregateQuestionBankWidgetQueries(
       .where(activeWorkspaceWhere(subdomain));
     const totalCount = Number(totalRows[0]?.count ?? 0);
 
-    // 2N+1 queries → N+2: the scalar values share one conditional-aggregate SELECT.
-    const valueColumns = queries.map((query) => widgetValueSql(query));
+    // 2N+1 queries → N+2: the scalar values share one conditional-aggregate
+    // SELECT, and identical widget configurations are computed once.
+    const groups = groupIdenticalWidgetQueries(queries);
+    const uniqueQueries = groups.map((group) => group[0]);
+    const valueColumns = uniqueQueries.map((query) => widgetValueSql(query));
     const [valueRow] = await tx
       .select(
         Object.fromEntries(
@@ -63,7 +67,7 @@ export async function aggregateQuestionBankWidgetQueries(
       .where(activeWorkspaceWhere(subdomain));
 
     const queryResults = await Promise.all(
-      queries.map(async (query, index) => {
+      uniqueQueries.map(async (query, index) => {
         const raw = Number((valueRow as Record<string, unknown> | undefined)?.[`v${index}`] ?? 0);
         const value =
           query.operation === "percentage"
@@ -161,12 +165,17 @@ export async function aggregateQuestionBankWidgetQueries(
           }));
         }
 
-        return { id: query.id, result: { value, totalCount, chartData } };
+        return {
+          ids: groups[index].map((entry) => entry.id),
+          result: { value, totalCount, chartData },
+        };
       }),
     );
 
-    for (const { id, result } of queryResults) {
-      results[id] = result;
+    for (const { ids, result } of queryResults) {
+      for (const id of ids) {
+        results[id] = result;
+      }
     }
 
     return results;

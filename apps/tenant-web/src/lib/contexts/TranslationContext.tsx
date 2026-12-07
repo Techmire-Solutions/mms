@@ -10,6 +10,9 @@ import {
 } from "@mms/fe-core/lib/platformBrandingStore";
 import {
   translateAppParams,
+  getLanguagePackRevision,
+  hasTranslationKey,
+  subscribeLanguagePack,
   getLanguageDirection,
   isRtlLanguage,
   type AppTranslationKey,
@@ -22,6 +25,7 @@ import { reportClientError } from "@mms/fe-core/reporting/clientErrorReporting";
 import {
   warnIfKeyMissingAtRuntime,
   resolveUiLanguage,
+  ensureEnglishModulePack,
   fetchLanguagePack,
 } from "@mms/fe-core/i18n/translationContextHelpers";
 
@@ -124,14 +128,27 @@ export function TranslationProvider({
 
   // Stable identity per active language so `useTranslation` consumers don't
   // re-render on every provider render (navigation, settings events, tenant churn).
+  // Re-render consumers when a lazily loaded pack merges (route subsets).
+  const packRevision = useSyncExternalStore(
+    subscribeLanguagePack,
+    getLanguagePackRevision,
+    getLanguagePackRevision,
+  );
   const t = useCallback(
     <K extends AppTranslationKey>(key: K, ...args: TranslationArgs<K>): string => {
+      void packRevision;
       warnIfKeyMissingAtRuntime(key);
       if (key === "entry.productName" && platformProductName) return platformProductName;
       if (key === "platform.consoleTitle" && platformConsoleTitle) return platformConsoleTitle;
-      return translateAppParams(key, activeLanguage, ...args);
+      const text = translateAppParams(key, activeLanguage, ...args);
+      // A route subset missed this key: load the full pack once; the revision
+      // bump above re-renders with the real string.
+      if (text === key && !hasTranslationKey(key)) {
+        void ensureEnglishModulePack().catch(() => undefined);
+      }
+      return text;
     },
-    [activeLanguage, platformProductName, platformConsoleTitle],
+    [activeLanguage, platformProductName, platformConsoleTitle, packRevision],
   );
 
   const dir = getLanguageDirection(activeLanguage);
