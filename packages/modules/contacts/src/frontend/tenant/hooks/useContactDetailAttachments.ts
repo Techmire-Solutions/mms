@@ -44,7 +44,7 @@ const ALLOWED_CONTACT_ATTACHMENT_EXTENSIONS = new Set([
   ".csv",
 ]);
 
-function isAllowedContactAttachment(file: File): boolean {
+export function isAllowedContactAttachment(file: File): boolean {
   const mime = file.type.trim().toLowerCase();
   if (mime && ALLOWED_CONTACT_ATTACHMENT_MIME_TYPES.has(mime)) return true;
   const dotIdx = file.name.lastIndexOf(".");

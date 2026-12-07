@@ -3,6 +3,7 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import { Alert } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { ContactBasicTab } from "./formTabs/ContactBasicTab.js";
+import { ContactFormFilesTab } from "./formTabs/ContactFormFilesTab.js";
 import { ContactFormNestedTabsDispatcher } from "./ContactFormNestedTabsDispatcher.js";
 import type { ContactSubListTabBaseProps } from "./formTabs/types.js";
 import type { useContactFormDraft } from "../hooks/useContactFormDraft";
@@ -88,6 +89,12 @@ export function ContactFormTabContent({
           handleAvatarChange={draft.handleAvatarChange}
           onAvatarFileSelect={draft.handleAvatarFileSelect}
         />
+      );
+    }
+
+    if (normalizedTab === "files") {
+      return (
+        <ContactFormFilesTab contactDraft={draft.contactDraft} updateDraft={draft.updateDraft} />
       );
     }
 
