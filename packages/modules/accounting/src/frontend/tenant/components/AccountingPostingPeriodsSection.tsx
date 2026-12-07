@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Lock, LockOpen } from "lucide-react";
 import {
   ACCOUNTING_MODULE_MANIFEST,
   formatDate,
@@ -7,9 +7,9 @@ import {
   type PostingPeriod,
 } from "@mms/contracts";
 import { DataTable, type DataTableColumn } from "@mms/fe-core/components/data-table";
+import { RowActionsMenu } from "@mms/ui/app/RowActionsMenu";
 import { EmptyState } from "@mms/ui";
 import { ErrorState } from "@mms/fe-core/components/ErrorState";
-import { Button } from "@mms/ui";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { Field } from "@mms/ui";
 import { SectionCard } from "@mms/ui";
@@ -139,30 +139,29 @@ export function AccountingPostingPeriodsSection({
           renderRowActions={
             canManage
               ? (period) => (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="min-h-11"
-                    disabled={saving || periodsQuery.isPending || periodsQuery.isError}
-                    onClick={() =>
-                      setPending({
-                        period,
-                        action: period.status === "closed" ? "reopen" : "close",
-                      })
-                    }
-                  >
-                    {t(
-                      period.status === "closed"
-                        ? "accounting.settings.postingPeriods.reopen"
-                        : "accounting.settings.postingPeriods.close",
-                    )}
-                  </Button>
+                  <RowActionsMenu
+                    triggerLabel={t("common.actionsFor", { name: period.label })}
+                    items={[
+                      {
+                        id: period.status === "closed" ? "reopen" : "close",
+                        label: t(
+                          period.status === "closed"
+                            ? "accounting.settings.postingPeriods.reopen"
+                            : "accounting.settings.postingPeriods.close",
+                        ),
+                        icon: period.status === "closed" ? LockOpen : Lock,
+                        disabled: saving || periodsQuery.isPending || periodsQuery.isError,
+                        onSelect: () =>
+                          setPending({
+                            period,
+                            action: period.status === "closed" ? "reopen" : "close",
+                          }),
+                      },
+                    ]}
+                  />
                 )
               : undefined
           }
-          actionsHeaderClassName="w-36 min-w-36"
-          actionsCellClassName="w-36 min-w-36"
         />
       )}
       {pending ? (

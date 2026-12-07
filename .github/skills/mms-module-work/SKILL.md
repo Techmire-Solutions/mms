@@ -23,6 +23,7 @@ metadata:
 - **PageHeader & Metrics**: Keep `PageHeader` visible; render command metrics using `ModuleCommandMetricsGrid`.
 - **IO placement (single owner)**: Create/Import/Export live in the `PageHeader` action cluster via a module-owned `*PageHeaderActions` gated on capability and hidden in trash. A second per-tab IO row is retired — never re-add one. Never put Add/Create in a table header (`ModuleWorkToolbar` exposes no IO slot); an empty directory surfaces Create through its empty-state `emptyAction` instead.
 - **Gold table header (one for every directory and catalog)**: the Sessions header is the reference — exactly **Search · Filters · Show Deleted | Table/Cards toggle · Columns** via `ModuleWorkToolbar` (Work directories) or `DataTable` (every catalog: Setup, detail-tab, platform — it composes the same primitive). Never `WorkTaskToolbar`/`WorkListFiltersScaffold`; both retired. No per-surface header variant exists. No Add/Import/Export/Refresh, density toggle, status/quick-filter pill rows, inline date-range bar, card sort chip, or second trash toggle in the header. IO belongs to the page header; filters (facets, sort, presets, date range) live inside the single Filters popover (`DataTable.filterPanel` for date/select extras); list-local-state IO goes in a `SectionHeader` row above the toolbar. Ratchet: `pnpm run check:work-directory` (gold toolbar surface).
+- **Row actions (one 3-dot menu)**: every table row and card footer uses the shared `RowActionsMenu` — `ModuleRowActionsMenu` for common CRUD, `DataTableRowActions` for generic arrays — never inline action-button rows or bespoke ellipsis triggers. Trigger label names the record (`common.actionsFor`); destructive items last/separated; default action-column width (no overrides); cards keep View + menu. Ratchet: `pnpm run check:work-directory` (3-dot action menu).
 - **Filters SSOT**: Single filter menu via `ModuleFilterDropdown` / `ModuleFiltersMenuButton`. Active state indicated by count badge + Clear CTA; never duplicate active filters in a permanent pill bar.
 - **Selection SSOT**: Page controller owns row selection via `useWorkSelection`; list-local selection state is banned.
 - **Virtualization**: Mandatory `@tanstack/react-virtual` row virtualization whenever collection items > 30.
@@ -40,6 +41,7 @@ metadata:
 | Data Transfer / Import | `ModuleImportDialog`, `useModuleCsvImportActions`, `ModuleTransferSchema` (`@mms/contracts`) |
 | Data Transfer / Export | `useModuleServerCsvExportActions`, `buildExportGrid`, `runGridCsvExportJob` |
 | Bulk | `ModuleWorkBulkActionBar`, `BulkSelectionBar`, `BulkSelectionDeleteAction`, `BulkSelectionRestoreAction` |
+| Row/card actions | `RowActionsMenu` (engine), `ModuleRowActionsMenu` (CRUD adapter), `DataTableRowActions` (generic array adapter), `ROW_ACTIONS_TRIGGER_CLASS` / `ROW_ACTIONS_CARD_TRIGGER_CLASS` |
 | Archive chrome | `@mms/fe-core/components/DetailDrawerArchiveChrome` (`EntityArchivedBanner`, `DetailDrawerArchivedBanner`) |
 
 ## 3. Soft-Delete Trash & Bulk Operations

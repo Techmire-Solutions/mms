@@ -99,7 +99,9 @@ describe("UsersListCards", () => {
     );
 
     expect(html).toContain("Teacher User");
-    expect(html).toContain("users.trash.restore");
+    expect(html).toContain('aria-haspopup="menu"');
+    // Restore is an overflow-menu command, not an inline card button.
+    expect(html).not.toContain("users.trash.restore");
   });
 
   it("hides selection checkboxes and write actions when permissions are disabled", () => {

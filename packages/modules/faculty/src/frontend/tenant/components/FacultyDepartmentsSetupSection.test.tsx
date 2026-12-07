@@ -8,6 +8,18 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+async function openRowMenu(container: HTMLElement, rowText: string): Promise<void> {
+  const row = [...container.querySelectorAll("tbody tr")].find((tr) =>
+    tr.textContent?.includes(rowText),
+  );
+  const trigger = row?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
+  if (!trigger) throw new Error(`row actions trigger not found for ${rowText}`);
+  await act(async () => {
+    trigger.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
+    trigger.click();
+  });
+}
+
 const mockSaveMutateAsync = vi
   .fn()
   .mockResolvedValue({ id: "dept-3", name: "Fiqh & Law", code: "fiqh-law" });
@@ -118,13 +130,14 @@ describe("FacultyDepartmentsSetupSection", () => {
       root.render(<FacultyDepartmentsSetupSection />);
     });
 
-    const editBtn = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="common.edit Quranic Studies"]',
+    await openRowMenu(container, "Quranic Studies");
+    const editItem = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (item) => item.textContent === "common.edit Quranic Studies",
     );
-    expect(editBtn).not.toBeNull();
+    expect(editItem).toBeDefined();
 
     await act(async () => {
-      editBtn!.click();
+      editItem!.click();
     });
 
     const modalInput = document.querySelector<HTMLInputElement>("#department-form-name");
@@ -137,13 +150,14 @@ describe("FacultyDepartmentsSetupSection", () => {
       root.render(<FacultyDepartmentsSetupSection />);
     });
 
-    const deleteBtn = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="common.delete Quranic Studies"]',
+    await openRowMenu(container, "Quranic Studies");
+    const deleteItem = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (item) => item.textContent === "common.delete Quranic Studies",
     );
-    expect(deleteBtn).not.toBeNull();
+    expect(deleteItem).toBeDefined();
 
     await act(async () => {
-      deleteBtn!.click();
+      deleteItem!.click();
     });
 
     // Alert dialog opens

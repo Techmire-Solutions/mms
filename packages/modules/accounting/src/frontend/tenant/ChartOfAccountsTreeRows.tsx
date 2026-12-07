@@ -1,7 +1,7 @@
 import React from "react";
 import { Eye, EyeOff, Pencil } from "lucide-react";
+import { RowActionsMenu } from "@mms/ui/app/RowActionsMenu";
 
-import { Button } from "@mms/ui";
 import { Badge } from "@mms/ui";
 import { DirectoryEntityCard } from "@mms/fe-core/components/DirectoryEntityCard";
 import { EntityCard } from "@mms/fe-core/components/EntityCard";
@@ -28,41 +28,31 @@ export function AccountRowActions({
   const { t } = useTranslation();
 
   return (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={t("accounting.coa.editAria", { name: account.name })}
-        onClick={() => onEdit(account)}
-        className="min-h-11 min-w-11 rounded-lg text-muted-foreground hover:text-foreground"
-      >
-        <Pencil className="h-4 w-4" aria-hidden="true" />
-      </Button>
-      {account.isActive === false ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("accounting.coa.reactivateAria", { name: account.name })}
-          onClick={() => onReactivate(account.id)}
-          className="min-h-11 min-w-11 rounded-lg text-muted-foreground hover:text-success"
-        >
-          <Eye className="h-4 w-4" aria-hidden="true" />
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("accounting.coa.deactivateAria", { name: account.name })}
-          onClick={() => onDelete(account.id)}
-          className="min-h-11 min-w-11 rounded-lg text-muted-foreground hover:text-destructive"
-        >
-          <EyeOff className="h-4 w-4" aria-hidden="true" />
-        </Button>
-      )}
-    </>
+    <RowActionsMenu
+      triggerLabel={t("common.actionsFor", { name: account.name })}
+      items={[
+        {
+          id: "edit",
+          label: t("accounting.coa.editAccount"),
+          icon: Pencil,
+          onSelect: () => onEdit(account),
+        },
+        account.isActive === false
+          ? {
+              id: "reactivate",
+              label: t("accounting.coa.reactivateAria", { name: account.name }),
+              icon: Eye,
+              onSelect: () => onReactivate(account.id),
+            }
+          : {
+              id: "deactivate",
+              label: t("accounting.coa.deactivateAria", { name: account.name }),
+              icon: EyeOff,
+              tone: "destructive",
+              onSelect: () => onDelete(account.id),
+            },
+      ]}
+    />
   );
 }
 

@@ -1,5 +1,5 @@
 import type React from "react";
-import { ShieldCheck } from "lucide-react";
+import { Ban, Gauge, HandCoins, RefreshCw, ShieldCheck } from "lucide-react";
 import {
   formatDate,
   formatMoney,
@@ -15,6 +15,7 @@ import { ErrorState } from "@mms/fe-core/components/ErrorState";
 import { Field } from "@mms/ui";
 import { SectionCard } from "@mms/ui";
 import { DataTable, type DataTableColumn } from "@mms/fe-core/components/data-table";
+import { RowActionsMenu, type RowActionItem } from "@mms/ui/app/RowActionsMenu";
 import { Button } from "@mms/ui";
 import { SETUP_SECTION_CARD_CLASS } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
@@ -154,58 +155,51 @@ export function AccountingHedgesSection({
           emptyState={<EmptyState title={t("accounting.settings.hedges.empty")} />}
           renderRowActions={
             canEdit
-              ? (hedge) => (
-                  <div className="flex flex-wrap gap-2">
-                    {hedge.status === "active" && (
-                      <>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="min-h-11"
-                          disabled={panel.valuing}
-                          onClick={() => void panel.handleValue(hedge)}
-                        >
-                          {t("accounting.settings.hedges.value")}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="min-h-11"
-                          onClick={() => panel.setPending({ action: "settle", hedge })}
-                        >
-                          {t("accounting.settings.hedges.settle")}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="min-h-11"
-                          onClick={() => panel.setPending({ action: "discontinue", hedge })}
-                        >
-                          {t("accounting.settings.hedges.discontinue")}
-                        </Button>
-                      </>
-                    )}
-                    {(hedge.status === "settled" || hedge.status === "discontinued") &&
-                      hedge.hedgeType === "cash_flow" && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="min-h-11"
-                          onClick={() => panel.setPending({ action: "reclassify", hedge })}
-                        >
-                          {t("accounting.settings.hedges.reclassify")}
-                        </Button>
-                      )}
-                  </div>
-                )
+              ? (hedge) => {
+                  const items: RowActionItem[] = [];
+                  if (hedge.status === "active") {
+                    items.push(
+                      {
+                        id: "value",
+                        label: t("accounting.settings.hedges.value"),
+                        icon: Gauge,
+                        disabled: panel.valuing,
+                        onSelect: () => void panel.handleValue(hedge),
+                      },
+                      {
+                        id: "settle",
+                        label: t("accounting.settings.hedges.settle"),
+                        icon: HandCoins,
+                        onSelect: () => panel.setPending({ action: "settle", hedge }),
+                      },
+                      {
+                        id: "discontinue",
+                        label: t("accounting.settings.hedges.discontinue"),
+                        icon: Ban,
+                        onSelect: () => panel.setPending({ action: "discontinue", hedge }),
+                      },
+                    );
+                  }
+                  if (
+                    (hedge.status === "settled" || hedge.status === "discontinued") &&
+                    hedge.hedgeType === "cash_flow"
+                  ) {
+                    items.push({
+                      id: "reclassify",
+                      label: t("accounting.settings.hedges.reclassify"),
+                      icon: RefreshCw,
+                      onSelect: () => panel.setPending({ action: "reclassify", hedge }),
+                    });
+                  }
+                  return (
+                    <RowActionsMenu
+                      triggerLabel={t("common.actionsFor", { name: hedge.name })}
+                      items={items}
+                    />
+                  );
+                }
               : undefined
           }
-          actionsHeaderClassName="w-64 min-w-64"
-          actionsCellClassName="w-64 min-w-64"
         />
       )}
       {panel.designating && (

@@ -9,6 +9,18 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+async function openRowMenu(container: HTMLElement, rowText: string): Promise<void> {
+  const row = [...container.querySelectorAll("tbody tr")].find((tr) =>
+    tr.textContent?.includes(rowText),
+  );
+  const trigger = row?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
+  if (!trigger) throw new Error(`row actions trigger not found for ${rowText}`);
+  await act(async () => {
+    trigger.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
+    trigger.click();
+  });
+}
+
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({
     t: (key: string) => key,
@@ -97,13 +109,15 @@ describe("FacultyDesignationsTable", () => {
       );
     });
 
-    const editBtn = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="common.edit Senior Lecturer"]',
+    await openRowMenu(container, "Senior Lecturer");
+
+    const editItem = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (item) => item.textContent === "common.edit Senior Lecturer",
     );
-    expect(editBtn).not.toBeNull();
+    expect(editItem).toBeDefined();
 
     await act(async () => {
-      editBtn!.click();
+      editItem!.click();
     });
 
     expect(onEdit).toHaveBeenCalledWith(mockDesignations[0]);
@@ -121,13 +135,15 @@ describe("FacultyDesignationsTable", () => {
       );
     });
 
-    const deleteBtn = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="common.delete Adjunct Professor"]',
+    await openRowMenu(container, "Adjunct Professor");
+
+    const deleteItem = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (item) => item.textContent === "common.delete Adjunct Professor",
     );
-    expect(deleteBtn).not.toBeNull();
+    expect(deleteItem).toBeDefined();
 
     await act(async () => {
-      deleteBtn!.click();
+      deleteItem!.click();
     });
 
     expect(onDelete).toHaveBeenCalledWith(mockDesignations[1]);
@@ -163,8 +179,7 @@ describe("FacultyDesignationsTable", () => {
       );
     });
 
-    expect(container.querySelector('button[aria-label^="common.edit"]')).toBeNull();
-    expect(container.querySelector('button[aria-label^="common.delete"]')).toBeNull();
+    expect(container.querySelector('tbody button[aria-haspopup="menu"]')).toBeNull();
   });
 
   it("renders empty state when no designations exist", async () => {

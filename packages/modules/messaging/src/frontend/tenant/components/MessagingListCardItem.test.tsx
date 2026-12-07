@@ -78,7 +78,7 @@ describe("MessagingListCardItem", () => {
 
     expect(container.textContent).toContain("Fatima Zahra");
     expect(container.textContent).toContain("Meeting reminder for tomorrow");
-    expect(container.textContent).toContain("messaging.resend");
+    expect(container.querySelector('button[aria-haspopup="menu"]')).not.toBeNull();
     // Mixed-script message bodies must resolve their own direction.
     const body = Array.from(container.querySelectorAll('[dir="auto"]')).find((node) =>
       node.textContent?.includes("Meeting reminder for tomorrow"),
@@ -136,13 +136,18 @@ describe("MessagingListCardItem", () => {
       );
     });
 
-    const resendBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
-      btn.textContent?.includes("messaging.resend"),
-    );
-    expect(resendBtn).toBeDefined();
-
+    const trigger = container.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
+    expect(trigger).not.toBeNull();
     await act(async () => {
-      resendBtn?.click();
+      trigger!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
+      trigger!.click();
+    });
+    const resendItem = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (item) => item.textContent === "messaging.resend",
+    );
+    expect(resendItem).toBeDefined();
+    await act(async () => {
+      resendItem!.click();
     });
 
     expect(onResendLog).toHaveBeenCalledWith(mockLog);

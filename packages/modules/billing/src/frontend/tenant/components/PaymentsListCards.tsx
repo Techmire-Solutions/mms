@@ -1,10 +1,9 @@
 import type React from "react";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { formatDate } from "@mms/contracts";
-import { Button } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useReducedMotion } from "@mms/fe-core/tenant";
-import { ENTITY_CARD_OVERFLOW_TRIGGER_CLASS } from "@mms/ui/app/entityCardChrome";
+import { RowActionsMenu } from "@mms/ui/app/RowActionsMenu";
 import { DirectoryCardMetaTile } from "@mms/ui/app/DirectoryCardMetaTile";
 import { ModuleDirectoryCards } from "@mms/fe-core/components/ModuleDirectoryCards";
 import { EntityCard } from "@mms/fe-core/components/EntityCard";
@@ -58,20 +57,30 @@ function PaymentCard({
   const displayName = payment.studentName || t("finance.payments");
 
   const trailingActions = canDelete ? (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      className={ENTITY_CARD_OVERFLOW_TRIGGER_CLASS}
-      onClick={() => (showDeleted ? onRestore?.(payment.id) : onRequestDelete(payment.id))}
-      aria-label={showDeleted ? t("finance.trash.restore") : t("common.delete")}
-    >
-      {showDeleted ? (
-        <RotateCcw className="h-4 w-4 text-muted-foreground" />
-      ) : (
-        <Trash2 className="h-4 w-4 text-destructive" />
-      )}
-    </Button>
+    <RowActionsMenu
+      triggerLabel={t("common.actionsFor", { name: displayName })}
+      triggerVariant="card"
+      items={
+        showDeleted
+          ? [
+              {
+                id: "restore",
+                label: t("finance.trash.restore"),
+                icon: RotateCcw,
+                onSelect: () => onRestore?.(payment.id),
+              },
+            ]
+          : [
+              {
+                id: "delete",
+                label: t("common.delete"),
+                icon: Trash2,
+                tone: "destructive",
+                onSelect: () => onRequestDelete(payment.id),
+              },
+            ]
+      }
+    />
   ) : null;
 
   return (

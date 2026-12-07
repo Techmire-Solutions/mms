@@ -2033,6 +2033,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "common.notAvailable": "نامشخص",
   "common.notSpecified": "مشخص نشده",
   "common.notUnique": "غیر یکتا",
+  "common.opensInNewTab": "در تب جدید باز می‌شود",
   "common.optional": "اختیاری",
   "common.other": "سایر",
   "common.previous": "قبلی",

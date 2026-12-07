@@ -1,4 +1,5 @@
 import type { SystemUser } from "@mms/contracts";
+import { ENTITY_CARD_OVERFLOW_TRIGGER_CLASS } from "@mms/ui/app/entityCardChrome";
 import { DirectoryCardFooterActions } from "@mms/fe-core/components/DirectoryCardFooterActions";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { UsersRowActions } from "./UsersRowActions";
@@ -41,6 +42,7 @@ export function UserCardActions({
           canDelete={canDelete}
           showDeleted={showDeleted}
           hideViewItem
+          triggerClassName={ENTITY_CARD_OVERFLOW_TRIGGER_CLASS}
           onView={onView}
           onEdit={onEdit}
           onDelete={onDelete}

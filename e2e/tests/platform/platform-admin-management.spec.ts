@@ -280,11 +280,14 @@ test.describe("Platform Admin Creation and Access Management Flow", () => {
         .first();
       await adminContainer.scrollIntoViewIfNeeded().catch(() => {});
 
-      const editAccessBtn = adminContainer.getByRole("button", {
-        name: /Edit permissions|Edit access/i,
+      const rowActions = adminContainer.getByRole("button", { name: /Actions for .*/i }).first();
+      await expect(rowActions).toBeVisible({ timeout: 15_000 });
+      await rowActions.click();
+      const editAccessItem = page.getByRole("menuitem", {
+        name: /^(Edit access|Edit permissions)$/i,
       });
-      await expect(editAccessBtn).toBeVisible({ timeout: 15_000 });
-      await editAccessBtn.click();
+      await expect(editAccessItem).toBeVisible({ timeout: 10_000 });
+      await editAccessItem.click();
 
       const editModal = page.locator('[role="dialog"]');
       await expect(editModal).toBeVisible({ timeout: 15_000 });
@@ -304,14 +307,22 @@ test.describe("Platform Admin Creation and Access Management Flow", () => {
     // 5. Clean up created admin via UI deletion (with super-user password re-auth)
     await test.step("5. Delete ephemeral admin via danger dialog", async () => {
       const adminContainer = page.locator("tr").filter({ hasText: e2eCreatedAdminName }).first();
-      const deleteBtn = adminContainer.getByRole("button", { name: /Remove admin|Delete admin/i });
-      if (await deleteBtn.isVisible().catch(() => false)) {
-        await deleteBtn.click();
+      const rowActions = adminContainer.getByRole("button", { name: /Actions for .*/i }).first();
+      if (await rowActions.isVisible().catch(() => false)) {
+        await rowActions.click();
+        const deleteItem = page
+          .getByRole("menuitem", { name: /^(Delete|Remove admin|Delete admin)$/i })
+          .first();
+        await expect(deleteItem).toBeVisible({ timeout: 10_000 });
+        await deleteItem.click();
 
-        const dangerModal = page.locator('[role="dialog"]');
+        const dangerModal = page.getByRole("alertdialog", { name: /Delete Administrator/i });
         await expect(dangerModal).toBeVisible({ timeout: 15_000 });
 
-        const confirmPwInput = page.locator("#platform-admin-danger-password");
+        const confirmPwInput = dangerModal
+          .getByLabel(/Confirm with your password/i)
+          .or(dangerModal.locator('input[id^="platform-admin-danger-password"]'))
+          .first();
         await confirmPwInput.fill(e2eSuperPassword);
 
         const confirmDeleteBtn = dangerModal.getByRole("button", {

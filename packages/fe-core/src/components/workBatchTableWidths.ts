@@ -14,8 +14,6 @@ export const WORK_TABLE_SELECTION_WIDTH = 48;
 export const WORK_TABLE_ACTIONS_WIDTH = 112;
 /** Default row-actions column width class — SSOT for the header + cell default. */
 export const WORK_TABLE_ACTIONS_WIDTH_CLASS = "w-28 min-w-28";
-/** Wide row-actions column width in px (`w-56`, e.g. Platform inline action rows). */
-export const WORK_TABLE_ACTIONS_WIDTH_WIDE = 224;
 /** Space reserved for a column that has neither a width nor a kind. */
 export const WORK_TABLE_UNSIZED_COLUMN_FLOOR = 120;
 

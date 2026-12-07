@@ -8,7 +8,6 @@ import {
   WORK_TABLE_CONTAINER_CLASS,
   WORK_TABLE_INTERACTIVE_ROW_CLASS,
 } from "@mms/fe-core/components/workBatchTableTypes";
-import { WORK_TABLE_ACTIONS_WIDTH_WIDE } from "@mms/fe-core/components/workBatchTableWidths";
 import {
   PlatformAdminAccountStatusBadge,
   PlatformAdminRoleBadge,
@@ -151,9 +150,6 @@ export function PlatformAdminsTableView({
       columns={columns}
       onRowClick={onInspect}
       selection={selection}
-      actionsHeaderClassName={canManageAdmins ? "w-56 min-w-56" : undefined}
-      actionsCellClassName={canManageAdmins ? "w-56 min-w-56 align-top" : undefined}
-      actionsWidth={canManageAdmins ? WORK_TABLE_ACTIONS_WIDTH_WIDE : undefined}
       renderRowActions={
         canManageAdmins
           ? (admin) => (

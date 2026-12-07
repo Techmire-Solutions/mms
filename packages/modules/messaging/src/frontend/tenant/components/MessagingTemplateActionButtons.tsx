@@ -1,10 +1,8 @@
 import React from "react";
-import { Edit3, Files, Trash2 } from "lucide-react";
+import { Copy, Edit3, Files, Trash2 } from "lucide-react";
 import type { MessageTemplate } from "@mms/contracts";
-import { Button } from "@mms/ui";
-import { CopyBtn } from "@mms/fe-core/components/CopyButton";
+import { RowActionsMenu, type RowActionItem } from "@mms/ui/app/RowActionsMenu";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { SEMANTIC_BG, SEMANTIC_TEXT } from "@mms/fe-core/ui/semanticTone";
 
 export interface MessagingTemplateActionButtonsProps {
   template: MessageTemplate;
@@ -13,8 +11,16 @@ export interface MessagingTemplateActionButtonsProps {
   onDuplicate: (template: MessageTemplate) => void;
   onEdit: (template: MessageTemplate) => void;
   onDeleteRequest: (id: string) => void;
+  variant?: "table" | "card";
+  /** Optional controlled open state (tests/programmatic menus). */
+  open?: boolean;
 }
 
+/**
+ * Messaging template row/card actions — the shared 3-dot menu. Copy is always
+ * available; duplicate/edit/delete follow write permission and template ownership.
+ * The read-only "SYSTEM" badge renders in the template header instead.
+ */
 export function MessagingTemplateActionButtons({
   template,
   canWrite,
@@ -22,62 +28,56 @@ export function MessagingTemplateActionButtons({
   onDuplicate,
   onEdit,
   onDeleteRequest,
-}: MessagingTemplateActionButtonsProps): React.JSX.Element {
+  variant = "table",
+  open,
+}: MessagingTemplateActionButtonsProps): React.JSX.Element | null {
   const { t } = useTranslation();
   // System presets are read-only: only custom templates get edit/delete. The
   // "SYSTEM" tag follows the template, not the viewer's write permission.
   const isCustom = template.id.startsWith("custom_");
 
+  const items: RowActionItem[] = [
+    {
+      id: "copy",
+      label: t("messaging.copyTemplate"),
+      icon: Copy,
+      onSelect: () => onCopy(template.body),
+    },
+  ];
+
+  if (canWrite) {
+    items.push({
+      id: "duplicate",
+      label: t("messaging.duplicateTemplate"),
+      icon: Files,
+      onSelect: () => onDuplicate(template),
+    });
+  }
+
+  if (canWrite && isCustom) {
+    items.push(
+      {
+        id: "edit",
+        label: t("common.edit"),
+        icon: Edit3,
+        onSelect: () => onEdit(template),
+      },
+      {
+        id: "delete",
+        label: t("common.delete"),
+        icon: Trash2,
+        tone: "destructive",
+        onSelect: () => onDeleteRequest(template.id),
+      },
+    );
+  }
+
   return (
-    <div className="flex flex-wrap items-center justify-center gap-1.5">
-      <CopyBtn
-        text={template.body}
-        title={t("messaging.copyTemplate")}
-        className="min-h-11 min-w-11 rounded-xl"
-        onCopy={() => onCopy(template.body)}
-      />
-      {canWrite && (
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => onDuplicate(template)}
-          className={`min-h-11 min-w-11 rounded-xl border-primary/30 ${SEMANTIC_BG.primary} ${SEMANTIC_TEXT.primary} hover:bg-primary/15 hover:border-primary/40 shadow-none`}
-          title={t("messaging.duplicateTemplate")}
-          aria-label={t("messaging.duplicateTemplate")}
-        >
-          <Files className="h-4 w-4" />
-        </Button>
-      )}
-      {isCustom ? (
-        canWrite ? (
-          <>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => onEdit(template)}
-              className={`min-h-11 min-w-11 rounded-xl border-info/30 ${SEMANTIC_BG.info} ${SEMANTIC_TEXT.info} hover:bg-info/15 hover:border-info/40 shadow-none`}
-              title={t("common.edit")}
-              aria-label={t("common.edit")}
-            >
-              <Edit3 className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => onDeleteRequest(template.id)}
-              className={`min-h-11 min-w-11 rounded-xl border-destructive/30 ${SEMANTIC_BG.destructive} ${SEMANTIC_TEXT.destructive} hover:bg-destructive/15 hover:border-destructive/40 shadow-none`}
-              title={t("common.delete")}
-              aria-label={t("common.delete")}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </>
-        ) : null
-      ) : (
-        <span className="rounded border border-border/30 bg-muted/65 px-1.5 py-0.5 font-mono text-xs italic uppercase text-muted-foreground">
-          {t("messaging.tagSystem")}
-        </span>
-      )}
-    </div>
+    <RowActionsMenu
+      open={open}
+      triggerLabel={t("common.actionsFor", { name: template.label })}
+      triggerVariant={variant}
+      items={items}
+    />
   );
 }

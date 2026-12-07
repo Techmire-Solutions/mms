@@ -212,7 +212,7 @@ describe("AccountingPeriodEndPanel", () => {
     // 4. Hedges
     expect(html).toContain("accounting.settings.secHedges");
     expect(html).toContain("accounting.settings.hedges.designate");
-    expect(html).toContain("accounting.settings.hedges.value");
+    expect(html).toContain('aria-haspopup="menu"');
 
     // 5. Opening balances
     expect(html).toContain("accounting.settings.secOpening");
@@ -241,7 +241,6 @@ describe("AccountingPeriodEndPanel", () => {
     expect(html).not.toContain("accounting.settings.fxReval.post");
     expect(html).not.toContain("accounting.settings.ias29.addIndex");
     expect(html).not.toContain("accounting.settings.hedges.designate");
-    expect(html).not.toContain("accounting.settings.hedges.value");
     expect(html).not.toContain("accounting.settings.opening.post");
   });
 });

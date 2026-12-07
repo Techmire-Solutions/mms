@@ -168,6 +168,7 @@ export function AcademicCalendarManager({
             canWrite
               ? (row: any) => (
                   <DataTableRowActions
+                    triggerLabel={t("common.actionsFor", { name: row.title })}
                     actions={
                       row.deletedAt
                         ? [

@@ -53,15 +53,18 @@ describe("PaymentsListCards", () => {
     expect(html).not.toContain("INV-001");
   });
 
-  it("renders delete button when canDelete=true and showDeleted=false", () => {
+  it("renders one 3-dot actions menu when canDelete=true", () => {
     const html = renderToStaticMarkup(<PaymentsListCards {...baseProps} />);
-    // Trash2 icon or aria-label for delete
-    expect(html).toContain("common.delete");
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain("common.actionsFor");
+    // Archive/restore live inside the menu, not as inline card buttons.
+    expect(html).not.toContain("common.delete");
   });
 
-  it("renders restore button when showDeleted=true", () => {
+  it("renders the same menu for archived payments", () => {
     const html = renderToStaticMarkup(<PaymentsListCards {...baseProps} showDeleted={true} />);
-    expect(html).toContain("finance.trash.restore");
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).not.toContain("finance.trash.restore");
   });
 
   it("renders footer border div unconditionally even when canDelete=false", () => {

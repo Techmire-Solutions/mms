@@ -133,6 +133,7 @@ export function FacultyDepartmentsTable({
               if (d.deletedAt) {
                 return onRestore ? (
                   <DataTableRowActions
+                    triggerLabel={t("common.actionsFor", { name: d.name })}
                     actions={[
                       {
                         id: "restore",
@@ -147,6 +148,7 @@ export function FacultyDepartmentsTable({
               }
               return (
                 <DataTableRowActions
+                  triggerLabel={t("common.actionsFor", { name: d.name })}
                   actions={[
                     {
                       id: "edit",

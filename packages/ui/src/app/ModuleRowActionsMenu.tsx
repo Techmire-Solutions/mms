@@ -1,13 +1,6 @@
 import React, { type ReactNode } from "react";
-import { Edit2, Eye, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
-import { Button } from "@mms/ui";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@mms/ui";
+import { Edit2, Eye, RotateCcw, Trash2 } from "lucide-react";
+import { ROW_ACTIONS_TRIGGER_CLASS, RowActionsMenu, type RowActionItem } from "./RowActionsMenu";
 
 /**
  * Row-action trigger styling shared by Work table/card row action menus.
@@ -16,8 +9,7 @@ import {
  * (and on touch there is no hover), so the primary record affordance was
  * undiscoverable. The 44px target and muted border keep it quiet.
  */
-export const MODULE_ROW_ACTIONS_TRIGGER_CLASS =
-  "min-w-11 min-h-11 rounded-lg border border-border/50 bg-background/50 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors opacity-100 shadow-none";
+export const MODULE_ROW_ACTIONS_TRIGGER_CLASS = ROW_ACTIONS_TRIGGER_CLASS;
 
 export interface ModuleRowActionsMenuProps {
   /** Trigger aria-label (translated by the module). */
@@ -47,11 +39,9 @@ export interface ModuleRowActionsMenuProps {
 }
 
 /**
- * Shared row-actions dropdown (Work table/card rows).
- *
- * Renders the ghost icon trigger, menu chrome, and the common view / edit /
- * delete / restore items; modules inject their own extras (messaging channels)
- * and translated labels, so Contacts and Students no longer fork the menu shell.
+ * Common Work row/card action menu (view / edit / delete / restore) composed on the
+ * shared {@link RowActionsMenu}. Modules inject their own item groups as `extras`, so
+ * every row-action surface keeps one trigger and one menu chrome.
  */
 export const ModuleRowActionsMenu = function ModuleRowActionsMenu({
   triggerLabel,
@@ -72,67 +62,53 @@ export const ModuleRowActionsMenu = function ModuleRowActionsMenu({
   extras,
   triggerClassName,
   contentClassName,
-  iconClassName = "w-4 h-4",
-}: ModuleRowActionsMenuProps): React.JSX.Element {
+  iconClassName,
+}: ModuleRowActionsMenuProps): React.JSX.Element | null {
+  const items: RowActionItem[] = [];
+
+  if (onView && !hideViewItem && viewLabel) {
+    items.push({ id: "view", label: viewLabel, icon: Eye, onSelect: onView });
+  }
+
+  if (!archived) {
+    if (canWrite && onEdit && editLabel) {
+      items.push({ id: "edit", label: editLabel, icon: Edit2, onSelect: onEdit });
+    }
+    if (canDelete && deleteLabel) {
+      items.push({
+        id: "delete",
+        label: deleteLabel,
+        icon: Trash2,
+        tone: "destructive",
+        onSelect: onDelete,
+      });
+    }
+  }
+
+  if (archived && canDelete && onRestore && restoreLabel) {
+    items.push({ id: "restore", label: restoreLabel, icon: RotateCcw, onSelect: onRestore });
+  }
+
+  if (archived && canDelete && onPermanentDelete && permanentDeleteLabel) {
+    items.push({
+      id: "permanent-delete",
+      label: permanentDeleteLabel,
+      icon: Trash2,
+      tone: "destructive",
+      onSelect: onPermanentDelete,
+    });
+  }
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          type="button"
-          aria-label={triggerLabel}
-          className={
-            triggerClassName ??
-            "min-w-11 min-h-11 p-0 flex items-center justify-center rounded-lg border border-border/50 bg-background/50 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shadow-none"
-          }
-        >
-          <MoreHorizontal className={iconClassName} aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className={contentClassName ?? "w-44"}>
-        {onView && !hideViewItem && viewLabel ? (
-          <DropdownMenuItem onClick={onView}>
-            <Eye className="w-3.5 h-3.5 me-2" aria-hidden /> {viewLabel}
-          </DropdownMenuItem>
-        ) : null}
-        {!archived ? (
-          <>
-            {canWrite && onEdit && editLabel ? (
-              <DropdownMenuItem onClick={onEdit}>
-                <Edit2 className="w-3.5 h-3.5 me-2" aria-hidden /> {editLabel}
-              </DropdownMenuItem>
-            ) : null}
-            {extras}
-            {canDelete && deleteLabel ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={onDelete}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <Trash2 className="w-3.5 h-3.5 me-2" aria-hidden /> {deleteLabel}
-                </DropdownMenuItem>
-              </>
-            ) : null}
-          </>
-        ) : null}
-        {archived && canDelete && onRestore && restoreLabel ? (
-          <DropdownMenuItem onClick={onRestore}>
-            <RotateCcw className="w-3.5 h-3.5 me-2" aria-hidden /> {restoreLabel}
-          </DropdownMenuItem>
-        ) : null}
-        {archived && canDelete && onPermanentDelete && permanentDeleteLabel ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={onPermanentDelete}
-              className="text-destructive focus:text-destructive"
-            >
-              <Trash2 className="w-3.5 h-3.5 me-2" aria-hidden /> {permanentDeleteLabel}
-            </DropdownMenuItem>
-          </>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <RowActionsMenu
+      triggerLabel={triggerLabel}
+      items={items}
+      triggerClassName={triggerClassName}
+      contentClassName={contentClassName}
+      iconClassName={iconClassName}
+      busy={false}
+    >
+      {archived ? null : extras}
+    </RowActionsMenu>
   );
 };

@@ -2,11 +2,11 @@ import React from "react";
 import { Eye, RotateCcw } from "lucide-react";
 import type { Message } from "@mms/contracts";
 import type { StatusBadgeConfigItem } from "@mms/fe-core/components/StatusBadge";
-import { Button } from "@mms/ui";
 import { WorkBatchTable } from "@mms/fe-core/components/WorkBatchTable";
+import { RowActionsMenu } from "@mms/ui/app/RowActionsMenu";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { formatDirectoryPageCountLabel } from "@mms/fe-core/tenant/formatDirectoryPageCountLabel";
-import { SEMANTIC_TEXT, SEMANTIC_BG } from "@mms/fe-core/ui/semanticTone";
+import { SEMANTIC_BG } from "@mms/fe-core/ui/semanticTone";
 import { MESSAGING_KB_FOCUS_CLASS } from "../hooks/useMessagingWorkTierKeyboardNav";
 import type { MessagingSelectedLogsMap } from "./MessagingWorkTier";
 import { useMessagingTableColumns } from "./useMessagingTableColumns";
@@ -108,46 +108,36 @@ export function MessagingListDesktopTable({
         getColumnWidth,
         onColumnResize: setColumnWidth,
       }}
-      renderRowActions={(log) => (
-        <div className="flex items-center justify-end gap-0.5">
-          {/* The row itself cannot be a button (selection + actions make it a
-              nested-interactive target), so the drawer needs this real control
-              for keyboard and screen-reader users. */}
-          {onViewLog ? (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="min-h-11 min-w-11 text-muted-foreground hover:text-primary"
-              title={t("common.details")}
-              aria-label={t("messaging.viewLogAria", {
-                name: getRecipientName(log.contactId),
-              })}
-              onClick={(e) => {
-                e.stopPropagation();
-                onViewLog(log);
-              }}
-            >
-              <Eye className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          ) : null}
-          {canWrite ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                onResendLog(log);
-              }}
-              className={`text-xs font-semibold ${SEMANTIC_TEXT.primary} hover:bg-primary/10`}
-            >
-              <RotateCcw className="me-1 h-3.5 w-3.5" aria-hidden="true" />
-              {t("messaging.resend")}
-            </Button>
-          ) : null}
-        </div>
-      )}
-      actionsHeaderClassName="w-32 min-w-32"
-      actionsCellClassName="w-32 min-w-32"
+      renderRowActions={(log) => {
+        const recipientName = getRecipientName(log.contactId);
+        return (
+          <RowActionsMenu
+            triggerLabel={t("common.actionsFor", { name: recipientName })}
+            items={[
+              ...(onViewLog
+                ? [
+                    {
+                      id: "view",
+                      label: t("common.details"),
+                      icon: Eye,
+                      onSelect: () => onViewLog(log),
+                    },
+                  ]
+                : []),
+              ...(canWrite
+                ? [
+                    {
+                      id: "resend",
+                      label: t("messaging.resend"),
+                      icon: RotateCcw,
+                      onSelect: () => onResendLog(log),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        );
+      }}
       footerCount={{
         selectedCountLabel: t("messaging.selectedCount", { count: selectedCount }),
         pageCountLabel,

@@ -2031,6 +2031,7 @@ export const APP_TRANSLATIONS_EN = {
   "common.notAvailable": "N/A",
   "common.notSpecified": "Not specified",
   "common.notUnique": "Not unique",
+  "common.opensInNewTab": "Opens in a new tab",
   "common.optional": "Optional",
   "common.other": "Other",
   "common.previous": "Previous",

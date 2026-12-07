@@ -22,6 +22,10 @@
  *    Columns. IO (Create/Import/Export/Refresh), density, status pills, inline date
  *    ranges and the retired `WorkTaskToolbar` / `WorkListFiltersScaffold` wrappers are
  *    banned — typecheck alone is not enough if a future edit re-opens the primitive.
+ * 10. One 3-dot row-action menu: no inline `<Button>` inside a `renderRowActions` block;
+ *     `*RowActions*` / `*ActionButtons*` components must compose `RowActionsMenu` /
+ *     `ModuleRowActionsMenu` / `DataTableRowActions`; action-column width overrides and
+ *     bespoke overflow triggers outside the shared primitive are banned.
  *
  * Spec: docs/superpowers/specs/2026-09-24-work-directory-convergence-design.md §5
  * Norms: mms-module-architecture.mdc §3/§7, mms-dry.mdc §1.
@@ -105,6 +109,10 @@ const retiredShellImports = [];
 const retiredIoToolbarImports = [];
 const retiredToolbarImports = [];
 const goldToolbarSurfaceSites = [];
+const inlineRowActionSites = [];
+const unsharedActionComponentSites = [];
+const customActionColumnSites = [];
+const bespokeRowActionTriggerSites = [];
 const cssDualRenderSites = [];
 const stubShortcutSites = [];
 const rawTableSites = [];
@@ -290,6 +298,59 @@ for (const rel of GOLD_TOOLBAR_FILES) {
   if (match) goldToolbarSurfaceSites.push(`${rel} (${match[1]})`);
 }
 
+/** Extract every `prop={…}` block from source with brace/string awareness. */
+function jsxPropBlocks(source, propName) {
+  const blocks = [];
+  const re = new RegExp(`${propName}\\s*=\\s*\\{`, "g");
+  let match;
+  while ((match = re.exec(source)) !== null) {
+    let depth = 1;
+    let quote = null;
+    let i = re.lastIndex;
+    for (; i < source.length; i++) {
+      const ch = source[i];
+      if (quote) {
+        if (ch === "\\") i++;
+        else if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === "`") {
+        quote = ch;
+        continue;
+      }
+      if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) break;
+      }
+    }
+    blocks.push(source.slice(match.index, i + 1));
+  }
+  return blocks;
+}
+
+const ACTION_COMPONENT_DECL =
+  /export\s+(?:const|function)\s+[A-Za-z0-9_]*(?:RowActions|ActionButtons)[A-Za-z0-9_]*/;
+const SHARED_ACTION_MENU = /(?:RowActionsMenu|ModuleRowActionsMenu|DataTableRowActions)/;
+const BESPOKE_ACTION_TRIGGER = /\b(?:MoreHorizontal|Ellipsis)\b/;
+const ACTION_COLUMN_OVERRIDE = /\b(?:actionsWidth|actionsHeaderClassName|actionsCellClassName)\b/;
+
+for (const rel of [...new Set([...files, ...MODULE_FE_FILES])]) {
+  if (TEST_FILE.test(rel)) continue;
+  const content = fs.readFileSync(path.join(ROOT, rel), "utf8");
+
+  for (const block of jsxPropBlocks(content, "renderRowActions")) {
+    if (/<Button[\s>]/.test(block)) inlineRowActionSites.push(rel);
+  }
+
+  if (ACTION_COMPONENT_DECL.test(content) && !SHARED_ACTION_MENU.test(content)) {
+    unsharedActionComponentSites.push(rel);
+  }
+
+  if (ACTION_COLUMN_OVERRIDE.test(content)) customActionColumnSites.push(rel);
+  if (BESPOKE_ACTION_TRIGGER.test(content)) bespokeRowActionTriggerSites.push(rel);
+}
+
 const checks = [
   {
     name: "Retired ModuleStandardBulkActionBar imports",
@@ -320,6 +381,30 @@ const checks = [
     count: goldToolbarSurfaceSites.length,
     violators: goldToolbarSurfaceSites,
     norm: "mms-module-architecture.md §2 (table header)",
+  },
+  {
+    name: "Inline buttons in a renderRowActions block (use the shared 3-dot RowActionsMenu)",
+    count: inlineRowActionSites.length,
+    violators: inlineRowActionSites,
+    norm: "mms-module-architecture.md §3 (row actions)",
+  },
+  {
+    name: "Row-action components not composed on the shared action menu",
+    count: unsharedActionComponentSites.length,
+    violators: unsharedActionComponentSites,
+    norm: "mms-module-architecture.md §3 (row actions)",
+  },
+  {
+    name: "Custom action-column widths (use WORK_TABLE_ACTIONS_WIDTH defaults)",
+    count: customActionColumnSites.length,
+    violators: customActionColumnSites,
+    norm: "mms-module-architecture.md §3 (row actions)",
+  },
+  {
+    name: "Bespoke overflow/ellipsis triggers outside the shared action menu",
+    count: bespokeRowActionTriggerSites.length,
+    violators: bespokeRowActionTriggerSites,
+    norm: "mms-module-architecture.md §3 (row actions)",
   },
   {
     name: "CSS dual-render in directory *List.tsx",

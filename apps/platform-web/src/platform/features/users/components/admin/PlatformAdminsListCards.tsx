@@ -105,6 +105,7 @@ export function PlatformAdminsListCards({
                 <span />
               )}
               <PlatformAdminActionButtons
+                variant="card"
                 admin={admin}
                 onEditAccess={onEditAccess}
                 onToggleStatus={onToggleStatus}

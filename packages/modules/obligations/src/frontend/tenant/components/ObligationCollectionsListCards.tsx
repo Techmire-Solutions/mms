@@ -1,5 +1,5 @@
 import React from "react";
-import { Printer, Receipt } from "lucide-react";
+import { Receipt } from "lucide-react";
 import { formatDate } from "@mms/contracts";
 import { Button } from "@mms/ui";
 import { useReducedMotion } from "@mms/fe-core/tenant";
@@ -132,20 +132,6 @@ function ObligationCollectionCard({
             </DirectoryCardMetaTile>
           )}
         </EntityCard.MetaGrid>
-      }
-      actions={
-        !showDeleted ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="min-h-11 min-w-11"
-            onClick={() => onPrint(collection)}
-            aria-label={t("obligations.actions.printShort")}
-            title={t("obligations.actions.printShort")}
-          >
-            <Printer className="w-4 h-4" />
-          </Button>
-        ) : null
       }
       overflowActions={
         <ObligationCollectionRowActions

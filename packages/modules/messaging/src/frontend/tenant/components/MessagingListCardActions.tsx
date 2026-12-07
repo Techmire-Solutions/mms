@@ -1,9 +1,8 @@
 import type React from "react";
 import { Filter, RotateCcw } from "lucide-react";
-import { Button } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { SEMANTIC_TEXT } from "@mms/fe-core/ui/semanticTone";
 import type { Message } from "@mms/contracts";
+import { RowActionsMenu, type RowActionItem } from "@mms/ui/app/RowActionsMenu";
 
 interface MessagingListCardActionsProps {
   log: Message;
@@ -22,38 +21,31 @@ export function MessagingListCardActions({
 }: MessagingListCardActionsProps): React.JSX.Element {
   const { t } = useTranslation();
 
+  const items: RowActionItem[] = [];
+
+  if (onFilterContact) {
+    items.push({
+      id: "filter-contact",
+      label: t("messaging.filterByContact", { name }),
+      icon: Filter,
+      onSelect: () => onFilterContact(name),
+    });
+  }
+
+  if (canWrite) {
+    items.push({
+      id: "resend",
+      label: t("messaging.resend"),
+      icon: RotateCcw,
+      onSelect: () => onResendLog(log),
+    });
+  }
+
   return (
-    <>
-      {onFilterContact && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            onFilterContact(name);
-          }}
-          className="min-h-11 px-2.5 text-xs text-muted-foreground hover:text-primary"
-        >
-          <Filter className="me-1 h-3.5 w-3.5" />
-          <span>{t("messaging.filterByContact", { name })}</span>
-        </Button>
-      )}
-      {canWrite && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            onResendLog(log);
-          }}
-          className={`min-h-11 px-2.5 text-xs font-semibold ${SEMANTIC_TEXT.primary} hover:bg-primary/10`}
-        >
-          <RotateCcw className="me-1 h-3.5 w-3.5" />
-          {t("messaging.resend")}
-        </Button>
-      )}
-    </>
+    <RowActionsMenu
+      triggerLabel={t("common.actionsFor", { name })}
+      triggerVariant="card"
+      items={items}
+    />
   );
 }

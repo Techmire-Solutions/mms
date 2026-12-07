@@ -154,7 +154,12 @@ export function TasksListDesktopTable({
               });
             }
           }
-          return actions.length > 0 ? <DataTableRowActions actions={actions} /> : null;
+          return actions.length > 0 ? (
+            <DataTableRowActions
+              triggerLabel={t("common.actionsFor", { name: task.title })}
+              actions={actions}
+            />
+          ) : null;
         }}
         emptyState={
           hasActiveFilters ? (

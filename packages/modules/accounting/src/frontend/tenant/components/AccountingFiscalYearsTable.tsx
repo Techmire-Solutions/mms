@@ -89,6 +89,7 @@ export function AccountingFiscalYearsTable({
         canEditSetup
           ? (fy) => (
               <DataTableRowActions
+                triggerLabel={t("common.actionsFor", { name: fy.label })}
                 actions={[
                   {
                     id: "close",

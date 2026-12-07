@@ -2024,6 +2024,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "common.notAvailable": "دستیاب نہیں",
   "common.notSpecified": "متعین نہیں",
   "common.notUnique": "غیر منفرد",
+  "common.opensInNewTab": "نئی ٹیب میں کھلتا ہے",
   "common.optional": "اختیاری",
   "common.other": "دیگر",
   "common.previous": "پچھلا",

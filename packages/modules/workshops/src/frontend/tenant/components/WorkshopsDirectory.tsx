@@ -157,7 +157,13 @@ export function WorkshopsDirectory({
                   >
                     {workshop.title}
                   </Button>
-                  {actions.length > 0 ? <DataTableRowActions actions={actions} /> : null}
+                  {actions.length > 0 ? (
+                    <DataTableRowActions
+                      triggerLabel={t("common.actionsFor", { name: workshop.title })}
+                      triggerVariant="card"
+                      actions={actions}
+                    />
+                  ) : null}
                 </div>
                 <dl className="mt-3 grid gap-1.5 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
@@ -203,7 +209,12 @@ export function WorkshopsDirectory({
         onRowClick={onView}
         renderRowActions={(workshop) => {
           const actions = rowActions(workshop);
-          return actions.length > 0 ? <DataTableRowActions actions={actions} /> : null;
+          return actions.length > 0 ? (
+            <DataTableRowActions
+              triggerLabel={t("common.actionsFor", { name: workshop.title })}
+              actions={actions}
+            />
+          ) : null;
         }}
         emptyState={empty}
       />
