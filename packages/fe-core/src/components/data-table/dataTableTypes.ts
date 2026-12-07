@@ -1,7 +1,7 @@
 import type { ModuleColumnKind } from "@mms/contracts";
 import type React from "react";
 import type { WorkBatchTableProps } from "../WorkBatchTable";
-import type { WorkTaskToolbarProps } from "../workTaskToolbarTypes";
+import type { ModuleWorkToolbarProps } from "../moduleWorkToolbarTypes";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import type { useModuleColumnLayout } from "@mms/fe-core/hooks/useModuleColumnLayout";
 import type { TableCellAlign, TableCellVariant } from "@mms/ui";
@@ -97,18 +97,16 @@ export interface DataTableProps<
   /** Replaces the generated card for card view. */
   renderCard?: (row: TData, index: number, ctx: DataTableCardContext) => React.ReactNode;
   card?: DataTableCardSlots<TData>;
-  /** Toolbar slot for the page's primary action (e.g. "Add"). */
-  primaryAction?: React.ReactNode;
-  /** Extra toolbar controls rendered before the filter menu. */
-  toolbarExtras?: React.ReactNode;
-  /** Work-tier status-pill filter (optional). */
-  statusFilter?: WorkTaskToolbarProps["statusFilter"];
-  /** Work-tier date-range controls (optional). */
-  dateRange?: WorkTaskToolbarProps["dateRange"];
+  /**
+   * Filter-only controls rendered inside the shared Filters popover (e.g. a date-range
+   * bar or a select facet). This is the ONLY extra header slot allowed: IO must live in
+   * the page header, and nothing may render beside the gold controls.
+   */
+  filterPanel?: React.ReactNode;
   /** Work-tier active/trash toggle (optional). */
-  trashToggle?: WorkTaskToolbarProps["trashToggle"];
+  trashToggle?: ModuleWorkToolbarProps["trashToggle"];
   /** Extra filter chips rendered in the toolbar (optional). */
-  filterChips?: WorkTaskToolbarProps["filterChips"];
+  filterChips?: ModuleWorkToolbarProps["filterChips"];
   /** Whether a background search is in flight (toolbar spinner). */
   isSearching?: boolean;
   /** True when external/server search or filters are active (shows "No matches" instead of first-run `emptyState`). */

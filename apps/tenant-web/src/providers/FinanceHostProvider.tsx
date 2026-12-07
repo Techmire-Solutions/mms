@@ -19,7 +19,6 @@ import * as students from "@/tenant/hooks/collections/students";
 import { UserActorSelect } from "@/tenant/components/selectors/UserActorSelect";
 import { RegistryPersonSelect } from "@/tenant/components/selectors/RegistryPersonSelect";
 import { SessionClassSectionSelect } from "@/components/common/SessionClassSectionSelect";
-import { WorkListFiltersScaffold } from "@/components/common";
 import { ModuleReportsTier } from "@/tenant/components/lazyModuleReports";
 import TenantMessageComposer from "@/tenant/components/messaging/TenantMessageComposer";
 
@@ -47,8 +46,6 @@ export function FinanceHostBridge({ children }: { children: React.ReactNode }): 
           RegistryPersonSelect as unknown as FinanceHostValue["RegistryPersonSelect"],
         SessionClassSectionSelect:
           SessionClassSectionSelect as unknown as FinanceHostValue["SessionClassSectionSelect"],
-        WorkListFiltersScaffold:
-          WorkListFiltersScaffold as unknown as FinanceHostValue["WorkListFiltersScaffold"],
         ModuleReportsTier: ModuleReportsTier as unknown as FinanceHostValue["ModuleReportsTier"],
         TenantMessageComposer:
           TenantMessageComposer as unknown as FinanceHostValue["TenantMessageComposer"],

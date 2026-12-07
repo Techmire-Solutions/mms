@@ -4,14 +4,10 @@ import {
   type MessagingStatusFilter,
   type ModuleColumnRegistryEntry,
 } from "@mms/contracts";
-import { AlertTriangle } from "lucide-react";
-import { Button } from "@mms/ui";
 import { MessagingFiltersMenuButton } from "./MessagingFiltersMenuButton";
-import { ModuleTrashToggle } from "@mms/ui/app/ModuleTrashToggle";
-import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { cn } from "@mms/ui";
 import { type ModuleColumnCustomizerLabels } from "@mms/fe-core/components/ModuleColumnCustomizer";
 import { formatShownMessagesLabel } from "../lib/messagingCounts";
 
@@ -105,10 +101,8 @@ export function MessagingListFilters({
     onEndDateChange("");
   };
 
-  const isFailedOnly = status === "failed";
-
   return (
-    <WorkTaskToolbar
+    <ModuleWorkToolbar
       shownCountLabel={
         shownCount != null
           ? formatShownMessagesLabel(shownCount, shownTotal ?? shownCount, t)
@@ -145,6 +139,17 @@ export function MessagingListFilters({
           t={t}
         />
       }
+      trashToggle={
+        onShowArchivedChange
+          ? {
+              canViewDeleted: true,
+              viewingDeleted: showArchived,
+              onToggle: onShowArchivedChange,
+              activeLabel: t("messaging.showActiveLogs"),
+              deletedLabel: t("messaging.showArchived"),
+            }
+          : undefined
+      }
       viewModeToggle={
         viewMode !== undefined && onViewModeChange !== undefined
           ? {
@@ -163,36 +168,6 @@ export function MessagingListFilters({
             }
           : undefined
       }
-    >
-      <Button
-        variant={isFailedOnly ? "default" : "outline"}
-        size="sm"
-        aria-pressed={isFailedOnly}
-        aria-label={
-          isFailedOnly
-            ? t("messaging.filters.showAllStatus")
-            : t("messaging.filters.filterFailedOnly")
-        }
-        onClick={() => onStatusChange(isFailedOnly ? "all" : "failed")}
-        className={cn(
-          "gap-2",
-          isFailedOnly
-            ? "bg-destructive text-destructive-foreground hover:bg-destructive/90 border-transparent shadow-sm"
-            : "border-destructive/30 text-destructive hover:bg-destructive/10",
-        )}
-      >
-        <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-        <span>{t("messaging.status.failed")}</span>
-      </Button>
-
-      {onShowArchivedChange ? (
-        <ModuleTrashToggle
-          viewingDeleted={showArchived}
-          onToggle={() => onShowArchivedChange(!showArchived)}
-          activeLabel={t("messaging.showActiveLogs")}
-          deletedLabel={t("messaging.showArchived")}
-        />
-      ) : null}
-    </WorkTaskToolbar>
+    />
   );
 }

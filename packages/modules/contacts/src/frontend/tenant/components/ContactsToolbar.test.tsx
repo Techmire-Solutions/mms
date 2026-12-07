@@ -1,6 +1,4 @@
-import { act } from "react";
-import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { AppTranslationKey } from "@mms/contracts";
 import { ContactsListFilters } from "./ContactsListFilters.js";
@@ -146,52 +144,31 @@ describe("ContactsListFilters Component", () => {
   });
 });
 
-describe("ContactsListFilters card-view sort chip", () => {
-  let container: HTMLDivElement | null = null;
-
-  afterEach(() => {
-    container?.remove();
-    container = null;
-  });
-
-  it("shows the active sort and flips direction on click in cards view", () => {
-    const onSortDirChange = vi.fn();
-    container = document.createElement("div");
-    document.body.appendChild(container);
-    const root = createRoot(container);
-
-    act(() => {
-      root.render(
-        <ContactsListFilters
-          search=""
-          onSearchChange={vi.fn()}
-          filterGender=""
-          onGenderChange={vi.fn()}
-          quickFilter="all"
-          onQuickFilterChange={vi.fn()}
-          sortField="name"
-          sortDir="asc"
-          onSort={vi.fn()}
-          onSortDirChange={onSortDirChange}
-          hasActiveFilters={false}
-          activeFilterCount={0}
-          onClearFilters={vi.fn()}
-          viewMode="cards"
-          onViewModeChange={vi.fn()}
-        />,
-      );
-    });
-
-    const chip = Array.from(container.querySelectorAll("button")).find((button) =>
-      button.textContent?.includes("contacts.sort.chip"),
+describe("ContactsListFilters card-view header parity", () => {
+  it("keeps sort controls inside the Filters popover instead of rendering a standalone card-view sort chip", () => {
+    const html = renderToStaticMarkup(
+      <ContactsListFilters
+        search=""
+        onSearchChange={vi.fn()}
+        filterGender=""
+        onGenderChange={vi.fn()}
+        quickFilter="all"
+        onQuickFilterChange={vi.fn()}
+        sortField="name"
+        sortDir="asc"
+        onSort={vi.fn()}
+        onSortDirChange={vi.fn()}
+        hasActiveFilters={false}
+        activeFilterCount={0}
+        onClearFilters={vi.fn()}
+        viewMode="cards"
+        onViewModeChange={vi.fn()}
+      />,
     );
-    expect(chip).toBeInstanceOf(HTMLButtonElement);
 
-    act(() => {
-      chip?.click();
-    });
-
-    expect(onSortDirChange).toHaveBeenCalledWith("desc");
-    act(() => root.unmount());
+    expect(html).toContain('role="region"');
+    expect(html).toContain("Filters");
+    expect(html).not.toContain("Name: Ascending");
+    expect(html).not.toContain("contacts.sort.chip");
   });
 });

@@ -1,9 +1,7 @@
 import React from "react";
-import { Download } from "lucide-react";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { SubTabBar } from "@mms/ui/app/SubTabBar";
-import { Button } from "@mms/ui";
-import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
+import { ModuleFilterDropdown, ModuleFilterRadioGroup } from "@mms/ui/app/ModuleFiltersMenuButton";
 import type { AdminRoleFilter } from "@/platform/features/users/components/PlatformAdminsList";
 import { toColumnCustomizer, type DataTableColumnLayout } from "@mms/fe-core/components/data-table";
 
@@ -21,10 +19,13 @@ export interface PlatformAdminsToolbarProps {
   onRoleFilterChange: (role: AdminRoleFilter) => void;
   viewMode: "table" | "cards";
   onViewModeChange: (viewMode: "table" | "cards") => void;
-  onExportCsv: () => void;
   columnLayout?: DataTableColumnLayout;
 }
 
+/**
+ * Platform admins table header — gold-standard controls only.
+ * Export lives in the page header; the role facet lives in the Filters menu.
+ */
 export function PlatformAdminsToolbar({
   shownCount,
   totalCount,
@@ -39,13 +40,17 @@ export function PlatformAdminsToolbar({
   onRoleFilterChange,
   viewMode,
   onViewModeChange,
-  onExportCsv,
   columnLayout,
 }: PlatformAdminsToolbarProps): React.JSX.Element {
   const { t } = useTranslation();
+  const roleOptions = [
+    { value: "all", label: `${t("platform.roleAll")} (${totalCount})` },
+    { value: "super_user", label: `${t("platform.roleSuperUser")} (${superUserCount})` },
+    { value: "admin", label: `${t("platform.roleAdmin")} (${adminCount})` },
+  ];
 
   return (
-    <WorkTaskToolbar
+    <ModuleWorkToolbar
       regionLabel={t("platform.manageAdmins")}
       shownCountLabel={t("platform.shownCountOfTotal", { shown: shownCount, total: totalCount })}
       search={search}
@@ -58,32 +63,26 @@ export function PlatformAdminsToolbar({
       hasActiveFilters={hasActiveFilters}
       onClearFilters={onClearFilters}
       clearFiltersLabel={t("common.clearFilters")}
+      filterButton={
+        <ModuleFilterDropdown
+          label={t("common.filters")}
+          activeCount={roleFilter === "all" ? 0 : 1}
+          clearLabel={t("common.clearFilters")}
+          onClear={onClearFilters}
+        >
+          <ModuleFilterRadioGroup
+            label={t("platform.roleLevel")}
+            options={roleOptions}
+            value={roleFilter}
+            onValueChange={(value) => onRoleFilterChange(value as AdminRoleFilter)}
+          />
+        </ModuleFilterDropdown>
+      }
       viewModeToggle={{
         viewMode,
         onViewModeChange,
       }}
       columnCustomizer={toColumnCustomizer(columnLayout)}
-      primaryAction={
-        <Button
-          variant="outline"
-          icon={Download}
-          onClick={onExportCsv}
-          disabled={shownCount === 0}
-          title={t("platform.exportAdminsCsv")}
-        >
-          {t("platform.exportAdminsCsv")}
-        </Button>
-      }
-    >
-      <SubTabBar
-        tabs={[
-          { key: "all", label: `${t("platform.roleAll")} (${totalCount})` },
-          { key: "super_user", label: `${t("platform.roleSuperUser")} (${superUserCount})` },
-          { key: "admin", label: `${t("platform.roleAdmin")} (${adminCount})` },
-        ]}
-        value={roleFilter}
-        onChange={(k) => onRoleFilterChange(k as AdminRoleFilter)}
-      />
-    </WorkTaskToolbar>
+    />
   );
 }

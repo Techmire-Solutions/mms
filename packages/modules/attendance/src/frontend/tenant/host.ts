@@ -36,7 +36,6 @@ export interface AttendanceHostValue {
   ModuleReports?: ComponentType<any>;
   TenantMessageComposer: ComponentType<any>;
   WorkBatchTable: ComponentType<any>;
-  WorkTaskToolbar: ComponentType<any>;
 }
 
 let configured: AttendanceHostValue | null = null;
@@ -105,5 +104,4 @@ const TEST_HOST: AttendanceHostValue = {
   ModuleReportsTier: T,
   TenantMessageComposer: T,
   WorkBatchTable: T,
-  WorkTaskToolbar: T,
 };

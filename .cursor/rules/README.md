@@ -84,6 +84,7 @@ in the enforcement registry below are how the norm is actually held.
 | Module pages, tiers, background jobs | `mms-module-architecture.mdc` | `mms-module-page` · `mms-background-jobs` · `mms-queue-ops` · `ui-ux-pro-max` |
 | Page surface triad (directory / detail / write) | `mms-module-architecture.mdc` §0 | `mms-module-page` · `mms-module-work` · `mms-form-architecture` |
 | Work directory, drawer, trash UX | `mms-module-architecture.mdc` | `mms-module-work` · `ui-ux-pro-max` |
+| Directory & catalog table header (one toolbar) | `mms-module-architecture.mdc` §2 | `mms-module-work` · `mms-module-setup` · `mms-shared-ui` |
 | Setup tier, preferences, sub-tabs | `mms-module-architecture.mdc` | `mms-module-setup` |
 | Field/tab registry and guards | `mms-fields.mdc` | `mms-fields-registry` |
 | Forms, FormModal, write schemas, uploads | `mms-form-architecture.mdc` | `mms-form-architecture` · `ui-ux-pro-max` |
@@ -174,6 +175,8 @@ Update this table in the same change that adds or removes a check.
 | Configured coverage floors match the rule §5 snapshot | verifier parses each workspace `vitest.config.ts` and compares it with `mms-testing-observability.mdc` §5 | test + CI |
 | Standards mirrors regenerated and staged with their source before commit | `.githooks/pre-commit` (`sync-all.sh` + `scripts/check-standards-staged.mjs` + verifier when standards paths are staged) + CI drift diff over `.agent .cursor .claude .dsh` and Copilot mirrors under `.github/instructions` / `.github/skills` | hook + CI |
 | Work directory convergence (selection SSOT, two-layer bulk chrome, no dead adapters) | `pnpm run check:work-directory` | ratchet |
+| Gold table header on every directory and catalog (one composition: Search, Filters, Show Deleted, View toggle, Columns; no IO/density/pill rows/header variants) | `ModuleWorkToolbar` contract tests (prop-key type + rendered order, Sessions = reference) + `pnpm run check:work-directory` (gold toolbar surface) | test + ratchet |
+| Retired table-header wrappers (`WorkTaskToolbar`, `WorkListFiltersScaffold`) stay deleted across apps and modules | `pnpm run check:work-directory` (retired-wrapper scan) | ratchet |
 | Data tables use `DataTable` / `WorkBatchTable` (no hand-rolled `<Table>` outside the report/ledger allowlist) | `pnpm run check:work-directory` | ratchet |
 | Every table column is sized by a content `kind` (`MODULE_COLUMN_KIND_WIDTHS`) or explicit `width`; stale stored widths floor at the kind minimum | `pnpm run check:work-directory` (column literals) + `packages/contracts/src/__tests__/moduleColumnRegistryKinds.test.ts` (Work registries) | ratchet + test |
 | Shared UI component governance (zero duplicate components across consoles, `@mms/ui` SSOT, zero orphaned imports) | `mms-shared-ui.mdc` (norm) + `pnpm run check:shared-ui` (CI + pre-PR gate) | rule + ratchet |

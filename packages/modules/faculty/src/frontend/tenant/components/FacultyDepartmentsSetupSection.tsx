@@ -4,7 +4,6 @@ import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 import { ErrorState } from "@mms/fe-core/components/ErrorState";
 import { ModuleTierMotion } from "@mms/ui/app/ModuleTierMotion";
-import { ModuleTrashToggle } from "@mms/ui/app/ModuleTrashToggle";
 import { FacultyDepartmentsTable } from "./FacultyDepartmentsTable";
 import { FacultyDepartmentFormModal } from "./FacultyDepartmentFormModal";
 import { useFacultyDepartmentsController } from "../hooks/useFacultyDepartmentsController";
@@ -53,14 +52,15 @@ export function FacultyDepartmentsSetupSection({
     setDeptToDelete(null);
   };
 
-  const primaryAction = canWrite ? (
-    <ModuleTrashToggle
-      viewingDeleted={showDeleted}
-      onToggle={() => setShowDeleted((prev) => !prev)}
-      activeLabel={t("faculty.showActive")}
-      deletedLabel={t("faculty.showDeleted")}
-    />
-  ) : null;
+  const trashToggle = canWrite
+    ? {
+        canViewDeleted: true,
+        viewingDeleted: showDeleted,
+        onToggle: (viewing: boolean) => setShowDeleted(viewing),
+        activeLabel: t("faculty.showActive"),
+        deletedLabel: t("faculty.showDeleted"),
+      }
+    : undefined;
 
   return (
     <ErrorBoundary>
@@ -78,7 +78,7 @@ export function FacultyDepartmentsSetupSection({
             isPending={isPending}
             isLoading={isLoading}
             canWrite={canWrite}
-            primaryAction={primaryAction}
+            trashToggle={trashToggle}
             onEdit={handleStartEdit}
             onDelete={(d) => {
               if (!canWrite) return;

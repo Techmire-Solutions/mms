@@ -6,7 +6,7 @@ import { useSessionsCollection } from "@/tenant/hooks/collections/sessions";
 import { useModuleSettingsEditor } from "@/tenant/hooks/useModuleSettingsEditor";
 import { useModulePermissions } from "@/tenant/hooks/usePermissions";
 import { STANDARD_MODULES_CONFIG_REGISTRY } from "@/hooks/standardModuleConfigRegistry";
-import { WorkBatchTable, WorkTaskToolbar } from "@/components/common";
+import { WorkBatchTable } from "@/components/common";
 import {
   SessionClassSectionSelect,
   sessionIdForClass,
@@ -30,7 +30,6 @@ export function QuestionBankHostBridge({
       unknown
     >,
     WorkBatchTable: WorkBatchTable as unknown as React.ComponentType<Record<string, never>>,
-    WorkTaskToolbar: WorkTaskToolbar as unknown as React.ComponentType<Record<string, never>>,
     SessionClassSectionSelect: SessionClassSectionSelect as unknown as React.ComponentType<
       Record<string, never>
     >,

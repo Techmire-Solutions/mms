@@ -13,6 +13,7 @@ import {
   type DataTableFilter,
 } from "@mms/fe-core/components/data-table";
 import { useTranslation } from "@mms/fe-core/i18n";
+import type { ModuleWorkToolbarProps } from "@mms/fe-core/components/moduleWorkToolbarTypes";
 
 export interface FacultyDesignationsTableProps {
   designations: FacultyDesignationDefinition[];
@@ -23,7 +24,8 @@ export interface FacultyDesignationsTableProps {
   onEdit: (designation: FacultyDesignationDefinition) => void;
   onDelete: (designation: FacultyDesignationDefinition) => void;
   onRestore?: (designation: FacultyDesignationDefinition) => void;
-  primaryAction?: React.ReactNode;
+  /** Show Deleted toggle config (gold header control). */
+  trashToggle?: ModuleWorkToolbarProps["trashToggle"];
 }
 
 /** Designations directory — Faculty Management model: department, name, parent, status. */
@@ -36,7 +38,7 @@ export function FacultyDesignationsTable({
   onEdit,
   onDelete,
   onRestore,
-  primaryAction,
+  trashToggle,
 }: FacultyDesignationsTableProps): React.JSX.Element {
   const { t } = useTranslation();
   const statusLabel = (d: FacultyDesignationDefinition) => t(`faculty.status.${d.status}`);
@@ -133,7 +135,7 @@ export function FacultyDesignationsTable({
       filters={filters}
       isLoading={isLoading}
       searchPlaceholder={t("faculty.designations.searchPlaceholder")}
-      primaryAction={primaryAction}
+      trashToggle={trashToggle}
       card={{
         title: (d) => d.name,
         badge: (d) =>

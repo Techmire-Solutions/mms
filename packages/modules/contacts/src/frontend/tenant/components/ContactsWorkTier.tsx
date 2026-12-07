@@ -8,7 +8,6 @@ import { ContactsBulkActionBar } from "./ContactsBulkActionBar.js";
 import { ContactsList } from "./ContactsList.js";
 import { useContactEntityDescriptor } from "../hooks/useContactEntityDescriptor";
 import { useDescriptorFilterChips } from "@mms/fe-core/lib/useDescriptorFilterChips";
-import { useWorkTableDensity } from "@mms/fe-core/hooks";
 import type { ContactsWorkTierProps } from "../lib/contactsWorkTierTypes";
 
 export const ContactsWorkTier = React.memo(function ContactsWorkTier({
@@ -65,7 +64,6 @@ export const ContactsWorkTier = React.memo(function ContactsWorkTier({
 }: ContactsWorkTierProps): React.JSX.Element {
   const { t } = useTranslation();
   const descriptor = useContactEntityDescriptor();
-  const { density, setDensity } = useWorkTableDensity();
 
   const activeFilters = useMemo(
     () => ({
@@ -109,8 +107,6 @@ export const ContactsWorkTier = React.memo(function ContactsWorkTier({
           onViewModeChange={onViewModeChange}
           shownCount={shownCount}
           filterChips={<FilterChips chips={filterChips} onClearAll={onClearFilters} />}
-          density={density}
-          onDensityChange={setDensity}
         />
       </ErrorBoundary>
 
@@ -155,7 +151,6 @@ export const ContactsWorkTier = React.memo(function ContactsWorkTier({
         onPageChange={onPageChange}
         onCreate={onCreate}
         onImport={onImport}
-        density={density}
       />
     </ModuleTierMotion>
   );

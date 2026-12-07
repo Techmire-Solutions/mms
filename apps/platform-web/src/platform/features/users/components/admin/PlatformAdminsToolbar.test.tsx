@@ -14,6 +14,8 @@ vi.mock("@mms/fe-core/i18n", () => ({
         "platform.roleAdmin": "Admins",
         "platform.exportAdminsCsv": "Export CSV",
         "common.clearFilters": "Clear Filters",
+        "common.filters": "Filters",
+        "platform.roleLevel": "Role Level",
       };
       if (key === "platform.workspaces.shownCount" && params) {
         return `${params.shown} of ${params.total}`;
@@ -24,7 +26,7 @@ vi.mock("@mms/fe-core/i18n", () => ({
 }));
 
 describe("PlatformAdminsToolbar", () => {
-  it("renders search bar, role tabs, and export button via WorkTaskToolbar", () => {
+  it("renders the gold header controls and no IO chrome", () => {
     const html = renderToStaticMarkup(
       <PlatformAdminsToolbar
         shownCount={5}
@@ -39,13 +41,13 @@ describe("PlatformAdminsToolbar", () => {
         onRoleFilterChange={vi.fn()}
         viewMode="table"
         onViewModeChange={vi.fn()}
-        onExportCsv={vi.fn()}
       />,
     );
 
     expect(html).toContain("Platform Administrators");
     expect(html).toContain("Search admins…");
-    expect(html).toContain("Export CSV");
-    expect(html).toContain("Super Users");
+    expect(html).toContain("Filters");
+    // Export lives in the page header, never in the table header.
+    expect(html).not.toContain("Export CSV");
   });
 });

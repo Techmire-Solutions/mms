@@ -21,7 +21,8 @@ metadata:
 
 - **Scope Boundary**: Work tier contains directories, CRUD, drawers, filters, and bulk actions. Zero analytical charts (belong in Reports).
 - **PageHeader & Metrics**: Keep `PageHeader` visible; render command metrics using `ModuleCommandMetricsGrid`.
-- **IO placement (single owner)**: Create/Import/Export live in the `PageHeader` action cluster via a module-owned `*PageHeaderActions` gated on capability and hidden in trash. A second per-tab IO row is retired — never re-add one. Do not put Add in `ModuleWorkToolbar.primaryAction`; an empty directory surfaces Create through its empty-state `emptyAction` instead.
+- **IO placement (single owner)**: Create/Import/Export live in the `PageHeader` action cluster via a module-owned `*PageHeaderActions` gated on capability and hidden in trash. A second per-tab IO row is retired — never re-add one. Never put Add/Create in a table header (`ModuleWorkToolbar` exposes no IO slot); an empty directory surfaces Create through its empty-state `emptyAction` instead.
+- **Gold table header (one for every directory and catalog)**: the Sessions header is the reference — exactly **Search · Filters · Show Deleted | Table/Cards toggle · Columns** via `ModuleWorkToolbar` (Work directories) or `DataTable` (every catalog: Setup, detail-tab, platform — it composes the same primitive). Never `WorkTaskToolbar`/`WorkListFiltersScaffold`; both retired. No per-surface header variant exists. No Add/Import/Export/Refresh, density toggle, status/quick-filter pill rows, inline date-range bar, card sort chip, or second trash toggle in the header. IO belongs to the page header; filters (facets, sort, presets, date range) live inside the single Filters popover (`DataTable.filterPanel` for date/select extras); list-local-state IO goes in a `SectionHeader` row above the toolbar. Ratchet: `pnpm run check:work-directory` (gold toolbar surface).
 - **Filters SSOT**: Single filter menu via `ModuleFilterDropdown` / `ModuleFiltersMenuButton`. Active state indicated by count badge + Clear CTA; never duplicate active filters in a permanent pill bar.
 - **Selection SSOT**: Page controller owns row selection via `useWorkSelection`; list-local selection state is banned.
 - **Virtualization**: Mandatory `@tanstack/react-virtual` row virtualization whenever collection items > 30.
@@ -35,7 +36,7 @@ metadata:
 | Column layout | `useModuleColumnLayout` |
 | Cards | `DirectoryEntityCard`, `DirectoryCardFooterActions`, `DirectoryCardMetaGrid` |
 | Card actions | `useWorkCardAction` |
-| Toolbar / trash | `ModuleWorkToolbar`, `ModuleTrashToggle` |
+| Toolbar / trash | `ModuleWorkToolbar` (gold header), `ModuleTrashToggle` |
 | Data Transfer / Import | `ModuleImportDialog`, `useModuleCsvImportActions`, `ModuleTransferSchema` (`@mms/contracts`) |
 | Data Transfer / Export | `useModuleServerCsvExportActions`, `buildExportGrid`, `runGridCsvExportJob` |
 | Bulk | `ModuleWorkBulkActionBar`, `BulkSelectionBar`, `BulkSelectionDeleteAction`, `BulkSelectionRestoreAction` |

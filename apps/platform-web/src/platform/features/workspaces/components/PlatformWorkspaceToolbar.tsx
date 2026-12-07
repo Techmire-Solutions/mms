@@ -1,16 +1,15 @@
 import React from "react";
-import { Globe, Ban, Download, RefreshCw } from "lucide-react";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { SubTabBar } from "@mms/ui/app/SubTabBar";
-import { Button, DensityToggle } from "@mms/ui";
-import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
-import { PlatformWorkspaceSortMenu } from "@/platform/features/workspaces/components/PlatformWorkspaceSortMenu";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
+import {
+  ModuleFilterDivider,
+  ModuleFilterDropdown,
+  ModuleFilterRadioGroup,
+} from "@mms/ui/app/ModuleFiltersMenuButton";
 import type {
   WorkspaceSortDirection,
   WorkspaceSortField,
 } from "@/platform/features/workspaces/lib/platformWorkspaceListData";
-
-import type { PlatformDensity } from "@/platform/hooks/usePlatformDensity";
 import { toColumnCustomizer, type DataTableColumnLayout } from "@mms/fe-core/components/data-table";
 
 export interface PlatformWorkspaceToolbarProps {
@@ -25,18 +24,19 @@ export interface PlatformWorkspaceToolbarProps {
   onClearFilters: () => void;
   viewMode: "table" | "cards";
   onViewModeChange: (viewMode: "table" | "cards") => void;
-  density?: PlatformDensity;
-  onDensityChange?: (density: PlatformDensity) => void;
   statusFilter: "all" | "active" | "inactive";
   onStatusFilterChange: (status: "all" | "active" | "inactive") => void;
   sortField: WorkspaceSortField;
   sortDirection: WorkspaceSortDirection;
   onToggleSort: (field: WorkspaceSortField) => void;
-  onRefetch: () => void;
-  onExportCsv: () => void;
   columnLayout?: DataTableColumnLayout;
 }
 
+/**
+ * Platform workspaces table header — gold-standard controls only.
+ * Refresh/Export live in the section header above the table (they depend on the
+ * list-local filtered rows); status and sort live in the Filters menu.
+ */
 export function PlatformWorkspaceToolbar({
   shownCount,
   totalCount,
@@ -49,21 +49,22 @@ export function PlatformWorkspaceToolbar({
   onClearFilters,
   viewMode,
   onViewModeChange,
-  density,
-  onDensityChange,
   statusFilter,
   onStatusFilterChange,
   sortField,
-  sortDirection,
   onToggleSort,
-  onRefetch,
-  onExportCsv,
   columnLayout,
 }: PlatformWorkspaceToolbarProps): React.JSX.Element {
   const { t } = useTranslation();
+  const sortOptions: Array<{ value: WorkspaceSortField; label: string }> = [
+    { value: "name", label: t("platform.sort.name") },
+    { value: "subdomain", label: t("platform.sort.subdomain") },
+    { value: "createdAt", label: t("platform.sort.createdAt") },
+    { value: "status", label: t("platform.sort.status") },
+  ];
 
   return (
-    <WorkTaskToolbar
+    <ModuleWorkToolbar
       regionLabel={t("platform.manageMadrasas")}
       shownCountLabel={t("platform.shownCountOfTotal", { shown: shownCount, total: totalCount })}
       search={search}
@@ -76,73 +77,37 @@ export function PlatformWorkspaceToolbar({
       hasActiveFilters={hasActiveFilters}
       onClearFilters={onClearFilters}
       clearFiltersLabel={t("common.clearFilters")}
+      filterButton={
+        <ModuleFilterDropdown
+          label={t("common.filters")}
+          activeCount={Number(statusFilter !== "all")}
+          clearLabel={t("common.clearFilters")}
+          onClear={onClearFilters}
+        >
+          <ModuleFilterRadioGroup
+            label={t("platform.filterAll")}
+            options={[
+              { value: "all", label: `${t("platform.filterAll")} (${totalCount})` },
+              { value: "active", label: `${t("platform.workspaceActive")} (${activeCount})` },
+              { value: "inactive", label: `${t("platform.workspaceInactive")} (${inactiveCount})` },
+            ]}
+            value={statusFilter}
+            onValueChange={(value) => onStatusFilterChange(value as "all" | "active" | "inactive")}
+          />
+          <ModuleFilterDivider />
+          <ModuleFilterRadioGroup
+            label={t("platform.sort.sortBy")}
+            options={sortOptions}
+            value={sortField}
+            onValueChange={(value) => onToggleSort(value as WorkspaceSortField)}
+          />
+        </ModuleFilterDropdown>
+      }
       viewModeToggle={{
         viewMode,
         onViewModeChange,
       }}
       columnCustomizer={toColumnCustomizer(columnLayout)}
-      filterButton={
-        <div className="flex items-center gap-2">
-          {onDensityChange && viewMode === "table" && (
-            <DensityToggle
-              density={density ?? "standard"}
-              onChange={onDensityChange}
-              ariaLabel={t("dashboard.layoutDensity")}
-              labels={{
-                compact: t("dashboard.densityCompact"),
-                standard: t("dashboard.densityStandard"),
-                comfortable: t("dashboard.densityComfortable"),
-              }}
-            />
-          )}
-          <PlatformWorkspaceSortMenu
-            sortField={sortField}
-            sortDirection={sortDirection}
-            onToggleSort={onToggleSort}
-          />
-        </div>
-      }
-      primaryAction={
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            icon={RefreshCw}
-            loading={isSearching}
-            onClick={onRefetch}
-            className="min-w-11"
-            title={t("common.refresh")}
-            aria-label={t("common.refresh")}
-          />
-          <Button
-            variant="outline"
-            icon={Download}
-            onClick={onExportCsv}
-            disabled={shownCount === 0}
-            title={t("platform.exportWorkspacesCsv")}
-          >
-            {t("platform.exportWorkspacesCsv")}
-          </Button>
-        </div>
-      }
-    >
-      <SubTabBar
-        tabs={[
-          { key: "all", label: `${t("platform.filterAll")} (${totalCount})` },
-          {
-            key: "active",
-            label: `${t("platform.workspaceActive")} (${activeCount})`,
-            icon: Globe,
-          },
-          {
-            key: "inactive",
-            label: `${t("platform.workspaceInactive")} (${inactiveCount})`,
-            icon: Ban,
-          },
-        ]}
-        value={statusFilter}
-        onChange={onStatusFilterChange}
-      />
-    </WorkTaskToolbar>
+    />
   );
 }

@@ -9,22 +9,20 @@ vi.mock("@mms/fe-core/i18n", () => ({
   }),
 }));
 
-vi.mock("../host/WorkListFiltersScaffold.js", () => ({
-  WorkListFiltersScaffold: ({
+vi.mock("@mms/fe-core/components/ModuleWorkToolbar", () => ({
+  ModuleWorkToolbar: ({
     search,
     filterButton,
-    chips,
+    filterChips,
   }: {
     search: string;
-    filterButton: React.ReactNode;
-    chips?: { key: string; label: string }[];
+    filterButton?: React.ReactNode;
+    filterChips?: React.ReactNode;
   }) => (
     <div data-testid="work-toolbar">
       <span>Search: {search}</span>
       <div>{filterButton}</div>
-      <div data-testid="filter-chips">
-        {chips?.map((c) => c.label).join(", ") || "Filter Chips"}
-      </div>
+      <div>{filterChips}</div>
     </div>
   ),
 }));

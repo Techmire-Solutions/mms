@@ -1,12 +1,10 @@
 import React, { useEffect, useRef, useState, type JSX } from "react";
-import { DensityToggle } from "@mms/ui";
 import { SearchBar } from "./SearchBar";
 import { ModuleClearFiltersButton } from "@mms/ui/app/ModuleClearFiltersButton";
 import { ModuleTrashToggle } from "@mms/ui/app/ModuleTrashToggle";
 import { WorkViewModeToggle } from "./WorkViewModeToggle";
 import { ModuleColumnCustomizer } from "./ModuleColumnCustomizer";
 import { WORK_SURFACE } from "@mms/ui";
-import { TooltipProvider } from "@mms/ui";
 import { useRovingToolbar } from "../hooks/index.js";
 import { useDebounce } from "../hooks/index.js";
 import { useTranslation } from "../i18n/index.js";
@@ -18,6 +16,14 @@ export type { ModuleWorkToolbarProps };
 /** Work-tier search debounce — keystrokes stay local to the toolbar leaf (mms-hooks §5). */
 const SEARCH_DEBOUNCE_MS = 250;
 
+/**
+ * Gold-standard table header (`mms-module-architecture` §2).
+ *
+ * Renders exactly: Search · Filters · Show Deleted | Table/Cards toggle · Columns, plus
+ * the conditional Clear-filters button and filter-chip row. IO (Create/Import/Export/
+ * Refresh) never belongs here — it lives in the page `headerActions`; extra facets and
+ * date ranges belong inside the single Filters popover.
+ */
 export const ModuleWorkToolbar = function ModuleWorkToolbar({
   shownCountLabel,
   regionLabel,
@@ -32,14 +38,10 @@ export const ModuleWorkToolbar = function ModuleWorkToolbar({
   onClearFilters,
   clearFiltersLabel,
   filterChips,
-  primaryAction,
   trashToggle,
   viewModeToggle,
   columnCustomizer,
-  densityToggle,
   surface = "card",
-  children,
-  showExportInTrash = true,
 }: ModuleWorkToolbarProps): JSX.Element {
   const { t } = useTranslation();
   const layoutToolbarRef = useRovingToolbar<HTMLDivElement>({ selector: "button" });
@@ -64,19 +66,11 @@ export const ModuleWorkToolbar = function ModuleWorkToolbar({
     lastPushedRef.current = search;
     setSearchDraft(search);
   }, [search]);
-  const showChildren = Boolean(
-    children && (!trashToggle?.viewingDeleted || showExportInTrash !== false),
-  );
   const hasFilterControls = Boolean(
-    showChildren ||
-    filterButton ||
-    (hasActiveFilters && onClearFilters) ||
-    (!trashToggle?.viewingDeleted && primaryAction) ||
-    trashToggle?.canViewDeleted,
+    filterButton || (hasActiveFilters && onClearFilters) || trashToggle?.canViewDeleted,
   );
   const hasLayoutControls = Boolean(
     viewModeToggle ||
-    densityToggle ||
     (columnCustomizer &&
       (Boolean(columnCustomizer.registry?.length) ||
         Boolean(columnCustomizer.entityType) ||
@@ -136,15 +130,11 @@ export const ModuleWorkToolbar = function ModuleWorkToolbar({
           is the `xl:gap-7` on the region above (the criterion is spacing to the neighbour).
         */}
         <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 min-w-0">
-          {showChildren && children}
-
           {filterButton}
 
           {hasActiveFilters && onClearFilters && clearFiltersLabel && (
             <ModuleClearFiltersButton onClearFilters={onClearFilters} label={clearFiltersLabel} />
           )}
-
-          {!trashToggle?.viewingDeleted && primaryAction}
 
           {trashToggle?.canViewDeleted && (
             <ModuleTrashToggle
@@ -171,17 +161,6 @@ export const ModuleWorkToolbar = function ModuleWorkToolbar({
                   viewMode={viewModeToggle.viewMode}
                   onViewModeChange={viewModeToggle.onViewModeChange}
                 />
-              )}
-
-              {densityToggle && (
-                <TooltipProvider delayDuration={200}>
-                  <DensityToggle
-                    density={densityToggle.density}
-                    onChange={densityToggle.onChange}
-                    ariaLabel={densityToggle.ariaLabel}
-                    labels={densityToggle.labels}
-                  />
-                </TooltipProvider>
               )}
 
               {columnCustomizer &&

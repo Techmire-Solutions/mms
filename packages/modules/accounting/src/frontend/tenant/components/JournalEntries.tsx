@@ -85,7 +85,6 @@ export function JournalEntries(props: JournalEntriesWithQueryProps) {
       dateFrom={controller.dateFrom}
       dateTo={controller.dateTo}
       paging={controller.paging}
-      showFilters={controller.showFilters}
       modal={controller.modal}
       selected={controller.selected}
       canWrite={controller.canWrite}
@@ -102,7 +101,6 @@ export function JournalEntries(props: JournalEntriesWithQueryProps) {
       onTagFilterChange={controller.setTagFilter}
       onDateFromChange={controller.setDateFrom}
       onDateToChange={controller.setDateTo}
-      onShowFiltersChange={controller.setShowFilters}
       onOpenNew={() => {
         controller.setSelected(null);
         controller.setModal("new");

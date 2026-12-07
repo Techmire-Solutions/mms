@@ -10,7 +10,7 @@ import {
   ModuleFilterDropdown,
   ModuleFilterRadioGroup,
 } from "@mms/ui/app/ModuleFiltersMenuButton";
-import { WorkTaskToolbar } from "../host/WorkBatchTable";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import type { ModuleColumnCustomizerLabels } from "@mms/fe-core/components/ModuleColumnCustomizer";
@@ -34,7 +34,6 @@ interface UsersListFiltersProps {
   updateUserColumnLayout?: (columnRegistry: ModuleColumnRegistryEntry[]) => void;
   onResetLayout?: () => void;
   customizerLabels?: ModuleColumnCustomizerLabels;
-  primaryAction?: React.ReactNode;
 }
 
 export function UsersListFilters({
@@ -55,7 +54,6 @@ export function UsersListFilters({
   updateUserColumnLayout,
   onResetLayout,
   customizerLabels,
-  primaryAction,
 }: UsersListFiltersProps): JSX.Element {
   const { t } = useTranslation();
   const activeFilterCount =
@@ -67,7 +65,7 @@ export function UsersListFilters({
   };
 
   return (
-    <WorkTaskToolbar
+    <ModuleWorkToolbar
       regionLabel={t("page.users.title")}
       searchId={USERS_WORK_SEARCH_INPUT_ID}
       search={search}
@@ -104,7 +102,6 @@ export function UsersListFilters({
             }
           : undefined
       }
-      primaryAction={primaryAction}
       filterButton={
         <ModuleFilterDropdown
           label={t("common.filters")}
