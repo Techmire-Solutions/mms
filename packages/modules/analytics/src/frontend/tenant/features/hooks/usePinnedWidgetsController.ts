@@ -13,6 +13,7 @@ import { useEnrollmentsWidgetAggregates } from "../../host/collections";
 import { useFinanceWidgetAggregates } from "../../host/collections";
 import { notify } from "@mms/fe-core/notify";
 import type { CustomWidget } from "../../lib/pinnedWidgetTypes";
+import { buildDefaultCustomWidgets } from "../../lib/widgetDefaults";
 const DEFAULT_SECTION_SETTINGS: Record<string, boolean> = {
   enrollmentChart: true,
   revenueChart: true,
@@ -102,6 +103,29 @@ export function usePinnedWidgetsController(category: string) {
       return widgetCategory === normalizedCategory;
     });
   })();
+  const missingDefaultWidgets = (() => {
+    const existingIds = new Set(widgets.map((w: any) => w.id));
+    return buildDefaultCustomWidgets().filter((widget: any) => {
+      if (existingIds.has(widget.id)) return false;
+      if (widget.widgetType === "card" && Boolean(widget.role)) return false;
+      const widgetCategory =
+        widget.category === "faculty"
+          ? "faculty"
+          : widget.category === "finance"
+            ? "financial"
+            : widget.category === "academic"
+              ? "examinations"
+              : widget.category === "question-bank"
+                ? "questionBank"
+                : widget.category;
+      return widgetCategory === normalizedCategory;
+    });
+  })();
+  const handleRestoreDefaultWidgets = () => {
+    for (const widget of missingDefaultWidgets) {
+      saveWidget(widget);
+    }
+  };
   const requiredCollections = (() => {
     const required = new Set(
       filteredWidgets.map((widget: any) => widget.collection as any),
@@ -202,6 +226,8 @@ export function usePinnedWidgetsController(category: string) {
     handleCancelBuilder,
     handleSaveWidget,
     handleDeleteWidget,
+    handleRestoreDefaultWidgets,
+    hasMissingDefaults: missingDefaultWidgets.length > 0,
     handleTogglePin,
     handleEditClick,
     handleToggleSwitchStateLocal,

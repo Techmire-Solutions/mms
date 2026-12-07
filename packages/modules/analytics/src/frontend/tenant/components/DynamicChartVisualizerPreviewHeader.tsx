@@ -116,7 +116,8 @@ export function VisualizerPreviewHeader({
             onOrientationChange={onPdfOrientationChange}
             pageSize={pdfFormat}
             onPageSizeChange={onPdfFormatChange}
-            placement="top"
+            placement="bottom"
+            onClose={onTogglePdfSettings}
             idPrefix="preview-pdf"
           />
 

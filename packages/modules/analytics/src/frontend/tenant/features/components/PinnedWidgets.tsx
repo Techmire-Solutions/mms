@@ -36,6 +36,8 @@ export default function PinnedWidgets({ category }: { category: string }): React
     handleCancelBuilder,
     handleSaveWidget,
     handleDeleteWidget,
+    handleRestoreDefaultWidgets,
+    hasMissingDefaults,
     handleTogglePin,
     handleEditClick,
     handleToggleSwitchStateLocal,
@@ -81,6 +83,8 @@ export default function PinnedWidgets({ category }: { category: string }): React
         onTogglePin={handleTogglePin}
         onEditClick={handleEditClick}
         onDeleteWidget={handleDeleteWidget}
+        onRestoreDefaults={handleRestoreDefaultWidgets}
+        hasMissingDefaults={hasMissingDefaults}
         onSwitchToggle={handleToggleSwitchStateLocal}
         t={t}
         renderWidget={(widget: any, collectionArg: any) => (

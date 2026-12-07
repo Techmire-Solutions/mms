@@ -20,8 +20,8 @@ export const StudentReportTables = function StudentReportTables({
   if (activeSubTab === "list") {
     return (
       <>
-        <div className="space-y-3 p-3 md:hidden">
-          {students.map((student: any) => (
+        <div className="space-y-3 p-3 md:hidden print:hidden">
+          {students.map((student: any, index: number) => (
             <article
               key={student.id as any}
               className={`${WORK_SURFACE_INNER as any} space-y-3 p-3`}
@@ -31,6 +31,7 @@ export const StudentReportTables = function StudentReportTables({
                   className="truncate text-sm font-semibold text-foreground"
                   title={student.name as any}
                 >
+                  <span className="mr-1.5 tabular-nums text-muted-foreground">{index + 1}.</span>
                   {student.name as any}
                 </h4>
                 <StatusBadge status={student.status as any} config={statusBadgeConfig as any} />
@@ -74,11 +75,14 @@ export const StudentReportTables = function StudentReportTables({
             </article>
           ))}
         </div>
-        <div className="hidden md:block">
+        <div className="hidden md:block print:block">
           <Table>
             <caption className="sr-only">{t("students.report.studentListTab")}</caption>
             <TableHeader>
               <TableRow className="border-b border-border bg-muted/30 hover:bg-muted/30">
+                <ModuleTableHeaderCell columnKey="serial" className="w-12 px-3 py-2.5 text-center">
+                  #
+                </ModuleTableHeaderCell>
                 <ModuleTableHeaderCell columnKey="name" className="px-3 py-2.5">
                   {t("students.report.colName")}
                 </ModuleTableHeaderCell>
@@ -121,8 +125,11 @@ export const StudentReportTables = function StudentReportTables({
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-border/50">
-              {students.map((student: any) => (
+              {students.map((student: any, index: number) => (
                 <TableRow key={student.id as any} className="hover:bg-muted/20 transition-colors">
+                  <TableCell className="w-12 px-3 py-2.5 text-center tabular-nums text-muted-foreground">
+                    {index + 1}
+                  </TableCell>
                   <TableCell className="px-3 py-2.5 font-medium text-foreground">
                     {student.name as any}
                   </TableCell>
