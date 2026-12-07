@@ -69,7 +69,7 @@ Agent skills for Cursor, Antigravity, Claude Code, GitHub Copilot, and DeepSeek 
 DeepSeek Harness: `.dsh/skills/<name>/SKILL.md` is auto-discovered (project rank 100) and `.dsh/rules/*.md` mirrors the rule bodies for on-demand reading (index: `.dsh/AGENTS.md`).
 GitHub Copilot: `.github/skills/<name>/SKILL.md` is auto-discovered; scoped instructions live in `.github/instructions/`.
 
-Always-on rules: `mms-core`, `mms-completion-review`. Requestable (model-decided): `mms-agent-universal`. Scoped examples: `mms-performance`, `mms-migration-status`, `mms-dry`, `mms-dependencies`, `mms-structure-naming` (51 skills; rules: 2 always-on + 22 scoped).
+Always-on rules: `mms-core`, `mms-completion-review`. Requestable (model-decided): `mms-agent-universal`. Scoped examples: `mms-performance`, `mms-migration-status`, `mms-dry`, `mms-dependencies`, `mms-structure-naming` (51 skills; rules: 3 always-on + 22 scoped).
 
 ## Verify setup
 

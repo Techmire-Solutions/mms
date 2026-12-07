@@ -4,7 +4,7 @@ Project rules for the Madrasa Management System. Antigravity loads `.md` files f
 
 **Architecture rules:** `mms-module-architecture.md`, `mms-ops-infrastructure.md`, `mms-ui-ux-design.md`, `mms-data-layer.md`.
 
-## Always Applied (2)
+## Always Applied (3)
 
 | Rule | Purpose |
 |------|---------|

@@ -79,6 +79,7 @@ Start here in Antigravity: **skill `antigravity-workspace`**.
 | -------------------------------- | --------------------------------- |
 | `rules/mms-core.md`              | `rules/mms-core.mdc`              |
 | `rules/mms-completion-review.md` | `rules/mms-completion-review.mdc` |
+| `rules/mms-pr-ci-watch.md`       | `rules/mms-pr-ci-watch.mdc`       |
 
 ## DeepSeek Harness (`.dsh`)
 
@@ -220,7 +221,7 @@ CI fails if the mirrors are out of sync (`git diff --exit-code -- .agent .cursor
 
 **Enforcement rule** (from `mms-agent-universal.mdc`): a norm is either machine-enforced (lint rule, ratchet script, CI check, hook, test) or explicitly labelled advisory. Land the check with the norm.
 
-**24 rules** (2 always-on + 22 scoped) — index with the per-topic owner: [.cursor/rules/README.md](.cursor/rules/README.md).
+**25 rules** (3 always-on + 22 scoped) — index with the per-topic owner: [.cursor/rules/README.md](.cursor/rules/README.md).
 
 <!-- BEGIN:turborepo-agent-rules -->
 

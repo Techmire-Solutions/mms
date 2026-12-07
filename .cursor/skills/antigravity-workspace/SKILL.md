@@ -38,7 +38,7 @@ Claude Code equivalent: `.claude/rules/` + `.claude/skills/` + root `CLAUDE.md`
 
 Keep in sync when editing: `bash .agent/scripts/sync-all.sh`
 
-## Always-on rules (2)
+## Always-on rules (3)
 
 | File | Purpose |
 |------|---------|
@@ -47,7 +47,7 @@ Keep in sync when editing: `bash .agent/scripts/sync-all.sh`
 
 Requestable (not always-on): `rules/mms-agent-universal.mdc` (cognition, output economy, security, TS/git).
 
-Scoped (22 rules, 24 total): `mms-performance` (compute/virtualization), `mms-migration-status` (active debt register), `mms-data-layer` (Postgres/RLS/Query), `mms-tdd` (test-first delivery), `mms-dry`, `mms-dependencies`, `mms-structure-naming`, `mms-hooks`, `mms-module-architecture`, `mms-ui-ux-design`, etc.
+Scoped (22 rules, 25 total): `mms-performance` (compute/virtualization), `mms-migration-status` (active debt register), `mms-data-layer` (Postgres/RLS/Query), `mms-tdd` (test-first delivery), `mms-dry`, `mms-dependencies`, `mms-structure-naming`, `mms-hooks`, `mms-module-architecture`, `mms-ui-ux-design`, etc.
 
 Claude Code difference: a rule with no `paths:` loads every session, so `.claude/rules/` always-on = the two above **plus** `rules/mms-agent-universal.mdc` (requestable in Cursor/Antigravity). `verify-rules-integrity.mjs` enforces that parity.
 

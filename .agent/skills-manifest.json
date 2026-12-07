@@ -740,7 +740,8 @@
   "rules": {
     "always_on": [
       "rules/mms-core.md",
-      "rules/mms-completion-review.md"
+      "rules/mms-completion-review.md",
+      "rules/mms-pr-ci-watch.md"
     ],
     "directory": "rules/"
   },
