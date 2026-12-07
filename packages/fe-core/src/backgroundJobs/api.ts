@@ -45,7 +45,7 @@ export async function downloadBackgroundJobArtifact(
   jobId: string,
   fallbackFilename = "export.csv",
 ): Promise<void> {
-  const maxAttempts = 3;
+  const maxAttempts = 5;
   let lastError: Error | null = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -62,7 +62,7 @@ export async function downloadBackgroundJobArtifact(
       }
 
       if (response.status === 404 && attempt < maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, attempt * 400));
+        await new Promise((resolve) => setTimeout(resolve, attempt * 600));
         continue;
       }
 
@@ -78,7 +78,7 @@ export async function downloadBackgroundJobArtifact(
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
       if (attempt < maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, attempt * 400));
+        await new Promise((resolve) => setTimeout(resolve, attempt * 600));
       }
     }
   }
