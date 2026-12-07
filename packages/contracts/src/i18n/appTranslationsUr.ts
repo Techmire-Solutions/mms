@@ -2166,6 +2166,10 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "contacts.detail.callPhone": "{phone} پر کال کریں",
   "contacts.detail.close": "تفصیلات بند کریں",
   "contacts.detail.cloudStorageRepository": "کلاؤڈ اسٹوریج ریپوزٹری",
+  "contacts.detail.viewFile": "{name} دیکھیں",
+  "contacts.detail.uploadTerms": "فائل کا زیادہ سے زیادہ سائز: {maxMb} MB۔ اجازت یافتہ فارمیٹس: PDF, JPG, PNG, WebP, DOC, DOCX, XLS, XLSX, TXT, CSV۔",
+  "contacts.detail.fileTooLarge": "{name} {maxMb} MB کی حد سے زیادہ ہے۔",
+  "contacts.detail.unsupportedFileType": "{name} کی فائل قسم کی اجازت نہیں ہے۔",
   "contacts.detail.confirmDeleteAttachmentDescription":
     "کیا {name} کو رابطے سے مستقل طور پر ہٹا دیا جائے؟",
   "contacts.detail.confirmDeleteAttachmentTitle": "منسلکہ حذف کریں؟",

@@ -2179,6 +2179,10 @@ export const APP_TRANSLATIONS_EN = {
   "contacts.detail.callPhone": "Call {phone}",
   "contacts.detail.close": "Close details",
   "contacts.detail.cloudStorageRepository": "Cloud storage repository",
+  "contacts.detail.viewFile": "View {name}",
+  "contacts.detail.uploadTerms": "Max file size: {maxMb} MB. Allowed formats: PDF, JPG, PNG, WebP, DOC, DOCX, XLS, XLSX, TXT, CSV.",
+  "contacts.detail.fileTooLarge": "{name} exceeds the {maxMb} MB size limit.",
+  "contacts.detail.unsupportedFileType": "{name} is not an allowed file type.",
   "contacts.detail.confirmDeleteAttachmentDescription":
     "Permanently remove {name} from the contact?",
   "contacts.detail.confirmDeleteAttachmentTitle": "Delete Attachment?",

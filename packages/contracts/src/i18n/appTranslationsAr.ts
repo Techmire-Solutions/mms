@@ -2146,6 +2146,10 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "contacts.detail.callPhone": "اتصال {phone}",
   "contacts.detail.close": "إغلاق التفاصيل",
   "contacts.detail.cloudStorageRepository": "مستودع التخزين السحابي",
+  "contacts.detail.viewFile": "عرض {name}",
+  "contacts.detail.uploadTerms": "الحد الأقصى لحجم الملف: {maxMb} ميجابايت. الصيغ المسموح بها: PDF, JPG, PNG, WebP, DOC, DOCX, XLS, XLSX, TXT, CSV.",
+  "contacts.detail.fileTooLarge": "{name} يتجاوز الحد الأقصى للحجم ({maxMb} ميجابايت).",
+  "contacts.detail.unsupportedFileType": "{name} نوع ملف غير مدعوم.",
   "contacts.detail.confirmDeleteAttachmentDescription":
     "هل تريد إزالة {name} نهائيًا من جهة الاتصال؟",
   "contacts.detail.confirmDeleteAttachmentTitle": "حذف المرفق؟",
