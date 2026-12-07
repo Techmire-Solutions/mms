@@ -27,14 +27,14 @@ import type {
   WorkspaceSortField,
 } from "@/platform/features/workspaces/lib/platformWorkspaceListData";
 import { cn } from "@/lib/utils";
-import type { PlatformDensity } from "@/platform/hooks/usePlatformDensity";
+import type { DensityMode } from "@mms/ui";
 
 export interface WorkspaceTableViewProps {
   workspaces: PlatformWorkspaceRowData[];
   descriptor: EntityDescriptor<PlatformWorkspaceRowData>;
   columnLayout?: DataTableColumnLayout;
   appDomain: string;
-  density?: PlatformDensity;
+  density?: DensityMode;
   sortField: WorkspaceSortField;
   sortDirection: WorkspaceSortDirection;
   onToggleSort: (field: WorkspaceSortField) => void;

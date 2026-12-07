@@ -22,7 +22,6 @@ export function useJournalEntriesUiState({
   } | null>(null);
   const [nlInput, setNlInput] = useState("");
   const [nlSuggestion, setNlSuggestion] = useState<QuickActionType | null>(null);
-  const [showFilters, setShowFilters] = useState(false);
   const [modal, setModal] = useState<"new" | "edit" | "view" | null>(null);
   const [selected, setSelected] = useState<JournalEntry | null>(null);
 
@@ -64,8 +63,6 @@ export function useJournalEntriesUiState({
     setNlInput,
     nlSuggestion,
     setNlSuggestion,
-    showFilters,
-    setShowFilters,
     modal,
     setModal,
     selected,

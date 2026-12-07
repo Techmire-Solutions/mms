@@ -1,11 +1,11 @@
 import type { WorkBatchTableProps } from "../WorkBatchTable";
-import type { WorkTaskToolbarProps } from "../workTaskToolbarTypes";
+import type { ModuleWorkToolbarProps } from "../moduleWorkToolbarTypes";
 import type { DataTableColumnLayout } from "./dataTableTypes";
 
 /** Toolbar column-customizer config (visibility, order, reset) from a column layout. */
 export function toColumnCustomizer(
   layout: DataTableColumnLayout | undefined,
-): WorkTaskToolbarProps["columnCustomizer"] {
+): ModuleWorkToolbarProps["columnCustomizer"] {
   if (!layout) return undefined;
   return {
     registry: layout.columnRegistry,

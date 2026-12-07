@@ -1,7 +1,7 @@
 import React from "react";
 import { FilterChips } from "@mms/fe-core/components/FilterChips";
 import { type ModuleColumnCustomizerProps } from "@mms/fe-core/components/ModuleColumnCustomizer";
-import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { Distribution } from "../lib/hasanatData";
@@ -59,7 +59,7 @@ export function DistributionsListFilters({
     ) : null;
 
   return (
-    <WorkTaskToolbar
+    <ModuleWorkToolbar
       regionLabel={t("hasanat.tabs.distribute")}
       search={search}
       onSearchChange={onSearchChange}
@@ -78,7 +78,6 @@ export function DistributionsListFilters({
           onClearFilters={onClearStatuses}
         />
       }
-      primaryAction={undefined}
       trashToggle={
         canDelete && onToggleDeleted
           ? {

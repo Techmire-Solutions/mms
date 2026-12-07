@@ -36,7 +36,6 @@ export { AccountingSettingsRulesSection } from "./AccountingSettingsRulesSection
 export { AccountingSettingsTemplatesSection } from "./AccountingSettingsTemplatesSection";
 export { HedgeActionModal } from "./HedgeActionModal";
 export { HedgeDesignationModal } from "./HedgeDesignationModal";
-export * from "./JournalEntriesAdvancedFilters";
 export { JournalEntryLinesEditorMobile } from "./JournalEntryLinesEditorMobile";
 export { SimpleTransactionAccountLegs } from "./SimpleTransactionAccountLegs";
 export { SimpleTransactionPostingCards } from "./SimpleTransactionPostingCards";

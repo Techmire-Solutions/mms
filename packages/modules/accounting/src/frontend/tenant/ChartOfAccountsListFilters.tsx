@@ -1,5 +1,4 @@
 import React from "react";
-import { Download, Plus } from "lucide-react";
 import { type AppTranslationKey } from "@mms/contracts";
 import {
   ModuleFilterDivider,
@@ -9,7 +8,6 @@ import {
 import { DropdownMenuCheckboxItem } from "@mms/ui";
 import { type ModuleColumnCustomizerProps } from "@mms/fe-core/components/moduleColumnCustomizerTypes";
 import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
-import { Button } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { ACCOUNT_TYPES, type AccountType } from "./index";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
@@ -21,9 +19,6 @@ interface ChartOfAccountsListFiltersProps {
   setTypeFilter: (typeFilter: AccountType | "all") => void;
   showInactive: boolean;
   setShowInactive: (showInactive: boolean) => void;
-  onExportCsv: () => void;
-  onAddAccount: () => void;
-  canWrite: boolean;
   columnCustomizer?: ModuleColumnCustomizerProps;
   viewMode: WorkDirectoryViewMode;
   onViewModeChange: (mode: WorkDirectoryViewMode) => void;
@@ -36,9 +31,6 @@ export function ChartOfAccountsListFilters({
   setTypeFilter,
   showInactive,
   setShowInactive,
-  onExportCsv,
-  onAddAccount,
-  canWrite,
   columnCustomizer,
   viewMode,
   onViewModeChange,
@@ -94,14 +86,6 @@ export function ChartOfAccountsListFilters({
         </ModuleFilterDropdown>
       }
       viewModeToggle={{ viewMode, onViewModeChange }}
-      primaryAction={
-        canWrite ? (
-          <Button type="button" onClick={onAddAccount} className="min-h-11 gap-1.5">
-            <Plus className="h-4 w-4" aria-hidden />
-            {t("accounting.coa.addAccount")}
-          </Button>
-        ) : undefined
-      }
       columnCustomizer={
         columnCustomizer
           ? {
@@ -112,16 +96,6 @@ export function ChartOfAccountsListFilters({
             }
           : undefined
       }
-    >
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onExportCsv}
-        className="flex min-h-11 items-center gap-1.5 rounded-xl text-sm font-semibold text-muted-foreground"
-      >
-        <Download className="w-3.5 h-3.5" aria-hidden="true" />{" "}
-        {t("accounting.journal.dashboard.export")}
-      </Button>
-    </ModuleWorkToolbar>
+    />
   );
 }

@@ -12,6 +12,46 @@ import { deleteAttachmentFile, uploadAttachmentFile } from "@mms/fe-core/lib/att
 import { notify } from "@mms/fe-core/notify";
 import { useTranslation } from "@mms/fe-core/i18n";
 
+export const MAX_CONTACT_ATTACHMENT_MB = 10;
+export const MAX_CONTACT_ATTACHMENT_SIZE_BYTES = MAX_CONTACT_ATTACHMENT_MB * 1024 * 1024;
+export const CONTACT_ATTACHMENT_ACCEPT =
+  ".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt,.csv";
+
+const ALLOWED_CONTACT_ATTACHMENT_MIME_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "text/plain",
+  "text/csv",
+]);
+
+const ALLOWED_CONTACT_ATTACHMENT_EXTENSIONS = new Set([
+  ".pdf",
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".doc",
+  ".docx",
+  ".xls",
+  ".xlsx",
+  ".txt",
+  ".csv",
+]);
+
+function isAllowedContactAttachment(file: File): boolean {
+  const mime = file.type.trim().toLowerCase();
+  if (mime && ALLOWED_CONTACT_ATTACHMENT_MIME_TYPES.has(mime)) return true;
+  const dotIdx = file.name.lastIndexOf(".");
+  if (dotIdx === -1) return false;
+  return ALLOWED_CONTACT_ATTACHMENT_EXTENSIONS.has(file.name.slice(dotIdx).toLowerCase());
+}
+
 export function useContactDetailAttachments({
   contactState,
   setContactState,
@@ -60,10 +100,29 @@ export function useContactDetailAttachments({
   const handleFiles = useCallback(
     async (filesList: FileList | null) => {
       if (!canPersistContact || !filesList || filesList.length === 0) return;
+      const files = Array.from(filesList);
+      const validFiles: File[] = [];
+      for (const file of files) {
+        if (file.size > MAX_CONTACT_ATTACHMENT_SIZE_BYTES) {
+          notify.error(
+            t("contacts.detail.fileTooLarge", {
+              name: file.name,
+              maxMb: MAX_CONTACT_ATTACHMENT_MB,
+            }),
+          );
+          continue;
+        }
+        if (!isAllowedContactAttachment(file)) {
+          notify.error(t("contacts.detail.unsupportedFileType", { name: file.name }));
+          continue;
+        }
+        validFiles.push(file);
+      }
+      if (validFiles.length === 0) return;
+
       setIsUploading(true);
       try {
-        const files = Array.from(filesList);
-        const results = await Promise.all(files.map((file) => uploadAttachmentFile(file)));
+        const results = await Promise.all(validFiles.map((file) => uploadAttachmentFile(file)));
         const newAttachments = [
           ...(contactState.attachments || []),
           ...results.map((res) => ({

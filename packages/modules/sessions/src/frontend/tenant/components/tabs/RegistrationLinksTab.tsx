@@ -95,7 +95,17 @@ export function RegistrationLinksTab({
 
   return (
     <div className="space-y-3">
-      <p className="text-pretty text-sm text-muted-foreground">{t("sessions.registration.hint")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-pretty text-sm text-muted-foreground">
+          {t("sessions.registration.hint")}
+        </p>
+        {canWrite ? (
+          <Button type="button" size="sm" className="min-h-11" onClick={() => openEditor(null)}>
+            <Plus className="size-4" aria-hidden />
+            {t("sessions.registration.add")}
+          </Button>
+        ) : null}
+      </div>
       <DataTable
         tableId="sessions.detail.registrationLinks"
         label={t("sessions.registration.tableLabel")}
@@ -103,14 +113,6 @@ export function RegistrationLinksTab({
         columns={columns}
         isLoading={query.isLoading}
         card={{ title: (row: any) => row.title || session.name, badge }}
-        primaryAction={
-          canWrite ? (
-            <Button type="button" size="sm" className="min-h-11" onClick={() => openEditor(null)}>
-              <Plus className="size-4" aria-hidden />
-              {t("sessions.registration.add")}
-            </Button>
-          ) : undefined
-        }
         renderRowActions={(row: any) => (
           <DataTableRowActions
             actions={[

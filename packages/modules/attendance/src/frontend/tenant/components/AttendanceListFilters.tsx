@@ -1,7 +1,6 @@
 import type React from "react";
-import { DateRangeFilterBar } from "@mms/fe-core/components/DateRangeFilterBar";
 import { type ModuleColumnCustomizerProps } from "@mms/fe-core/components/ModuleColumnCustomizer";
-import { WorkTaskToolbar } from "../../tenant/host/WorkBatchTable.js";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import { FilterChips } from "@mms/fe-core/components/FilterChips";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
@@ -100,7 +99,7 @@ export function AttendanceListFilters({
   ];
 
   return (
-    <WorkTaskToolbar
+    <ModuleWorkToolbar
       regionLabel={t("attendance.tabs.records")}
       search={search}
       onSearchChange={handleSearchChange}
@@ -117,6 +116,16 @@ export function AttendanceListFilters({
           statusLabel={statusLabel}
           onChangeStatus={(value) => {
             setStatusFilter(value);
+            setPage(1);
+          }}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onDateFromChange={(value) => {
+            setDateFrom(value);
+            setPage(1);
+          }}
+          onDateToChange={(value) => {
+            setDateTo(value);
             setPage(1);
           }}
           onClearFilters={clearFilters}
@@ -148,21 +157,6 @@ export function AttendanceListFilters({
             }
           : undefined
       }
-    >
-      <DateRangeFilterBar
-        idPrefix="attendance-records"
-        dateFrom={dateFrom}
-        dateTo={dateTo}
-        onDateFromChange={(value) => {
-          setDateFrom(value);
-          setPage(1);
-        }}
-        onDateToChange={(value) => {
-          setDateTo(value);
-          setPage(1);
-        }}
-        pickerClassName="w-full min-w-0 max-w-full text-sm sm:max-w-filter-sm"
-      />
-    </WorkTaskToolbar>
+    />
   );
 }

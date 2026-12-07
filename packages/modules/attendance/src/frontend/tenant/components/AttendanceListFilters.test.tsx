@@ -11,14 +11,14 @@ vi.mock("@mms/fe-core/i18n", () => ({
 
 vi.mock("@mms/fe-core/components/ModuleWorkToolbar", () => ({
   ModuleWorkToolbar: ({
-    children,
+    filterButton,
     filterChips,
   }: {
-    children: React.ReactNode;
+    filterButton?: React.ReactNode;
     filterChips?: React.ReactNode;
   }) => (
     <div data-testid="module-toolbar">
-      {children}
+      {filterButton}
       {filterChips}
     </div>
   ),
@@ -37,7 +37,7 @@ vi.mock("@mms/fe-core/components/FilterChips", () => ({
 }));
 
 describe("AttendanceListFilters Component", () => {
-  it("renders toolbar and date range filter bar", () => {
+  it("keeps the gold header: filters menu + chips only (no inline date bar)", () => {
     const html = renderToStaticMarkup(
       <AttendanceListFilters
         viewMode="table"
@@ -56,7 +56,9 @@ describe("AttendanceListFilters Component", () => {
       />,
     );
 
-    expect(html).toContain("Date Filter");
+    expect(html).toContain("Filter Button");
     expect(html).toContain("Filter Chips");
+    // The date range now lives inside the Filters menu, not as a toolbar row.
+    expect(html).not.toContain("Date Filter");
   });
 });

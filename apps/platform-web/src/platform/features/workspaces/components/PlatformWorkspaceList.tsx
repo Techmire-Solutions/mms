@@ -1,5 +1,5 @@
 import React from "react";
-import { Globe } from "lucide-react";
+import { Download, Globe, RefreshCw } from "lucide-react";
 import { getAppDomain } from "@/lib/config/tenantConfig";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { usePlatformPermissions } from "@/platform/hooks/usePlatformPermissions";
@@ -8,7 +8,7 @@ import { usePlatformWorkspaceMetrics } from "@/platform/features/workspaces/hook
 import { useWorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { usePlatformWorkspaceDescriptor } from "@/platform/features/workspaces/hooks/usePlatformWorkspaceDescriptor";
 import { useDescriptorColumnLayout } from "@mms/fe-core/hooks/useDescriptorColumnLayout";
-import { Button, EmptyState } from "@mms/ui";
+import { Button, DETAIL_SECTION_TITLE, EmptyState } from "@mms/ui";
 import { ModuleWorkListStateShell } from "@mms/fe-core/components/ModuleWorkListStateShell";
 import { PlatformWorkspaceDialogs } from "@/platform/features/workspaces/components/PlatformWorkspaceDialogs";
 import { PlatformWorkspaceToolbar } from "@/platform/features/workspaces/components/PlatformWorkspaceToolbar";
@@ -20,7 +20,6 @@ import { usePlatformWorkspaceModalState } from "@/platform/features/workspaces/h
 import { usePlatformWorkspaceSelection } from "@/platform/features/workspaces/hooks/usePlatformWorkspaceSelection";
 import { PlatformWorkspaceBulkDock } from "@/platform/features/workspaces/components/PlatformWorkspaceBulkDock";
 import { usePlatformWorkspaceListActions } from "@/platform/features/workspaces/hooks/usePlatformWorkspaceListActions";
-import { usePlatformDensity } from "@/platform/hooks/usePlatformDensity";
 
 /**
  * Workspace list with enable/disable, modules, break-glass admin tools, and super-user delete.
@@ -68,7 +67,6 @@ export default function PlatformWorkspaceList(): React.JSX.Element {
   const descriptor = usePlatformWorkspaceDescriptor();
   const columnLayout = useDescriptorColumnLayout("platform.workspaces", descriptor);
   const { viewMode, setViewMode } = useWorkDirectoryViewMode();
-  const { density, setDensity } = usePlatformDensity();
   const deleteState = useWorkspaceDeleteState();
   const modalState = usePlatformWorkspaceModalState();
   const listActions = usePlatformWorkspaceListActions();
@@ -82,6 +80,32 @@ export default function PlatformWorkspaceList(): React.JSX.Element {
 
   return (
     <div className="space-y-6 w-full text-start pb-24 scroll-pb-24">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className={`${DETAIL_SECTION_TITLE} text-balance`}>{t("platform.manageMadrasas")}</h2>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            icon={RefreshCw}
+            loading={isFetching}
+            onClick={() => void refetch()}
+            className="min-w-11"
+            title={t("common.refresh")}
+            aria-label={t("common.refresh")}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            icon={Download}
+            onClick={() => downloadWorkspacesCsv(items)}
+            disabled={filteredTotal === 0}
+            title={t("platform.exportWorkspacesCsv")}
+          >
+            {t("platform.exportWorkspacesCsv")}
+          </Button>
+        </div>
+      </div>
+
       <PlatformWorkspaceToolbar
         shownCount={filteredTotal}
         totalCount={totalCount}
@@ -94,15 +118,11 @@ export default function PlatformWorkspaceList(): React.JSX.Element {
         onClearFilters={handleClearFilters}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
-        density={density}
-        onDensityChange={setDensity}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         sortField={sortField}
         sortDirection={sortDirection}
         onToggleSort={toggleSort}
-        onRefetch={() => void refetch()}
-        onExportCsv={() => downloadWorkspacesCsv(items)}
         columnLayout={columnLayout}
       />
 
@@ -148,7 +168,6 @@ export default function PlatformWorkspaceList(): React.JSX.Element {
             descriptor={descriptor}
             columnLayout={columnLayout}
             appDomain={appDomain}
-            density={density}
             sortField={sortField}
             sortDirection={sortDirection}
             onToggleSort={toggleSort}

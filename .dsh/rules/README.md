@@ -120,6 +120,58 @@ in the enforcement registry below are how the norm is actually held.
 | Queued/offline client storage scoping | `mms-data-layer.mdc` §3 · `mms-hooks.mdc` §6 | `mms-data-sync` · `mms-frontend` |
 | Aggregate buckets & tenant timezone | `mms-data-layer.mdc` §8 · `mms-reports.mdc` §1 | `mms-db-performance` · `mms-reports-export` |
 | Agent standards corpus (rules/skills/mirrors) | `mms-agent-universal.mdc` · `mms-core.mdc` | `mms-agent-standards` |
+| Agent cognition, output economy, TS/git discipline | `mms-agent-universal.md` | `antigravity-workspace` |
+| Stack, boundaries, layering, ownership | `mms-core.md` | `mms-dev-setup` |
+| Post-edit verification | `mms-completion-review.md` | `mms-code-review` |
+| Test-first delivery, Red evidence | `mms-tdd.md` | `mms-testing-e2e` · `mms-code-review` |
+| Dependencies, engines, catalogs | `mms-dependencies.md` | `mms-dependency-upgrade` · `mms-vuln-response` |
+| File structure, naming, size bands | `mms-structure-naming.md` | `mms-frontend` · `mms-shared-package` · `mms-shared-ui` |
+| DRY, extraction, `@mms/contracts` boundaries | `mms-dry.md` | `mms-shared-package` · `mms-shared-ui` |
+| Shared UI components & cross-console governance | `mms-shared-ui.md` (norm SSOT) · `mms-dry.md` §1,§4 · `mms-ui-ux-design.md` §1 | `mms-shared-ui` |
+| Auth, sessions, CSRF, RBAC, tenant isolation | `mms-auth-security.md` | `mms-backend-security` |
+| REST contracts, errors, pagination, bulk PUT | `mms-api-interface.md` | `mms-backend-api` · `mms-frontend` |
+| PostgreSQL, Drizzle, RLS, migrations, Query policy | `mms-data-layer.md` | `mms-schema-migrate` · `mms-query-factories` · `mms-db-performance` |
+| Soft-delete lifecycle and index tiers | `mms-data-layer.md` §6 · `mms-module-architecture.md` | `mms-soft-delete` |
+| Audit trail, tamper evidence, retention | `mms-data-layer.md` §5 | `mms-audit-trail` |
+| Module pages, tiers, background jobs | `mms-module-architecture.md` | `mms-module-page` · `mms-background-jobs` · `mms-queue-ops` · `ui-ux-pro-max` |
+| Page surface triad (directory / detail / write) | `mms-module-architecture.md` §0 | `mms-module-page` · `mms-module-work` · `mms-form-architecture` |
+| Work directory, drawer, trash UX | `mms-module-architecture.md` | `mms-module-work` · `ui-ux-pro-max` |
+| Directory & catalog table header (one toolbar) | `mms-module-architecture.md` §2 | `mms-module-work` · `mms-module-setup` · `mms-shared-ui` |
+| Setup tier, preferences, sub-tabs | `mms-module-architecture.md` | `mms-module-setup` |
+| Field/tab registry and guards | `mms-fields.md` | `mms-fields-registry` |
+| Forms, FormModal, write schemas, uploads | `mms-form-architecture.md` | `mms-form-architecture` · `ui-ux-pro-max` |
+| Form collection rows / catalog quick-create chrome | `mms-form-architecture.md` §1, §3 | `mms-form-architecture` |
+| Form inventory, draft lifecycle & form ratchet | `mms-form-architecture.md` §2, §8 | `mms-form-architecture` · `/form-audit` |
+| Hooks, page controllers, facades | `mms-hooks.md` | `mms-query-factories` · `mms-frontend` |
+| UI primitives, tokens, a11y, responsiveness | `mms-ui-ux-design.md` | `mms-ui-ux-design` · `ui-ux-pro-max` · `mms-a11y-smoke` |
+| Document templates (editor, persistence/CAS, print) | `mms-document-templates.md` · `mms-data-layer.md` §4 · `mms-api-interface.md` §6 | `mms-document-templates` · `mms-frontend` · `mms-backend-api` |
+| Settings, navigation, i18n keys | `mms-settings-i18n.md` | `mms-settings-i18n` · `mms-i18n-completeness` |
+| Reports, analytics, exports | `mms-reports.md` | `mms-reports-export` · `ui-ux-pro-max` |
+| Messaging campaigns and logs | `mms-messaging.md` | `mms-messaging` |
+| Performance, caching, virtualization | `mms-performance.md` | `mms-db-performance` · `mms-frontend` |
+| Testing, logging, telemetry, resilience | `mms-testing-observability.md` | `mms-testing-e2e` · `mms-error-triage` |
+| Local CI before push | `mms-completion-review.md` | `mms-code-review` |
+| Ops, ports, health, CI, deploy | `mms-ops-infrastructure.md` | `mms-ops-deploy` · `mms-incident-response` · `mms-linux-compatibility` |
+| Open migration debt | `mms-migration-status.md` | `mms-migration-fixes` · `mms-release-versioning` |
+| Finance / accounting / ledger | `mms-data-layer.md` · `mms-api-interface.md` | `mms-finance-accounting` |
+| Platform Apex console & administration | `mms-core.md` · `mms-auth-security.md` | `mms-platform-console` |
+| Faculty hierarchy & staff appointments | `mms-data-layer.md` §1 · `mms-structure-naming.md` | `mms-faculty-domain` |
+| Academic operations & student lifecycle | `mms-module-architecture.md` | `mms-student-lifecycle` |
+| Realtime WebSocket events & cache invalidation | `mms-api-interface.md` · `mms-performance.md` §3, §5 | `mms-realtime-events` |
+| Custom CI ratchets & boundary diagnostics | `mms-completion-review.md` · `mms-agent-universal.md` | `mms-ci-ratchets` |
+| Database seed fixtures & tenant resets | `mms-ops-infrastructure.md` · `mms-testing-observability.md` | `mms-seed-fixtures` |
+| In-app notifications & alerts | `mms-ui-ux-design.md` §1 · `mms-api-interface.md` | `mms-notifications` · `mms-realtime-events` |
+| Bulk CSV data import & onboarding | `mms-api-interface.md` §5 · `mms-data-layer.md` | `mms-data-import` · `mms-background-jobs` |
+| Tenant user management & staff RBAC | `mms-auth-security.md` §3 · `mms-module-architecture.md` | `mms-user-management` · `mms-backend-security` |
+| Request/response DTO parity & server-owned write fields | `mms-api-interface.md` §1, §4 · `mms-data-layer.md` §5 | `mms-shared-package` · `mms-backend-api` |
+| Derived/system-managed projections (role tags, read-only fields) | `mms-data-layer.md` §9 · `mms-fields.md` §1 · `mms-api-interface.md` §1 | `mms-fields-registry` · `mms-backend-api` · `mms-faculty-domain` · `mms-student-lifecycle` |
+| Cross-module read DTOs & field visibility | `mms-auth-security.md` §3 · `mms-fields.md` §4 | `mms-backend-security` · `mms-fields-registry` · `mms-messaging` |
+| Upload/media lifecycle (paths, gates, unlink, sweep) | `mms-form-architecture.md` §6 · `mms-module-architecture.md` §5 | `mms-form-architecture` · `mms-background-jobs` |
+| Derived-cache generation & invalidation | `mms-performance.md` §3 | `mms-backend-api` · `mms-db-performance` |
+| Review remediation status & residuals | `mms-completion-review.md` §4 | `mms-code-review` |
+| Queued/offline client storage scoping | `mms-data-layer.md` §3 · `mms-hooks.md` §6 | `mms-data-sync` · `mms-frontend` |
+| Aggregate buckets & tenant timezone | `mms-data-layer.md` §8 · `mms-reports.md` §1 | `mms-db-performance` · `mms-reports-export` |
+| Agent standards corpus (rules/skills/mirrors) | `mms-agent-universal.md` · `mms-core.md` | `mms-agent-standards` |
 
 ## Enforcement registry (norm → how it is actually held)
 
@@ -175,6 +227,8 @@ Update this table in the same change that adds or removes a check.
 | Configured coverage floors match the rule §5 snapshot | verifier parses each workspace `vitest.config.ts` and compares it with `mms-testing-observability.mdc` §5 | test + CI |
 | Standards mirrors regenerated and staged with their source before commit | `.githooks/pre-commit` (`sync-all.sh` + `scripts/check-standards-staged.mjs` + verifier when standards paths are staged) + CI drift diff over `.agent .cursor .claude .dsh` and Copilot mirrors under `.github/instructions` / `.github/skills` | hook + CI |
 | Work directory convergence (selection SSOT, two-layer bulk chrome, no dead adapters) | `pnpm run check:work-directory` | ratchet |
+| Gold table header on every directory and catalog (one composition: Search, Filters, Show Deleted, View toggle, Columns; no IO/density/pill rows/header variants) | `ModuleWorkToolbar` contract tests (prop-key type + rendered order, Sessions = reference) + `pnpm run check:work-directory` (gold toolbar surface) | test + ratchet |
+| Retired table-header wrappers (`WorkTaskToolbar`, `WorkListFiltersScaffold`) stay deleted across apps and modules | `pnpm run check:work-directory` (retired-wrapper scan) | ratchet |
 | Data tables use `DataTable` / `WorkBatchTable` (no hand-rolled `<Table>` outside the report/ledger allowlist) | `pnpm run check:work-directory` | ratchet |
 | Every table column is sized by a content `kind` (`MODULE_COLUMN_KIND_WIDTHS`) or explicit `width`; stale stored widths floor at the kind minimum | `pnpm run check:work-directory` (column literals) + `packages/contracts/src/__tests__/moduleColumnRegistryKinds.test.ts` (Work registries) | ratchet + test |
 | Shared UI component governance (zero duplicate components across consoles, `@mms/ui` SSOT, zero orphaned imports) | `mms-shared-ui.mdc` (norm) + `pnpm run check:shared-ui` (CI + pre-PR gate) | rule + ratchet |

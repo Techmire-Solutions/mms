@@ -1,9 +1,7 @@
-import { Download } from "lucide-react";
 import type { AppTranslationKey } from "@mms/contracts";
-import { Button } from "@mms/ui";
 import { FilterChips } from "@mms/fe-core/components/FilterChips";
 import { type ModuleColumnCustomizerProps } from "@mms/fe-core/components/moduleColumnCustomizerTypes";
-import { WorkTaskToolbar } from "../host/WorkBatchTable";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { SubTabBar } from "@mms/ui/app/SubTabBar";
 import { useTranslation } from "@mms/fe-core/i18n";
@@ -22,7 +20,8 @@ interface JournalEntriesListFiltersProps {
   search: string;
   statusFilter: string;
   tagFilter: string;
-  showFilters: boolean;
+  dateFrom: string;
+  dateTo: string;
   canWrite: boolean;
   canDelete?: boolean;
   showDeleted: boolean;
@@ -32,9 +31,9 @@ interface JournalEntriesListFiltersProps {
   onSearchChange: (value: string) => void;
   onStatusFilterChange: (value: string) => void;
   onTagFilterChange: (value: string) => void;
-  onShowFiltersChange: (showFilters: boolean) => void;
+  onDateFromChange: (value: string) => void;
+  onDateToChange: (value: string) => void;
   onOpenNew: () => void;
-  onExportCsv: () => void;
 }
 
 export function JournalEntriesListFilters({
@@ -45,7 +44,8 @@ export function JournalEntriesListFilters({
   search,
   statusFilter,
   tagFilter,
-  showFilters,
+  dateFrom,
+  dateTo,
   canWrite: _canWrite,
   canDelete = false,
   showDeleted,
@@ -55,12 +55,15 @@ export function JournalEntriesListFilters({
   onSearchChange,
   onStatusFilterChange,
   onTagFilterChange,
-  onShowFiltersChange,
+  onDateFromChange,
+  onDateToChange,
   onOpenNew: _onOpenNew,
-  onExportCsv,
 }: JournalEntriesListFiltersProps) {
   const { t } = useTranslation();
-  const activeFilterCount = (statusFilter !== "all" ? 1 : 0) + (tagFilter !== "all" ? 1 : 0);
+  const activeFilterCount =
+    (statusFilter !== "all" ? 1 : 0) +
+    (tagFilter !== "all" ? 1 : 0) +
+    Number(Boolean(dateFrom || dateTo));
   const chips = [
     ...(statusFilter !== "all"
       ? [
@@ -80,7 +83,26 @@ export function JournalEntriesListFilters({
           },
         ]
       : []),
+    ...(dateFrom || dateTo
+      ? [
+          {
+            key: "dateRange",
+            label: t("accounting.journal.dashboard.dateRange"),
+            onRemove: () => {
+              onDateFromChange("");
+              onDateToChange("");
+            },
+          },
+        ]
+      : []),
   ];
+
+  const clearFilters = (): void => {
+    onStatusFilterChange("all");
+    onTagFilterChange("all");
+    onDateFromChange("");
+    onDateToChange("");
+  };
 
   return (
     <>
@@ -90,17 +112,14 @@ export function JournalEntriesListFilters({
         onChange={onModeChange}
         panelIdPrefix="journal-mode-advanced"
       />
-      <WorkTaskToolbar
+      <ModuleWorkToolbar
         regionLabel={t("nav.accounting")}
         search={search}
         onSearchChange={onSearchChange}
         searchPlaceholder={t("accounting.journal.dashboard.searchPlaceholder")}
         searchId={ACCOUNTING_WORK_SEARCH_INPUT_ID}
         hasActiveFilters={activeFilterCount > 0}
-        onClearFilters={() => {
-          onStatusFilterChange("all");
-          onTagFilterChange("all");
-        }}
+        onClearFilters={clearFilters}
         clearFiltersLabel={t("common.clearFilters")}
         filterButton={
           <AccountingFiltersMenuButton
@@ -109,13 +128,13 @@ export function JournalEntriesListFilters({
             activeFilterCount={activeFilterCount}
             onChangeStatus={onStatusFilterChange}
             onChangeTag={onTagFilterChange}
-            onClearFilters={() => {
-              onStatusFilterChange("all");
-              onTagFilterChange("all");
-            }}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            onDateFromChange={onDateFromChange}
+            onDateToChange={onDateToChange}
+            onClearFilters={clearFilters}
           />
         }
-        primaryAction={undefined}
         trashToggle={
           canDelete && onToggleDeleted
             ? {
@@ -141,41 +160,8 @@ export function JournalEntriesListFilters({
               }
             : undefined
         }
-        filterChips={
-          <FilterChips
-            chips={chips}
-            onClearAll={() => {
-              onStatusFilterChange("all");
-              onTagFilterChange("all");
-            }}
-          />
-        }
-      >
-        <Button
-          type="button"
-          variant={showFilters ? "secondary" : "outline"}
-          aria-pressed={showFilters}
-          aria-expanded={showFilters}
-          aria-controls="accounting-journal-date-filters"
-          onClick={() => onShowFiltersChange(!showFilters)}
-          className="flex min-h-11 items-center gap-1.5 rounded-xl text-sm font-semibold"
-        >
-          {t("accounting.journal.dashboard.dateRange")}
-        </Button>
-        {!showDeleted ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onExportCsv}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl text-sm font-semibold text-muted-foreground"
-          >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />{" "}
-            {t("accounting.journal.exportCurrentPage")}
-          </Button>
-        ) : null}
-      </WorkTaskToolbar>
+        filterChips={<FilterChips chips={chips} onClearAll={clearFilters} />}
+      />
     </>
   );
 }
-
-export { JournalEntriesAdvancedFilters, type JournalEntriesAdvancedFiltersProps } from "../index";

@@ -9,20 +9,17 @@ vi.mock("@mms/fe-core/i18n", () => ({
   }),
 }));
 
-vi.mock("@mms/fe-core/components/WorkBatchTable", () => ({
-  WorkTaskToolbar: ({
+vi.mock("@mms/fe-core/components/ModuleWorkToolbar", () => ({
+  ModuleWorkToolbar: ({
     filterButton,
     filterChips,
-    primaryAction,
   }: {
     filterButton?: React.ReactNode;
     filterChips?: React.ReactNode;
-    primaryAction?: React.ReactNode;
   }) => (
     <div data-testid="module-toolbar">
       {filterButton}
       {filterChips}
-      {primaryAction}
     </div>
   ),
 }));

@@ -64,7 +64,6 @@
     "./frontend/tenant/SimpleTransactionWizardFooter": "./src/frontend/tenant/SimpleTransactionWizardFooter.tsx",
     "./frontend/tenant/ChartOfAccountsTypeCountsBar": "./src/frontend/tenant/ChartOfAccountsTypeCountsBar.tsx",
     "./frontend/tenant/AccountingBulkActionBar": "./src/frontend/tenant/AccountingBulkActionBar.tsx",
-    "./frontend/tenant/JournalEntriesAdvancedFilters": "./src/frontend/tenant/JournalEntriesAdvancedFilters.tsx",
     "./frontend/tenant/AccountingCommandMetrics": "./src/frontend/tenant/AccountingCommandMetrics.tsx",
     "./frontend/tenant/GeneralLedgerCardsView": "./src/frontend/tenant/GeneralLedgerCardsView.tsx",
     "./frontend/tenant/JournalEntryDetail": "./src/frontend/tenant/JournalEntryDetail.tsx",

@@ -17,6 +17,11 @@
  *    (`{ id: "…", …, render }`) declares a `kind` (preferred) or a `width`, so no column
  *    collapses to an equal share of the table. Registry-built columns are covered by
  *    `packages/contracts/src/__tests__/moduleColumnRegistryKinds.test.ts`.
+ * 9. Gold-standard table header (Sessions is the reference): `ModuleWorkToolbar` and the
+ *    `DataTable` header expose ONLY Search · Filters · Show Deleted | View toggle ·
+ *    Columns. IO (Create/Import/Export/Refresh), density, status pills, inline date
+ *    ranges and the retired `WorkTaskToolbar` / `WorkListFiltersScaffold` wrappers are
+ *    banned — typecheck alone is not enough if a future edit re-opens the primitive.
  *
  * Spec: docs/superpowers/specs/2026-09-24-work-directory-convergence-design.md §5
  * Norms: mms-module-architecture.mdc §3/§7, mms-dry.mdc §1.
@@ -62,9 +67,44 @@ function walk(dir, out = []) {
 
 const files = FE_SRC_ROOTS.flatMap((root) => walk(root.dir));
 
+/** Module packages live outside the app roots above; scan their frontend trees too. */
+const MODULE_FE_FILES = (() => {
+  const modulesDir = path.join(ROOT, "packages/modules");
+  let moduleDirs = [];
+  try {
+    moduleDirs = fs
+      .readdirSync(modulesDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => path.join(modulesDir, entry.name, "src", "frontend"));
+  } catch {
+    return [];
+  }
+  return moduleDirs.flatMap((dir) => walk(dir));
+})();
+assertScanDirs(
+  [{ label: "packages/modules frontend", dir: path.join(ROOT, "packages/modules") }],
+  "work directory",
+);
+
+/**
+ * The gold toolbar primitive: these files define the header surface. The regex catches a
+ * re-added slot even before a consumer uses it.
+ */
+const GOLD_TOOLBAR_FILES = [
+  "packages/fe-core/src/components/ModuleWorkToolbar.tsx",
+  "packages/fe-core/src/components/moduleWorkToolbarTypes.ts",
+  "packages/fe-core/src/components/data-table/DataTable.tsx",
+  "packages/fe-core/src/components/data-table/dataTableTypes.ts",
+];
+const GOLD_FORBIDDEN_SLOT =
+  /\b(densityToggle|primaryAction|toolbarExtras|showExportInTrash|statusFilter|dateRange)\b/;
+const RETIRED_TOOLBAR_IMPORT = /\b(WorkTaskToolbar|WorkListFiltersScaffold)\b/;
+
 const retiredBulkBarImports = [];
 const retiredShellImports = [];
 const retiredIoToolbarImports = [];
+const retiredToolbarImports = [];
+const goldToolbarSurfaceSites = [];
 const cssDualRenderSites = [];
 const stubShortcutSites = [];
 const rawTableSites = [];
@@ -216,6 +256,11 @@ for (const rel of files) {
     entityCardOuterSites.push(rel);
   }
 
+  // Gold header: retire the two wrapper components everywhere (apps + modules).
+  if (!TEST_FILE.test(rel) && RETIRED_TOOLBAR_IMPORT.test(content)) {
+    retiredToolbarImports.push(rel);
+  }
+
   // Check tenant feature directory *List.tsx for CSS dual-rendering (table/cards rendered simultaneously via CSS)
   if (
     rel.startsWith("apps/tenant-web/src/tenant/features/") &&
@@ -231,6 +276,18 @@ for (const rel of files) {
       cssDualRenderSites.push(rel);
     }
   }
+}
+
+for (const rel of MODULE_FE_FILES) {
+  if (TEST_FILE.test(rel)) continue;
+  const content = fs.readFileSync(path.join(ROOT, rel), "utf8");
+  if (RETIRED_TOOLBAR_IMPORT.test(content)) retiredToolbarImports.push(rel);
+}
+
+for (const rel of GOLD_TOOLBAR_FILES) {
+  const content = fs.readFileSync(path.join(ROOT, rel), "utf8");
+  const match = content.match(GOLD_FORBIDDEN_SLOT);
+  if (match) goldToolbarSurfaceSites.push(`${rel} (${match[1]})`);
 }
 
 const checks = [
@@ -251,6 +308,18 @@ const checks = [
     count: retiredIoToolbarImports.length,
     violators: retiredIoToolbarImports,
     norm: "mms-module-architecture.mdc §2",
+  },
+  {
+    name: "Retired WorkTaskToolbar / WorkListFiltersScaffold imports (gold header SSOT)",
+    count: retiredToolbarImports.length,
+    violators: retiredToolbarImports,
+    norm: "mms-module-architecture.md §2 (table header)",
+  },
+  {
+    name: "Non-gold slots on the shared table header (Search · Filters · Show Deleted | View · Columns only)",
+    count: goldToolbarSurfaceSites.length,
+    violators: goldToolbarSurfaceSites,
+    norm: "mms-module-architecture.md §2 (table header)",
   },
   {
     name: "CSS dual-render in directory *List.tsx",

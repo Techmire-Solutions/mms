@@ -61,7 +61,6 @@
     "./frontend/vite-env.d": "./src/frontend/vite-env.d.ts",
     "./frontend/tenant/EnrollmentsPage": "./src/frontend/tenant/EnrollmentsPage.tsx",
     "./frontend/tenant/host/printHtmlDocument": "./src/frontend/tenant/host/printHtmlDocument.ts",
-    "./frontend/tenant/host/WorkListFiltersScaffold": "./src/frontend/tenant/host/WorkListFiltersScaffold.tsx",
     "./frontend/tenant/host/enrollmentStatusBadge": "./src/frontend/tenant/host/enrollmentStatusBadge.ts",
     "./frontend/tenant/host/SessionClassSectionSelect": "./src/frontend/tenant/host/SessionClassSectionSelect.tsx",
     "./frontend/tenant/host/studentStatusUi": "./src/frontend/tenant/host/studentStatusUi.ts",

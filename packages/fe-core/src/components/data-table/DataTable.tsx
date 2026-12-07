@@ -1,7 +1,7 @@
 import React, { useId, useMemo } from "react";
 import { SearchX } from "lucide-react";
 import { WorkBatchTable, type WorkBatchTableColumn } from "../WorkBatchTable";
-import { WorkTaskToolbar } from "../WorkTaskToolbar";
+import { ModuleWorkToolbar } from "../ModuleWorkToolbar";
 import { Button } from "@mms/ui";
 import { EmptyState } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
@@ -29,10 +29,7 @@ export function DataTable<TData extends { id: string | number }>({
   renderRowActions,
   renderCard,
   card,
-  primaryAction,
-  toolbarExtras,
-  statusFilter,
-  dateRange,
+  filterPanel,
   trashToggle,
   filterChips,
   isSearching,
@@ -101,7 +98,7 @@ export function DataTable<TData extends { id: string | number }>({
       className={cn(WORK_SURFACE, "p-4 space-y-4", className)}
       aria-busy={isLoading || undefined}
     >
-      <WorkTaskToolbar
+      <ModuleWorkToolbar
         surface="plain"
         regionLabel={label}
         shownCountLabel={t("common.dataTable.shownCount", { count: state.rows.length })}
@@ -115,14 +112,13 @@ export function DataTable<TData extends { id: string | number }>({
         onClearFilters={state.clearFilters}
         clearFiltersLabel={t("common.clearFilters")}
         isSearching={isSearching}
-        statusFilter={statusFilter}
-        dateRange={dateRange}
         trashToggle={trashToggle}
         filterChips={filterChips}
         filterButton={
-          filters?.length ? (
+          filters?.length || filterPanel ? (
             <DataTableFiltersMenu
-              filters={filters}
+              filters={filters ?? []}
+              filterPanel={filterPanel}
               selection={state.filterSelection}
               activeCount={state.activeFilterCount}
               onToggle={state.toggleFilterValue}
@@ -132,10 +128,7 @@ export function DataTable<TData extends { id: string | number }>({
         }
         viewModeToggle={{ viewMode: state.viewMode, onViewModeChange: state.setViewMode }}
         columnCustomizer={toColumnCustomizer(layout)}
-        primaryAction={primaryAction}
-      >
-        {toolbarExtras}
-      </WorkTaskToolbar>
+      />
 
       {sourceEmpty && !effectiveHasActiveFilters && emptyState ? (
         emptyState

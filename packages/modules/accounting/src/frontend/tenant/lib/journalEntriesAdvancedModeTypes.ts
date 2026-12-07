@@ -33,7 +33,6 @@ export interface JournalEntriesAdvancedModeProps {
   dateTo: string;
   /** Page/total/hasMore from the page that owns the server query. */
   paging: JournalEntriesListPaging;
-  showFilters: boolean;
   modal: JournalModalMode;
   selected: JournalEntry | null;
   canWrite: boolean;
@@ -50,7 +49,6 @@ export interface JournalEntriesAdvancedModeProps {
   onTagFilterChange: (value: string) => void;
   onDateFromChange: (value: string) => void;
   onDateToChange: (value: string) => void;
-  onShowFiltersChange: (showFilters: boolean) => void;
   onOpenNew: () => void;
   onRequestBulkTrash: () => void;
   onConfirmBulkTrash: () => void;

@@ -17,6 +17,8 @@ vi.mock("@mms/fe-core/i18n", () => ({
         "platform.loadFailed": "Failed to load operators",
         "platform.loadFailedHint": "Please check network connection and try again",
         "common.clearFilters": "Clear filters",
+        "common.filters": "Filters",
+        "platform.roleLevel": "Role Level",
         "common.loading": "Loading...",
         "platform.searchAdminsPlaceholder": "Search by name or email",
         "platform.exportAdminsCsv": "Export CSV",
@@ -85,7 +87,7 @@ const mockAdmins: PlatformUserProfile[] = [
 ];
 
 describe("PlatformAdminsList", () => {
-  it("renders admin list with role sub-tabs and count badges", () => {
+  it("renders the admin list header with the role facet inside the Filters menu", () => {
     const html = renderToStaticMarkup(
       <PlatformAdminsList
         admins={mockAdmins}
@@ -98,9 +100,9 @@ describe("PlatformAdminsList", () => {
     expect(html).toContain("Manage Operators (2)");
     expect(html).toContain("Super Admin");
     expect(html).toContain("Standard Admin");
-    expect(html).toContain("All (2)");
-    expect(html).toContain("Super Users (1)");
-    expect(html).toContain("Admins (1)");
+    // Role options live inside the closed Filters popover, not as a pill row.
+    expect(html).toContain("Filters");
+    expect(html).not.toContain("Super Users (1)");
   });
 
   it("renders EmptyState when admin dataset is empty", () => {
