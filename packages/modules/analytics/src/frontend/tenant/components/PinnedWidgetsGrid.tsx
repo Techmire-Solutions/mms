@@ -77,7 +77,10 @@ export function PinnedWidgetsGrid({
             key={widget.id}
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={cn(WORK_SURFACE, "p-5 space-y-4 relative group text-start font-sans")}
+            className={cn(
+              WORK_SURFACE,
+              "min-w-0 overflow-hidden p-5 space-y-4 relative group text-start font-sans",
+            )}
           >
             <div className="flex min-w-0 items-start justify-between gap-2">
               <div className="min-w-0 flex-1 space-y-0.5">
