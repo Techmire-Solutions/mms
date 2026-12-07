@@ -7,7 +7,7 @@ import type {
 import type { ModuleColumnCustomizerLabels } from "@mms/fe-core/components/ModuleColumnCustomizer";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import { FACULTY_WORK_SEARCH_INPUT_ID } from "../hooks/useFacultyKeyboardShortcuts";
 import { FacultyFiltersMenuButton } from "./FacultyFiltersMenuButton";
 import {
@@ -112,7 +112,7 @@ export function FacultyListFilters({
   );
 
   return (
-    <WorkTaskToolbar
+    <ModuleWorkToolbar
       shownCountLabel={
         shownCount != null ? t("faculty.shownCount", { count: shownCount }) : undefined
       }

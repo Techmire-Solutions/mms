@@ -85,6 +85,4 @@ export * from "./ReportMoneyCard";
 export * from "./ReportMoneyCardsGrid";
 export * from "./ReportMoneySummaryTile";
 export * from "./FinancialDebitCreditTableChrome";
-export * from "./workTaskToolbarTypes";
-export * from "./WorkTaskToolbar";
 export * from "./data-table/index";

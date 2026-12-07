@@ -2,14 +2,12 @@ import React, { useState, useEffect, useDeferredValue, useMemo } from "react";
 import { Landmark } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { summaryAccountIds } from "@mms/contracts";
-import { ACCOUNT_TYPE_META, type Account, type AccountType } from "../index";
+import type { Account, AccountType } from "../index";
 import { AccountModal } from "./AccountModal";
 import { ChartOfAccountsListFilters } from "../index";
 import { ChartOfAccountsListDesktopTable } from "./ChartOfAccountsListDesktopTable";
-import { runGridCsvExportJob } from "@mms/fe-core/backgroundJobs";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { type ModuleColumnCustomizerProps } from "@mms/fe-core/components/moduleColumnCustomizerTypes";
-import { type AppTranslationKey } from "@mms/contracts";
 import { SEMANTIC_BADGE } from "@mms/fe-core/ui/semanticTone";
 import { EmptyState } from "@mms/ui";
 import { Button } from "@mms/ui";
@@ -140,35 +138,6 @@ export function ChartOfAccounts({
     }
   }
 
-  const exportCSV = () => {
-    runGridCsvExportJob({
-      moduleId: "accounting",
-      label: t("accounting.coa.exportLabel"),
-      filename: "chart_of_accounts.csv",
-      columns: [
-        { header: t("accounting.columns.account.code"), key: "code" },
-        { header: t("accounting.columns.account.name"), key: "name" },
-        { header: t("accounting.columns.account.type"), key: "type" },
-        { header: t("accounting.columns.account.subtype"), key: "subtype" },
-        { header: t("accounting.columns.account.normalBalance"), key: "normalBalance" },
-        { header: t("accounting.columns.account.description"), key: "description" },
-        { header: t("accounting.columns.account.active"), key: "active" },
-      ],
-      rows: filtered.map((account) => ({
-        code: account.code,
-        name: account.name,
-        type: t(`accounting.type.${account.type}` as AppTranslationKey),
-        subtype: account.subtype || "",
-        normalBalance:
-          ACCOUNT_TYPE_META[account.type]?.normalBalance === "debit"
-            ? t("accounting.ledger.dr")
-            : t("accounting.ledger.cr"),
-        description: account.description || "",
-        active: account.isActive !== false ? t("common.yes") : t("common.no"),
-      })),
-    });
-  };
-
   return (
     <section aria-label={t("accounting.coa.aria")} className="space-y-4">
       <ChartOfAccountsListFilters
@@ -178,9 +147,6 @@ export function ChartOfAccounts({
         setTypeFilter={setTypeFilter}
         showInactive={showInactive}
         setShowInactive={setShowInactive}
-        onExportCsv={exportCSV}
-        onAddAccount={openAddAccount}
-        canWrite={canWrite}
         columnCustomizer={columnCustomizer}
         viewMode={directoryView.viewMode}
         onViewModeChange={directoryView.setViewMode}

@@ -122,7 +122,6 @@ export function PlatformAdminsList({
         onRoleFilterChange={setRoleFilter}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
-        onExportCsv={() => exportPlatformAdminsCsv(filteredItems, descriptor)}
         columnLayout={columnLayout}
       />
 

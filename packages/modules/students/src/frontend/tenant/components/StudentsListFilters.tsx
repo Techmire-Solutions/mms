@@ -3,7 +3,7 @@ import type React from "react";
 import type { StudentsQuickFilter } from "@mms/contracts";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import type { useStudentColumnLayout } from "../hooks/useStudentColumnLayout";
 import { StudentsFiltersMenuButton } from "./StudentsFiltersMenuButton";
 import type { StudentsListContentSortField } from "../lib/studentsListTypes";
@@ -85,7 +85,7 @@ export function StudentsListFilters({
   );
 
   return (
-    <WorkTaskToolbar
+    <ModuleWorkToolbar
       shownCountLabel={
         shownCount != null ? t("students.shownCount", { count: shownCount }) : undefined
       }

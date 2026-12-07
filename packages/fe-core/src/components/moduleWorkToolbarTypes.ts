@@ -1,9 +1,22 @@
 import type React from "react";
-import type { DensityMode } from "@mms/ui";
 import type { ModuleColumnRegistryEntry } from "@mms/contracts";
 import type { ModuleColumnCustomizerLabels } from "./ModuleColumnCustomizer";
 import type { WorkDirectoryViewMode } from "../tenant/index.js";
 import type { EntityDescriptor } from "./entityRegistryTypes";
+
+/**
+ * GOLD-STANDARD TABLE HEADER CONTRACT — the Sessions Work directory is the reference.
+ *
+ * The header renders exactly: Search · Filters · Show Deleted | Table/Cards toggle ·
+ * Columns (plus a conditional Clear-filters button and filter-chip row while filters
+ * are active). Anything else — Create/Add, Import, Export, Refresh, density, status
+ * pills, inline date-range bars, sort chips, a second trash toggle — is banned from
+ * this surface. IO belongs to the page `headerActions`; facets and date ranges belong
+ * inside the single Filters popover.
+ *
+ * Norm: `mms-module-architecture` §2. Ratchet: `scripts/check-work-directory.mjs`
+ * (gold toolbar surface).
+ */
 
 /** Trash/archive toggle config shared by every toolbar layer. */
 export interface WorkToolbarTrashToggle {
@@ -18,14 +31,6 @@ export interface WorkToolbarTrashToggle {
 export interface WorkToolbarViewModeToggle {
   viewMode: WorkDirectoryViewMode;
   onViewModeChange: (mode: WorkDirectoryViewMode) => void;
-}
-
-/** Row-density toggle config (adapted onto `DensityToggle`). */
-export interface WorkToolbarDensityToggle {
-  density: DensityMode;
-  onChange: (density: DensityMode) => void;
-  ariaLabel?: string;
-  labels?: Partial<Record<DensityMode, string>>;
 }
 
 /** Column visibility/order/reset config (adapted onto `ModuleColumnCustomizer`). */
@@ -69,16 +74,8 @@ export interface ModuleWorkToolbarProps {
   clearFiltersLabel?: string;
   filterChips?: React.ReactNode;
 
-  // 4. Action Bars & Triggers
-  primaryAction?: React.ReactNode;
-
+  // 4. Trash + layout controls (the only right-hand controls allowed)
   trashToggle?: WorkToolbarTrashToggle;
   viewModeToggle?: WorkToolbarViewModeToggle;
   columnCustomizer?: WorkToolbarColumnCustomizer;
-  densityToggle?: WorkToolbarDensityToggle;
-
-  // 5. Additional custom slot
-  children?: React.ReactNode;
-  /** Keep `children` visible in trash mode. Default `true`; modules with export children pass `false`. */
-  showExportInTrash?: boolean;
 }

@@ -17,7 +17,7 @@ applyTo: "packages/contracts/**,packages/ui/**,apps/tenant-web/src/lib/config/**
   - Selects & Dropdowns: `DropdownSelectBase` & `useDropdownListbox`.
   - Directory Cards & Grids: `DirectoryEntityCard`, `EntityCard`, `DirectoryCardMetaGrid`.
   - Entity Messaging: `EntityMessagingActions`.
-  - Data Tables: Standard tables use `DataTable` (`@mms/fe-core/components/data-table`); server-paginated Work directories use `WorkTaskToolbar` + `WorkBatchTable` with `useModuleColumnLayout`. Hand-rolled `<Table>` is restricted to reviewed allowlist in `scripts/check-work-directory.mjs`.
+  - Data Tables & Headers: every directory **and** catalog table uses exactly one header composition — `DataTable` (`@mms/fe-core/components/data-table`) for catalogs, `ModuleWorkToolbar` for server-paginated Work directories, both resolving to the same five-control gold header (`mms-module-architecture.md` §2). One toolbar component, no per-surface header variants, no catalog-local header chrome. Hand-rolled `<Table>` is restricted to the reviewed allowlist in `scripts/check-work-directory.mjs`.
   - Ban duplicating UI markup or overlay chrome across features.
 - **Document Template SSOT:** One editor (`DocumentTemplateEditor`), one renderer (`TemplateElementContent`/`TemplateDocumentPreview`) and one print helper (`printTemplateDocument`) serve every printable module document. Adapters supply localized fields/presets, sample payload and layout only; per-module receipt/report-card markup or persistence forks are banned (`mms-document-templates.md`).
 - **Entity Descriptors:** Consume `EntityDescriptor<T>` registries (`@/components/common/entityRegistry`, `mms-ui-ux-design.md` §6). Runtime labels mandate `labelKey: AppTranslationKey`.

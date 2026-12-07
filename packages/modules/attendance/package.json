@@ -89,7 +89,6 @@
     "./frontend/tenant/host/facultyCollection": "./src/frontend/tenant/host/facultyCollection.ts",
     "./frontend/tenant/host/facultyAssignment": "./src/frontend/tenant/host/facultyAssignment.ts",
     "./frontend/tenant/host/attendanceCollection": "./src/frontend/tenant/host/attendanceCollection.ts",
-    "./frontend/tenant/host/WorkTaskToolbar": "./src/frontend/tenant/host/WorkTaskToolbar.tsx",
     "./frontend/tenant/host/useGlobalSettings": "./src/frontend/tenant/host/useGlobalSettings.ts",
     "./frontend/tenant/components/AttendanceSetupTier": "./src/frontend/tenant/components/AttendanceSetupTier.tsx",
     "./frontend/tenant/components/AttendanceFiltersMenuButton": "./src/frontend/tenant/components/AttendanceFiltersMenuButton.tsx",

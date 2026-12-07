@@ -23,6 +23,7 @@ metadata:
 - **Shell Standard**: Render via `SubTabBar` + `useModuleSetupSubTabs` (`packages/fe-core/src/hooks/useModuleSetupSubTabs.ts`).
 - **RBAC Gating**: Gate edit with `canEditSetup`; render `SetupReadOnlyMessage` for view-only.
 - **Isolation**: Module preferences stay in the module Setup tab — never under global `/settings`.
+- **Catalog tables — same header as Work**: every Setup catalog / configuration table renders through `DataTable` and therefore the gold table header (`mms-module-architecture.mdc` §2): Search · Filters · Show Deleted | View toggle · Columns only. No catalog-local Search/Filters/Add/Export chrome in the header; IO belongs to the page `headerActions` (or the nearest `SectionHeader` when it depends on list-local state). Verify with `pnpm run check:work-directory` (gold toolbar surface).
 
 ## 2. Implementation map
 

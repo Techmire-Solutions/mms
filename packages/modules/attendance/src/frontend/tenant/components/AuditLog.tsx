@@ -203,7 +203,7 @@ export function AuditLog({ filters, viewMode }: AuditLogProps): React.JSX.Elemen
             <StatusBadge status={row.entry.action} config={actionConfig} size="sm" />
           ),
         }}
-        toolbarExtras={
+        filterPanel={
           <>
             <label htmlFor="audit-class-select" className="sr-only">
               {t("attendance.audit.filterClass")}

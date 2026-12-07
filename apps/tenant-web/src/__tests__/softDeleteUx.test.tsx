@@ -156,8 +156,8 @@ describe("Soft-Delete UX Architecture Integration", () => {
     });
   });
 
-  describe("2. Toolbar Add/Create CTA visibility in trash mode", () => {
-    it("renders primaryAction (Add/Create CTA) when viewingDeleted is false", () => {
+  describe("2. Gold toolbar contract — no IO chrome beside the trash toggle", () => {
+    it("renders the gold controls and never Add/Export chrome", () => {
       act(() => {
         root.render(
           <ModuleWorkToolbar
@@ -165,7 +165,6 @@ describe("Soft-Delete UX Architecture Integration", () => {
             search=""
             onSearchChange={vi.fn()}
             searchPlaceholder="Search students..."
-            primaryAction={<button data-testid="add-record-cta">Add Student</button>}
             trashToggle={{
               canViewDeleted: true,
               viewingDeleted: false,
@@ -177,108 +176,10 @@ describe("Soft-Delete UX Architecture Integration", () => {
         );
       });
 
-      expect(container.querySelector('[data-testid="add-record-cta"]')).not.toBeNull();
-    });
-
-    it("hides primaryAction (Add/Create CTA) when viewingDeleted is true", () => {
-      act(() => {
-        root.render(
-          <ModuleWorkToolbar
-            regionLabel="Students actions"
-            search=""
-            onSearchChange={vi.fn()}
-            searchPlaceholder="Search students..."
-            primaryAction={<button data-testid="add-record-cta">Add Student</button>}
-            trashToggle={{
-              canViewDeleted: true,
-              viewingDeleted: true,
-              onToggle: vi.fn(),
-              activeLabel: "Active",
-              deletedLabel: "Trash",
-            }}
-          />,
-        );
-      });
-
+      expect(container.textContent).toContain("Trash");
       expect(container.querySelector('[data-testid="add-record-cta"]')).toBeNull();
-    });
-  });
-
-  describe("3. Toolbar Export CTA visibility with showExportInTrash", () => {
-    it("renders export children in active mode regardless of showExportInTrash", () => {
-      act(() => {
-        root.render(
-          <ModuleWorkToolbar
-            regionLabel="Students actions"
-            search=""
-            onSearchChange={vi.fn()}
-            searchPlaceholder="Search students..."
-            showExportInTrash={false}
-            trashToggle={{
-              canViewDeleted: true,
-              viewingDeleted: false,
-              onToggle: vi.fn(),
-              activeLabel: "Active",
-              deletedLabel: "Trash",
-            }}
-          >
-            <button data-testid="export-cta">Export CSV</button>
-          </ModuleWorkToolbar>,
-        );
-      });
-
-      expect(container.querySelector('[data-testid="export-cta"]')).not.toBeNull();
-    });
-
-    it("renders export children in trash mode when showExportInTrash is true (or default)", () => {
-      act(() => {
-        root.render(
-          <ModuleWorkToolbar
-            regionLabel="Students actions"
-            search=""
-            onSearchChange={vi.fn()}
-            searchPlaceholder="Search students..."
-            trashToggle={{
-              canViewDeleted: true,
-              viewingDeleted: true,
-              onToggle: vi.fn(),
-              activeLabel: "Active",
-              deletedLabel: "Trash",
-            }}
-          >
-            <button data-testid="export-cta">Export CSV</button>
-          </ModuleWorkToolbar>,
-        );
-      });
-
-      expect(container.querySelector('[data-testid="export-cta"]')).not.toBeNull();
-    });
-
-    it("hides export children in trash mode when showExportInTrash is false", () => {
-      act(() => {
-        root.render(
-          <ModuleWorkToolbar
-            regionLabel="Students actions"
-            search=""
-            onSearchChange={vi.fn()}
-            searchPlaceholder="Search students..."
-            showExportInTrash={false}
-            trashToggle={{
-              canViewDeleted: true,
-              viewingDeleted: true,
-              onToggle: vi.fn(),
-              activeLabel: "Active",
-              deletedLabel: "Trash",
-            }}
-          >
-            <button data-testid="export-cta">Export CSV</button>
-          </ModuleWorkToolbar>,
-        );
-      });
-
       expect(container.querySelector('[data-testid="export-cta"]')).toBeNull();
     });
-
     it("renders ModuleTrashToggle with aria-pressed=false and Show Trash in active mode", () => {
       const onToggle = vi.fn();
       act(() => {

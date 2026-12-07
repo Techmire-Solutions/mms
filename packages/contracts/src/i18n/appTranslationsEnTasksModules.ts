@@ -66,6 +66,7 @@ export const APP_TRANSLATIONS_EN_TASKS_MODULES = {
   "tasks.quickFilter.dueToday": "Due Today",
   "tasks.quickFilter.urgentHigh": "Urgent & High",
   "tasks.quickFilter.overdue": "Overdue",
+  "tasks.quickFilterLabel": "Quick filter",
   "tasks.metrics.total": "Total Tasks",
   "tasks.metrics.filtered": "Shown (Filtered)",
   "tasks.metrics.inProgress": "In Progress",

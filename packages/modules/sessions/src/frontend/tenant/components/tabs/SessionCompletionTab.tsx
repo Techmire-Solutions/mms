@@ -192,6 +192,32 @@ export function SessionCompletionTab({
           ) : null}
         </div>
       )}
+      {canWrite ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="min-h-11 gap-1.5"
+            disabled={actions.isPending || !hasCriteria}
+            onClick={() => void actions.evaluate()}
+          >
+            <RefreshCw className="size-4" aria-hidden />
+            {t("sessions.completion.evaluate")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            className="min-h-11 gap-1.5"
+            disabled={actions.isPending || pendingCertificates.length === 0}
+            onClick={() => void issueAndPrint(storedCompleted)}
+          >
+            <Award className="size-4" aria-hidden />
+            {t("sessions.completion.issueAll", { count: pendingCertificates.length })}
+          </Button>
+        </div>
+      ) : null}
+
       <DataTable
         tableId="sessions.detail.completion"
         label={t("sessions.completion.tableLabel")}
@@ -201,33 +227,6 @@ export function SessionCompletionTab({
         // Seven columns never fit the drawer; cards are the right default, table stays available.
         defaultViewMode="cards"
         card={{ title: (row: any) => row.studentName, badge }}
-        primaryAction={
-          canWrite ? (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="min-h-11 gap-1.5"
-                disabled={actions.isPending || !hasCriteria}
-                onClick={() => void actions.evaluate()}
-              >
-                <RefreshCw className="size-4" aria-hidden />
-                {t("sessions.completion.evaluate")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="min-h-11 gap-1.5"
-                disabled={actions.isPending || pendingCertificates.length === 0}
-                onClick={() => void issueAndPrint(storedCompleted)}
-              >
-                <Award className="size-4" aria-hidden />
-                {t("sessions.completion.issueAll", { count: pendingCertificates.length })}
-              </Button>
-            </div>
-          ) : undefined
-        }
         renderRowActions={(row: any) =>
           row.status === "completed" &&
           (row.certificateIssuedAt || (canWrite && hasCriteria && Boolean(row.completedAt))) ? (

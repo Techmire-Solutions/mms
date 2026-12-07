@@ -63,7 +63,6 @@
     "./frontend/tenant/index": "./src/frontend/tenant/index.ts",
     "./frontend/tenant/FinancePage": "./src/frontend/tenant/FinancePage.tsx",
     "./frontend/tenant/host/accountingCollection": "./src/frontend/tenant/host/accountingCollection.ts",
-    "./frontend/tenant/host/WorkListFiltersScaffold": "./src/frontend/tenant/host/WorkListFiltersScaffold.tsx",
     "./frontend/tenant/host/SessionClassSectionSelect": "./src/frontend/tenant/host/SessionClassSectionSelect.tsx",
     "./frontend/tenant/host/useDocumentCurrency": "./src/frontend/tenant/host/useDocumentCurrency.ts",
     "./frontend/tenant/host/useMessageComposerState": "./src/frontend/tenant/host/useMessageComposerState.ts",

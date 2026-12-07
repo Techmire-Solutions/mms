@@ -15,7 +15,6 @@ export function PlatformWorkspaceDirectoryView({
   descriptor,
   columnLayout,
   appDomain,
-  density,
   sortField,
   sortDirection,
   onToggleSort,
@@ -41,7 +40,6 @@ export function PlatformWorkspaceDirectoryView({
         descriptor={descriptor}
         columnLayout={columnLayout}
         appDomain={appDomain}
-        density={density}
         sortField={sortField}
         sortDirection={sortDirection}
         onToggleSort={onToggleSort}

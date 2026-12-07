@@ -1,8 +1,29 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ModuleWorkToolbar } from "./ModuleWorkToolbar";
+import type { ModuleWorkToolbarProps } from "./moduleWorkToolbarTypes";
+
+/** The gold-standard header contract — add a control only by amending this union. */
+type GoldToolbarKey =
+  | "shownCountLabel"
+  | "regionLabel"
+  | "surface"
+  | "search"
+  | "onSearchChange"
+  | "searchPlaceholder"
+  | "searchId"
+  | "isSearching"
+  | "searchShortcutHint"
+  | "filterButton"
+  | "hasActiveFilters"
+  | "onClearFilters"
+  | "clearFiltersLabel"
+  | "filterChips"
+  | "trashToggle"
+  | "viewModeToggle"
+  | "columnCustomizer";
 
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -25,6 +46,10 @@ const trashToggle = {
 };
 
 describe("ModuleWorkToolbar", () => {
+  it("exposes only the gold-standard header props", () => {
+    expectTypeOf<keyof ModuleWorkToolbarProps>().toEqualTypeOf<GoldToolbarKey>();
+  });
+
   it("renders the labelled region, search field, and `/` shortcut hint", () => {
     const html = renderToStaticMarkup(<ModuleWorkToolbar {...baseProps} />);
 
@@ -63,7 +88,7 @@ describe("ModuleWorkToolbar", () => {
     expect(withCount).toContain("Showing 42 contacts");
   });
 
-  it("renders the toolbar slots in contract order", () => {
+  it("renders the gold controls in contract order and nothing else", () => {
     const html = renderToStaticMarkup(
       <ModuleWorkToolbar
         {...baseProps}
@@ -75,30 +100,34 @@ describe("ModuleWorkToolbar", () => {
             Filters
           </button>
         }
-        primaryAction={
-          <button type="button" data-testid="primary-btn">
-            Create
-          </button>
-        }
         trashToggle={trashToggle}
         viewModeToggle={{ viewMode: "table", onViewModeChange: vi.fn() }}
-      >
-        <button type="button" data-testid="child-btn">
-          Export
-        </button>
-      </ModuleWorkToolbar>,
+      />,
     );
 
     const order = [
-      html.indexOf('data-testid="child-btn"'),
+      html.indexOf('placeholder="Search contacts..."'),
       html.indexOf('data-testid="filter-btn"'),
       html.indexOf("Clear filters"),
-      html.indexOf('data-testid="primary-btn"'),
       html.indexOf("Show Deleted"),
       html.indexOf("common.viewMode.group"),
     ];
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((left, right) => left - right)).toEqual(order);
+  });
+
+  it("never renders IO chrome (Add/Export/Refresh/density) in the header", () => {
+    const html = renderToStaticMarkup(
+      <ModuleWorkToolbar
+        {...baseProps}
+        viewModeToggle={{ viewMode: "table", onViewModeChange: vi.fn() }}
+      />,
+    );
+
+    expect(html).not.toContain("density");
+    expect(html).not.toContain("Create");
+    expect(html).not.toContain("Export");
+    expect(html).not.toContain("Refresh");
   });
 
   it("exposes the layout controls as a labelled roving toolbar", () => {
@@ -138,47 +167,17 @@ describe("ModuleWorkToolbar", () => {
     expect(both).toContain("w-px");
   });
 
-  it("hides the primary action and swaps the trash label in trash mode", () => {
+  it("swaps the trash label in trash mode", () => {
     const html = renderToStaticMarkup(
       <ModuleWorkToolbar
         {...baseProps}
-        primaryAction={
-          <button type="button" data-testid="primary-btn">
-            Create
-          </button>
-        }
         trashToggle={{ ...trashToggle, viewingDeleted: true }}
         viewModeToggle={{ viewMode: "table", onViewModeChange: vi.fn() }}
       />,
     );
 
-    expect(html).not.toContain('data-testid="primary-btn"');
     expect(html).toContain("Show Active");
     expect(html).not.toContain("Show Deleted");
-  });
-
-  it("keeps children in trash unless showExportInTrash is false", () => {
-    const kept = renderToStaticMarkup(
-      <ModuleWorkToolbar {...baseProps} trashToggle={{ ...trashToggle, viewingDeleted: true }}>
-        <button type="button" data-testid="export-cta">
-          Export CSV
-        </button>
-      </ModuleWorkToolbar>,
-    );
-    expect(kept).toContain('data-testid="export-cta"');
-
-    const hidden = renderToStaticMarkup(
-      <ModuleWorkToolbar
-        {...baseProps}
-        showExportInTrash={false}
-        trashToggle={{ ...trashToggle, viewingDeleted: true }}
-      >
-        <button type="button" data-testid="export-cta">
-          Export CSV
-        </button>
-      </ModuleWorkToolbar>,
-    );
-    expect(hidden).not.toContain('data-testid="export-cta"');
   });
 
   it("renders the card surface by default and a chrome-less surface when nested", () => {

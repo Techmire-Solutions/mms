@@ -11,7 +11,6 @@ export interface QuestionBankHostValue {
   useModulePermissions: QuestionBankHostHook;
   standardModulesConfigRegistry: Record<string, unknown>;
   WorkBatchTable: ComponentType<any>;
-  WorkTaskToolbar: ComponentType<any>;
   SessionClassSectionSelect: ComponentType<any>;
   sessionIdForClass: QuestionBankHostHook;
   ReportChartCard: ComponentType<any>;
@@ -44,7 +43,6 @@ const TEST_HOST: QuestionBankHostValue = {
     "question-bank": { defaultSettings: {}, defaultFieldDefs: [] },
   },
   WorkBatchTable: T,
-  WorkTaskToolbar: T,
   SessionClassSectionSelect: T,
   sessionIdForClass: (done) => done,
   ReportChartCard: T,

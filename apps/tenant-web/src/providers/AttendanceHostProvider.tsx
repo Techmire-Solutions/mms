@@ -33,7 +33,6 @@ import {
 } from "@/tenant/components/lazyModuleReports";
 import TenantMessageComposer from "@/tenant/components/messaging/TenantMessageComposer";
 import { WorkBatchTable } from "@mms/fe-core/components/WorkBatchTable";
-import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
 
 /** Binds the app's RBAC, config, collections, calendar and overlays into the attendance module host. */
 export function AttendanceHostBridge({
@@ -84,9 +83,6 @@ export function AttendanceHostBridge({
       Record<string, never>
     >,
     WorkBatchTable: WorkBatchTable as unknown as unknown as React.ComponentType<
-      Record<string, never>
-    >,
-    WorkTaskToolbar: WorkTaskToolbar as unknown as unknown as React.ComponentType<
       Record<string, never>
     >,
   });

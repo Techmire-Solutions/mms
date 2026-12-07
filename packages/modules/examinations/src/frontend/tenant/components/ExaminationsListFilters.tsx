@@ -2,7 +2,7 @@ import React from "react";
 import { type ModuleColumnCustomizerProps } from "@mms/fe-core/components/ModuleColumnCustomizer";
 import { FilterChips } from "@mms/fe-core/components/FilterChips";
 import {} from "@mms/fe-core/components/WorkBatchTable";
-import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { ExaminationsFiltersMenuButton } from "./ExaminationsFiltersMenuButton";
@@ -50,7 +50,7 @@ export function ExaminationsListFilters({
   };
 
   return (
-    <WorkTaskToolbar
+    <ModuleWorkToolbar
       regionLabel={t("nav.examinations")}
       search={search}
       onSearchChange={onSearchChange}
@@ -80,7 +80,6 @@ export function ExaminationsListFilters({
           onClearAll={clearFilters}
         />
       }
-      primaryAction={undefined}
       trashToggle={
         canDelete && onToggleDeleted
           ? {

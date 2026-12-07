@@ -108,7 +108,15 @@ export function CatalogListManager({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{t(`academicCatalog.kind.${kind}.hint`)}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{t(`academicCatalog.kind.${kind}.hint`)}</p>
+        {canWrite ? (
+          <Button type="button" size="sm" onClick={() => openEditor(null)} className="min-h-11">
+            <Plus className="size-4" aria-hidden />
+            {t("academicCatalog.add", { item })}
+          </Button>
+        ) : null}
+      </div>
       <DataTable
         tableId={`sessions.setup.${kind}`}
         label={items}
@@ -119,14 +127,6 @@ export function CatalogListManager({
         card={{ title: (row: any) => row.name, badge }}
         rowClassName={(row: any) =>
           row.status === "active" && !row.deletedAt ? undefined : "opacity-70"
-        }
-        primaryAction={
-          canWrite ? (
-            <Button type="button" size="sm" onClick={() => openEditor(null)} className="min-h-11">
-              <Plus className="size-4" aria-hidden />
-              {t("academicCatalog.add", { item })}
-            </Button>
-          ) : undefined
         }
         trashToggle={
           canDelete

@@ -38,7 +38,6 @@ export interface EnrollmentsHostValue {
   PinnedWidgets: ComponentType<any>;
   ReportFilterBanner: ComponentType<any>;
   SessionClassSectionSelect: ComponentType<any>;
-  WorkListFiltersScaffold: ComponentType<any>;
 }
 
 let configured: EnrollmentsHostValue | null = null;
@@ -114,5 +113,4 @@ const TEST_HOST: EnrollmentsHostValue = {
   PinnedWidgets: T,
   ReportFilterBanner: T,
   SessionClassSectionSelect: T,
-  WorkListFiltersScaffold: T,
 };
