@@ -111,7 +111,7 @@ export function buildContactFormVisibleTabs({
     {
       key: "files",
       icon: FileText,
-      label: t("contacts.detail.files"),
+      label: t("contacts.detail.tabFiles"),
       badge: filesCount > 0 ? filesCount : undefined,
       tone: undefined,
     },

@@ -15,7 +15,7 @@ import {
 } from "../../hooks/useContactDetailAttachments.js";
 
 export interface ContactFormFilesTabProps {
-  contactDraft: Contact;
+  contactDraft: Partial<Contact>;
   updateDraft: (patch: Partial<Contact>) => void;
 }
 
