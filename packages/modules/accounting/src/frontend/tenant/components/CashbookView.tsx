@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { TrendingUp, TrendingDown, ArrowUpDown, AlertTriangle } from "lucide-react";
+import { ModuleFilterDropdown, ModuleFilterRadioGroup } from "@mms/ui/app/ModuleFiltersMenuButton";
 import { Alert } from "@mms/ui";
 import { centsToMoney, type JournalEntry, type Account } from "../index";
 import { ModuleCommandMetricsGrid } from "@mms/fe-core/components/ModuleCommandMetricsGrid";
-import { WorkTaskToolbar } from "../host/WorkBatchTable";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import { buildDataTableRegistry, toColumnCustomizer } from "@mms/fe-core/components/data-table";
 import { useModuleColumnLayout } from "@mms/fe-core/hooks/useModuleColumnLayout";
 import { useWorkDirectoryViewMode } from "@mms/fe-core/tenant";
@@ -121,7 +122,7 @@ export function CashbookView({
         </p>
       )}
 
-      <WorkTaskToolbar
+      <ModuleWorkToolbar
         regionLabel={t("accounting.cashbook.filterAria")}
         search={search}
         onSearchChange={setSearch}
@@ -134,18 +135,28 @@ export function CashbookView({
           setFilterType("all");
         }}
         clearFiltersLabel={t("common.clearFilters")}
-        statusFilter={{
-          activeIds: filterType === "all" ? [] : [filterType],
-          onToggle: (id) => setFilterType(id === filterType ? "all" : (id as EntryType)),
-          allLabel: t("accounting.cashbook.all"),
-          onResetAll: () => setFilterType("all"),
-          options: [
-            { id: "in", label: t("accounting.cashbook.moneyIn") },
-            { id: "out", label: t("accounting.cashbook.moneyOut") },
-            { id: "transfer", label: t("accounting.cashbook.transfers") },
-            { id: "unclassified", label: t("accounting.cashbook.unclassified") },
-          ],
-        }}
+        filterButton={
+          // Entry type is a facet: it lives in the Filters menu, never as a pill row.
+          <ModuleFilterDropdown
+            label={t("common.filters")}
+            activeCount={filterType === "all" ? 0 : 1}
+            clearLabel={t("common.clearFilters")}
+            onClear={() => setFilterType("all")}
+          >
+            <ModuleFilterRadioGroup
+              label={t("accounting.cashbook.filterAria")}
+              options={[
+                { value: "all", label: t("accounting.cashbook.all") },
+                { value: "in", label: t("accounting.cashbook.moneyIn") },
+                { value: "out", label: t("accounting.cashbook.moneyOut") },
+                { value: "transfer", label: t("accounting.cashbook.transfers") },
+                { value: "unclassified", label: t("accounting.cashbook.unclassified") },
+              ]}
+              value={filterType}
+              onValueChange={(value) => setFilterType(value as EntryType | "all")}
+            />
+          </ModuleFilterDropdown>
+        }
         viewModeToggle={{ viewMode, onViewModeChange: setViewMode }}
         columnCustomizer={toColumnCustomizer(columnLayout)}
       />

@@ -20,7 +20,6 @@ export interface FinanceHostValue {
   UserActorSelect: ComponentType<any>;
   RegistryPersonSelect: ComponentType<any>;
   SessionClassSectionSelect: ComponentType<any>;
-  WorkListFiltersScaffold: ComponentType<any>;
   ModuleReportsTier: ComponentType<any>;
   TenantMessageComposer: ComponentType<any>;
 }
@@ -61,7 +60,6 @@ const TEST_HOST: FinanceHostValue = {
   UserActorSelect: T,
   RegistryPersonSelect: T,
   SessionClassSectionSelect: T,
-  WorkListFiltersScaffold: T,
   ModuleReportsTier: T,
   TenantMessageComposer: T,
 };

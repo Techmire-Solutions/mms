@@ -97,15 +97,13 @@ vi.mock("./TaskDetailDrawer", () => ({
   TaskDetailDrawer: () => null,
 }));
 
-vi.mock("@mms/fe-core/components/WorkTaskToolbar", () => ({
-  WorkTaskToolbar: ({
-    primaryAction,
+vi.mock("@mms/fe-core/components/ModuleWorkToolbar", () => ({
+  ModuleWorkToolbar: ({
     regionLabel,
     viewModeToggle,
     columnCustomizer,
     searchId,
   }: {
-    primaryAction?: React.ReactNode;
     regionLabel: string;
     viewModeToggle?: { viewMode: string };
     columnCustomizer?: { registry?: unknown[] };
@@ -116,7 +114,6 @@ vi.mock("@mms/fe-core/components/WorkTaskToolbar", () => ({
       <span>{`viewMode:${viewModeToggle?.viewMode ?? "none"}`}</span>
       <span>{columnCustomizer ? "columns:ready" : "columns:missing"}</span>
       {searchId ? <span>{`searchId:${searchId}`}</span> : null}
-      {primaryAction}
     </div>
   ),
 }));

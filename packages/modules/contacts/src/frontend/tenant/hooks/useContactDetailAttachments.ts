@@ -45,6 +45,7 @@ const ALLOWED_CONTACT_ATTACHMENT_EXTENSIONS = new Set([
 ]);
 
 export function isAllowedContactAttachment(file: File): boolean {
+function isAllowedContactAttachment(file: File): boolean {
   const mime = file.type.trim().toLowerCase();
   if (mime && ALLOWED_CONTACT_ATTACHMENT_MIME_TYPES.has(mime)) return true;
   const dotIdx = file.name.lastIndexOf(".");

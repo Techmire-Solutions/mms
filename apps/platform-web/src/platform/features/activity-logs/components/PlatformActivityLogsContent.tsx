@@ -11,7 +11,11 @@ import {
   WidgetCardHeader,
 } from "@mms/ui";
 import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
-import { SubTabBar } from "@mms/ui/app/SubTabBar";
+import {
+  ModuleFilterDivider,
+  ModuleFilterDropdown,
+  ModuleFilterRadioGroup,
+} from "@mms/ui/app/ModuleFiltersMenuButton";
 import { exportActivityLogsCsv } from "@/platform/features/activity-logs/lib/exportActivityLogsCsv";
 import {
   useActivityLogsFilter,
@@ -65,63 +69,71 @@ export function PlatformActivityLogsContent(): React.JSX.Element {
         hasActiveFilters={isFiltered}
         onClearFilters={handleClearFilters}
         clearFiltersLabel={t("common.clearFilters")}
-        primaryAction={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              icon={RefreshCw}
-              loading={isFetching}
-              onClick={() => void refetch()}
-              className="min-w-11"
-              title={t("common.refresh")}
-              aria-label={t("common.refresh")}
+        filterButton={
+          // Category and timeframe are facets: they live in the Filters menu.
+          <ModuleFilterDropdown
+            label={t("common.filters")}
+            activeCount={Number(category !== "all") + Number(timeframe !== "all")}
+            clearLabel={t("common.clearFilters")}
+            onClear={handleClearFilters}
+          >
+            <ModuleFilterRadioGroup
+              label={t("platform.logs.categoryAll")}
+              value={category}
+              onValueChange={(value) => setCategory(value as LogCategory)}
+              options={[
+                { value: "all", label: t("platform.logs.categoryAll") },
+                { value: "auth", label: t("platform.logs.categoryAuth") },
+                { value: "workspace", label: t("platform.logs.categoryWorkspace") },
+                { value: "system", label: t("platform.logs.categorySystem") },
+                { value: "admin", label: t("platform.logs.categoryAdmin") },
+              ]}
             />
-
-            <Button
-              variant="outline"
-              size="sm"
-              icon={Download}
-              onClick={() => exportActivityLogsCsv(items)}
-              disabled={items.length === 0}
-              title={t("platform.exportCsv")}
-            >
-              {t("platform.exportCsv")}
-            </Button>
-          </div>
+            <ModuleFilterDivider />
+            <ModuleFilterRadioGroup
+              label={t("platform.logs.timeAll")}
+              value={timeframe}
+              onValueChange={(value) => setTimeframe(value as LogTimeframe)}
+              options={[
+                { value: "all", label: t("platform.logs.timeAll") },
+                { value: "today", label: t("platform.logs.timeToday") },
+                { value: "7d", label: t("platform.logs.timeWeek") },
+                { value: "30d", label: t("platform.logs.timeMonth") },
+              ]}
+            />
+          </ModuleFilterDropdown>
         }
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <SubTabBar
-            tabs={[
-              { key: "all", label: t("platform.logs.categoryAll") },
-              { key: "auth", label: t("platform.logs.categoryAuth") },
-              { key: "workspace", label: t("platform.logs.categoryWorkspace") },
-              { key: "system", label: t("platform.logs.categorySystem") },
-              { key: "admin", label: t("platform.logs.categoryAdmin") },
-            ]}
-            value={category}
-            onChange={(k) => setCategory(k as LogCategory)}
-          />
-
-          <SubTabBar
-            tabs={[
-              { key: "all", label: t("platform.logs.timeAll") },
-              { key: "today", label: t("platform.logs.timeToday") },
-              { key: "7d", label: t("platform.logs.timeWeek") },
-              { key: "30d", label: t("platform.logs.timeMonth") },
-            ]}
-            value={timeframe}
-            onChange={(k) => setTimeframe(k as LogTimeframe)}
-          />
-        </div>
-      </ModuleWorkToolbar>
+      />
 
       <WidgetCard className="p-6 space-y-6">
         <WidgetCardHeader
           icon={<Activity className="w-5 h-5 text-primary" />}
           title={t("platform.activityLogsTitle")}
           subtitle={t("platform.activityLogsSubtitle")}
+          actions={
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                icon={RefreshCw}
+                loading={isFetching}
+                onClick={() => void refetch()}
+                className="min-w-11"
+                title={t("common.refresh")}
+                aria-label={t("common.refresh")}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Download}
+                onClick={() => exportActivityLogsCsv(items)}
+                disabled={items.length === 0}
+                title={t("platform.exportCsv")}
+              >
+                {t("platform.exportCsv")}
+              </Button>
+            </div>
+          }
         />
 
         {items.length === 0 ? (

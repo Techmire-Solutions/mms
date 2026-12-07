@@ -195,6 +195,20 @@ export function AdmissionsPanel({ canWrite }: { canWrite: boolean }): React.JSX.
           />
         </Field>
       </div>
+      {canWrite && approvable.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            size="sm"
+            className="min-h-11"
+            disabled={isPending}
+            onClick={() => setPending({ decision: "approve", apps: approvable })}
+          >
+            <CheckCheck className="size-4" aria-hidden />
+            {t("enrollments.admissions.approveEligible", { count: approvable.length })}
+          </Button>
+        </div>
+      ) : null}
       <DataTable
         tableId="enrollments.admissions"
         label={t("enrollments.admissions.title")}
@@ -205,20 +219,6 @@ export function AdmissionsPanel({ canWrite }: { canWrite: boolean }): React.JSX.
           title: (row: any) => row.fullName,
           badge: statusCell,
         }}
-        primaryAction={
-          canWrite && approvable.length > 0 ? (
-            <Button
-              type="button"
-              size="sm"
-              className="min-h-11"
-              disabled={isPending}
-              onClick={() => setPending({ decision: "approve", apps: approvable })}
-            >
-              <CheckCheck className="size-4" aria-hidden />
-              {t("enrollments.admissions.approveEligible", { count: approvable.length })}
-            </Button>
-          ) : undefined
-        }
         renderRowActions={
           canWrite
             ? (row: any) =>

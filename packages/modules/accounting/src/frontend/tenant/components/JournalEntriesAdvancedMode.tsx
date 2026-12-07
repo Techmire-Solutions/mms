@@ -1,8 +1,5 @@
 import { JournalEntriesList } from "./JournalEntriesList";
-import {
-  JournalEntriesListFilters,
-  JournalEntriesAdvancedFilters,
-} from "./JournalEntriesListFilters";
+import { JournalEntriesListFilters } from "./JournalEntriesListFilters";
 import { AccountingBulkActionBar } from "../index";
 import { JournalEntriesModalLayer } from "./JournalEntriesModalLayer";
 import { useTranslation } from "@mms/fe-core/i18n";
@@ -28,7 +25,8 @@ export function JournalEntriesAdvancedMode(props: JournalEntriesAdvancedModeProp
         search={props.search}
         statusFilter={props.statusFilter}
         tagFilter={props.tagFilter}
-        showFilters={props.showFilters}
+        dateFrom={props.dateFrom}
+        dateTo={props.dateTo}
         canWrite={props.canWrite}
         canDelete={props.canDelete}
         showDeleted={props.showDeleted}
@@ -38,9 +36,9 @@ export function JournalEntriesAdvancedMode(props: JournalEntriesAdvancedModeProp
         onSearchChange={props.onSearchChange}
         onStatusFilterChange={props.onStatusFilterChange}
         onTagFilterChange={props.onTagFilterChange}
-        onShowFiltersChange={props.onShowFiltersChange}
+        onDateFromChange={props.onDateFromChange}
+        onDateToChange={props.onDateToChange}
         onOpenNew={props.onOpenNew}
-        onExportCsv={props.onExportCsv}
       />
 
       {props.canDelete && (
@@ -51,19 +49,6 @@ export function JournalEntriesAdvancedMode(props: JournalEntriesAdvancedModeProp
           onRequestBulkDelete={() => props.onRequestBulkTrash()}
           onRequestBulkRestore={() => props.onRequestBulkTrash()}
           onClearSelection={props.onClearSelection}
-        />
-      )}
-
-      {props.showFilters && (
-        <JournalEntriesAdvancedFilters
-          dateFrom={props.dateFrom}
-          dateTo={props.dateTo}
-          onDateFromChange={props.onDateFromChange}
-          onDateToChange={props.onDateToChange}
-          onClear={() => {
-            props.onDateFromChange("");
-            props.onDateToChange("");
-          }}
         />
       )}
 

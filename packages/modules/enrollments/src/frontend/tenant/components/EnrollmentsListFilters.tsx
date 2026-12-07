@@ -1,8 +1,6 @@
 import type { ModuleColumnCustomizerProps } from "@mms/fe-core/components/ModuleColumnCustomizer";
-import {
-  WorkListFiltersScaffold,
-  type WorkListFilterChip,
-} from "../host/WorkListFiltersScaffold.js";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
+import { FilterChips, type FilterChip } from "@mms/fe-core/components/FilterChips";
 import type { StatusBadgeConfigItem } from "@mms/fe-core/components/StatusBadge";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
@@ -58,7 +56,7 @@ export function EnrollmentsListFilters({
     label: sessionItem.name,
   }));
 
-  const chips: WorkListFilterChip[] = [
+  const chips: FilterChip[] = [
     ...(statusFilter !== "all"
       ? [
           {
@@ -80,13 +78,13 @@ export function EnrollmentsListFilters({
   ];
 
   return (
-    <WorkListFiltersScaffold
+    <ModuleWorkToolbar
       regionLabel={t("nav.enrollments")}
       search={search}
       onSearchChange={onSearchChange}
       searchPlaceholder={t("enrollments.searchPlaceholder")}
       searchId={ENROLLMENTS_WORK_SEARCH_INPUT_ID}
-      activeFilterCount={activeFilterCount}
+      hasActiveFilters={activeFilterCount > 0}
       clearFiltersLabel={t("enrollments.clearFilters")}
       onClearFilters={onClearFilters}
       filterButton={
@@ -101,7 +99,7 @@ export function EnrollmentsListFilters({
           onClearFilters={onClearFilters}
         />
       }
-      chips={chips}
+      filterChips={<FilterChips chips={chips} onClearAll={onClearFilters} />}
       trashToggle={
         canDelete && onShowDeletedChange
           ? {
@@ -117,7 +115,16 @@ export function EnrollmentsListFilters({
         viewMode,
         onViewModeChange,
       }}
-      columnCustomizer={columnCustomizer}
+      columnCustomizer={
+        columnCustomizer
+          ? {
+              registry: columnCustomizer.columnRegistry,
+              onUpdate: columnCustomizer.updateUserColumnLayout,
+              onReset: columnCustomizer.onResetLayout,
+              labels: columnCustomizer.labels,
+            }
+          : undefined
+      }
     />
   );
 }

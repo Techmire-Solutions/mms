@@ -22,6 +22,11 @@ vi.mock("@mms/ui/app/ModuleFiltersMenuButton", () => ({
       <span>{options.map((o) => o.label).join(", ")}</span>
     </div>
   ),
+  ModuleFilterDivider: () => <hr />,
+}));
+
+vi.mock("@mms/fe-core/components/DateRangeFilterBar", () => ({
+  DateRangeFilterBar: () => <div data-testid="date-range" />,
 }));
 
 describe("AttendanceFiltersMenuButton Component", () => {
@@ -33,6 +38,10 @@ describe("AttendanceFiltersMenuButton Component", () => {
         statuses={[{ id: "present", label: "Present" } as unknown as never]}
         statusLabel={(id: any) => id.toUpperCase()}
         onChangeStatus={vi.fn()}
+        dateFrom=""
+        dateTo=""
+        onDateFromChange={vi.fn()}
+        onDateToChange={vi.fn()}
         onClearFilters={vi.fn()}
       />,
     );

@@ -2,7 +2,7 @@ import React from "react";
 import { ACTIVITY_ACTION_VALUES, type SystemUser } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { DateRangeFilterBar } from "@mms/fe-core/components/DateRangeFilterBar";
-import { WorkTaskToolbar } from "../host/WorkBatchTable";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import { toColumnCustomizer, type DataTableColumnLayout } from "@mms/fe-core/components/data-table";
 import {
   ModuleFilterDivider,
@@ -92,7 +92,7 @@ export function ActivityLogsFilters({
   };
 
   return (
-    <WorkTaskToolbar
+    <ModuleWorkToolbar
       regionLabel={t("users.activity")}
       search={search}
       onSearchChange={onSearchChange}
@@ -123,57 +123,59 @@ export function ActivityLogsFilters({
             onValueChange={onActionFilterChange}
             options={actionOptions}
           />
+
+          {/* Date presets + range are filters — they belong in this menu. */}
+          <ModuleFilterDivider />
+          <div className="flex flex-wrap items-center gap-1 px-1">
+            <Button
+              type="button"
+              variant={!dateFrom && !dateTo ? "secondary" : "ghost"}
+              size="sm"
+              className="h-8 touch-target-coarse px-2 text-xs"
+              onClick={() => applyPreset(undefined)}
+            >
+              {t("common.none")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 touch-target-coarse px-2 text-xs"
+              onClick={() => applyPreset(0)}
+            >
+              {t("datePicker.today")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 touch-target-coarse px-2 text-xs"
+              onClick={() => applyPreset(7)}
+            >
+              {t("messaging.datePreset7d")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 touch-target-coarse px-2 text-xs"
+              onClick={() => applyPreset(30)}
+            >
+              {t("messaging.datePreset30d")}
+            </Button>
+          </div>
+          <DateRangeFilterBar
+            idPrefix="activity-logs"
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            onDateFromChange={onDateFromChange}
+            onDateToChange={onDateToChange}
+            pickerClassName="w-full min-w-0 text-sm"
+          />
         </ModuleFilterDropdown>
       }
       viewModeToggle={{ viewMode, onViewModeChange }}
       columnCustomizer={toColumnCustomizer(columnLayout)}
-    >
-      <div className="flex items-center gap-1">
-        <Button
-          type="button"
-          variant={!dateFrom && !dateTo ? "secondary" : "ghost"}
-          size="sm"
-          className="h-8 touch-target-coarse px-2 text-xs"
-          onClick={() => applyPreset(undefined)}
-        >
-          {t("common.none")}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-8 touch-target-coarse px-2 text-xs"
-          onClick={() => applyPreset(0)}
-        >
-          {t("datePicker.today")}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-8 touch-target-coarse px-2 text-xs"
-          onClick={() => applyPreset(7)}
-        >
-          {t("messaging.datePreset7d")}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-8 touch-target-coarse px-2 text-xs"
-          onClick={() => applyPreset(30)}
-        >
-          {t("messaging.datePreset30d")}
-        </Button>
-      </div>
-      <DateRangeFilterBar
-        idPrefix="activity-logs"
-        dateFrom={dateFrom}
-        dateTo={dateTo}
-        onDateFromChange={onDateFromChange}
-        onDateToChange={onDateToChange}
-        pickerClassName="w-full min-w-0 text-sm sm:w-36"
-      />
-    </WorkTaskToolbar>
+    />
   );
 }

@@ -36,7 +36,7 @@
    - 7.2 [`ModuleTrashToggle` — Shared UI Primitive](#72-moduletrashtoggle--shared-ui-primitive)
    - 7.3 [Bulk Actions — `BulkSelectionDeleteAction` / `BulkSelectionRestoreAction`](#73-bulk-actions--bulkselectiondeleteaction--bulkselectionrestoreaction)
    - 7.4 [Detail Drawer — `ArchivedBanner` + `WarningCallout`](#74-detail-drawer--archivedbanner--warningcallout)
-   - 7.5 [Work Toolbar — Hiding Add/Create in Trash Mode](#75-work-toolbar--hiding-addcreate-in-trash-mode)
+   - 7.5 [Table Header & Trash Mode — Add/Create Stays Out of the Header](#75-table-header--trash-mode--addcreate-stays-out-of-the-header)
    - 7.6 [Export Actions in Trash Mode](#76-export-actions-in-trash-mode)
    - 7.7 [Keyboard Shortcut Guard](#77-keyboard-shortcut-guard)
    - 7.8 [Optimistic Soft-Delete with Undo Toast (5–10s Grace Window)](#78-optimistic-soft-delete-with-undo-toast-510s-grace-window)
@@ -883,15 +883,21 @@ export function [Module]ArchivedBanner({ entity, onRestore, canDelete }) {
 
 Reference implementations: `ContactArchivedBanner`, `StudentArchivedBanner`, `TeacherArchivedBanner`, `SessionArchivedBanner`, `EnrollmentArchivedBanner`, `UserArchivedBanner`.
 
-### 7.5 Work Toolbar — Hiding Add/Create in Trash Mode
+### 7.5 Table Header & Trash Mode — Add/Create Stays Out of the Header
 
-When `viewingDeleted = true`, the Add/Create CTA **must be hidden** (not disabled):
+The gold-standard table header (`mms-module-architecture` §2) renders only Search · Filters ·
+Show Deleted | Table/Cards toggle · Columns — it holds **no** Add/Create/Import/Export slot, in
+active or trash mode. The `PageHeader` action cluster owns IO, and those CTAs **must be hidden**
+(not disabled) when `viewingDeleted = true`:
 
 ```tsx
 {!viewingDeleted && canWrite && (
   <Button onClick={onRequestCreate}>{t('module.addRecord')}</Button>
 )}
 ```
+
+In trash mode the header keeps the Show Deleted toggle (so the user can return) and search/filters;
+Create/Import/Export simply disappear with the page-header actions.
 
 ### 7.6 Export Actions in Trash Mode
 

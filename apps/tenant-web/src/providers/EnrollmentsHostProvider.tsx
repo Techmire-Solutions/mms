@@ -39,7 +39,6 @@ import {
 } from "@/tenant/components/lazyModuleReports";
 import { ReportFilterBanner } from "@mms/mod-analytics/frontend/tenant/components/ReportFilterBanner";
 import { SessionClassSectionSelect } from "@/components/common/SessionClassSectionSelect";
-import { WorkListFiltersScaffold } from "@/components/common";
 
 /** Binds the app's RBAC, config, collections, reports and overlays into the enrollments module host. */
 export function EnrollmentsHostBridge({
@@ -92,8 +91,6 @@ export function EnrollmentsHostBridge({
     ReportFilterBanner: ReportFilterBanner as unknown as EnrollmentsHostValue["ReportFilterBanner"],
     SessionClassSectionSelect:
       SessionClassSectionSelect as unknown as EnrollmentsHostValue["SessionClassSectionSelect"],
-    WorkListFiltersScaffold:
-      WorkListFiltersScaffold as unknown as EnrollmentsHostValue["WorkListFiltersScaffold"],
   });
   return <>{children}</>;
 }

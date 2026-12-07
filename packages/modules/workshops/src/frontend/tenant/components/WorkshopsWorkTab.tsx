@@ -6,7 +6,7 @@
 import React, { useState } from "react";
 import { Presentation } from "lucide-react";
 import { WORKSHOPS_MODULE_MANIFEST, type WorkshopEvent, type WorkshopStatus } from "@mms/contracts";
-import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import { BulkSelectionBar } from "@mms/fe-core/components/BulkSelectionBar";
 import { ErrorState } from "@mms/fe-core/components/ErrorState";
 import { useWorkDirectoryViewMode } from "@mms/fe-core/tenant";
@@ -77,7 +77,7 @@ export function WorkshopsWorkTab({
 
   return (
     <div className="space-y-3">
-      <WorkTaskToolbar
+      <ModuleWorkToolbar
         regionLabel={t("nav.workshops")}
         shownCountLabel={t("workshops.shownCount", { count: workshops.length })}
         search={search}

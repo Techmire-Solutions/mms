@@ -14,6 +14,7 @@ import { AccountingCommandMetrics } from "./index";
 import { ACCOUNTING_PAGE_ICON } from "./index";
 import { JOURNAL_PAGE_SIZE } from "./lib/journalEntriesControllerFilters";
 import { useAccountingPageController } from "./hooks/useAccountingPageController";
+import { exportChartOfAccountsCsv } from "./lib/chartOfAccountsExport";
 import { AccountingNavigationContext } from "./hooks/useAccountingNavigation";
 
 const AccountingReportsTier = React.lazy(() =>
@@ -76,6 +77,7 @@ export default function Accounting() {
     handleBulkRestoreEntries,
     handleShortcutStateChange,
     openJournalCreate,
+    openAccountCreate,
     navigate,
   } = c;
 
@@ -93,6 +95,9 @@ export default function Accounting() {
           isExporting={isExporting}
           showDeleted={showDeleted}
           activeFiscalYear={activeFiscalYear}
+          activeSubTab={activeSubTab}
+          onAddAccount={openAccountCreate}
+          onExportAccounts={() => exportChartOfAccountsCsv(accounts, t)}
           onCreateJournal={openJournalCreate}
           onImport={() => setImportOpen(true)}
           onExport={handleExport}

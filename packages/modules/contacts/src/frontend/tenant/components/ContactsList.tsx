@@ -7,7 +7,6 @@ import ContactsListDesktopTable from "./ContactsListDesktopTable.js";
 import ContactsListCards from "./ContactsListCards.js";
 import type { ContactsColumnConfig } from "../lib/contactTableTypes";
 import type { ContactsWorkViewMode } from "../lib/contactsWorkTierTypes";
-import type { WorkTableDensity } from "@mms/fe-core/hooks";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { Button } from "@mms/ui";
 import { UserPlus, Upload } from "lucide-react";
@@ -32,8 +31,6 @@ export interface ContactsListProps {
   onPageChange: (page: number) => void;
   onCreate?: () => void;
   onImport?: () => void;
-  /** Row density for the desktop table (cards unaffected). */
-  density?: WorkTableDensity;
 }
 
 export const ContactsList = React.memo(function ContactsList({
@@ -56,7 +53,6 @@ export const ContactsList = React.memo(function ContactsList({
   onPageChange,
   onCreate,
   onImport,
-  density,
 }: ContactsListProps): React.JSX.Element {
   const { t } = useTranslation();
 
@@ -133,7 +129,7 @@ export const ContactsList = React.memo(function ContactsList({
         <ContactsListCards {...commonDirectoryProps} />
       ) : (
         <div className="space-y-2">
-          <ContactsListDesktopTable {...tableProps} density={density} />
+          <ContactsListDesktopTable {...tableProps} />
         </div>
       )}
     </ModuleWorkListStateShell>

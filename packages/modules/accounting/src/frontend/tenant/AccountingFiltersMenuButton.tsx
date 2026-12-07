@@ -1,6 +1,11 @@
 import type { JSX } from "react";
 import { Filter } from "lucide-react";
-import { ModuleFilterDropdown, ModuleFilterRadioGroup } from "@mms/ui/app/ModuleFiltersMenuButton";
+import {
+  ModuleFilterDivider,
+  ModuleFilterDropdown,
+  ModuleFilterRadioGroup,
+} from "@mms/ui/app/ModuleFiltersMenuButton";
+import { DateRangeFilterBar } from "@mms/fe-core/components/DateRangeFilterBar";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { JOURNAL_ENTRY_STATUSES, type AppTranslationKey } from "@mms/contracts";
 import { JOURNAL_TAGS } from "./index";
@@ -12,6 +17,10 @@ interface AccountingFiltersMenuButtonProps {
   activeFilterCount: number;
   onChangeStatus: (value: string) => void;
   onChangeTag: (value: string) => void;
+  dateFrom?: string;
+  dateTo?: string;
+  onDateFromChange?: (value: string) => void;
+  onDateToChange?: (value: string) => void;
   onClearFilters: () => void;
 }
 
@@ -22,6 +31,10 @@ export function AccountingFiltersMenuButton({
   activeFilterCount,
   onChangeStatus,
   onChangeTag,
+  dateFrom = "",
+  dateTo = "",
+  onDateFromChange,
+  onDateToChange,
   onClearFilters,
 }: AccountingFiltersMenuButtonProps): JSX.Element {
   const { t } = useTranslation();
@@ -59,6 +72,19 @@ export function AccountingFiltersMenuButton({
         value={tagFilter}
         onValueChange={onChangeTag}
       />
+      {onDateFromChange && onDateToChange ? (
+        <>
+          <ModuleFilterDivider />
+          <DateRangeFilterBar
+            idPrefix="accounting-menu"
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            onDateFromChange={onDateFromChange}
+            onDateToChange={onDateToChange}
+            pickerClassName="w-full min-w-0 text-sm"
+          />
+        </>
+      ) : null}
     </ModuleFilterDropdown>
   );
 }

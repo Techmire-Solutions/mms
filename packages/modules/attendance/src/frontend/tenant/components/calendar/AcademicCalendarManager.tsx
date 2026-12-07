@@ -115,6 +115,24 @@ export function AcademicCalendarManager({
             { value: "list", label: t("attendance.calendar.listView") },
           ]}
         />
+        {canWrite ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setCopyOpen(true)}
+              className="min-h-11"
+            >
+              <CopyPlus className="size-4" aria-hidden />
+              {t("attendance.calendar.copyFromSession")}
+            </Button>
+            <Button type="button" size="sm" onClick={() => openEditor(null)} className="min-h-11">
+              <Plus className="size-4" aria-hidden />
+              {t("attendance.calendar.add")}
+            </Button>
+          </div>
+        ) : null}
       </div>
       {view === "month" ? (
         <AcademicCalendarMonthView
@@ -135,31 +153,6 @@ export function AcademicCalendarManager({
           searchPlaceholder={t("attendance.calendar.search")}
           card={{ title: (row: any) => row.title }}
           rowClassName={(row: any) => (row.deletedAt ? "opacity-70" : undefined)}
-          primaryAction={
-            canWrite ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setCopyOpen(true)}
-                  className="min-h-11"
-                >
-                  <CopyPlus className="size-4" aria-hidden />
-                  {t("attendance.calendar.copyFromSession")}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => openEditor(null)}
-                  className="min-h-11"
-                >
-                  <Plus className="size-4" aria-hidden />
-                  {t("attendance.calendar.add")}
-                </Button>
-              </div>
-            ) : undefined
-          }
           trashToggle={
             canDelete
               ? {

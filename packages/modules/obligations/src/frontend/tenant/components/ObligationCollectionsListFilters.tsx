@@ -1,7 +1,7 @@
 import { FilterChips } from "@mms/fe-core/components/FilterChips";
 import { type ModuleColumnCustomizerProps } from "@mms/fe-core/components/ModuleColumnCustomizer";
 import {} from "@mms/fe-core/components/WorkBatchTable";
-import { WorkTaskToolbar } from "@mms/fe-core/components/WorkTaskToolbar";
+import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { ObligationType } from "../lib/obligationsData";
@@ -55,7 +55,7 @@ export function ObligationCollectionsListFilters({
     ) : null;
 
   return (
-    <WorkTaskToolbar
+    <ModuleWorkToolbar
       regionLabel={t("obligations.collections")}
       search={search}
       onSearchChange={onSearchChange}

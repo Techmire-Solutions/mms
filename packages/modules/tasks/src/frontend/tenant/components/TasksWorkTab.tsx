@@ -176,7 +176,6 @@ export function TasksWorkTab({
         onStatusFilterChange={setStatusFilter}
         priorityFilter={priorityFilter}
         onPriorityFilterChange={setPriorityFilter}
-        onClearPriority={() => setPriorityFilter([])}
         dueFrom={dueFrom}
         dueTo={dueTo}
         onDueRangeChange={({ start, end }) => {

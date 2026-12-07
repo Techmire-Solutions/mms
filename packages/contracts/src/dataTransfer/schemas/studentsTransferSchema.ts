@@ -42,7 +42,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
       {
         key: "name",
         label: "Student Name",
-        aliases: ["Name", "student_name", "Full Name"],
+        aliases: ["Name", "Student", "student_name", "Full Name"],
         required: true,
         sample: "Ali ibn Husayn",
         extract: (s) => s.name || "",
