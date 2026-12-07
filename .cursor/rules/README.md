@@ -10,6 +10,7 @@ Project rules for the Madrasa Management System. Cursor loads `.mdc` files from 
 |------|---------|
 | `mms-core.mdc` | Stack, boundaries, ownership matrix, edit discipline |
 | `mms-completion-review.mdc` | Mandatory self-review + adversarial audit before marking work done |
+| `mms-pr-ci-watch.mdc` | Watch PR CI checks, resolve merge conflicts, fix failures, and re-push until green |
 
 ## Scoped Rules (22)
 
