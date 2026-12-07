@@ -41,6 +41,13 @@ export async function aggregateAccountingCommandMetrics(
   // ahead of/behind UTC). Calendar-day arithmetic (not a fixed +24h step) also keeps
   // the boundary correct across DST transitions.
   const periodStart = shiftCalendarDay(await workspaceTodayIso(subdomain), -safePeriodDays);
+  // First day of the oldest of the six charted months. Bounding the series by
+  // date lets the `(workspace, status, date)` index serve it; `LIMIT 6` alone
+  // still scanned and hash-aggregated the tenant's entire posted journal.
+  const monthlyStart = (() => {
+    const [year, month] = periodStart.split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1 - 5, 1)).toISOString().slice(0, 10);
+  })();
 
   return withTenantRead(subdomain, async (tx) => {
     const activeEntries = and(
@@ -137,7 +144,12 @@ export async function aggregateAccountingCommandMetrics(
           isNull(accountingAccounts.deletedAt),
         ),
       )
-      .where(eq(accountingJournalLines.workspaceSubdomain, subdomain))
+      .where(
+        and(
+          eq(accountingJournalLines.workspaceSubdomain, subdomain),
+          sql`${accountingEntries.date} >= ${monthlyStart}`,
+        ),
+      )
       .groupBy(sql`to_char(${accountingEntries.date}, 'YYYY-MM')`)
       .orderBy(sql`to_char(${accountingEntries.date}, 'YYYY-MM') desc`)
       .limit(6);

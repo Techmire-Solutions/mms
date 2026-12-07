@@ -1,8 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import type { GlobalSettings, User, Workspace } from "@mms/contracts";
+import type { GlobalSettings, Workspace } from "@mms/contracts";
 import { isWorkspaceEnabled } from "@mms/contracts";
 import { bindRequestTenant, getRequestTenant } from "@mms/db/request-context";
-import type { SpanContext } from "../telemetry/index.js";
 import { bindAuthenticatedRequestContext } from "./bindContext.js";
 import { resolveSubdomainFromRequest } from "../http/tenantContext.js";
 import {
@@ -21,21 +20,8 @@ import {
 } from "./responses.js";
 import { verifyJwtOrUnauthorized } from "./verification.js";
 
-export interface TenantClaims extends User {
-  twoFactorVerified?: boolean;
-  tokenType?: string;
-  jti?: string;
-  iat?: number;
-  iat_ms?: number;
-  exp?: number;
-}
-
-/** Minimal request surface the guard reads; Fastify requests satisfy it structurally. */
-export interface TenantAuthRequest {
-  user?: TenantClaims;
-  tenant?: { id: string };
-  telemetrySpan?: { context: SpanContext };
-}
+import type { TenantAuthRequest, TenantClaims } from "./tenantAuthTypes.js";
+export type { TenantAuthRequest, TenantClaims } from "./tenantAuthTypes.js";
 
 export interface TenantAuthPipelineSnapshot {
   tenantBlocked: boolean;
@@ -43,6 +29,8 @@ export interface TenantAuthPipelineSnapshot {
   userSessionRevoked: boolean;
   globalSettingsCached?: string;
   workspaceCached?: string;
+  /** Cached faculty soft-delete flag; `undefined`/`null` means probe the DB. */
+  accountDeletedCached?: boolean | null;
 }
 
 export interface TenantAuthSessionPorts {
@@ -187,7 +175,14 @@ export function createTenantAuthGuard(ports: TenantAuthSessionPorts): TenantAuth
           user.mustChangePassword = userStatus.mustChangePassword;
         }
         await ports.attachRoleCatalog?.(user, tenant);
-        if (await ports.isAccountSoftDeleted(tenant, String(user.id))) {
+        // Prefer the cached flag read by the auth pipeline; only pay the faculty
+        // tombstone transaction when the cache has no authoritative answer.
+        const cachedAccountDeleted = authPipeline.accountDeletedCached;
+        if (
+          cachedAccountDeleted === true ||
+          (cachedAccountDeleted == null &&
+            (await ports.isAccountSoftDeleted(tenant, String(user.id))))
+        ) {
           await sendUnauthorized(reply, "Session revoked");
           return;
         }

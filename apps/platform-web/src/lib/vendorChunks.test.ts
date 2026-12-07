@@ -26,14 +26,18 @@ describe("vendorChunks SSOT", () => {
       ["/repo/node_modules/@tanstack/react-query/build/index.js", "vendor-query"],
       ["/repo/node_modules/@tanstack/react-virtual/dist/index.js", "vendor-virtual"],
       ["/repo/node_modules/react-easy-crop/index.js", "vendor-crop"],
-      ["/repo/node_modules/@radix-ui/react-slot/dist/index.js", "vendor-ui"],
-      ["/repo/node_modules/lucide-react/dist/lucide-react.js", "vendor-ui"],
+      ["/repo/node_modules/lucide-react/dist/lucide-react.js", "vendor-ui-core"],
+      ["/repo/node_modules/@radix-ui/react-slot/dist/index.js", "vendor-ui-core"],
+      ["/repo/node_modules/@radix-ui/react-checkbox/dist/index.js", "vendor-ui-form"],
+      ["/repo/node_modules/@radix-ui/react-dialog/dist/index.js", "vendor-ui"],
       ["/repo/node_modules/framer-motion/dist/index.js", "vendor-motion"],
       ["/repo/node_modules/recharts/es6/index.js", "vendor-charts"],
       ["/repo/node_modules/d3-scale/src/index.js", "vendor-charts"],
+      ["/repo/node_modules/use-sync-external-store/shim/with-selector.js", "vendor-react"],
       ["/repo/node_modules/zod/v4/index.js", "vendor-validation"],
       ["/repo/node_modules/@ts-rest/core/index.js", "vendor-validation"],
-      ["/repo/packages/contracts/dist/i18n/appTranslationsEn.js", "mms-i18n-en"],
+      ["/repo/packages/contracts/dist/i18n/appTranslationsEnCore.js", "mms-i18n-en"],
+      ["/repo/packages/contracts/dist/i18n/appTranslationsEnModules.js", "mms-i18n-en-modules"],
       ["/repo/packages/contracts/dist/i18n/appTranslationsAr.js", "mms-i18n-ar"],
       ["/repo/packages/contracts/dist/i18n/appTranslationsUr.js", "mms-i18n-ur"],
       ["/repo/packages/contracts/dist/i18n/appTranslationsFa.js", "mms-i18n-fa"],
@@ -46,7 +50,7 @@ describe("vendorChunks SSOT", () => {
   it("handles Windows path separators", () => {
     expect(manualVendorChunk("C:\\repo\\node_modules\\react\\index.js")).toBe("vendor-react");
     expect(
-      manualVendorChunk("C:\\repo\\packages\\contracts\\dist\\i18n\\appTranslationsEn.js"),
+      manualVendorChunk("C:\\repo\\packages\\contracts\\dist\\i18n\\appTranslationsEnCore.js"),
     ).toBe("mms-i18n-en");
   });
 

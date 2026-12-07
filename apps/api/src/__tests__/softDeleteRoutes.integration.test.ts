@@ -108,6 +108,15 @@ vi.mock(
       findTenantUserRowById: (...args: unknown[]) => mockFindTenantUserRowById(...args),
       listAllTenantUsersByWorkspace: (...args: unknown[]) =>
         mockListAllTenantUsersByWorkspace(...args),
+      listTenantUserRoleRows: async (...args: unknown[]) => {
+        const rows = await mockListAllTenantUsersByWorkspace(...args);
+        return (rows as Array<Record<string, unknown>>).map((row) => ({
+          id: String(row.id),
+          role: String(row.role ?? "user"),
+          deletedAt: row.deletedAt ?? null,
+          mustChangePassword: Boolean(row.mustChangePassword),
+        }));
+      },
     };
   },
 );
@@ -617,8 +626,11 @@ describe("Soft Delete Route Semantics & Session Invalidation Integration", () =>
     const sessionAfter = await redisGet(sessionKey);
     expect(sessionAfter).toBeNull();
 
-    // Set teacher to soft-deleted
+    // Set teacher to soft-deleted. The write path clears the auth guard's
+    // account-deletion cache; this test mutates the row directly, so mirror it.
     teacherDeletedAt = new Date().toISOString();
+    const { clearAccountDeletedState } = await import("@mms/be-core/auth");
+    await clearAccountDeletedState("demo", [targetTeacherId]);
 
     const meAfter = await app.inject({
       method: "GET",

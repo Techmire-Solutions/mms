@@ -7,6 +7,11 @@ const mockUseAuth = vi.fn();
 const mockShouldShowOverlay = vi.fn();
 const mockApplyAppTheme = vi.fn(() => Promise.resolve());
 
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router-dom")>()),
+  useLocation: () => ({ pathname: window.location.pathname }),
+}));
+
 vi.mock("@mms/fe-core/auth/AuthContext", () => ({
   useAuth: () => mockUseAuth(),
 }));

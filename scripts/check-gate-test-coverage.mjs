@@ -33,7 +33,6 @@ export const BASELINE_UNTESTED = Object.freeze([
   "check:backend-boundaries",
   "check:backend-structure",
   "check:bundle",
-  "check:code-norms",
   "check:contracts",
   "check:core-packages",
   "check:db-projections",

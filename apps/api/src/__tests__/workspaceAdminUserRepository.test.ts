@@ -23,7 +23,36 @@ const mockDbState = vi.hoisted(() => ({
 }));
 
 const mockTenantDb = {
-  execute: async () => [],
+  execute: async () => {
+    // Mirrors the DISTINCT ON ranking in getWorkspaceAdminEmailsMap for the
+    // tests that only exercise mapping/priority expectations.
+    const priority = (role?: string | null): number => {
+      const normalized = (role ?? "")
+        .trim()
+        .toLowerCase()
+        .replace(/[\s-]+/g, "_");
+      if (["super_admin", "super_user", "owner"].includes(normalized)) return 0;
+      if (normalized === "admin") return 1;
+      return 2;
+    };
+    const ranked = [...mockDbState.existingUsers].sort((a, b) => {
+      const byPriority = priority(a.role) - priority(b.role);
+      if (byPriority !== 0) return byPriority;
+      return (
+        ((a as { createdAt?: Date }).createdAt?.getTime() ?? 0) -
+        ((b as { createdAt?: Date }).createdAt?.getTime() ?? 0)
+      );
+    });
+    const seen = new Set<string>();
+    const rows = [];
+    for (const user of ranked) {
+      const subdomain = (user.subdomain ?? user.workspaceSubdomain).toLowerCase();
+      if (seen.has(subdomain)) continue;
+      seen.add(subdomain);
+      rows.push({ subdomain, email: user.email ?? user.loginEmail });
+    }
+    return { rows };
+  },
   select: () => ({
     from: () => ({
       where: async () => mockDbState.existingUsers,

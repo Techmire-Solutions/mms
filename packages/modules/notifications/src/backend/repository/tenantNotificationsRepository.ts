@@ -85,19 +85,17 @@ export async function listTenantNotifications(
         contextLabel: tenantNotifications.contextLabel,
         createdAt: tenantNotifications.createdAt,
         readAt: tenantNotificationReads.readAt,
+        /**
+         * Unread count over the full visible set: the window is evaluated before
+         * LIMIT, so the shell badge no longer needs a second 90-day-window scan.
+         */
+        unreadCount: sql<number>`(count(*) FILTER (WHERE ${tenantNotificationReads.userId} IS NULL) OVER ())::int`,
       })
       .from(tenantNotifications)
       .leftJoin(tenantNotificationReads, readJoin(userId))
       .where(visibleTo(subdomain, userId, permissions))
       .orderBy(desc(tenantNotifications.createdAt))
       .limit(TENANT_NOTIFICATION_LIST_LIMIT);
-    const [unread] = await tx
-      .select({ count: sql<number>`count(*)::int` })
-      .from(tenantNotifications)
-      .leftJoin(tenantNotificationReads, readJoin(userId))
-      .where(
-        and(visibleTo(subdomain, userId, permissions), isNull(tenantNotificationReads.userId)),
-      );
     return {
       notifications: rows.map((row) => ({
         id: row.id,
@@ -109,7 +107,7 @@ export async function listTenantNotifications(
         createdAt: row.createdAt.toISOString(),
         read: row.readAt !== null,
       })),
-      unreadCount: Number(unread?.count ?? 0),
+      unreadCount: Number(rows[0]?.unreadCount ?? 0),
     };
   });
 }

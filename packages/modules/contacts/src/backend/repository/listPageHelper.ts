@@ -63,31 +63,55 @@ export async function runListPage<Row, Record>(
   }
   const whereClause = and(...conditions);
 
-  let total = 0;
-  if (!options.skipCount) {
-    // Count over base conditions so total reflects whole matching dataset, not only rows after cursor
-    const countRows = await tx
-      .select({ count: sql<number>`count(*)::int` })
-      .from(table)
-      .where(baseWhereClause);
-    total = Number(countRows[0]?.count ?? 0);
-  }
-
   // When keyset paging on `id > afterId`, ordering must be `id ASC` to preserve index scan consistency
   const effectiveOrderBy = isCursorPaging ? sql`${getTableColumns(table).id} asc` : options.orderBy;
 
-  // Never fall back to a bare `tx.select()` (SELECT *) wildcard. Project an
+  // Never fall back to a bare `tx.select()` (SELECT * wildcard). Project an
   // explicit column object — a caller-supplied projection when provided,
   // otherwise every table column enumerated via getTableColumns — so the SQL
   // always lists columns explicitly and omits nothing the row mapper expects.
   const projection: SelectedFields = options.columns ?? getTableColumns(table);
-  const baseQuery = tx.select(projection);
-  const rows = await baseQuery
-    .from(table)
-    .where(whereClause)
-    .orderBy(effectiveOrderBy)
-    .limit(limit)
-    .offset(offset);
+
+  // Page-based reads derive `total` from a window over the same filtered set
+  // instead of a second `count(*)` scan. The window runs before LIMIT, so it
+  // reports the whole matching dataset. Cursor/streaming reads keep the
+  // separate count (or skip it) because their WHERE is page-relative.
+  let total = 0;
+  let rows: unknown[];
+  if (!isCursorPaging && !options.skipCount) {
+    const windowRows = (await tx
+      .select({ ...projection, __listTotal: sql<number>`count(*) over ()::int` })
+      .from(table)
+      .where(whereClause)
+      .orderBy(effectiveOrderBy)
+      .limit(limit)
+      .offset(offset)) as Array<Row & { __listTotal?: number }>;
+    total = Number(windowRows[0]?.__listTotal ?? 0);
+    if (windowRows.length === 0 && page > 1) {
+      // Offset past the last row: no row carries the window total.
+      const countRows = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(table)
+        .where(baseWhereClause);
+      total = Number(countRows[0]?.count ?? 0);
+    }
+    rows = windowRows.map(({ __listTotal: _ignored, ...row }) => row as Row);
+  } else {
+    if (!options.skipCount) {
+      const countRows = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(table)
+        .where(baseWhereClause);
+      total = Number(countRows[0]?.count ?? 0);
+    }
+    rows = await tx
+      .select(projection)
+      .from(table)
+      .where(whereClause)
+      .orderBy(effectiveOrderBy)
+      .limit(limit)
+      .offset(offset);
+  }
 
   const items = (rows as Row[]).map(options.rowMapper);
   const hasMore =

@@ -1,25 +1,14 @@
-import { eq, and } from "drizzle-orm";
-import { withTenant } from "@mms/db/context";
-import { userUiPreferences } from "@mms/db/schema/system";
 import type { UserUiState, PatchUserUiStateBody } from "@mms/contracts";
+import { loadUserUiState, saveUserUiState } from "../../db/ports/userUiStatePort.js";
+
+/**
+ * Per-user UI state. Storage access goes through `db/ports/userUiStatePort.ts`
+ * (`mms-structure-naming.mdc` §1: services do not import Drizzle or repositories).
+ */
 
 export async function getUserUiState(subdomain: string, userId: string): Promise<UserUiState> {
-  return withTenant(subdomain, async (tx) => {
-    const [record] = await tx
-      .select({ state: userUiPreferences.state })
-      .from(userUiPreferences)
-      .where(
-        and(
-          eq(userUiPreferences.workspaceSubdomain, subdomain),
-          eq(userUiPreferences.userId, userId),
-        ),
-      );
-
-    if (!record) {
-      return {};
-    }
-    return record.state as UserUiState;
-  });
+  const state = await loadUserUiState(subdomain, userId);
+  return state === null ? {} : (state as UserUiState);
 }
 
 export async function patchUserUiState(
@@ -35,26 +24,8 @@ export async function patchUserUiState(
   };
 
   try {
-    const updatedRecord = await withTenant(subdomain, async (tx) => {
-      const [row] = await tx
-        .insert(userUiPreferences)
-        .values({
-          workspaceSubdomain: subdomain,
-          userId,
-          state: newState,
-        })
-        .onConflictDoUpdate({
-          target: [userUiPreferences.workspaceSubdomain, userUiPreferences.userId],
-          set: {
-            state: newState,
-            updatedAt: new Date(),
-          },
-        })
-        .returning({ state: userUiPreferences.state });
-      return row;
-    });
-
-    return (updatedRecord?.state ?? newState) as UserUiState;
+    const updated = await saveUserUiState(subdomain, userId, newState as Record<string, unknown>);
+    return (updated ?? newState) as UserUiState;
   } catch (err: unknown) {
     const pgError = err as { code?: string };
     // 23503: foreign_key_violation (e.g. user replaced by backup restore)

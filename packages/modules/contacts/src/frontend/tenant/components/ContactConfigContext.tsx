@@ -21,6 +21,7 @@ import {
 } from "../lib/contactConfigContextTypes";
 
 import {
+  CONTACTS_MODULE_MANIFEST,
   DEFAULT_CONTACT_PREFERENCES,
   type ContactPreferences,
   type FieldConfig,
@@ -45,6 +46,7 @@ export type { ContactConfigContextType, ContactsColumnConfig };
 export function ContactConfigProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
   const {
+    useModulePermissions,
     useContactPreferencesQuery,
     useContactPreferencesMutation,
     useContactLookupsQuery,
@@ -52,7 +54,13 @@ export function ContactConfigProvider({ children }: { children: ReactNode }) {
     useContactsContractFieldConfig,
     useContactsContractUpdateFieldConfig,
   } = useContactsHost();
-  const { data: prefsData } = useContactPreferencesQuery();
+  // The provider is mounted outside the Contacts route (cross-module pickers).
+  // Only fetch its three config endpoints when the viewer can actually read
+  // contacts; otherwise every page of every module paid for them (and roles
+  // without the grant collected 403 noise).
+  const { canRead: canReadContacts } = useModulePermissions(CONTACTS_MODULE_MANIFEST);
+  const configEnabled = isAuthenticated && canReadContacts;
+  const { data: prefsData } = useContactPreferencesQuery({ enabled: configEnabled });
   const { mutateAsync: updatePrefsAsync } = useContactPreferencesMutation();
 
   // Latest-value refs: the stable ([ ]) update callbacks below read the newest
@@ -87,7 +95,7 @@ export function ContactConfigProvider({ children }: { children: ReactNode }) {
     data: lookupsData,
     isLoading: lookupsLoading,
     error: lookupsError,
-  } = useContactLookupsQuery();
+  } = useContactLookupsQuery({ enabled: configEnabled });
   const { mutateAsync: updateLookupKind } = useContactLookupMutation();
 
   const updateLookupKindRef = useRef(updateLookupKind);
@@ -95,7 +103,7 @@ export function ContactConfigProvider({ children }: { children: ReactNode }) {
     updateLookupKindRef.current = updateLookupKind;
   }, [updateLookupKind]);
 
-  const { data: fieldConfigResponse } = useContactsContractFieldConfig(isAuthenticated);
+  const { data: fieldConfigResponse } = useContactsContractFieldConfig(configEnabled);
   const { mutateAsync: updateFieldConfig } = useContactsContractUpdateFieldConfig();
 
   const updateFieldConfigRef = useRef(updateFieldConfig);

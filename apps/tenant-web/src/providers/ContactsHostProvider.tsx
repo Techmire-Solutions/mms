@@ -6,7 +6,7 @@ import { useModuleTierPageNav } from "@/tenant/hooks/useModuleTierPageNav";
 import { useMessageComposerState } from "@/hooks/useMessageComposerState";
 import { ModuleTierPage } from "@/components/app/ModuleTierPage";
 import TenantMessageComposer from "@/tenant/components/messaging/TenantMessageComposer";
-import { ModuleReportsTier } from "@/tenant/components/moduleReports";
+import { ModuleReportsTier } from "@/tenant/components/lazyModuleReports";
 import {
   useContactMutations,
   useContactPickerOption,

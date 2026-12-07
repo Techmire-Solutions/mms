@@ -25,6 +25,14 @@ export const SOURCE_EXT = /\.(ts|tsx)$/;
 export const TEST_FILE = /\.(test|spec)\.(ts|tsx)$/;
 /** The hard ceiling from mms-structure-naming.md §3. */
 export const HARD_LIMIT = 300;
+/** Generated split of the English dictionary: keys are data, not authored code. */
+const GENERATED_TRANSLATION_PACK =
+  /\/i18n\/appTranslationsEn(?:Core|Modules|PlatformModules|DashboardModules|FinanceModules|ContactsModules|AttendanceModules|MessagingModules|StudentsModules|FacultyModules|SessionsModules|UsersModules|ExaminationsModules|QuestionBankModules|ObligationsModules|TasksModules|WorkshopsModules|HasanatModules|EnrollmentsModules|BackupModules)\.ts$/;
+
+/** True when `rel` is a generated English split translation dictionary. */
+export function isGeneratedTranslationPack(rel) {
+  return GENERATED_TRANSLATION_PACK.test(rel);
+}
 /** 6-digit hex literals; design tokens live in index.css `@theme`. */
 const HEX_COLOUR = /#[0-9a-fA-F]{6}\b/;
 /**

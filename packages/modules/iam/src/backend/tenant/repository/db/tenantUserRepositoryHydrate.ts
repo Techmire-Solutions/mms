@@ -158,6 +158,43 @@ export async function listAllTenantUsersByWorkspace(
   });
 }
 
+export interface TenantUserRoleRow {
+  id: string;
+  role: string;
+  deletedAt: string | null;
+  mustChangePassword: boolean;
+}
+
+/**
+ * Minimal projection for the tenant RBAC matrix.
+ *
+ * The matrix only needs id/role/deletedAt/mustChangePassword; loading full tenant
+ * users pulled `password_hash` and `profile_json` for every member on the cold
+ * (cache-miss) auth path.
+ */
+export async function listTenantUserRoleRows(
+  workspaceSubdomain: string,
+): Promise<TenantUserRoleRow[]> {
+  const subdomain = workspaceSubdomain.trim().toLowerCase();
+  return withTenantRead(subdomain, async (tx) => {
+    const rows = await tx
+      .select({
+        id: tenantUsers.id,
+        role: tenantUsers.role,
+        deletedAt: tenantUsers.deletedAt,
+        mustChangePassword: tenantUsers.mustChangePassword,
+      })
+      .from(tenantUsers)
+      .where(eq(tenantUsers.workspaceSubdomain, subdomain));
+    return rows.map((row) => ({
+      id: row.id,
+      role: row.role ?? "user",
+      deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
+      mustChangePassword: Boolean(row.mustChangePassword),
+    }));
+  });
+}
+
 /**
  * Loads a single tenant user by id **within one workspace**.
  *

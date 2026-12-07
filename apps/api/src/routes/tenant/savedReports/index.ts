@@ -17,13 +17,13 @@ import {
   STUDENTS_MODULE_MANIFEST,
 } from "@mms/contracts";
 import { initServer, type RouterImplementation } from "@ts-rest/fastify";
-import { handleContractError } from "../../lib/contractError.js";
-import { standardRequestValidationErrorHandler } from "../../lib/contractRegistration.js";
-import type { ContractRouteArgs, ContractRouteResponse } from "../../lib/contractRouterTypes.js";
-import { createCollectionAuditHelper } from "../../lib/createCollectionAuditHelper.js";
-import { authenticateTenant } from "../../middleware/authenticate.js";
-import { getModuleAccessDenial } from "../../middleware/requireTenantModule.js";
-import { getRequestTenant } from "../../lib/tenantContext.js";
+import { handleContractError } from "../../../lib/contractError.js";
+import { standardRequestValidationErrorHandler } from "../../../lib/contractRegistration.js";
+import type { ContractRouteArgs, ContractRouteResponse } from "../../../lib/contractRouterTypes.js";
+import { createCollectionAuditHelper } from "../../../lib/createCollectionAuditHelper.js";
+import { authenticateTenant } from "../../../middleware/authenticate.js";
+import { getModuleAccessDenial } from "../../../middleware/requireTenantModule.js";
+import { getRequestTenant } from "../../../lib/tenantContext.js";
 import {
   createSavedReportForOwner,
   deleteSavedReportByOwner,

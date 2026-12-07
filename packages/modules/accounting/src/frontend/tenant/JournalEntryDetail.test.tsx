@@ -1,7 +1,7 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_TRANSLATIONS_EN } from "@mms/contracts";
+import { APP_TRANSLATIONS_EN } from "@mms/contracts/translations/en";
 import type { Account, JournalEntry } from "./index";
 import { JournalEntryDetail } from "./JournalEntryDetail";
 

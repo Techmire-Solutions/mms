@@ -12,7 +12,7 @@ import { getPlatformSettings } from "@mms/mod-platform/backend/platform/services
 import {
   getWorkspaceGlobalSettings,
   upsertWorkspaceGlobalSettings as upsertWorkspaceGlobalSettingsRepo,
-} from "../db/repositories/workspaceRepository.js";
+} from "../db/ports/workspacePort.js";
 import { redisDel, redisKeys } from "../lib/redis.js";
 import { getOrSetMultiTier, invalidateMultiTierCache } from "@mms/be-core/cache";
 

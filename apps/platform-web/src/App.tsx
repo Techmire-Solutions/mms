@@ -3,9 +3,7 @@ import { SETTINGS_PREVIEW_EVENT } from "@mms/fe-core/lib/settingsPreview";
 import { subscribePlatformBranding } from "@mms/fe-core/lib/platformBrandingStore";
 import RouteStatusFallback from "@/components/routing/RouteStatusFallback";
 import RouterBridge from "@mms/fe-core/routing/RouterBridge";
-import { MotionPreferences } from "@mms/fe-core/components/MotionPreferences";
 import { PlatformProviders } from "@/providers/PlatformProviders";
-import { PlatformAuthProvider } from "@/platform/features/auth/lib/PlatformAuthContext";
 
 const ApexRoutesWithSuspense = React.lazy(() =>
   import("@/platform/routes/ApexRoutes").then((m) => ({ default: m.ApexRoutesWithSuspense })),
@@ -39,14 +37,10 @@ function App(): React.JSX.Element {
 
   return (
     <PlatformProviders>
-      <MotionPreferences>
-        <PlatformAuthProvider>
-          <RouterBridge />
-          <Suspense fallback={<RouteStatusFallback fullScreen />}>
-            <ApexRoutesWithSuspense />
-          </Suspense>
-        </PlatformAuthProvider>
-      </MotionPreferences>
+      <RouterBridge />
+      <Suspense fallback={<RouteStatusFallback fullScreen />}>
+        <ApexRoutesWithSuspense />
+      </Suspense>
     </PlatformProviders>
   );
 }

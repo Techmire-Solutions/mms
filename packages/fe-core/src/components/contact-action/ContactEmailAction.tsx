@@ -1,10 +1,6 @@
 import React, { type ReactNode } from "react";
 import { Mail } from "lucide-react";
-import {
-  sanitizeEmailForMailto,
-  APP_TRANSLATIONS_EN,
-  type AppTranslationKey,
-} from "@mms/contracts";
+import { sanitizeEmailForMailto, type AppTranslationKey } from "@mms/contracts";
 import { TooltipProvider } from "@mms/ui";
 import { WORK_SURFACE_INNER } from "@mms/ui";
 import { MESSAGING_ICON_BTN_TONES } from "@mms/ui/app/messagingActionStyles";
@@ -75,7 +71,7 @@ export const ContactEmailAction = function ContactEmailAction({
   const targetName = name ? ` (${name})` : "";
   const resolveVerb = (k: AppTranslationKey, fallback: string) => {
     const val = t(k);
-    return val && val !== k ? val : (APP_TRANSLATIONS_EN[k] ?? fallback);
+    return val && val !== k ? val : fallback;
   };
   const mailLabel = labels?.mail
     ? `${labels.mail}${targetName}`

@@ -13,7 +13,7 @@ import {
 } from "@/components/entry";
 import { ROUTES } from "@/lib/config/routes";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { Button } from "@mms/ui";
+import { Button } from "@mms/ui/button/Button";
 
 export type ApexGateVariant = "forgotPassword" | "twoFactor" | "tenantOnly";
 

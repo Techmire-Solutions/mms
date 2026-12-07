@@ -252,6 +252,14 @@ function createRepoMockOverrides() {
     listAllTenantUsersByWorkspace: vi.fn(async (subdomain: string) =>
       hydrateRowsForTenant(subdomain),
     ),
+    listTenantUserRoleRows: vi.fn(async (subdomain: string) =>
+      hydrateRowsForTenant(subdomain).map((row: Record<string, unknown>) => ({
+        id: String(row.id),
+        role: String(row.role ?? "user"),
+        deletedAt: (row.deletedAt as string | null) ?? null,
+        mustChangePassword: Boolean(row.mustChangePassword),
+      })),
+    ),
     findTenantUserRowById: vi.fn(async (subdomain: string, id: string) => {
       const row = tenantUserStore.get(`${subdomain.trim().toLowerCase()}:${id}`);
       return row ? rowToTenantUser(row as never) : null;

@@ -13,7 +13,9 @@ describe("runListPage - Cursor & Keyset Pagination", () => {
             then: (resolve: (val: unknown) => unknown) => resolve([{ count: 2 }]),
             orderBy: vi.fn().mockReturnValue({
               limit: vi.fn().mockReturnValue({
-                offset: vi.fn().mockResolvedValue([{ id: "std-1", workspaceSubdomain: "demo" }]),
+                offset: vi
+                  .fn()
+                  .mockResolvedValue([{ id: "std-1", workspaceSubdomain: "demo", __listTotal: 2 }]),
               }),
             }),
           })),

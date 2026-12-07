@@ -18,14 +18,30 @@ export function todayISO(): string {
  * the same way — `todayISO()` would name yesterday for a UTC device in a UTC+05:00 workspace
  * between 19:00Z and midnight, and the write would be rejected as a past day.
  */
+/**
+ * `Intl.DateTimeFormat` construction is the expensive part of the call (ICU
+ * pattern resolution), and `todayISOInTimeZone` runs on every render of ~18
+ * attendance/branding consumers. Formatters are immutable, so cache them per
+ * timezone — the set is bounded by the workspace/default zones.
+ */
+const dayFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getDayFormatter(timeZone: string): Intl.DateTimeFormat {
+  const cached = dayFormatterCache.get(timeZone);
+  if (cached) return cached;
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  dayFormatterCache.set(timeZone, formatter);
+  return formatter;
+}
+
 export function todayISOInTimeZone(timeZone?: string | null, now: Date = new Date()): string {
   try {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: timeZone || "UTC",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(now);
+    return getDayFormatter(timeZone || "UTC").format(now);
   } catch {
     return now.toISOString().slice(0, 10);
   }

@@ -10,8 +10,11 @@ import { useBranding } from "@/tenant/hooks/useBranding";
 import { useContactsByIds } from "@/tenant/hooks/collections/contacts";
 import { useUsersByIds } from "@/tenant/hooks/collections/users";
 import * as accountingCollection from "@/tenant/hooks/collections/accounting";
-import { ReportChartCard, ReportDataGridContainer } from "@/tenant/components/moduleReports";
-import { PinnedWidgets } from "@/tenant/components/reports";
+import {
+  ReportChartCard,
+  ReportDataGridContainer,
+  PinnedWidgets,
+} from "@/tenant/components/lazyModuleReports";
 import { UserActorSelect } from "@/tenant/components/selectors/UserActorSelect";
 import { TenantMessageComposer as MessageComposer } from "@/tenant/components/messaging/TenantMessageComposer";
 import ContactPicker from "@/components/contactLink/ContactPicker";

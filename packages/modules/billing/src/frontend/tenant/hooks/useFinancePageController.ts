@@ -50,16 +50,26 @@ export function useFinancePageController() {
     setActiveSubTab,
     setShowDeleted,
   });
-  const invoicesResult = useFinanceInvoicesPaginated({
-    includeDeleted: showDeleted,
-    page: 1,
-    limit: 100,
-  });
-  const paymentsResult = useFinancePaymentsPaginated({
-    includeDeleted: showDeleted,
-    page: 1,
-    limit: 100,
-  });
+  // Only the visible Work sub-tab loads its 100-row list. Query keys are
+  // unchanged, so switching sub-tabs is a cache hit; the previous behaviour
+  // fetched both 100-row pages on every mount (and on every other tab too).
+  const workTabVisible = activeTab === "work";
+  const invoicesResult = useFinanceInvoicesPaginated(
+    {
+      includeDeleted: showDeleted,
+      page: 1,
+      limit: 100,
+    },
+    { enabled: workTabVisible && activeSubTab === "invoices" },
+  );
+  const paymentsResult = useFinancePaymentsPaginated(
+    {
+      includeDeleted: showDeleted,
+      page: 1,
+      limit: 100,
+    },
+    { enabled: workTabVisible && activeSubTab === "payments" },
+  );
   const invoices = invoicesResult.data?.invoices ?? [];
   const payments = paymentsResult.data?.payments ?? [];
   const {

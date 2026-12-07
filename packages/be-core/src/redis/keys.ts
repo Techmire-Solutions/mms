@@ -20,10 +20,16 @@ export const redisKeys = {
     `mms:${tenant.trim().toLowerCase()}:${collection}:metrics`,
   metricsPattern: (tenant: string, collection: string) =>
     `mms:${tenant.trim().toLowerCase()}:${collection}*:metrics`,
+  widgetAggregates: (tenant: string, collection: string, role: string, bodyHash: string) =>
+    `mms:${tenant.trim().toLowerCase()}:${collection}:widgets:${role}:${bodyHash}`,
+  widgetAggregatesPattern: (tenant: string, collection: string) =>
+    `mms:${tenant.trim().toLowerCase()}:${collection}:widgets:*`,
   dashboardSummary: (tenant: string, date?: string, sectionsSignature?: string) =>
     `mms:${tenant.trim().toLowerCase()}:dashboard:summary:${date ?? "today"}${
       sectionsSignature ? `:${sectionsSignature}` : ""
     }`,
+  dashboardSummarySection: (tenant: string, date: string | undefined, section: string) =>
+    `mms:${tenant.trim().toLowerCase()}:dashboard:summary:${date ?? "today"}:section:${section}`,
   dashboardSummaryPattern: (tenant: string) =>
     `mms:${tenant.trim().toLowerCase()}:dashboard:summary:*`,
   searchVersion: (tenant: string, entityType: string, entityId: string) =>

@@ -6,7 +6,6 @@ import {
   sanitizePhoneForWhatsApp,
   formatPhoneWithCountryCode,
   parsePhoneNumber,
-  APP_TRANSLATIONS_EN,
   type AppTranslationKey,
 } from "@mms/contracts";
 import { TooltipProvider } from "@mms/ui";
@@ -106,7 +105,7 @@ export const ContactPhoneAction = function ContactPhoneAction({
   const targetName = name ? ` (${name})` : "";
   const resolveVerb = (k: AppTranslationKey, fallback: string) => {
     const val = t(k);
-    return val && val !== k ? val : (APP_TRANSLATIONS_EN[k] ?? fallback);
+    return val && val !== k ? val : fallback;
   };
   const callLabel = labels?.call
     ? `${labels.call}${targetName}`

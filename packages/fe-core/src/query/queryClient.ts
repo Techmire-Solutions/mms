@@ -1,7 +1,7 @@
 import type { User } from "@mms/contracts";
 import { MutationCache, QueryCache, QueryClient, onlineManager } from "@tanstack/react-query";
 import { createIdbCachePersister } from "./idbCachePersister";
-import { refreshModuleAccessOnDenial } from "./moduleAccessQuery";
+import { refreshModuleAccessOnDenial } from "./moduleAccessDenial";
 import { createQueryPersistenceLifecycle } from "./queryPersistenceLifecycle";
 import { computeRetryDelay, shouldRetryQuery } from "./retryPolicy";
 

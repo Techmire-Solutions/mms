@@ -5,7 +5,7 @@ import {
   getPlatformPasswordError,
   getPlatformPasswordMatchError,
 } from "@/platform/features/shell/lib/platformValidation";
-import { createEmptyOtp, isOtpComplete } from "@mms/ui";
+import { createEmptyOtp, isOtpComplete } from "@mms/ui/input/OtpInput";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useResendCountdown } from "@mms/fe-core/hooks/useResendCountdown";
 import { getPlatformErrorMessage } from "@/platform/features/auth/lib/platformAuthErrors";

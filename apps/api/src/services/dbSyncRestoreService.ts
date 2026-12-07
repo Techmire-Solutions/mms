@@ -14,8 +14,7 @@ import {
   runInGlobalTransaction,
   runInTransaction,
 } from "../db/database.js";
-import { activeDb } from "@mms/db/client";
-import { sql } from "drizzle-orm";
+import { allowHardPurgeForRestore } from "../db/ports/restorePort.js";
 import {
   sortCollectionNamesForRestore,
   withCompleteRelationalRestoreCollections,
@@ -61,7 +60,7 @@ async function restoreSpecialTenantObject(
   const record = objectValue as Record<string, unknown>;
 
   if (key === "branding") {
-    const { upsertWorkspaceBranding } = await import("../db/repositories/workspaceRepository.js");
+    const { upsertWorkspaceBranding } = await import("../db/ports/workspacePort.js");
     const { mergeBrandingSettings } = await import("@mms/contracts");
     // A restore may rebuild branding but must not rename the madrasa: the name is
     // platform-owned and only the platform console can change it.
@@ -69,8 +68,7 @@ async function restoreSpecialTenantObject(
       preserveMadrasaName: true,
     });
   } else if (key === "global_settings") {
-    const { upsertWorkspaceGlobalSettings } =
-      await import("../db/repositories/workspaceRepository.js");
+    const { upsertWorkspaceGlobalSettings } = await import("../db/ports/workspacePort.js");
     const { mergeGlobalSettings } = await import("@mms/contracts");
     await upsertWorkspaceGlobalSettings(tenant, mergeGlobalSettings(record));
     const { broadcastTenantUpdate } = await import("../lib/livePush.js");
@@ -129,7 +127,7 @@ export async function synchronizeData(
       throw new RestoreInProgressError();
     }
 
-    await activeDb().execute(sql`SET LOCAL app.allow_hard_purge = 'true'`);
+    await allowHardPurgeForRestore();
 
     if (fullRestore) {
       await clearTenantBackgroundJobs();

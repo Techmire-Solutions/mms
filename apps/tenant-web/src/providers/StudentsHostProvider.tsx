@@ -26,7 +26,7 @@ import * as printBrandingTokens from "@/lib/ui/printBrandingTokens";
 import ContactPicker from "@/components/contactLink/ContactPicker";
 import ContactEditModal from "@/components/contactLink/ContactEditModal";
 import { ModuleTierPage } from "@/components/app/ModuleTierPage";
-import { ModuleReportsTier } from "@/tenant/components/moduleReports";
+import { ModuleReportsTier } from "@/tenant/components/lazyModuleReports";
 import TenantMessageComposerLauncher from "@/tenant/components/messaging/TenantMessageComposerLauncher";
 
 /** Binds the app's RBAC, config, collections, templates, and overlays into the students module host. */

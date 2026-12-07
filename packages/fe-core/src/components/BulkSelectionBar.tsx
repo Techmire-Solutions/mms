@@ -4,7 +4,7 @@ import { type BulkSelectionMessageChannel } from "@mms/ui/app/BulkSelectionActio
 import { BulkSelectionStatusAction } from "./BulkSelectionStatusAction";
 import type { StatusBadgeConfigItem } from "./StatusBadge";
 import { useTranslation } from "../i18n/index.js";
-import { APP_TRANSLATIONS_EN, type AppTranslationKey } from "@mms/contracts";
+import { hasTranslationKey, type AppTranslationKey } from "@mms/contracts";
 
 export interface BulkSelectionBarProps<T = unknown> {
   selectedCount: number;
@@ -109,14 +109,14 @@ export function BulkSelectionBar<T>({
 
   const primaryCountKey = `${i18nNamespace}.selectedCount` as AppTranslationKey;
   const fallbackCountKey = `${i18nNamespace}.trash.selected` as AppTranslationKey;
-  const useFallbackCount = !(primaryCountKey in APP_TRANSLATIONS_EN);
+  const useFallbackCount = !hasTranslationKey(primaryCountKey);
   const countLabel =
     (!useFallbackCount ? t(primaryCountKey, { count: selectedCount }) : "") ||
     t(fallbackCountKey, { count: selectedCount });
 
   const primaryRestoreKey = `${i18nNamespace}.bulkRestore` as AppTranslationKey;
   const fallbackRestoreKey = `${i18nNamespace}.trash.restore` as AppTranslationKey;
-  const useFallbackRestore = !(primaryRestoreKey in APP_TRANSLATIONS_EN);
+  const useFallbackRestore = !hasTranslationKey(primaryRestoreKey);
   const restoreLabelFinal =
     restoreLabel ?? ((!useFallbackRestore ? t(primaryRestoreKey) : "") || t(fallbackRestoreKey));
 

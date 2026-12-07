@@ -63,6 +63,7 @@ export type DashboardSummarySection = (typeof DASHBOARD_SUMMARY_SECTIONS)[number
  * staleness while cutting redundant aggregation work.
  */
 const DASHBOARD_SUMMARY_CACHE_TTL_SECONDS = 30;
+const DASHBOARD_SUMMARY_SECTION_CONCURRENCY = 3;
 
 /**
  * In-process single-flight for cold loads: concurrent requests for the same
@@ -71,6 +72,26 @@ const DASHBOARD_SUMMARY_CACHE_TTL_SECONDS = 30;
  * cached (the caller sees the real error and the next request retries).
  */
 const inFlightSummaries = new Map<string, Promise<DashboardSummaryResponse>>();
+
+/**
+ * In-process single-flight per section, shared across signatures. The shell's
+ * notification bell asks for a subset (students/finance/attendance) while the
+ * dashboard asks for all sections at the same time; without this the overlapping
+ * three sections ran twice. Keyed by tenant+date+section and removed on settle,
+ * so failures are never shared.
+ */
+const inFlightSections = new Map<string, Promise<unknown>>();
+
+function loadSectionOnce<T>(key: string, loader: () => Promise<T>): Promise<T> {
+  const existing = inFlightSections.get(key) as Promise<T> | undefined;
+  console.error("SECTION", key, Boolean(existing));
+  if (existing) return existing;
+  const promise = loader().finally(() => {
+    inFlightSections.delete(key);
+  });
+  inFlightSections.set(key, promise);
+  return promise;
+}
 
 export async function loadDashboardSummary(
   date?: string,
@@ -119,51 +140,70 @@ async function computeDashboardSummary(
   cacheKey: string,
   sections: readonly DashboardSummarySection[],
 ): Promise<DashboardSummaryResponse> {
-  const result = await withTenant(
-    cleanTenant,
-    async () => {
-      // Compute only the sections the caller may read. The pre-filtered section set
-      // is already threaded into the cache key (see `loadDashboardSummary`), so a
-      // restricted reader can neither observe nor warm a cache entry containing a
-      // section another role computed.
-      const summary: DashboardSummaryResponse = {};
-      if (sections.includes("students")) {
-        summary.students = await studentUseCases.loadStudentsCommandMetrics();
-      }
-      if (sections.includes("faculty")) {
-        summary.faculty = await facultyUseCases.loadFacultyCommandMetrics();
-      }
-      if (sections.includes("contacts")) {
-        summary.contacts = await contactUseCases.loadContactsCommandMetrics();
-      }
-      if (sections.includes("sessions")) {
-        summary.sessions = await loadSessionsCommandMetrics();
-      }
-      if (sections.includes("attendance")) {
-        summary.attendance = await aggregateAttendanceCommandMetrics(cleanTenant, {
-          selectedDate: date,
-        });
-      }
-      if (sections.includes("finance")) {
-        summary.finance = await loadFinanceCommandMetrics();
-      }
-      if (sections.includes("hasanat")) {
-        summary.hasanat = await loadHasanatCommandMetrics();
-      }
-      if (sections.includes("questionBank")) {
-        summary.questionBank = await loadQuestionBankCommandMetrics();
-      }
-      if (sections.includes("accounting")) {
-        summary.accounting = await loadAccountingCommandMetrics();
-      }
-      if (sections.includes("tasks")) {
-        summary.tasks = await tasksUseCases.getTaskMetrics(cleanTenant);
-      }
-      return summary;
-    },
-    { readOnly: true, statementTimeoutMs: 10000 },
-  );
+  /**
+   * Each section runs in its own bounded read-only transaction. Ten independent
+   * aggregates used to be awaited sequentially on a single connection; with a
+   * concurrency of three the wall time is roughly max(chunk) instead of the sum,
+   * while the pool never sees more than three dashboard connections per request.
+   */
+  const loaders: Record<DashboardSummarySection, () => Promise<unknown>> = {
+    students: () => studentUseCases.loadStudentsCommandMetrics(),
+    faculty: () => facultyUseCases.loadFacultyCommandMetrics(),
+    contacts: () =>
+      contactUseCases.loadContactsCommandMetrics({
+        // Read-only summary path: never run/persist the full duplicate scan here.
+        duplicatePairCount: "cached",
+      }),
+    sessions: () => loadSessionsCommandMetrics(),
+    attendance: () =>
+      aggregateAttendanceCommandMetrics(cleanTenant, {
+        selectedDate: date,
+      }),
+    finance: () => loadFinanceCommandMetrics(),
+    hasanat: () => loadHasanatCommandMetrics(),
+    questionBank: () => loadQuestionBankCommandMetrics(),
+    accounting: () => loadAccountingCommandMetrics(),
+    tasks: () => tasksUseCases.getTaskMetrics(cleanTenant),
+  };
 
-  await redisSet(cacheKey, JSON.stringify(result), DASHBOARD_SUMMARY_CACHE_TTL_SECONDS);
-  return result;
+  const requested = sections.filter((section) => section in loaders);
+  const summary: DashboardSummaryResponse = {};
+  for (let index = 0; index < requested.length; index += DASHBOARD_SUMMARY_SECTION_CONCURRENCY) {
+    const chunk = requested.slice(index, index + DASHBOARD_SUMMARY_SECTION_CONCURRENCY);
+    const entries = await Promise.all(
+      chunk.map(async (section) => {
+        const sectionKey = redisKeys.dashboardSummarySection(cleanTenant, date, section);
+        const value = await loadSectionOnce(
+          `${cleanTenant}:${date ?? "today"}:${section}`,
+          async () => {
+            const cachedSection = await redisGet(sectionKey);
+            if (cachedSection) {
+              try {
+                return JSON.parse(cachedSection);
+              } catch {
+                // Corrupt section entry — recompute below.
+              }
+            }
+            const computed = await withTenant(cleanTenant, () => loaders[section](), {
+              readOnly: true,
+              statementTimeoutMs: 10_000,
+            });
+            await redisSet(
+              sectionKey,
+              JSON.stringify(computed),
+              DASHBOARD_SUMMARY_CACHE_TTL_SECONDS,
+            );
+            return computed;
+          },
+        );
+        return [section, value] as const;
+      }),
+    );
+    for (const [section, value] of entries) {
+      (summary as Record<string, unknown>)[section] = value;
+    }
+  }
+
+  await redisSet(cacheKey, JSON.stringify(summary), DASHBOARD_SUMMARY_CACHE_TTL_SECONDS);
+  return summary;
 }

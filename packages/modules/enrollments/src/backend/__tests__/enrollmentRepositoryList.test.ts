@@ -23,20 +23,15 @@ vi.mock("../repository/db/enrollmentProjection.js", () => ({
 }));
 
 function createSelectMock(selectQueue: unknown[][]) {
-  let whereCalls = 0;
   const offset = vi.fn(async () => selectQueue.shift() ?? []);
   const limit = vi.fn(() => ({ offset }));
   const orderBy = vi.fn(() => ({ limit }));
-  const where = vi.fn(() => {
-    whereCalls += 1;
-    if (whereCalls === 1) {
-      return Promise.resolve(selectQueue.shift() ?? []);
-    }
-    if (whereCalls === 3) {
-      return Promise.resolve(selectQueue.shift() ?? []);
-    }
-    return { orderBy };
-  });
+  // The page read continues into `.orderBy()`; a count query awaited directly
+  // resolves through the thenable.
+  const where = vi.fn(() => ({
+    orderBy,
+    then: (resolve: (value: unknown[]) => void) => resolve(selectQueue.shift() ?? []),
+  }));
   const from = vi.fn(() => ({ where }));
   const select = vi.fn(() => ({ from }));
   return { select, where, orderBy, limit, offset };
@@ -49,7 +44,6 @@ describe("enrollmentRepositoryList", () => {
 
   it("listEnrollmentsPage filters active rows and paginates", async () => {
     const selectQueue: unknown[][] = [
-      [{ count: 2 }],
       [
         {
           id: "enr-1",
@@ -57,9 +51,9 @@ describe("enrollmentRepositoryList", () => {
           status: "confirmed",
           sessionId: "s1",
           deletedAt: null,
+          __listTotal: 2,
         },
       ],
-      [],
     ];
     const { select } = createSelectMock(selectQueue);
 
@@ -97,7 +91,7 @@ describe("enrollmentRepositoryList", () => {
   });
 
   it("listEnrollmentsPage scopes includeDeleted to deleted-only rows", async () => {
-    const selectQueue: unknown[][] = [[{ count: 0 }], []];
+    const selectQueue: unknown[][] = [[{ id: "enr-1", __listTotal: 1 }]];
     const { select, where } = createSelectMock(selectQueue);
 
     mockWithTenantTransaction.mockImplementation(
@@ -108,7 +102,7 @@ describe("enrollmentRepositoryList", () => {
     await listEnrollmentsPage("demo", { includeDeleted: true, page: 1, limit: 12 });
 
     expect(where).toHaveBeenCalled();
-    expect(select).toHaveBeenCalledTimes(2);
+    expect(select).toHaveBeenCalledTimes(1);
   });
 
   it("aggregateEnrollmentsCommandMetrics returns snapshot fields", async () => {

@@ -5,37 +5,37 @@ import {
   type DashboardWidgetDto,
 } from "@mms/contracts";
 import { initServer, type RouterImplementation } from "@ts-rest/fastify";
-import { standardRequestValidationErrorHandler } from "../../lib/contractRegistration.js";
-import type { ContractRouteArgs, ContractRouteResponse } from "../../lib/contractRouterTypes.js";
-import { authenticateTenant } from "../../middleware/authenticate.js";
+import { standardRequestValidationErrorHandler } from "../../../lib/contractRegistration.js";
+import type { ContractRouteArgs, ContractRouteResponse } from "../../../lib/contractRouterTypes.js";
+import { authenticateTenant } from "../../../middleware/authenticate.js";
 import {
   pickReadableModuleSections,
   registerModuleAccess,
-} from "../../middleware/requireTenantModule.js";
-import { requireTenant } from "../../lib/tenantContext.js";
-import { createCollectionAuditHelper } from "../../lib/createCollectionAuditHelper.js";
+} from "../../../middleware/requireTenantModule.js";
+import { requireTenant } from "../../../lib/tenantContext.js";
+import { createCollectionAuditHelper } from "../../../lib/createCollectionAuditHelper.js";
 import {
   loadDashboardPreferencesToken,
   saveDashboardPreferencesCas,
   evictDashboardPreferencesCache,
-} from "../../services/dashboardPreferencesService.js";
+} from "../../../services/dashboardPreferencesService.js";
 import {
   loadDashboardWidgets,
   deleteDashboardWidget,
   reorderDashboardWidgets,
   broadcastDashboardWidgetsChanged,
-} from "../../lib/dashboardWidgetsService.js";
+} from "../../../lib/dashboardWidgetsService.js";
 import {
   loadDashboardSummary,
   DASHBOARD_SUMMARY_SECTIONS,
   type DashboardSummarySection,
-} from "../../services/dashboardSummaryService.js";
-import { logger } from "../../lib/logger.js";
+} from "../../../services/dashboardSummaryService.js";
+import { logger } from "../../../lib/logger.js";
 import {
   executePutWidgets,
   handleDashboardRead,
   handleDashboardWrite,
-} from "./dashboard/dashboardRouteHelpers.js";
+} from "./dashboardRouteHelpers.js";
 
 const auditDashboard = createCollectionAuditHelper("dashboard");
 const s = initServer();
@@ -246,7 +246,21 @@ const dashboardRouter = s.router(dashboardContract, {
         DASHBOARD_SUMMARY_SECTIONS.map((section) => [section, true]),
       );
       const readable = await pickReadableModuleSections(request, readableProbe);
-      const sections = Object.keys(readable) as DashboardSummarySection[];
+      const requestedSections = new Set(
+        (query?.sections ?? "")
+          .split(",")
+          .map((section) => section.trim())
+          .filter((section): section is DashboardSummarySection =>
+            (DASHBOARD_SUMMARY_SECTIONS as readonly string[]).includes(section),
+          ),
+      );
+      const sections = (
+        requestedSections.size > 0
+          ? Object.keys(readable).filter((section) =>
+              requestedSections.has(section as DashboardSummarySection),
+            )
+          : Object.keys(readable)
+      ) as DashboardSummarySection[];
       const summary = await loadDashboardSummary(query?.date, sections);
       return { status: 200 as const, body: { summary: summary as Record<string, unknown> } };
     } catch (err) {

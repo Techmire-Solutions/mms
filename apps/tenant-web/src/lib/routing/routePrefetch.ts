@@ -27,3 +27,15 @@ export function prefetchRoute(path: string): void {
     // Ignore — prefetch is an optimisation, not a correctness requirement.
   });
 }
+
+/**
+ * Warm the chunk for a concrete URL pathname (`/students/123` → the
+ * `/students` loader). Picks the longest matching registry path so nested
+ * routes resolve correctly; unknown paths are a no-op.
+ */
+export function prefetchRouteForPath(pathname: string): void {
+  const match = Object.keys(loadersForCurrentHost())
+    .filter((path) => pathname === path || pathname.startsWith(`${path}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  if (match) prefetchRoute(match);
+}

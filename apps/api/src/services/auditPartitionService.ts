@@ -1,5 +1,9 @@
-import { sql } from "drizzle-orm";
-import { activeDb } from "@mms/db/client";
+import {
+  applyAuditPartitionRls,
+  auditPartitionExists,
+  countAuditDefaultPartitionRows as countDefaultAuditPartitionRows,
+  createAuditPartition,
+} from "../db/ports/auditPartitionPort.js";
 import { logger } from "../lib/logger.js";
 
 /**
@@ -75,7 +79,6 @@ export async function ensureAuditTrailPartitions(options?: {
 }): Promise<EnsureAuditPartitionsResult> {
   const monthsAhead = Math.max(options?.monthsAhead ?? DEFAULT_MONTHS_AHEAD, 1);
   const now = options?.now ?? new Date();
-  const db = activeDb();
 
   const created: string[] = [];
   const existing: string[] = [];
@@ -89,29 +92,19 @@ export async function ensureAuditTrailPartitions(options?: {
 
     // `CREATE TABLE IF NOT EXISTS ... PARTITION OF` is a no-op when the
     // partition already exists, but we report which is which for observability.
-    const present = await db.execute(
-      sql`SELECT 1 FROM pg_class WHERE relname = ${name} AND relkind = 'r' LIMIT 1`,
-    );
-    const alreadyExists = (present.rows?.length ?? 0) > 0;
+    const alreadyExists = await auditPartitionExists(name);
 
     if (alreadyExists) {
       existing.push(name);
       continue;
     }
 
-    await db.execute(
-      sql.raw(
-        `CREATE TABLE IF NOT EXISTS "${name}" PARTITION OF "audit_trail_events" ` +
-          `FOR VALUES FROM ('${from}') TO ('${to}')`,
-      ),
-    );
+    await createAuditPartition(name, from, to);
     // PostgreSQL does not inherit the parent's row-level security or policies on a
     // child partition, so a fresh month would be readable across tenants by any
     // query that targets the partition directly. Apply the same policy as the
     // parent (0250 backfills the partitions that predate this).
-    for (const statement of auditPartitionRlsStatements(name)) {
-      await db.execute(sql.raw(statement));
-    }
+    await applyAuditPartitionRls(auditPartitionRlsStatements(name));
     created.push(name);
   }
 
@@ -128,10 +121,5 @@ export async function ensureAuditTrailPartitions(options?: {
  * those rows by month.
  */
 export async function countAuditDefaultPartitionRows(): Promise<number> {
-  const db = activeDb();
-  const result = await db.execute(
-    sql`SELECT count(*)::int AS count FROM "audit_trail_events_default"`,
-  );
-  const row = result.rows?.[0] as { count?: number } | undefined;
-  return Number(row?.count ?? 0);
+  return countDefaultAuditPartitionRows();
 }

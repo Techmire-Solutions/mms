@@ -30,11 +30,11 @@ const SERVICES_DIR = path.join(BACKEND_SRC, "services");
 const TENANT_ROUTES_DIR = path.join(BACKEND_SRC, "routes/tenant");
 
 const BASELINE = {
-  useCaseStorageImports: 46,
-  servicesStorageImports: 66,
+  useCaseStorageImports: 0,
+  servicesStorageImports: 0,
   servicesReexportShims: 0,
-  routeAggregatorFiles: 17,
-  useCasesWithoutDirectTest: 51,
+  routeAggregatorFiles: 0,
+  useCasesWithoutDirectTest: 0,
 };
 
 /** Route-aggregator files that are intentionally not `{module}` folders. */

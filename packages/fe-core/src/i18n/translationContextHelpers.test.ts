@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { APP_TRANSLATIONS_EN, registerLanguagePack } from "@mms/contracts";
+import { registerLanguagePack } from "@mms/contracts";
+import { APP_TRANSLATIONS_EN } from "@mms/contracts/translations/en";
 import {
   fetchLanguagePack,
   resolveUiLanguage,

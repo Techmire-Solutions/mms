@@ -3,13 +3,13 @@ import { Card } from "@mms/ui";
 import { ModuleCommandMetricsGrid } from "@mms/fe-core/components/ModuleCommandMetricsGrid";
 import { ProgressBar } from "@mms/ui";
 import { Star, Package, Gift, RotateCcw, TrendingUp, Layers } from "lucide-react";
-import { PieChart, Pie, Cell, Tooltip } from "recharts";
-import { SafeResponsiveContainer } from "@mms/ui/app/SafeResponsiveContainer";
-import { chartTooltipStyle } from "@mms/ui/app/ChartGrid";
 import type { Denomination, StockBatch, Distribution } from "../lib/hasanatData";
 import { useBrandPalette } from "../hooks/useBrandPalette";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { DenominationIcon } from "./DenominationIcon.js";
+
+// Recharts is deferred: the donut streams in after the KPI strip paints.
+const HasanatDistributionChart = React.lazy(() => import("./HasanatDistributionChart.js"));
 
 interface HasanatDashboardProps {
   denoms?: Denomination[];
@@ -147,30 +147,16 @@ export function HasanatDashboard({
           </h3>
           <div className="flex flex-col items-stretch gap-6 sm:flex-row sm:items-center">
             <div className="mx-auto h-32.5 w-full max-w-cell-sm shrink-0 sm:mx-0">
-              <SafeResponsiveContainer height={130}>
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={38}
-                    outerRadius={58}
-                    dataKey="value"
-                    paddingAngle={3}
-                  >
-                    {pieData.map((entry) => (
-                      <Cell key={entry.name} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value) => [
-                      t("hasanat.dashboard.cardsCount", { count: Number(value) }),
-                      "",
-                    ]}
-                    contentStyle={chartTooltipStyle()}
+              <React.Suspense
+                fallback={
+                  <div
+                    className="h-[130px] w-full animate-pulse rounded-full bg-muted/40"
+                    aria-hidden="true"
                   />
-                </PieChart>
-              </SafeResponsiveContainer>
+                }
+              >
+                <HasanatDistributionChart data={pieData} />
+              </React.Suspense>
             </div>
             <div className="min-w-0 flex-1 space-y-2.5">
               {pieData.map((entry) => (

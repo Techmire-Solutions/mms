@@ -14,8 +14,31 @@ import {
 import { cleanupLegacyServiceWorkers, installChunkLoadRecovery } from "@/lib/chunkLoadRecovery";
 import { applyPlatformDocumentFavicon } from "@/lib/documentFavicon";
 import { runAfterFirstPaint } from "@/lib/runAfterFirstPaint";
+import { ROUTES } from "@/lib/config/routes";
+import { ensurePlatformEnglishModulePack } from "@mms/fe-core/i18n";
 
 installChunkLoadRecovery();
+
+// Console deep links start the tenant-module dictionary alongside the session
+// check; the public entry routes (login/2FA/forgot/setup) keep it out of their
+// payload and render from the core pack.
+const platformPublicPaths = new Set<string>([
+  ROUTES.home,
+  ROUTES.login,
+  ROUTES.platformLogin,
+  ROUTES.platformForcePasswordChange,
+  ROUTES.tenantNotFound,
+  ROUTES.forgotPassword,
+  ROUTES.platformForgotPassword,
+  ROUTES.twoFactor,
+]);
+if (
+  typeof window !== "undefined" &&
+  window.location.pathname &&
+  !platformPublicPaths.has(window.location.pathname)
+) {
+  void ensurePlatformEnglishModulePack().catch(() => undefined);
+}
 // Evict any legacy pre-split Service Worker and Workbox caches from the apex origin.
 void cleanupLegacyServiceWorkers();
 
@@ -29,25 +52,26 @@ runAfterFirstPaint(() => {
   );
 });
 
-const APEX_BRANDING_BOOT_TIMEOUT_MS = 900;
-function withTimeout(promise: Promise<unknown>, ms: number): Promise<void> {
-  return Promise.race([
-    promise.then(() => undefined).catch(() => undefined),
-    new Promise<void>((resolve) => setTimeout(resolve, ms)),
-  ]);
-}
-
-async function applyBootChrome(): Promise<void> {
-  void getAppDomain();
-  await withTimeout(hydratePlatformBranding(), APEX_BRANDING_BOOT_TIMEOUT_MS);
-  const branding = getPlatformBrandingAsBrandingSettings();
-  applyPlatformDocumentFavicon({
-    faviconUrl: branding.faviconUrl,
-    logoUrl: branding.logoUrl,
-    productName: branding.madrasaName,
-    primaryColor: branding.primaryColor,
-  });
-  applyApexPlatformTheme("en");
+/**
+ * Applies the branding cached in `localStorage` (`platformBrandingStore` hydrates
+ * its state synchronously from it) so favicon + display mode are correct before
+ * the first React paint. Never touches the network — the fresh instance branding
+ * is fetched after first paint, and the store notifies subscribers when it lands.
+ */
+function applyCachedBootChrome(): void {
+  try {
+    const branding = getPlatformBrandingAsBrandingSettings();
+    applyPlatformDocumentFavicon({
+      faviconUrl: branding.faviconUrl,
+      logoUrl: branding.logoUrl,
+      productName: branding.madrasaName,
+      primaryColor: branding.primaryColor,
+    });
+    applyApexPlatformTheme("en");
+  } catch {
+    applyPlatformDocumentFavicon();
+    applyApexPlatformTheme("en");
+  }
 }
 
 if (import.meta.env.DEV) {
@@ -69,15 +93,20 @@ const app = (
     <App />
   </ErrorBoundary>
 );
-async function bootstrap(): Promise<void> {
-  try {
-    await applyBootChrome();
-  } catch {
-    applyPlatformDocumentFavicon();
-    applyApexPlatformTheme("en");
-  }
-  ReactDOM.createRoot(rootElement as HTMLElement).render(
-    import.meta.env.DEV ? <React.StrictMode>{app}</React.StrictMode> : app,
-  );
-}
-void bootstrap();
+
+// First paint must not wait on the branding RTT: apply cached chrome, mount
+// React, then hydrate the live branding after paint. `runAfterFirstPaint` falls
+// back to a short timeout when `requestIdleCallback` is unavailable.
+applyCachedBootChrome();
+void getAppDomain();
+ReactDOM.createRoot(rootElement as HTMLElement).render(
+  import.meta.env.DEV ? <React.StrictMode>{app}</React.StrictMode> : app,
+);
+
+runAfterFirstPaint(() => {
+  void hydratePlatformBranding()
+    .then(() => applyCachedBootChrome())
+    .catch(() => {
+      // Cache/default chrome stays in place when the endpoint is unreachable.
+    });
+});

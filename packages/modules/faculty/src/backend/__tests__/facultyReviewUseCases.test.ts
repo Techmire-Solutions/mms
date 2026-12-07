@@ -7,6 +7,7 @@ import {
   bulkSoftDeleteFaculty,
 } from "../use-cases/facultySoftDeleteUseCases.js";
 import { ConflictError } from "@mms/be-core/http/errors";
+import { clearAccountDeletedState } from "@mms/be-core/auth";
 
 vi.mock("@mms/be-core/http", async (importOriginal) => ({
   ...((await importOriginal()) as Record<string, unknown>),
@@ -36,6 +37,32 @@ vi.mock("../repository/db/facultyAssignmentCascade.js", () => ({
   cascadeSoftDeleteFacultyAssignments: vi.fn().mockResolvedValue(0),
   cascadeRestoreFacultyAssignments: vi.fn().mockResolvedValue(0),
 }));
+vi.mock("../repository/db/facultyEmploymentRepository.js", () => ({
+  cascadeRestoreFacultyEmployments: vi.fn().mockResolvedValue(0),
+  cascadeSoftDeleteFacultyEmployments: vi.fn().mockResolvedValue(0),
+}));
+vi.mock("../repository/db/facultyEmployDesignationRepository.js", () => ({
+  cascadeRestoreFacultyEmployDesignations: vi.fn().mockResolvedValue(0),
+  cascadeSoftDeleteFacultyEmployDesignations: vi.fn().mockResolvedValue(0),
+}));
+vi.mock("../use-cases/facultySoftDeleteSessions.js", () => ({
+  revokeFacultySessions: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("../deps.js", async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  reconcileFacultyContactsByFacultyIds: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@mms/be-core/data/outbox", () => ({
+  emitOutboxEvents: vi.fn().mockResolvedValue(undefined),
+  emitOutboxEvent: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@mms/be-core/audit/collection-audit", () => ({
+  appendCollectionAuditInTx: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@mms/be-core/auth", async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  clearAccountDeletedState: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock("../use-cases/facultyHydrateUseCases.js", () => ({
   hydrateFacultyFromContacts: (_tenant: string, rows: unknown[]) => Promise.resolve(rows),
 }));
@@ -55,6 +82,20 @@ vi.mock("../repository/db/facultyRepositorySubordinates.js", async (importOrigin
 });
 
 describe("Faculty review regressions", () => {
+  it("clears the cached account-deletion flag for the linked user after a soft delete", async () => {
+    // Arrange
+    const repo = facultyRepositoryFixture();
+    vi.mocked(repo.findByIds).mockResolvedValue([
+      { id: "f1", userId: "u1", status: "active", deletedAt: null } as never,
+    ]);
+
+    // Act
+    await softDeleteFacultyById("f1", "actor", "reason", repo);
+
+    // Assert — the auth guard must re-probe instead of trusting a cached "not deleted".
+    expect(clearAccountDeletedState).toHaveBeenCalledWith("demo", ["u1"]);
+  });
+
   it.each([undefined, "2026-01-01T00:00:00.000Z"])(
     "given an existing ID (%s), rejects create without overwriting it",
     async (deletedAt) => {

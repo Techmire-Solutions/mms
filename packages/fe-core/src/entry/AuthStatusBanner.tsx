@@ -7,8 +7,8 @@ import {
   Loader2,
   type LucideIcon,
 } from "lucide-react";
-import { cn } from "@mms/ui";
-import { Button } from "@mms/ui";
+import { cn } from "@mms/ui/utils";
+import { Button } from "@mms/ui/button/Button";
 
 export type AuthBannerVariant = "error" | "info" | "warning" | "loading";
 

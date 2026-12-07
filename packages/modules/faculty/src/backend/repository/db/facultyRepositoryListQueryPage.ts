@@ -55,15 +55,19 @@ export async function listFacultyPage(
       ? sql`${faculty.id} asc`
       : sql`${buildOrderBy(query.sortField, sortDir)}, ${faculty.id} asc`;
 
-    let total = 0;
-    if (!query.skipCount) {
+    const countTotal = async (): Promise<number> => {
       const countResult = await tx.execute<{ count: number }>(sql`
         SELECT count(*)::int AS count
         ${fromSql}
         WHERE ${baseWhere}
       `);
-      total = Number(countResult.rows[0]?.count ?? 0);
-    }
+      return Number(countResult.rows[0]?.count ?? 0);
+    };
+    // Cursor reads count over the base set; offset pages carry the window total.
+    let total = 0;
+    if (isCursorPaging && !query.skipCount) total = await countTotal();
+    const windowColumn =
+      !isCursorPaging && !query.skipCount ? sql`, count(*) over ()::int AS "__listTotal"` : sql``;
 
     const rowsResult = await tx.execute(sql`
       SELECT
@@ -101,6 +105,7 @@ export async function listFacultyPage(
         pa_desig.name AS "designationName",
         pa_desig.parent_designation_id AS "parentDesignationId",
         pa_desig.hierarchy_rank AS "hierarchyRank"
+        ${windowColumn}
       ${fromSql}
       WHERE ${pageWhere}
       ORDER BY ${orderBy}
@@ -108,8 +113,15 @@ export async function listFacultyPage(
       OFFSET ${offset}
     `);
 
+    if (!isCursorPaging && !query.skipCount) {
+      total = Number(
+        (rowsResult.rows[0] as { __listTotal?: number } | undefined)?.__listTotal ?? 0,
+      );
+      if (rowsResult.rows.length === 0 && page > 1) total = await countTotal();
+    }
     const mapped: FacultyMember[] = (rowsResult.rows as unknown as ListRow[]).map((row) => {
-      const base = facultyRowToRecord(row);
+      const { __listTotal: _ignored, ...record } = row as ListRow & { __listTotal?: number };
+      const base = facultyRowToRecord(record);
       return {
         ...base,
         ...(row.departmentId ? { departmentId: row.departmentId } : {}),

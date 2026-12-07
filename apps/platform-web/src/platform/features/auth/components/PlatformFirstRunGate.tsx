@@ -4,7 +4,7 @@ import { usePlatformAuth } from "@/platform/features/auth/lib/PlatformAuthContex
 import { usePlatformSetupStatus } from "@/platform/features/auth/hooks/usePlatformSetupStatus";
 import { ROUTES } from "@/lib/config/routes";
 import RouteStatusFallback from "@/components/routing/RouteStatusFallback";
-import { ErrorState } from "@mms/ui";
+import { ErrorState } from "@mms/ui/feedback/ErrorState";
 import { useTranslation } from "@mms/fe-core/i18n";
 
 /**

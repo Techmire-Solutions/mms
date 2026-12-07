@@ -35,8 +35,8 @@ import {
   ModuleReportsTier,
   ReportChartCard,
   ReportDataGridContainer,
-} from "@/tenant/components/moduleReports";
-import PinnedWidgets from "@mms/mod-analytics/frontend/tenant/features/components/PinnedWidgets";
+  PinnedWidgets,
+} from "@/tenant/components/lazyModuleReports";
 import { ReportFilterBanner } from "@mms/mod-analytics/frontend/tenant/components/ReportFilterBanner";
 import { SessionClassSectionSelect } from "@/components/common/SessionClassSectionSelect";
 import { WorkListFiltersScaffold } from "@/components/common";

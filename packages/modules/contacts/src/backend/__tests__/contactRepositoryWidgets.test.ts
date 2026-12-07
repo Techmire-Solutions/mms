@@ -105,11 +105,10 @@ describe("contactRepositoryWidgets (SQL)", () => {
   it("count operation reports filtered count and builds a top-N chart", async () => {
     const { tx } = createChainableTx([
       [{ count: 10 }], // total
-      [{ count: 4 }], // filtered count
       [
-        { name: "Male", value: 3 },
-        { name: "Female", value: 1 },
-      ], // chart
+        { name: "Male", value: 3, filteredTotal: 4 },
+        { name: "Female", value: 1, filteredTotal: 4 },
+      ], // chart + filtered total (window)
     ]);
     runWithTx(tx);
 
@@ -127,14 +126,13 @@ describe("contactRepositoryWidgets (SQL)", () => {
         ],
       },
     });
-    expect(tx.select).toHaveBeenCalledTimes(3);
+    expect(tx.select).toHaveBeenCalledTimes(2);
   });
 
   it("percentage operation computes the share of the filtered count", async () => {
     const { tx } = createChainableTx([
       [{ count: 8 }], // total
-      [{ count: 2 }], // filtered count
-      [], // chart
+      [{ name: "Male", value: 2, filteredTotal: 2 }], // chart + filtered total
     ]);
     runWithTx(tx);
 
@@ -146,7 +144,7 @@ describe("contactRepositoryWidgets (SQL)", () => {
   });
 
   it("ANDs the primary filter with every filters[] rule", async () => {
-    const { tx, whereSql } = createChainableTx([[{ count: 10 }], [{ count: 4 }], []]);
+    const { tx, whereSql } = createChainableTx([[{ count: 10 }], []]);
     runWithTx(tx);
 
     await aggregateContactsWidgetQueries("Demo", [
@@ -170,7 +168,7 @@ describe("contactRepositoryWidgets (SQL)", () => {
   });
 
   it("supports the startsWith operator (previously silently ignored)", async () => {
-    const { tx, whereSql } = createChainableTx([[{ count: 10 }], [{ count: 1 }], []]);
+    const { tx, whereSql } = createChainableTx([[{ count: 10 }], []]);
     runWithTx(tx);
 
     await aggregateContactsWidgetQueries("Demo", [
@@ -235,7 +233,7 @@ describe("contactRepositoryWidgets (SQL)", () => {
   });
 
   it("clamps chartLimit to the allowed range and passes it to the query", async () => {
-    const { tx, callLog } = createChainableTx([[{ count: 10 }], [{ count: 2 }], []]);
+    const { tx, callLog } = createChainableTx([[{ count: 10 }], []]);
     runWithTx(tx);
 
     await aggregateContactsWidgetQueries("Demo", [

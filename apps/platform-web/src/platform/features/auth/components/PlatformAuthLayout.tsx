@@ -2,7 +2,8 @@ import React from "react";
 import { ShieldCheck, Lock, ShieldAlert } from "lucide-react";
 import { AuthCardShell, AuthFormHeading, AuthPageFrame } from "@/components/entry";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { Badge, PlatformLogoMark } from "@mms/ui";
+import { Badge } from "@mms/ui/button/Badge";
+import { PlatformLogoMark } from "@mms/ui/data-display/LogoMark";
 import { usePlatformBranding } from "@/platform/features/settings/hooks/usePlatformBranding";
 
 export interface PlatformAuthLayoutProps {

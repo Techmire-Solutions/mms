@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import { sql } from "drizzle-orm";
 import {
   activeDb,
@@ -18,26 +17,16 @@ import {
   runInCommitScope,
 } from "./commitScope.js";
 import { logger } from "./runtime/logger.js";
+import {
+  activeTenantScopeStorage,
+  canReuseActiveTenantScope,
+  readOnlyTxStorage,
+  resolveReadOnlyScope,
+} from "./tenantScopeRuntime.js";
+export { isReadOnlyTransaction } from "./tenantScopeRuntime.js";
 
 export type TenantTransaction = Parameters<Parameters<DbClient["transaction"]>[0]>[0];
 export type AppDb = TenantTransaction;
-
-const readOnlyTxStorage = new AsyncLocalStorage<boolean>();
-
-/** Returns true if the active database transaction was opened with read-only access mode. */
-export function isReadOnlyTransaction(): boolean {
-  return readOnlyTxStorage.getStore() === true;
-}
-
-function resolveReadOnlyScope(requested: boolean | undefined): boolean {
-  const isOuter = isReadOnlyTransaction();
-  if (isOuter && requested === false) {
-    throw new Error(
-      "[withTenant] cannot execute write transaction inside an active read-only transaction.",
-    );
-  }
-  return requested !== undefined ? requested : isOuter;
-}
 
 export interface WithTenantOptions {
   readOnly?: boolean;
@@ -99,6 +88,22 @@ export async function withTenant<T>(
   if (typeof hasActiveTransaction === "function" && hasActiveTransaction()) {
     const active = activeDb();
     const effectiveReadOnly = resolveReadOnlyScope(options.readOnly);
+
+    // Same tenant + access mode already applied: reuse the transaction instead
+    // of capture → re-apply → restore (three round trips per nested read).
+    if (
+      canReuseActiveTenantScope(
+        activeTenantScopeStorage.getStore(),
+        resolvedTenantId,
+        effectiveReadOnly,
+        options,
+      )
+    ) {
+      return readOnlyTxStorage.run(effectiveReadOnly, () =>
+        callback(active as unknown as TenantTransaction),
+      );
+    }
+
     // Capture the outer transaction's RLS context first: `SET LOCAL` persists
     // until the transaction ends, so without restoring it, queries the outer
     // callback runs *after* this nested block would execute under the nested
@@ -210,7 +215,13 @@ export async function withTenant<T>(
               // than opening a second pool client and a second transaction.
               return runInCommitScope(commitScope, () =>
                 withActiveTransaction(tx as unknown as DbClient, () =>
-                  callback(tx as unknown as TenantTransaction),
+                  activeTenantScopeStorage.run(
+                    {
+                      tenant: resolvedTenantId,
+                      readOnly: resolveReadOnlyScope(options.readOnly),
+                    },
+                    () => callback(tx as unknown as TenantTransaction),
+                  ),
                 ),
               );
             },

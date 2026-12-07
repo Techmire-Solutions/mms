@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiContract } from "@/lib/api";
 import { ApiError } from "@/lib/apiClient";
 import type { PlatformSetupStatus } from "@mms/contracts";
 import { useTenant } from "@/lib/contexts/TenantContext";
@@ -8,6 +7,8 @@ import { PLATFORM_SETUP_STATUS_QUERY_KEY } from "@/platform/features/shell/lib/p
 export { PLATFORM_SETUP_STATUS_QUERY_KEY } from "@/platform/features/shell/lib/platformQueryKeys";
 
 export async function fetchPlatformSetupStatus(signal?: AbortSignal): Promise<PlatformSetupStatus> {
+  // Loaded on demand so the ts-rest client stays out of the console boot chunk.
+  const { apiContract } = await import("@/lib/api");
   const response = await apiContract.platform.getSetupStatus({
     fetchOptions: { signal },
   });

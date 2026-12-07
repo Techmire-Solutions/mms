@@ -13,6 +13,7 @@ import { restoreFacultyById, bulkRestoreFaculty } from "./facultyRestoreUseCases
 import { cascadeFacultySoftDeleteSideEffects } from "./facultySoftDeleteCascade.js";
 import { reconcileFacultyContactsByFacultyIds } from "../deps.js";
 import { appendCollectionAuditInTx } from "@mms/be-core/audit/collection-audit";
+import { clearAccountDeletedState } from "@mms/be-core/auth";
 import {
   guardBulkSubordinatesOnDelete,
   guardSubordinatesOnDelete,
@@ -32,7 +33,7 @@ export async function softDeleteFacultyById(
 ): Promise<boolean> {
   const result = await runInTransaction(async () => {
     const tenant = getRequestTenant();
-    if (!tenant) return { succeeded: 0, failed: 1 };
+    if (!tenant) return { succeeded: 0, failed: 1, userIds: [] as string[] };
 
     await repo.guardAssignmentDependents(tenant, [id]);
     await guardSubordinatesOnDelete(tenant, id, reassignSubordinatesTo, repo);
@@ -51,7 +52,7 @@ export async function softDeleteFacultyById(
       });
     }
 
-    if (toSave.length === 0) return { succeeded: 0, failed: 1 };
+    if (toSave.length === 0) return { succeeded: 0, failed: 1, userIds: [] as string[] };
     await repo.bulkSave(tenant, toSave, { syncRole: false });
     await cascadeFacultySoftDeleteSideEffects(tenant, toSave, deletedBy, trimmedReason, now);
     await reconcileFacultyContactsByFacultyIds(
@@ -71,10 +72,22 @@ export async function softDeleteFacultyById(
       realUserId: deletedBy,
       subjectId: String(toSave[0].id),
     });
-    return { succeeded: 1, failed: 0 };
+    return {
+      succeeded: 1,
+      failed: 0,
+      userIds: toSave
+        .map((member) => member.userId)
+        .filter((id): id is string => typeof id === "string" && id.length > 0),
+    };
   });
 
-  if (result.succeeded > 0) await broadcastCollection("faculty");
+  if (result.succeeded > 0) {
+    const tenant = getRequestTenant();
+    if (tenant && result.userIds.length > 0) {
+      await clearAccountDeletedState(tenant, result.userIds);
+    }
+    await broadcastCollection("faculty");
+  }
   return result.succeeded === 1;
 }
 
@@ -89,7 +102,7 @@ export async function bulkSoftDeleteFaculty(
   const tenant = getRequestTenant();
 
   const result = await runInTransaction(async () => {
-    if (!tenant) return { succeeded: 0, failed: uniqueIds.length };
+    if (!tenant) return { succeeded: 0, failed: uniqueIds.length, userIds: [] as string[] };
 
     await repo.guardAssignmentDependents(tenant, uniqueIds);
     await guardBulkSubordinatesOnDelete(tenant, uniqueIds, repo);

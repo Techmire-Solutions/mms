@@ -1,3 +1,5 @@
+import { registerLanguagePack } from "@mms/contracts";
+import { APP_TRANSLATIONS_EN } from "@mms/contracts/translations/en";
 import { afterEach } from "vitest";
 
 export {};
@@ -63,3 +65,5 @@ afterEach(() => {
     window.sessionStorage?.clear?.();
   }
 });
+
+registerLanguagePack("en", APP_TRANSLATIONS_EN);

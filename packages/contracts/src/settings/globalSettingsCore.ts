@@ -6,7 +6,7 @@ import {
   normalizeThemeMode,
 } from "./globalSettingsUtils.js";
 import { normalizeAppLanguage, type AppLanguageCode } from "../core/languageUtils.js";
-import { type LlmConfig, type LlmProviderType } from "../auth/llmSettingsTypes.js";
+import type { LlmConfig, LlmProviderType } from "../auth/llmSettingsTypes.js";
 import { normalizeTimezone } from "../core/timezoneUtils.js";
 import { SYSTEM_MODULES } from "./globalSettingsModuleRegistry.js";
 

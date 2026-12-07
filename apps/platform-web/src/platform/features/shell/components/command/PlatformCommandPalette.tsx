@@ -23,7 +23,7 @@ export function PlatformCommandPalette({
 }: PlatformCommandPaletteProps): React.JSX.Element | null {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { filterItems, recordRecent } = useOmniCommandRegistry();
+  const { filterItems, recordRecent } = useOmniCommandRegistry({ enabled: open });
 
   const handleSelect = useCallback(
     (item: PlatformCommandItem) => {

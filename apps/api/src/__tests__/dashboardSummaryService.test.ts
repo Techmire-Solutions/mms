@@ -106,6 +106,38 @@ describe("loadDashboardSummary", () => {
     });
   });
 
+  it("runs independent sections in bounded parallel transactions", async () => {
+    let active = 0;
+    let maxActive = 0;
+    const tracked =
+      (value: Record<string, unknown>) => async (): Promise<Record<string, unknown>> => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        active -= 1;
+        return value;
+      };
+    for (const key of [
+      "students",
+      "faculty",
+      "contacts",
+      "sessions",
+      "attendance",
+      "finance",
+      "hasanat",
+      "questionBank",
+      "accounting",
+      "tasks",
+    ] as const) {
+      mocks[key].mockImplementation(tracked({ [key]: true }));
+    }
+
+    await loadDashboardSummary("2026-08-31");
+
+    // Three sections per chunk: never one-at-a-time, never an unbounded fan-out.
+    expect(maxActive).toBe(3);
+  });
+
   it("rejects the snapshot if any metric fails instead of returning partial zeros", async () => {
     mocks.contacts.mockRejectedValueOnce(new Error("contacts query failed"));
 
@@ -141,6 +173,29 @@ describe("loadDashboardSummary", () => {
     expect(first).toEqual(second);
     expect(mocks.students).toHaveBeenCalledTimes(1);
     expect(mocks.tasks).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares section work between concurrent full and subset reads", async () => {
+    let releaseStudents!: () => void;
+    const studentsGate = new Promise<void>((resolve) => {
+      releaseStudents = resolve;
+    });
+    mocks.students.mockImplementation(async () => {
+      await studentsGate;
+      return { total: 1 };
+    });
+
+    // Start the subset first: it begins the gated students section, then the full
+    // read joins that in-flight section instead of launching its own.
+    const subset = loadDashboardSummary("2026-01-02", ["students"]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const full = loadDashboardSummary("2026-01-02");
+    releaseStudents();
+    const [fullSummary, subsetSummary] = await Promise.all([full, subset]);
+
+    expect(fullSummary.students).toEqual({ total: 1 });
+    expect(subsetSummary.students).toEqual({ total: 1 });
+    expect(mocks.students).toHaveBeenCalledTimes(1);
   });
 
   it("does not cache a failed aggregation", async () => {

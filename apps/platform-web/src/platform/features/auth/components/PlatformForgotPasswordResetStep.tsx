@@ -8,7 +8,7 @@ import {
   AuthStatusBanner,
   AuthSubmitButton,
 } from "@/components/entry";
-import { OtpInput, isOtpComplete } from "@mms/ui";
+import { OtpInput, isOtpComplete } from "@mms/ui/input/OtpInput";
 import { PasswordStrengthMeter } from "@mms/fe-core/components/PasswordStrengthMeter";
 import { ROUTES } from "@/lib/config/routes";
 import type { PlatformForgotPasswordController } from "@/platform/features/auth/usePlatformForgotPasswordController";

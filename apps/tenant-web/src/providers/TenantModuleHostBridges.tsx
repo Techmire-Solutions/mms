@@ -16,12 +16,17 @@ import { WorkshopsHostBridge } from "@/providers/WorkshopsHostProvider";
 import { QuestionBankHostBridge } from "@/providers/QuestionBankHostProvider";
 import { ObligationsHostBridge } from "@/providers/ObligationsHostProvider";
 import { ExaminationsHostBridge } from "@/providers/ExaminationsHostProvider";
-import { AnalyticsHostBridge } from "@/providers/AnalyticsHostProvider";
 import { AccountingHostBridge } from "@/providers/AccountingHostProvider";
 
 /**
- * Composes all 18 vertical-module host bridges inside the lazy authenticated shell (`AppLayout`)
- * so every module route has its host configured without bloating the public entry bundle.
+ * Composes the vertical-module host bridges inside the lazy authenticated shell
+ * (`AppLayout`) so every module route has its host configured without bloating
+ * the public entry bundle.
+ *
+ * The analytics host is intentionally NOT mounted here: it binds the dashboard
+ * widget registry, report adapters and chart primitives, which are only needed
+ * by the Home dashboard and by Reports tabs. `AnalyticsHostScope` mounts it at
+ * those call sites instead, keeping the report/chart graph off every other page.
  */
 export function TenantModuleHostBridges({
   children,
@@ -45,9 +50,7 @@ export function TenantModuleHostBridges({
                               <QuestionBankHostBridge>
                                 <ObligationsHostBridge>
                                   <ExaminationsHostBridge>
-                                    <AnalyticsHostBridge>
-                                      <AccountingHostBridge>{children}</AccountingHostBridge>
-                                    </AnalyticsHostBridge>
+                                    <AccountingHostBridge>{children}</AccountingHostBridge>
                                   </ExaminationsHostBridge>
                                 </ObligationsHostBridge>
                               </QuestionBankHostBridge>

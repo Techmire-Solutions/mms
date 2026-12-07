@@ -54,11 +54,10 @@ describe("financeRepositoryWidgets", () => {
   });
 
   it("safely handles non-numeric gt/lt filter values without throwing NaN errors", async () => {
-    // totalCount row, count row, chart rows
+    // totalCount row, then the grouped chart carrying the filtered window total
     const { tx } = createChainableTx([
       [{ count: 10 }],
-      [{ count: 10 }],
-      [{ name: "paid", value: 10 }],
+      [{ name: "paid", value: 10, filteredTotal: 10 }],
     ]);
     mockWithTenantTransaction.mockImplementation(
       async (_tenant: unknown, fn: (inner: typeof tx) => Promise<unknown>) => fn(tx),

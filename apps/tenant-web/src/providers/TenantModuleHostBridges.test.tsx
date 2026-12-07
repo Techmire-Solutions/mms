@@ -14,8 +14,6 @@ import { getSessionsHost } from "@mms/mod-sessions/frontend/tenant/host";
 import { getEnrollmentsHost } from "@mms/mod-enrollments/frontend/tenant/host";
 import { getAttendanceHost } from "@mms/mod-attendance/frontend/tenant/host";
 import { getTasksHost } from "@mms/mod-tasks/frontend/tenant/host";
-import { getAccountingHost } from "@mms/mod-accounting/frontend/tenant/host";
-import { getAnalyticsHost } from "@mms/mod-analytics/frontend/tenant/host";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 import { useEnrollmentsCollection as useSessionsEnrollmentsCollection } from "@mms/mod-sessions/frontend/tenant/host/enrollmentsCollection";
 import { useEnrollmentsCollection as useAttendanceEnrollmentsCollection } from "@mms/mod-attendance/frontend/tenant/host/enrollmentsCollection";
@@ -114,7 +112,7 @@ describe("TenantModuleHostBridges", () => {
     expect(container.textContent).toContain("ALL_HOSTS_READY");
   });
 
-  it("given mounted TenantModuleHostBridges, should delegate collection shims to arrays and report cards to host components when rendered", () => {
+  it("given mounted TenantModuleHostBridges, should delegate collection shims to arrays and report cards to host components when rendered", async () => {
     // Arrange
     function CollectionAndReportProbe() {
       const sessionsEnrollments = useSessionsEnrollmentsCollection({
@@ -155,8 +153,9 @@ describe("TenantModuleHostBridges", () => {
     document.body.appendChild(container);
     root = createRoot(container);
 
-    // Act
-    act(() => {
+    // Act — the report bindings are lazy (they load only for Reports tabs), so
+    // let their chunks resolve before asserting the host-wired chart titles.
+    await act(async () => {
       root!.render(
         <QueryClientProvider client={qc}>
           <MemoryRouter>
@@ -170,8 +169,13 @@ describe("TenantModuleHostBridges", () => {
 
     // Assert
     expect(container.textContent).toContain("COLLECTIONS_ARE_ARRAYS");
-    expect(container.textContent).toContain("Attendance Chart Title");
-    expect(container.textContent).toContain("Tasks Chart Title");
+    await vi.waitFor(
+      () => {
+        expect(container!.textContent).toContain("Attendance Chart Title");
+        expect(container!.textContent).toContain("Tasks Chart Title");
+      },
+      { timeout: 10_000 },
+    );
   });
 
   it("evaluates module imports cleanly under production mode before host bridges render", async () => {
@@ -228,6 +232,33 @@ describe("TenantModuleHostBridges", () => {
     try {
       const [
         { TenantModuleHostBridges: FreshBridges },
+        { AnalyticsHostScope: FreshAnalyticsScope },
+        { getAccountingHost: getFreshAccountingHost },
+        { getAnalyticsHost: getFreshAnalyticsHost },
+        { usePermissions: freshUsePermissions },
+      ] = await Promise.all([
+        import("./TenantModuleHostBridges"),
+        import("./AnalyticsHostScope"),
+        import("@mms/mod-accounting/frontend/tenant/host"),
+        import("@mms/mod-analytics/frontend/tenant/host"),
+        import("@/tenant/hooks/usePermissions"),
+      ]);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+      container = document.createElement("div");
+      document.body.appendChild(container);
+      root = createRoot(container);
+
+      await act(async () => {
+        root!.render(
+          <QueryClientProvider client={qc}>
+            <MemoryRouter>
+              <FreshBridges>{null}</FreshBridges>
+            </MemoryRouter>
+          </QueryClientProvider>,
+        );
+      });
+
+      const [
         { DashboardPage },
         { default: AccountingPage },
         { ExaminationsPage },
@@ -237,7 +268,6 @@ describe("TenantModuleHostBridges", () => {
         { UsersPage },
         { NotificationsPage },
       ] = await Promise.all([
-        import("./TenantModuleHostBridges"),
         import("@mms/mod-analytics/frontend/tenant"),
         import("@mms/mod-accounting/frontend/tenant/AccountingPage"),
         import("@mms/mod-examinations/frontend/tenant"),
@@ -247,10 +277,6 @@ describe("TenantModuleHostBridges", () => {
         import("@mms/mod-iam/frontend/tenant"),
         import("@mms/mod-notifications/frontend/tenant"),
       ]);
-      const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
-      container = document.createElement("div");
-      document.body.appendChild(container);
-      root = createRoot(container);
 
       await act(async () => {
         root!.render(
@@ -258,7 +284,9 @@ describe("TenantModuleHostBridges", () => {
             <QueryClientProvider client={qc}>
               <MemoryRouter>
                 <FreshBridges>
-                  <DashboardPage />
+                  <FreshAnalyticsScope>
+                    <DashboardPage />
+                  </FreshAnalyticsScope>
                   <AccountingPage />
                   <ExaminationsPage />
                   <ObligationsPage />
@@ -273,8 +301,8 @@ describe("TenantModuleHostBridges", () => {
         );
       });
 
-      expect(getAccountingHost().usePermissions).toBe(usePermissions);
-      expect(getAnalyticsHost().useCurrency).toBeTypeOf("function");
+      expect(getFreshAccountingHost().usePermissions).toBe(freshUsePermissions);
+      expect(getFreshAnalyticsHost().useCurrency).toBeTypeOf("function");
       expect(container.textContent).not.toContain("PROD_HOST_ERROR_BOUNDARY");
       expect(container.querySelectorAll("h1").length).toBeGreaterThanOrEqual(6);
     } finally {

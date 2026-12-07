@@ -15,6 +15,11 @@ import { sendForbidden, sendDatabaseError, sendIfHttpDomainError } from "../erro
 import { parseRequest, replyValidationError } from "../routes/zodRequest.js";
 import { getRequestTenant } from "../tenantContext.js";
 import { redisGet, redisSet, redisKeys } from "../../redis/index.js";
+import {
+  readWidgetAggregatesCache,
+  widgetAggregatesCacheKey,
+  writeWidgetAggregatesCache,
+} from "./widgetAggregateCache.js";
 
 type WidgetQuery = z.infer<typeof widgetQuerySchema>;
 
@@ -197,8 +202,15 @@ export function registerWidgetAggregatesRoute(
     if (!canReadCollection(user, collection)) return sendForbidden(reply);
     const parsed = parseRequest(widgetAggregatesBodySchema, request.body);
     if (!parsed.ok) return replyValidationError(reply, parsed.message);
+    // Widget aggregates are RBAC-filtered per role, so the key includes it.
+    // Duplicate/dashboard reloads within the TTL reuse one computation; realtime
+    // mutations clear the collection pattern (see emitters).
+    const cacheKey = widgetAggregatesCacheKey(collection, user, parsed.data.widgets);
+    const cachedResults = await readWidgetAggregatesCache(cacheKey);
+    if (cachedResults) return reply.send({ results: cachedResults });
     try {
       const results = await loadAggregatesFn(parsed.data.widgets, request);
+      await writeWidgetAggregatesCache(cacheKey, results);
       return reply.send({ results });
     } catch (err) {
       // Domain rejections (e.g. an unsupported widget field) must reach the

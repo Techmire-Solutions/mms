@@ -4,7 +4,6 @@ import { notify } from "@/lib/notify";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useIdleTimer } from "@mms/fe-core/hooks/useIdleTimer";
 import { SessionTimeoutModal } from "@mms/fe-core/components/SessionTimeoutModal";
-import { apiContract } from "@/lib/api";
 
 interface PlatformSessionTimeoutOptions {
   enabled: boolean;
@@ -39,8 +38,9 @@ export function usePlatformSessionTimeout({
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    apiContract.platform
-      .getSessionPolicy({})
+    // Deferred import keeps the ts-rest client off the console boot path.
+    void import("@/lib/api")
+      .then(({ apiContract }) => apiContract.platform.getSessionPolicy({}))
       .then((response) => {
         if (active && response.status === 200) setPolicy(response.body as SessionTimeoutPolicy);
       })

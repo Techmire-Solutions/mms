@@ -17,8 +17,11 @@ import { useModuleSettingsEditor } from "@/tenant/hooks/useModuleSettingsEditor"
 import { useModulePermissions, usePermissions } from "@/tenant/hooks/usePermissions";
 import { facultyResolveQueryOptions } from "@/tenant/hooks/collections/faculty";
 import { RegistryPersonSelect } from "@/tenant/components/selectors/RegistryPersonSelect";
-import { ModuleReportsTier, ReportDataGridContainer } from "@/tenant/components/moduleReports";
-import { PinnedWidgets } from "@/tenant/components/reports";
+import {
+  ModuleReportsTier,
+  ReportDataGridContainer,
+  PinnedWidgets,
+} from "@/tenant/components/lazyModuleReports";
 
 function useBoundAccountingCurrency(): ReturnType<AccountingHostValue["useAccountingCurrency"]> {
   const base = useAccountingCurrency();

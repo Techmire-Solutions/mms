@@ -74,28 +74,26 @@ function PlatformAuthenticatedShell({
   const openAi = canSystem ? () => setAiOpen(true) : undefined;
   const toggleAi = canSystem ? () => setAiOpen((prev) => !prev) : undefined;
 
+  // One responsive header element for both slots: `AppShell` detects the shared
+  // reference and renders it once (the header is already responsive), instead of
+  // mounting two identical trees with duplicate workspace/health/notification queries.
+  const header = (
+    <PlatformPageShellHeader
+      onOpenSearch={() => setCommandPaletteOpen(true)}
+      searchOpen={commandPaletteOpen}
+      onOpenAi={openAi}
+      aiOpen={aiOpen}
+    />
+  );
+
   return (
     <AppShell
       dir="ltr"
       lang="en"
       sidebar={<PlatformSidebar />}
       mobileSidebar={<PlatformMobileSidebar />}
-      topBar={
-        <PlatformPageShellHeader
-          onOpenSearch={() => setCommandPaletteOpen(true)}
-          searchOpen={commandPaletteOpen}
-          onOpenAi={openAi}
-          aiOpen={aiOpen}
-        />
-      }
-      mobileHeader={
-        <PlatformPageShellHeader
-          onOpenSearch={() => setCommandPaletteOpen(true)}
-          searchOpen={commandPaletteOpen}
-          onOpenAi={openAi}
-          aiOpen={aiOpen}
-        />
-      }
+      topBar={header}
+      mobileHeader={header}
       commandPalette={
         <PlatformCommandPalette
           open={commandPaletteOpen}

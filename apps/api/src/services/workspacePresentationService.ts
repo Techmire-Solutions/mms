@@ -14,24 +14,22 @@ import {
   isWorkspaceEnabled,
   toPublicBranding,
 } from "@mms/contracts";
-import { sql, count } from "drizzle-orm";
-import { getDb } from "../db/database.js";
-import { workspaces as workspacesTable } from "@mms/db/schema";
 import {
+  countWorkspaceFleetStatus,
   getWorkspaceBranding,
   getWorkspaceWithBranding,
   listWorkspaceRowsWithBranding,
   listWorkspaceRowsPage,
   updateWorkspaceBrandingRow,
   upsertWorkspaceBranding as upsertWorkspaceBrandingRepo,
-} from "../db/repositories/workspaceRepository.js";
+  type ProvisionedWorkspaceAdmin,
+} from "../db/ports/workspacePort.js";
 import {
   getUserModulePreferencesByWorkspace,
   getUserModulePreferencesByWorkspaces,
 } from "@mms/mod-iam/backend/tenant/repository";
 import { normalizeSubdomainInput, invalidateWorkspaceCache } from "./workspaceService.js";
 import { getWorkspaceAdminEmailsMap } from "@mms/mod-iam/backend/tenant/repository";
-import type { ProvisionedWorkspaceAdmin } from "../db/repositories/workspaceRowMappers.js";
 
 export * from "@mms/mod-iam/backend/tenant/repository";
 
@@ -76,19 +74,8 @@ function mapWorkspaceSummaryRow(
 
 /** Cheap fleet KPI counts for platform dashboard / toolbar. */
 export async function getPlatformWorkspaceMetrics(): Promise<PlatformWorkspaceMetrics> {
-  const db = getDb();
-  const [row] = await db
-    .select({
-      total: count(),
-      active: sql<number>`count(*) filter (where ${workspacesTable.enabled} is distinct from false)`,
-      inactive: sql<number>`count(*) filter (where ${workspacesTable.enabled} = false)`,
-    })
-    .from(workspacesTable);
-  return {
-    total: Number(row?.total ?? 0),
-    active: Number(row?.active ?? 0),
-    inactive: Number(row?.inactive ?? 0),
-  };
+  const counts = await countWorkspaceFleetStatus();
+  return { total: counts.total, active: counts.active, inactive: counts.inactive };
 }
 
 /** Paginated workspaces for platform console (includes disabled). */

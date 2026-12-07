@@ -135,6 +135,38 @@ describe("createTenantAuthGuard", () => {
     expect(deleted.reply.body).toMatchObject({ message: "Session revoked" });
   });
 
+  it("uses the pipeline's cached account-deletion flag and only probes the DB on a miss", async () => {
+    const deletedProbe = vi.fn(async () => true);
+
+    const cachedDeleted = await run(
+      makePorts({
+        readAuthPipeline: async () => ({
+          tenantBlocked: false,
+          tokenRevoked: false,
+          userSessionRevoked: false,
+          accountDeletedCached: true,
+        }),
+        isAccountSoftDeleted: deletedProbe,
+      }),
+    );
+    expect(cachedDeleted.reply.statusCode).toBe(401);
+    expect(deletedProbe).not.toHaveBeenCalled();
+
+    const cacheMiss = await run(
+      makePorts({
+        readAuthPipeline: async () => ({
+          tenantBlocked: false,
+          tokenRevoked: false,
+          userSessionRevoked: false,
+          accountDeletedCached: null,
+        }),
+        isAccountSoftDeleted: deletedProbe,
+      }),
+    );
+    expect(cacheMiss.reply.statusCode).toBe(401);
+    expect(deletedProbe).toHaveBeenCalledWith("acme", "u-1");
+  });
+
   it("maps a session-clock expiry to the shared 401 envelope", async () => {
     const { reply } = await run(makePorts({ enforceSessionClock: async () => "idle_expired" }));
     expect(reply.statusCode).toBe(401);

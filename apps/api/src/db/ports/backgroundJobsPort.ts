@@ -1,0 +1,25 @@
+/**
+ * Kernel storage port — background jobs.
+ * Services import this seam, not `db/repositories/**` (`mms-structure-naming.mdc` §1).
+ */
+
+export {
+  CLEARABLE_BACKGROUND_JOB_STATUSES,
+  clearFinishedUserBackgroundJobs,
+  clearTenantBackgroundJobs,
+  resolveEffectiveTenantUserId,
+} from "../repositories/backgroundJobCleanupRepository.js";
+export {
+  countBackgroundJobsForUser,
+  findLiveBackgroundJob,
+  rowToJobRecord,
+} from "../repositories/backgroundJobQueryRepository.js";
+export {
+  dismissBackgroundJobRow,
+  insertBackgroundJobRow,
+  listBackgroundJobRowsForUser,
+  selectBackgroundJobPayload,
+  selectBackgroundJobRow,
+  upsertBackgroundJobRow,
+} from "../repositories/backgroundJobStoreRepository.js";
+export { patchBackgroundJobRow } from "../repositories/backgroundJobPatchRepository.js";

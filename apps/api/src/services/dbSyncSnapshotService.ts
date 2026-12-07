@@ -7,10 +7,7 @@ import {
 import { loadRelationalSnapshotCollections } from "../db/relationalSnapshot.js";
 import { getRequestTenant } from "../lib/tenantContext.js";
 import { maskGlobalSettingsForClient } from "./globalSettingsService.js";
-import {
-  getWorkspaceBranding,
-  getWorkspaceGlobalSettings,
-} from "../db/repositories/workspaceRepository.js";
+import { getWorkspaceBranding, getWorkspaceGlobalSettings } from "../db/ports/workspacePort.js";
 
 /**
  * Fetches workspace branding and global settings concurrently for a tenant.

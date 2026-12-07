@@ -1,7 +1,8 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_TRANSLATIONS_EN, type FiscalYear, type PostingPeriod } from "@mms/contracts";
+import { type FiscalYear, type PostingPeriod } from "@mms/contracts";
+import { APP_TRANSLATIONS_EN } from "@mms/contracts/translations/en";
 import type { JournalEntry } from "../index";
 import { JournalReverseDialog } from "./JournalReverseDialog";
 

@@ -98,7 +98,19 @@
     "./app/WidgetChartHeader": "./src/app/WidgetChartHeader.tsx",
     "./common/AppPageShellSkeleton": "./src/common/AppPageShellSkeleton.tsx",
     "./common/AppSidebar": "./src/common/AppSidebar.tsx",
-    "./common/work/workQueueTypes": "./src/common/work/workQueueTypes.ts"
+    "./common/work/workQueueTypes": "./src/common/work/workQueueTypes.ts",
+    "./button/Button": "./src/button/Button.tsx",
+    "./input/Input": "./src/input/Input.tsx",
+    "./input/CheckboxField": "./src/input/CheckboxField.tsx",
+    "./theme/formStyles": "./src/theme/formStyles.ts",
+    "./theme/UiConfigContext": "./src/theme/UiConfigContext.tsx",
+    "./toast/Toaster": "./src/toast/Toaster.tsx",
+    "./utils": "./src/utils.ts",
+    "./button/Badge": "./src/button/Badge.tsx",
+    "./data-display/LogoMark": "./src/data-display/LogoMark.tsx",
+    "./feedback/ErrorState": "./src/feedback/ErrorState.tsx",
+    "./input/FormField": "./src/input/FormField.tsx",
+    "./input/OtpInput": "./src/input/OtpInput.tsx"
   },
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.build.json",

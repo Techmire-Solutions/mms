@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { Button } from "@mms/ui";
+import { Button } from "@mms/ui/button/Button";
 import { PasswordStrengthMeter } from "@mms/fe-core/components/PasswordStrengthMeter";
 import { useTranslation } from "@mms/fe-core/i18n";
 import PlatformAuthLayout from "@/platform/features/auth/components/PlatformAuthLayout";

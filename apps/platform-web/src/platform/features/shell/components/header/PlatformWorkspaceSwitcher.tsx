@@ -30,10 +30,13 @@ export function PlatformWorkspaceSwitcher(): React.JSX.Element | null {
   const navigate = useNavigate();
   const { canWorkspaces } = usePlatformPermissions();
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
   const [recents, setRecents] = useState<RecentWorkspaceRecord[]>(() => loadRecentWorkspaces());
-  const { data } = usePlatformWorkspaces({
+  // Fetch on first open (or while typing a search), not on every console page mount.
+  const { data, isFetching } = usePlatformWorkspaces({
     limit: PAGE_SIZE,
     search: query.trim() || undefined,
+    enabled: open || query.trim().length > 0,
   });
 
   const hits = useMemo(() => data ?? [], [data]);
@@ -47,7 +50,7 @@ export function PlatformWorkspaceSwitcher(): React.JSX.Element | null {
   };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
@@ -96,8 +99,8 @@ export function PlatformWorkspaceSwitcher(): React.JSX.Element | null {
           {query.trim() ? t("platform.workspaceSwitcherResults") : t("platform.manageMadrasas")}
         </DropdownMenuLabel>
         {hits.length === 0 ? (
-          <p className="px-2 py-3 text-xs text-muted-foreground text-pretty">
-            {t("platform.workspaceSwitcherEmpty")}
+          <p className="px-2 py-3 text-xs text-muted-foreground text-pretty" aria-busy={isFetching}>
+            {isFetching ? t("common.loading") : t("platform.workspaceSwitcherEmpty")}
           </p>
         ) : (
           hits.map((w) => (

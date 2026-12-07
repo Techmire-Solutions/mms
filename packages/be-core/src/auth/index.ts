@@ -10,3 +10,4 @@ export * from "./verification.js";
 export * from "./sessionClock.js";
 export * from "./sessionPolicy.js";
 export * from "./sessionRevocation.js";
+export * from "./accountDeletionCache.js";

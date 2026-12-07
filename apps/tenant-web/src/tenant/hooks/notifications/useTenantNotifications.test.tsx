@@ -4,12 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   can: vi.fn<(permission: string) => boolean>(() => true),
-  useDashboardData: vi.fn(() => ({
-    financeMetrics: undefined,
-    attendanceMetrics: undefined,
-    studentMetricsInactive: 0,
-  })),
-  effectiveModules: { finance: false, students: true, attendance: true },
+  useDashboardSummaryQuery: vi.fn((..._args: unknown[]) => ({ summary: undefined })),
 }));
 
 vi.mock("@mms/fe-core/i18n", () => ({
@@ -21,15 +16,15 @@ vi.mock("@/hooks/useCurrency", () => ({
 vi.mock("@/tenant/hooks/usePermissions", () => ({
   usePermissions: () => ({ can: mocks.can }),
 }));
-vi.mock("@/tenant/hooks/useModuleAccess", () => ({
-  useModuleAccess: () => ({ effectiveModules: mocks.effectiveModules }),
-}));
 vi.mock("@/tenant/hooks/collections/dashboard", () => ({
-  useDashboardData: mocks.useDashboardData,
   useDashboardPreferencesQuery: () => ({
     data: { lowAttendanceThreshold: 75, urgentAttendanceThreshold: 60 },
   }),
 }));
+vi.mock(
+  "@mms/mod-analytics/frontend/tenant/features/dashboard/hooks/useDashboardSummaryQuery",
+  () => ({ useDashboardSummaryQuery: mocks.useDashboardSummaryQuery }),
+);
 vi.mock("@/lib/buildDashboardNotifications", () => ({
   buildDashboardNotifications: () => [],
 }));
@@ -61,16 +56,16 @@ function renderHook(hook: () => ReturnType<typeof useTenantNotifications>) {
 }
 
 describe("useTenantNotifications", () => {
-  it("passes the workspace module flags and permission check to the metric fallbacks", () => {
-    // Regression: the shell rendered on every page passed neither argument, so a workspace with
-    // finance disabled still requested /api/finance/metrics and logged a 403 on every page.
+  it("requests only the three summary sections the bell consumes, without polling", () => {
+    // Regression: the shell used to mount the full 10-section dashboard aggregate
+    // (plus per-module metric fallbacks that 403'd for disabled modules) on every
+    // page, and re-polled it every 60s.
     const { unmount } = renderHook(useTenantNotifications);
 
-    expect(mocks.useDashboardData).toHaveBeenCalledWith(
-      [],
+    expect(mocks.useDashboardSummaryQuery).toHaveBeenCalledWith(
       expect.any(String),
-      mocks.effectiveModules,
-      mocks.can,
+      expect.any(String),
+      { sections: ["students", "finance", "attendance"], refetchInterval: 0 },
     );
     unmount();
   });

@@ -12,7 +12,14 @@ import { Button, EmptyState, ErrorState, StatsSkeleton } from "@mms/ui";
 import { containerVariantsConsole, itemVariants } from "@/lib/motion";
 import { PlatformDashboardBanner } from "@/platform/features/dashboard/components/PlatformDashboardBanner";
 import { PlatformDashboardTelemetry } from "@/platform/features/dashboard/components/PlatformDashboardTelemetry";
-import { PlatformDashboardCharts } from "@/platform/features/dashboard/components/PlatformDashboardCharts";
+// Recharts (~161 KiB gzip) is deferred until after the KPI/admin banner paints.
+// The charts only render once workspace metrics are ready, so a lazy boundary
+// costs no layout shift and keeps the landing page's blocking JS small.
+const PlatformDashboardCharts = React.lazy(() =>
+  import("@/platform/features/dashboard/components/PlatformDashboardCharts").then((m) => ({
+    default: m.PlatformDashboardCharts,
+  })),
+);
 import { PlatformDashboardQuickActions } from "@/platform/features/dashboard/components/PlatformDashboardQuickActions";
 import { PlatformDashboardFleet } from "@/platform/features/dashboard/components/PlatformDashboardFleet";
 import { ROUTES } from "@/lib/config/routes";
@@ -132,10 +139,20 @@ export function PlatformDashboard(): React.JSX.Element {
           className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start"
         >
           <div className="lg:col-span-2 space-y-6">
-            <PlatformDashboardCharts
-              activeWorkspaces={activeWorkspaces}
-              disabledWorkspaces={disabledWorkspaces}
-            />
+            <React.Suspense
+              fallback={
+                <div
+                  data-testid="dashboard-charts-fallback"
+                  className="h-80 w-full animate-pulse rounded-xl bg-muted/40"
+                  aria-hidden="true"
+                />
+              }
+            >
+              <PlatformDashboardCharts
+                activeWorkspaces={activeWorkspaces}
+                disabledWorkspaces={disabledWorkspaces}
+              />
+            </React.Suspense>
           </div>
           <PlatformDashboardQuickActions
             canWorkspaces={canWorkspaces}

@@ -34,6 +34,7 @@ import {
   IGNORED,
   SCAN_DIRS,
   SOURCE_EXT,
+  isGeneratedTranslationPack,
   measureCss,
   measureSource,
 } from "./lib/code-norms-measure.mjs";
@@ -132,8 +133,13 @@ for (const rel of files) {
   const measured = measureSource(rel, fs.readFileSync(path.join(ROOT, rel), "utf8"));
   anySites.push(...measured.anySites);
   arbitraryColourSites.push(...measured.arbitrarySites);
-  if (measured.hasHex) hexFiles.push(rel);
-  if (measured.lineCount > HARD_LIMIT && !/\.(test|spec)\.(ts|tsx)$/.test(rel)) {
+  const generatedSplitPack = isGeneratedTranslationPack(rel);
+  if (measured.hasHex && !generatedSplitPack) hexFiles.push(rel);
+  if (
+    measured.lineCount > HARD_LIMIT &&
+    !/\.(test|spec)\.(ts|tsx)$/.test(rel) &&
+    !generatedSplitPack
+  ) {
     oversized.push(`${measured.lineCount}  ${rel}`);
   }
 }

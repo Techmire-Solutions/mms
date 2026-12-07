@@ -23,7 +23,10 @@ export interface VendorChunkGroup {
 export const VENDOR_CHUNK_GROUPS: readonly VendorChunkGroup[] = [
   {
     name: "vendor-react",
-    test: /node_modules[\\/](?:react|react-dom|scheduler|react-router|react-router-dom)[\\/]/,
+    // `use-sync-external-store` is a tiny React-adjacent primitive used by both
+    // Recharts and TanStack Table. Grouping it here keeps table-only pages from
+    // importing the whole charts vendor chunk just for this symbol.
+    test: /node_modules[\\/](?:react|react-dom|scheduler|react-router|react-router-dom|use-sync-external-store)[\\/]/,
     priority: 50,
   },
   {
@@ -42,9 +45,19 @@ export const VENDOR_CHUNK_GROUPS: readonly VendorChunkGroup[] = [
     priority: 42,
   },
   {
-    name: "vendor-ui",
-    test: /node_modules[\\/](?:@radix-ui|@floating-ui|react-remove-scroll|aria-hidden|lucide-react|clsx|tailwind-merge|class-variance-authority)[\\/]/,
+    name: "vendor-ui-core",
+    test: /node_modules[\\/](?:@radix-ui[\\/]react-(?:slot|compose-refs)|lucide-react|clsx|tailwind-merge|class-variance-authority)[\\/]/,
+    priority: 41,
+  },
+  {
+    name: "vendor-ui-form",
+    test: /node_modules[\\/]@radix-ui[\\/]react-(?:checkbox|label|switch|slider|radio-group)[\\/]/,
     priority: 40,
+  },
+  {
+    name: "vendor-ui",
+    test: /node_modules[\\/](?:@radix-ui|@floating-ui|react-remove-scroll|aria-hidden)[\\/]/,
+    priority: 39,
   },
   {
     name: "vendor-motion",
@@ -66,7 +79,14 @@ export const VENDOR_CHUNK_GROUPS: readonly VendorChunkGroup[] = [
   },
   {
     name: "mms-i18n-en",
-    test: /packages[\\/]contracts[\\/]dist[\\/]i18n[\\/]appTranslationsEn/,
+    test: /packages[\\/]contracts[\\/]dist[\\/]i18n[\\/]appTranslationsEnCore/,
+    priority: 5,
+  },
+  {
+    // Loaded after authentication; kept separate from the core chunk so the
+    // login/entry payload never pays for tenant module strings.
+    name: "mms-i18n-en-modules",
+    test: /packages[\\/]contracts[\\/]dist[\\/]i18n[\\/]appTranslationsEnModules/,
     priority: 5,
   },
   {

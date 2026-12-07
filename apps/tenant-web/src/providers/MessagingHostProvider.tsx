@@ -9,7 +9,7 @@ import {
   ModuleReports,
   ModuleReportsTier,
   ReportChartCard,
-} from "@/tenant/components/moduleReports";
+} from "@/tenant/components/lazyModuleReports";
 import TenantMessageComposer from "@/tenant/components/messaging/TenantMessageComposer";
 
 /** Binds the app's RBAC, report containers, and composer into the messaging module host. */

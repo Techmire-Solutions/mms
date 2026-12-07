@@ -2,7 +2,7 @@ import React from "react";
 import { translateAppParams } from "@mms/contracts";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 
-import { Button } from "@mms/ui";
+import { Button } from "@mms/ui/button/Button";
 
 export default function RootErrorBoundary({
   children,

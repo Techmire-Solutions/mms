@@ -23,15 +23,14 @@ export async function getTenantRoleMatrix(tenantId: string): Promise<TenantRoleM
     "rbac",
     "matrix",
     async () => {
-      const { listAllTenantUsersByWorkspace } =
-        await import("@mms/mod-iam/backend/tenant/repository");
-      const users = await listAllTenantUsersByWorkspace(normalizedTenant);
+      const { listTenantUserRoleRows } = await import("@mms/mod-iam/backend/tenant/repository");
+      const users = await listTenantUserRoleRows(normalizedTenant);
       const matrix: TenantRoleMatrix = {};
       for (const u of users) {
         matrix[u.id] = {
-          role: u.role ?? "user",
-          deletedAt: u.deletedAt ?? null,
-          mustChangePassword: Boolean(u.mustChangePassword),
+          role: u.role,
+          deletedAt: u.deletedAt,
+          mustChangePassword: u.mustChangePassword,
         };
       }
       return matrix;

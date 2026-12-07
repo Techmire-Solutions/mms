@@ -10,7 +10,7 @@ import {
   getSmsIntegrationRow,
   upsertSmsIntegrationConfigRow,
   upsertSmsIntegrationSecretsRow,
-} from "../../db/repositories/smsIntegrationRepository.js";
+} from "../../db/ports/smsIntegrationPort.js";
 import { type SmsIntegrationRow } from "@mms/db/schema/messaging";
 
 function rowToConfig(row: SmsIntegrationRow): SmsIntegrationConfig {

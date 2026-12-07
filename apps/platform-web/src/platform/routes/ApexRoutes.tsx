@@ -1,19 +1,44 @@
-import React from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { ROUTES, TENANT_APP_PATHS } from "@/lib/config/routes";
 import PlatformBootGate, {
   PlatformFallbackRoute,
 } from "@/platform/features/auth/components/PlatformBootGate";
 import { PlatformFirstRunGate } from "@/platform/features/auth/components/PlatformFirstRunGate";
 import RouteStatusFallback from "@/components/routing/RouteStatusFallback";
-import { PlatformAuthProvider } from "@/platform/features/auth/lib/PlatformAuthContext";
+import {
+  PlatformAuthProvider,
+  usePlatformAuth,
+} from "@/platform/features/auth/lib/PlatformAuthContext";
+import { ensurePlatformEnglishModulePack } from "@mms/fe-core/i18n";
 import { ApexBootPrefetch } from "@/platform/features/auth/components/ApexBootPrefetch";
-import { MotionPreferences } from "@mms/fe-core/components/MotionPreferences";
 import {
   PLATFORM_CONSOLE_GROUPS,
   type ApexConsoleEntry,
   type ApexConsoleGroup,
 } from "@/platform/routes/apexRouteRegistry";
+
+/**
+ * The motion runtime is only rendered by authenticated console routes. Keeping
+ * the import lazy means the public entry routes (login, 2FA, forgot-password,
+ * onboarding) never download `vendor-motion`.
+ */
+const MotionPreferences = React.lazy(() =>
+  import("@mms/fe-core/components/MotionPreferences").then((m) => ({
+    default: m.MotionPreferences,
+  })),
+);
+
+/** Console layout boundary: loads the motion runtime, then renders the group. */
+function ConsoleMotionBoundary(): React.JSX.Element {
+  return (
+    <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
+      <MotionPreferences>
+        <Outlet />
+      </MotionPreferences>
+    </React.Suspense>
+  );
+}
 
 // The platform shell pulls the `@mms/ui` barrel (tables, DatePicker, forms,
 // motion) — none of which the public apex entry routes need. Load it only when
@@ -90,19 +115,21 @@ function renderConsoleGroup(group: ApexConsoleGroup): React.JSX.Element {
       key={group.permission ?? "authenticated"}
       element={<PlatformBootGate requireAuth requirePermission={group.permission ?? undefined} />}
     >
-      {useShell ? (
-        <Route
-          element={
-            <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
-              <PlatformPageShell width="7xl" />
-            </React.Suspense>
-          }
-        >
-          {pages}
-        </Route>
-      ) : (
-        pages
-      )}
+      <Route element={<ConsoleMotionBoundary />}>
+        {useShell ? (
+          <Route
+            element={
+              <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
+                <PlatformPageShell width="7xl" />
+              </React.Suspense>
+            }
+          >
+            {pages}
+          </Route>
+        ) : (
+          pages
+        )}
+      </Route>
     </Route>
   );
 }
@@ -114,96 +141,129 @@ function renderConsoleGroup(group: ApexConsoleGroup): React.JSX.Element {
  */
 export default function ApexRoutes(): React.JSX.Element {
   return (
-    <Routes>
-      {/* Entry — no platform session required */}
-      <Route
-        path={ROUTES.home}
-        element={
-          <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
-            <ApexHome />
-          </React.Suspense>
-        }
-      />
-      <Route
-        path={ROUTES.login}
-        element={
-          <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
-            <PlatformLoginPage />
-          </React.Suspense>
-        }
-      />
-      <Route
-        path={ROUTES.platformLogin}
-        element={
-          <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
-            <PlatformLoginPage />
-          </React.Suspense>
-        }
-      />
-      <Route
-        path={ROUTES.platformForcePasswordChange}
-        element={
-          <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
-            <PlatformForcePasswordChange />
-          </React.Suspense>
-        }
-      />
-      <Route
-        path={ROUTES.tenantNotFound}
-        element={
-          <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
-            <TenantNotFoundPage />
-          </React.Suspense>
-        }
-      />
-      <Route
-        path={ROUTES.forgotPassword}
-        element={
-          <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
-            <ApexWorkspaceGate variant="forgotPassword" showWorkspaceList />
-          </React.Suspense>
-        }
-      />
-      <Route element={<PlatformFirstRunGate />}>
+    <PlatformModulePackBoundary>
+      <Routes>
+        {/* Entry — no platform session required */}
         <Route
-          path={ROUTES.platformForgotPassword}
+          path={ROUTES.home}
           element={
             <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
-              <PlatformForgotPassword />
+              <ApexHome />
             </React.Suspense>
           }
         />
-      </Route>
-      <Route
-        path={ROUTES.twoFactor}
-        element={
-          <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
-            <ApexWorkspaceGate variant="twoFactor" showWorkspaceList={false} />
-          </React.Suspense>
-        }
-      />
-      <Route path={`${ROUTES.settings}/*`} element={apexTenantGate} />
-      {TENANT_APP_PATHS.map((path) => (
-        <Route key={path} path={path} element={apexTenantGate} />
-      ))}
+        <Route
+          path={ROUTES.login}
+          element={
+            <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
+              <PlatformLoginPage />
+            </React.Suspense>
+          }
+        />
+        <Route
+          path={ROUTES.platformLogin}
+          element={
+            <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
+              <PlatformLoginPage />
+            </React.Suspense>
+          }
+        />
+        <Route
+          path={ROUTES.platformForcePasswordChange}
+          element={
+            <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
+              <PlatformForcePasswordChange />
+            </React.Suspense>
+          }
+        />
+        <Route
+          path={ROUTES.tenantNotFound}
+          element={
+            <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
+              <TenantNotFoundPage />
+            </React.Suspense>
+          }
+        />
+        <Route
+          path={ROUTES.forgotPassword}
+          element={
+            <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
+              <ApexWorkspaceGate variant="forgotPassword" showWorkspaceList />
+            </React.Suspense>
+          }
+        />
+        <Route element={<PlatformFirstRunGate />}>
+          <Route
+            path={ROUTES.platformForgotPassword}
+            element={
+              <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
+                <PlatformForgotPassword />
+              </React.Suspense>
+            }
+          />
+        </Route>
+        <Route
+          path={ROUTES.twoFactor}
+          element={
+            <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
+              <ApexWorkspaceGate variant="twoFactor" showWorkspaceList={false} />
+            </React.Suspense>
+          }
+        />
+        <Route path={`${ROUTES.settings}/*`} element={apexTenantGate} />
+        {TENANT_APP_PATHS.map((path) => (
+          <Route key={path} path={path} element={apexTenantGate} />
+        ))}
 
-      {/* Protected platform console — grouped by required permission (registry SSOT) */}
-      {PLATFORM_CONSOLE_GROUPS.map(renderConsoleGroup)}
+        {/* Protected platform console — grouped by required permission (registry SSOT) */}
+        {PLATFORM_CONSOLE_GROUPS.map(renderConsoleGroup)}
 
-      <Route path="*" element={<PlatformFallbackRoute />} />
-    </Routes>
+        <Route path="*" element={<PlatformFallbackRoute />} />
+      </Routes>
+    </PlatformModulePackBoundary>
   );
+}
+
+/**
+ * Authenticated console routes read tenant-module strings, which the public
+ * entry payload leaves out. Wait for their pack before mounting the route tree;
+ * unauthenticated entry routes render immediately from the core pack.
+ */
+function PlatformModulePackBoundary({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.JSX.Element {
+  const { platformUser } = usePlatformAuth();
+  const [readyUserId, setReadyUserId] = useState<string | null>(null);
+  const ready = !platformUser || readyUserId === platformUser.id;
+
+  useEffect(() => {
+    if (!platformUser) return;
+    let active = true;
+    void ensurePlatformEnglishModulePack()
+      .catch(() => {
+        /* keep the core pack usable if the module chunk fails */
+      })
+      .finally(() => {
+        if (active) setReadyUserId(platformUser.id);
+      });
+    return () => {
+      active = false;
+    };
+  }, [platformUser]);
+
+  if (!ready) return <RouteStatusFallback fullScreen />;
+  return <>{children}</>;
 }
 
 export function ApexRoutesWithSuspense(): React.JSX.Element {
   return (
-    <MotionPreferences>
-      <PlatformAuthProvider>
-        <ApexBootPrefetch />
-        <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
-          <ApexRoutes />
-        </React.Suspense>
-      </PlatformAuthProvider>
-    </MotionPreferences>
+    <PlatformAuthProvider>
+      <ApexBootPrefetch />
+      <React.Suspense fallback={<RouteStatusFallback fullScreen />}>
+        <ApexRoutes />
+      </React.Suspense>
+    </PlatformAuthProvider>
   );
 }

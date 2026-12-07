@@ -38,11 +38,21 @@ function useCurrentPath(): string {
   }
 }
 
-export function useOmniCommandRegistry(): UseOmniCommandRegistryResult {
+export interface UseOmniCommandRegistryOptions {
+  /** Only fetch the workspace command list while the palette is actually open. */
+  enabled?: boolean;
+}
+
+export function useOmniCommandRegistry(
+  options: UseOmniCommandRegistryOptions = {},
+): UseOmniCommandRegistryResult {
   const { t } = useTranslation();
   const currentPath = useCurrentPath();
   const perms = usePlatformPermissions();
-  const { data: workspaces } = usePlatformWorkspaces({ limit: 100 });
+  const { data: workspaces } = usePlatformWorkspaces({
+    limit: 100,
+    enabled: options.enabled ?? true,
+  });
   const [recents, setRecents] = useState<RecentWorkspaceRecord[]>(() => loadRecentWorkspaces());
 
   const recordRecent = useCallback((workspace: RecentWorkspaceRecord) => {

@@ -11,7 +11,7 @@ import {
   SessionClassSectionSelect,
   sessionIdForClass,
 } from "@/components/common/SessionClassSectionSelect";
-import { ReportChartCard, ReportDataGridContainer } from "@/tenant/components/moduleReports";
+import { ReportChartCard, ReportDataGridContainer } from "@/tenant/components/lazyModuleReports";
 
 /** Binds the app session picker, reports and settings surfaces into the question-bank host. */
 export function QuestionBankHostBridge({

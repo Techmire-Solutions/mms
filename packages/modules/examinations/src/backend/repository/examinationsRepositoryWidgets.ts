@@ -1,5 +1,6 @@
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { WidgetAggregateResult, WidgetQuery } from "@mms/contracts";
+import { groupIdenticalWidgetQueries } from "@mms/contracts";
 import { exams } from "@mms/db/schema";
 import { withTenantRead } from "@mms/db/context";
 import { examSubjectSql } from "@mms/db";
@@ -67,57 +68,50 @@ export async function aggregateExaminationsWidgetQueries(
       .where(activeWorkspaceWhere(subdomain));
     const totalCount = Number(totalRows[0]?.count ?? 0);
 
+    const groups = groupIdenticalWidgetQueries(queries);
     const queryResults = await Promise.all(
-      queries.map(async (query) => {
+      groups.map(async (group) => {
+        const query = group[0];
         const filterSql = widgetFilterSql(query);
         const whereClause = filterSql
           ? and(activeWorkspaceWhere(subdomain), filterSql)
           : activeWorkspaceWhere(subdomain);
         const chartLimit = Math.max(1, Math.min(query.chartLimit ?? 8, 50));
 
+        const xAxis = query.xAxisField?.trim() || "status";
+        const xAxisColSql = resolveSqlColumn(xAxis);
+        const groupExpr = sql<string>`COALESCE(NULLIF(trim(${xAxisColSql}::text), ''), 'Unknown')`;
+        const target =
+          query.operation === "sum" || query.operation === "avg"
+            ? query.targetField?.trim() || ""
+            : "";
+
         let value = 0;
+        let chartData: { name: string; value: number }[];
         if (query.operation === "count" || query.operation === "percentage") {
-          const countRows = await tx
-            .select({ count: sql<number>`count(*)::int` })
+          const chartRows = await tx
+            .select({
+              name: groupExpr,
+              value: sql<number>`count(*)::int`,
+              filteredTotal: sql<number>`(sum(count(*)) over ())::int`,
+            })
             .from(exams)
-            .where(whereClause);
-          const filteredCount = Number(countRows[0]?.count ?? 0);
+            .where(whereClause)
+            .groupBy(groupExpr)
+            .orderBy(sql`count(*) desc`)
+            .limit(chartLimit);
+          const filteredCount = Number(chartRows[0]?.filteredTotal ?? 0);
           value =
             query.operation === "percentage"
               ? totalCount > 0
                 ? Math.round((filteredCount / totalCount) * 100)
                 : 0
               : filteredCount;
-        } else if (query.operation === "sum" || query.operation === "avg") {
-          const target = query.targetField?.trim() || "";
-          if (target) {
-            const targetColSql = resolveSqlColumn(target);
-            const aggRows = await tx
-              .select({
-                sum: sql<number>`coalesce(sum(${targetColSql}::numeric), 0)`,
-                count: sql<number>`count(*) FILTER (WHERE ${targetColSql} IS NOT NULL)::int`,
-              })
-              .from(exams)
-              .where(whereClause);
-            const sum = Number(aggRows[0]?.sum ?? 0);
-            const count = Number(aggRows[0]?.count ?? 0);
-            value = query.operation === "sum" ? sum : count > 0 ? Math.round(sum / count) : 0;
-          }
-        }
-
-        const xAxis = query.xAxisField?.trim() || "status";
-        const xAxisColSql = resolveSqlColumn(xAxis);
-        const groupExpr = sql<string>`COALESCE(NULLIF(trim(${xAxisColSql}::text), ''), 'Unknown')`;
-
-        // For sum/avg with a target the count-based chart is discarded by the
-        // numeric chart, so only run the count chart for the other operations.
-        const target =
-          query.operation === "sum" || query.operation === "avg"
-            ? query.targetField?.trim() || ""
-            : "";
-
-        let chartData: { name: string; value: number }[];
-        if (target) {
+          chartData = chartRows.map((row) => ({
+            name: row.name,
+            value: Number(row.value ?? 0),
+          }));
+        } else if (target) {
           const targetColSql = resolveSqlColumn(target);
           const sortExpr =
             query.operation === "sum"
@@ -126,14 +120,24 @@ export async function aggregateExaminationsWidgetQueries(
           const numericChart = await tx
             .select({
               name: groupExpr,
-              sum: sql<number>`coalesce(sum(${targetColSql}::numeric), 0)`,
+              sum: sql<string>`coalesce(sum(${targetColSql}::numeric), 0)`,
               count: sql<number>`count(*) FILTER (WHERE ${targetColSql} IS NOT NULL)::int`,
+              totalSum: sql<string>`sum(coalesce(sum(${targetColSql}::numeric), 0)) over ()`,
+              totalCount: sql<number>`(sum(count(*) FILTER (WHERE ${targetColSql} IS NOT NULL)) over ())::int`,
             })
             .from(exams)
             .where(whereClause)
             .groupBy(groupExpr)
             .orderBy(sortExpr)
             .limit(chartLimit);
+          const totalSum = Number(numericChart[0]?.totalSum ?? 0);
+          const totalNumericCount = Number(numericChart[0]?.totalCount ?? 0);
+          value =
+            query.operation === "sum"
+              ? totalSum
+              : totalNumericCount > 0
+                ? Math.round(totalSum / totalNumericCount)
+                : 0;
           chartData = numericChart
             .map((row) => {
               const sum = Number(row.sum ?? 0);
@@ -162,12 +166,17 @@ export async function aggregateExaminationsWidgetQueries(
           }));
         }
 
-        return { id: query.id, result: { value, totalCount, chartData } };
+        return {
+          ids: group.map((entry) => entry.id),
+          result: { value, totalCount, chartData },
+        };
       }),
     );
 
-    for (const { id, result } of queryResults) {
-      results[id] = result;
+    for (const { ids, result } of queryResults) {
+      for (const id of ids) {
+        results[id] = result;
+      }
     }
 
     return results;

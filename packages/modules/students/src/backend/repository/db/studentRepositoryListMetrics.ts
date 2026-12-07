@@ -24,10 +24,13 @@ export async function aggregateStudentsCommandMetrics(
         active: sql<number>`count(*) FILTER (WHERE ${statusExpr()} = 'active')::int`,
         inactive: sql<number>`count(*) FILTER (WHERE ${statusExpr()} = 'inactive')::int`,
         suspended: sql<number>`count(*) FILTER (WHERE ${statusExpr()} = 'suspended')::int`,
+        // Keep `registered_date` un-cast: `registered_date::timestamptz` is not
+        // immutable/sargable and escaped the date index. Compare the date column
+        // to a date boundary and fall back to the timestamp only when it is null.
         newThisPeriod: sql<number>`count(*) FILTER (WHERE COALESCE(
-          ${students.registeredDate}::timestamptz,
-          ${students.createdAt}
-        ) >= ${sinceInterval})::int`,
+          ${students.registeredDate} >= (${sinceInterval})::date,
+          ${students.createdAt} >= ${sinceInterval}
+        ))::int`,
       })
       .from(students)
       .where(

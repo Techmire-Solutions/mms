@@ -192,6 +192,14 @@ export const accountingEntries = pgTable(
      * every journal save scanned the tenant's entries.
      */
     index("accounting_entries_workspace_ref_idx").on(table.workspaceSubdomain, table.ref),
+    /**
+     * Reversal lookup by the reversed voucher's ref (journal list batch query).
+     * The batch also matches `source_id`, which the source unique index covers;
+     * this partial index serves the ref arm without scanning the tenant's ledger.
+     */
+    index("accounting_entries_workspace_reversed_ref_idx")
+      .on(table.workspaceSubdomain, table.reversedRef)
+      .where(sql`${table.deletedAt} is null and ${table.reversedRef} is not null`),
     check("accounting_entries_status_chk", sql`${table.status} IN ('posted', 'draft')`),
     /**
      * Legal source types are single-sourced in

@@ -22,7 +22,7 @@ import {
   updateWorkspaceEnabledRow,
   updateWorkspaceGrantedAndEnabledModulesRepo,
   workspaceSubdomainExists,
-} from "../db/repositories/workspaceRepository.js";
+} from "../db/ports/workspacePort.js";
 import {
   getUserModulePreferencesByWorkspace,
   upsertUserModulePreferences,
@@ -49,7 +49,7 @@ export {
 
 // Re-exported so tenant routes read branding through the workspace module boundary,
 // not the storage layer.
-export { getWorkspaceBranding } from "../db/repositories/workspaceRepository.js";
+export { getWorkspaceBranding } from "../db/ports/workspacePort.js";
 
 const WORKSPACE_CACHE_TTL_SECONDS = 300;
 const workspaceCacheKey = (sub: string) => redisKeys.workspace(sub);

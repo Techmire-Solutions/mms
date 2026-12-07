@@ -23,6 +23,101 @@
       "default": "./dist/i18n/appTranslationsEn.js",
       "types": "./dist/i18n/appTranslationsEn.d.ts"
     },
+    "./translations/en-modules": {
+      "import": "./dist/i18n/appTranslationsEnModules.js",
+      "default": "./dist/i18n/appTranslationsEnModules.js",
+      "types": "./dist/i18n/appTranslationsEnModules.d.ts"
+    },
+    "./translations/en-platform-modules": {
+      "import": "./dist/i18n/appTranslationsEnPlatformModules.js",
+      "default": "./dist/i18n/appTranslationsEnPlatformModules.js",
+      "types": "./dist/i18n/appTranslationsEnPlatformModules.d.ts"
+    },
+    "./translations/en-dashboard-modules": {
+      "import": "./dist/i18n/appTranslationsEnDashboardModules.js",
+      "default": "./dist/i18n/appTranslationsEnDashboardModules.js",
+      "types": "./dist/i18n/appTranslationsEnDashboardModules.d.ts"
+    },
+    "./translations/en-finance-modules": {
+      "import": "./dist/i18n/appTranslationsEnFinanceModules.js",
+      "default": "./dist/i18n/appTranslationsEnFinanceModules.js",
+      "types": "./dist/i18n/appTranslationsEnFinanceModules.d.ts"
+    },
+    "./translations/en-contacts-modules": {
+      "import": "./dist/i18n/appTranslationsEnContactsModules.js",
+      "default": "./dist/i18n/appTranslationsEnContactsModules.js",
+      "types": "./dist/i18n/appTranslationsEnContactsModules.d.ts"
+    },
+    "./translations/en-attendance-modules": {
+      "import": "./dist/i18n/appTranslationsEnAttendanceModules.js",
+      "default": "./dist/i18n/appTranslationsEnAttendanceModules.js",
+      "types": "./dist/i18n/appTranslationsEnAttendanceModules.d.ts"
+    },
+    "./translations/en-messaging-modules": {
+      "import": "./dist/i18n/appTranslationsEnMessagingModules.js",
+      "default": "./dist/i18n/appTranslationsEnMessagingModules.js",
+      "types": "./dist/i18n/appTranslationsEnMessagingModules.d.ts"
+    },
+    "./translations/en-students-modules": {
+      "import": "./dist/i18n/appTranslationsEnStudentsModules.js",
+      "default": "./dist/i18n/appTranslationsEnStudentsModules.js",
+      "types": "./dist/i18n/appTranslationsEnStudentsModules.d.ts"
+    },
+    "./translations/en-faculty-modules": {
+      "import": "./dist/i18n/appTranslationsEnFacultyModules.js",
+      "default": "./dist/i18n/appTranslationsEnFacultyModules.js",
+      "types": "./dist/i18n/appTranslationsEnFacultyModules.d.ts"
+    },
+    "./translations/en-sessions-modules": {
+      "import": "./dist/i18n/appTranslationsEnSessionsModules.js",
+      "default": "./dist/i18n/appTranslationsEnSessionsModules.js",
+      "types": "./dist/i18n/appTranslationsEnSessionsModules.d.ts"
+    },
+    "./translations/en-users-modules": {
+      "import": "./dist/i18n/appTranslationsEnUsersModules.js",
+      "default": "./dist/i18n/appTranslationsEnUsersModules.js",
+      "types": "./dist/i18n/appTranslationsEnUsersModules.d.ts"
+    },
+    "./translations/en-examinations-modules": {
+      "import": "./dist/i18n/appTranslationsEnExaminationsModules.js",
+      "default": "./dist/i18n/appTranslationsEnExaminationsModules.js",
+      "types": "./dist/i18n/appTranslationsEnExaminationsModules.d.ts"
+    },
+    "./translations/en-questionbank-modules": {
+      "import": "./dist/i18n/appTranslationsEnQuestionBankModules.js",
+      "default": "./dist/i18n/appTranslationsEnQuestionBankModules.js",
+      "types": "./dist/i18n/appTranslationsEnQuestionBankModules.d.ts"
+    },
+    "./translations/en-obligations-modules": {
+      "import": "./dist/i18n/appTranslationsEnObligationsModules.js",
+      "default": "./dist/i18n/appTranslationsEnObligationsModules.js",
+      "types": "./dist/i18n/appTranslationsEnObligationsModules.d.ts"
+    },
+    "./translations/en-tasks-modules": {
+      "import": "./dist/i18n/appTranslationsEnTasksModules.js",
+      "default": "./dist/i18n/appTranslationsEnTasksModules.js",
+      "types": "./dist/i18n/appTranslationsEnTasksModules.d.ts"
+    },
+    "./translations/en-workshops-modules": {
+      "import": "./dist/i18n/appTranslationsEnWorkshopsModules.js",
+      "default": "./dist/i18n/appTranslationsEnWorkshopsModules.js",
+      "types": "./dist/i18n/appTranslationsEnWorkshopsModules.d.ts"
+    },
+    "./translations/en-hasanat-modules": {
+      "import": "./dist/i18n/appTranslationsEnHasanatModules.js",
+      "default": "./dist/i18n/appTranslationsEnHasanatModules.js",
+      "types": "./dist/i18n/appTranslationsEnHasanatModules.d.ts"
+    },
+    "./translations/en-enrollments-modules": {
+      "import": "./dist/i18n/appTranslationsEnEnrollmentsModules.js",
+      "default": "./dist/i18n/appTranslationsEnEnrollmentsModules.js",
+      "types": "./dist/i18n/appTranslationsEnEnrollmentsModules.d.ts"
+    },
+    "./translations/en-backup-modules": {
+      "import": "./dist/i18n/appTranslationsEnBackupModules.js",
+      "default": "./dist/i18n/appTranslationsEnBackupModules.js",
+      "types": "./dist/i18n/appTranslationsEnBackupModules.d.ts"
+    },
     "./translations/ar": {
       "import": "./dist/i18n/appTranslationsAr.js",
       "default": "./dist/i18n/appTranslationsAr.js",
@@ -41,6 +136,11 @@
     "./routing": {
       "types": "./dist/routing/index.d.ts",
       "import": "./dist/routing/index.js"
+    },
+    "./settings/moduleAccessDenialCodes": {
+      "import": "./dist/settings/moduleAccessDenialCodes.js",
+      "default": "./dist/settings/moduleAccessDenialCodes.js",
+      "types": "./dist/settings/moduleAccessDenialCodes.d.ts"
     }
   },
   "scripts": {

@@ -46,31 +46,45 @@ export async function listStudentsPage(
       ? sql`${students.id} asc`
       : buildOrderBy(query.sortField, query.sortDir, needsContactsJoin);
 
-    let total = 0;
-    if (!query.skipCount) {
-      const countRows = needsContactsJoin
-        ? await tx
-            .select({ count: sql<number>`count(*)::int` })
-            .from(students)
-            .leftJoin(
-              contacts,
-              and(
-                eq(contacts.workspaceSubdomain, students.workspaceSubdomain),
-                eq(contacts.id, students.contactId),
-              ),
-            )
-            .where(baseWhereClause)
-        : await tx
-            .select({ count: sql<number>`count(*)::int` })
-            .from(students)
-            .where(baseWhereClause);
-      total = Number(countRows[0]?.count ?? 0);
-    }
+    const countTotal = async (): Promise<number> =>
+      needsContactsJoin
+        ? Number(
+            (
+              await tx
+                .select({ count: sql<number>`count(*)::int` })
+                .from(students)
+                .leftJoin(
+                  contacts,
+                  and(
+                    eq(contacts.workspaceSubdomain, students.workspaceSubdomain),
+                    eq(contacts.id, students.contactId),
+                  ),
+                )
+                .where(baseWhereClause)
+            )[0]?.count ?? 0,
+          )
+        : Number(
+            (
+              await tx
+                .select({ count: sql<number>`count(*)::int` })
+                .from(students)
+                .where(baseWhereClause)
+            )[0]?.count ?? 0,
+          );
 
-    const rows = needsContactsJoin
+    // Page-based reads derive `total` from a window over the same filtered set
+    // instead of a second count scan; cursor reads stay count-free/page-relative.
+    let total = 0;
+    if (isCursorPaging && !query.skipCount) total = await countTotal();
+    const pageProjection =
+      !isCursorPaging && !query.skipCount
+        ? { ...STUDENT_COLUMNS_LIST, __listTotal: sql<number>`count(*) over ()::int` }
+        : STUDENT_COLUMNS_LIST;
+
+    const pageRows = needsContactsJoin
       ? await tx
           // STUDENT_COLUMNS_LIST omits `notes` to reduce bandwidth on list pages.
-          .select(STUDENT_COLUMNS_LIST)
+          .select(pageProjection)
           .from(students)
           .leftJoin(
             contacts,
@@ -84,12 +98,21 @@ export async function listStudentsPage(
           .limit(limit)
           .offset(offset)
       : await tx
-          .select(STUDENT_COLUMNS_LIST)
+          .select(pageProjection)
           .from(students)
           .where(whereClause)
           .orderBy(effectiveOrderBy)
           .limit(limit)
           .offset(offset);
+
+    if (!isCursorPaging && !query.skipCount) {
+      total = Number((pageRows[0] as { __listTotal?: number } | undefined)?.__listTotal ?? 0);
+      if (pageRows.length === 0 && page > 1) total = await countTotal();
+    }
+    const rows = pageRows.map((row) => {
+      const { __listTotal: _ignored, ...studentRow } = row as Record<string, unknown>;
+      return studentRow as (typeof pageRows)[number];
+    });
 
     const hydratedStudents = await hydrateStudentsList(tx, subdomain, rows);
     // Mirrors `listPageHelper.ts` exactly: with `skipCount` there is no count to compare

@@ -21,6 +21,8 @@ export const sessionsCommandMetricsSnapshotSchema = z
     totalClasses: z.number().int().nonnegative(),
     sessionsThisWeek: z.number().int().nonnegative(),
     sessionsLastWeek: z.number().int().nonnegative(),
+    /** Distinct class time windows scheduled for the workspace's today, e.g. `09:00 - 11:00`. */
+    todaySessionTimes: z.array(z.string()).optional(),
   })
   .strict();
 
@@ -35,6 +37,8 @@ export interface SessionsCommandMetricsSnapshot {
   totalClasses: number;
   sessionsThisWeek: number;
   sessionsLastWeek: number;
+  /** Distinct class time windows scheduled for today (report-banner summary). */
+  todaySessionTimes?: string[];
 }
 
 type SessionClassMetric = { enrolled?: number; capacity?: number };
