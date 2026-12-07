@@ -38,6 +38,8 @@ interface PinnedWidgetsGridProps {
   onTogglePin: (id: string) => void;
   onEditClick: (widget: CustomWidget) => void;
   onDeleteWidget: (id: string) => void;
+  onRestoreDefaults?: () => void;
+  hasMissingDefaults?: boolean;
   onSwitchToggle: (widget: CustomWidget) => void;
   t: TranslationFunction;
   renderWidget: (widget: CustomWidget, collections: ReportCollectionsSnapshot) => React.ReactNode;
@@ -49,6 +51,8 @@ export function PinnedWidgetsGrid({
   onTogglePin,
   onEditClick,
   onDeleteWidget,
+  onRestoreDefaults,
+  hasMissingDefaults = false,
   onSwitchToggle: _onSwitchToggle,
   renderWidget,
   t,
@@ -61,6 +65,13 @@ export function PinnedWidgetsGrid({
         icon={LayoutDashboard}
         variant="dashed"
         className="border-border/50 bg-card/10"
+        action={
+          hasMissingDefaults && onRestoreDefaults ? (
+            <Button type="button" variant="capsOutline" size="caps" onClick={onRestoreDefaults}>
+              Restore Default Widgets
+            </Button>
+          ) : undefined
+        }
       />
     );
   }

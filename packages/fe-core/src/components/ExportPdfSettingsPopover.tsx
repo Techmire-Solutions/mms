@@ -1,5 +1,6 @@
-import React from "react";
-import { CompactSegmentedControl } from "@mms/ui";
+import React, { useEffect } from "react";
+import { X } from "lucide-react";
+import { Button, CompactSegmentedControl } from "@mms/ui";
 import { FormSelect } from "./FormSelect";
 import { SectionLabel } from "@mms/ui";
 import { useTranslation } from "../i18n/index.js";
@@ -29,6 +30,7 @@ export interface ExportPdfSettingsPopoverProps {
   pageSize: string;
   onPageSizeChange: (pageSize: string) => void;
   placement?: "top" | "bottom";
+  onClose?: () => void;
   idPrefix?: string;
   className?: string;
 }
@@ -44,10 +46,21 @@ export function ExportPdfSettingsPopover({
   pageSize,
   onPageSizeChange,
   placement = "bottom",
+  onClose,
   idPrefix = "export",
   className,
 }: ExportPdfSettingsPopoverProps): React.JSX.Element | null {
   const { t } = useTranslation();
+
+  useEffect(() => {
+    if (!open || !onClose) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const pageSizeOptions = getStandardPageSizeOptions(t);
@@ -64,6 +77,21 @@ export function ExportPdfSettingsPopover({
         className,
       )}
     >
+      {onClose && (
+        <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
+          <SectionLabel weight="bold">{t("reports.export.settings")}</SectionLabel>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            aria-label={t("common.close")}
+            className="h-6 w-6 rounded-lg text-muted-foreground hover:text-foreground"
+          >
+            <X className="w-3.5 h-3.5" />
+          </Button>
+        </div>
+      )}
       <div className="space-y-1.5">
         <SectionLabel as="label" htmlFor={`${idPrefix}-orientation`} weight="bold">
           {t("reports.export.orientation")}
@@ -89,6 +117,17 @@ export function ExportPdfSettingsPopover({
           options={pageSizeOptions}
         />
       </div>
+      {onClose && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onClose}
+          className="w-full rounded-lg text-xs"
+        >
+          {t("common.close")}
+        </Button>
+      )}
     </div>
   );
 }
