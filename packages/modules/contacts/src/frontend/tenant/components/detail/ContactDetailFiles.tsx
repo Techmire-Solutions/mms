@@ -1,6 +1,6 @@
 import type React from "react";
 import type { ChangeEvent, RefObject } from "react";
-import { ExternalLink, FileText, Trash2 } from "lucide-react";
+import { Download, Eye, FileText, Trash2 } from "lucide-react";
 import { formatDate, type Contact } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { Button } from "@mms/ui";
@@ -9,6 +9,10 @@ import { DashedFileDropZone } from "@mms/ui/app/DashedFileDropZone";
 import { MESSAGING_ICON_BTN, MESSAGING_ICON_BTN_TONES } from "@mms/ui/app/messagingActionStyles";
 import { cn } from "@mms/ui";
 import { DetailCollectionEmpty } from "./contactDetailChannelHelpers.js";
+import {
+  CONTACT_ATTACHMENT_ACCEPT,
+  MAX_CONTACT_ATTACHMENT_MB,
+} from "../../hooks/useContactDetailAttachments.js";
 
 export interface ContactDetailFilesProps {
   contact: Contact;
@@ -38,25 +42,31 @@ export function ContactDetailFiles({
   return (
     <div className="space-y-6">
       {canPersistContact && (
-        <DashedFileDropZone
-          isDragging={isDragging}
-          onDraggingChange={onDraggingChange}
-          onFiles={onFiles}
-          onFileChange={onFileChange}
-          fileInputRef={fileInputRef}
-          isUploading={isUploading}
-          multiple
-          title={
-            isUploading
-              ? t("contacts.detail.uploading")
-              : t("contacts.detail.cloudStorageRepository")
-          }
-          description={t("contacts.detail.dragDropDocuments")}
-          inputAriaLabel={t("contacts.detail.cloudStorageRepository")}
-          inputId="contact-drawer-document-upload-input"
-          inputName="contactDocumentUpload"
-          browseLabel={t("contacts.detail.browseFiles")}
-        />
+        <div className="space-y-2">
+          <DashedFileDropZone
+            isDragging={isDragging}
+            onDraggingChange={onDraggingChange}
+            onFiles={onFiles}
+            onFileChange={onFileChange}
+            fileInputRef={fileInputRef}
+            isUploading={isUploading}
+            accept={CONTACT_ATTACHMENT_ACCEPT}
+            multiple
+            title={
+              isUploading
+                ? t("contacts.detail.uploading")
+                : t("contacts.detail.cloudStorageRepository")
+            }
+            description={t("contacts.detail.dragDropDocuments")}
+            inputAriaLabel={t("contacts.detail.cloudStorageRepository")}
+            inputId="contact-drawer-document-upload-input"
+            inputName="contactDocumentUpload"
+            browseLabel={t("contacts.detail.browseFiles")}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t("contacts.detail.uploadTerms", { maxMb: MAX_CONTACT_ATTACHMENT_MB })}
+          </p>
+        </div>
       )}
 
       <div className="space-y-3">
@@ -87,6 +97,19 @@ export function ContactDetailFiles({
                 <div className="flex items-center gap-1">
                   <a
                     href={file.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={t("contacts.detail.viewFile", { name: file.name })}
+                    className={cn(
+                      MESSAGING_ICON_BTN,
+                      MESSAGING_ICON_BTN_TONES.link,
+                      "flex items-center justify-center",
+                    )}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                  </a>
+                  <a
+                    href={file.url}
                     download={file.name}
                     aria-label={t("contacts.detail.downloadFile", { name: file.name })}
                     className={cn(
@@ -95,7 +118,7 @@ export function ContactDetailFiles({
                       "flex items-center justify-center",
                     )}
                   >
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <Download className="w-3.5 h-3.5" />
                   </a>
                   {canPersistContact && (
                     <Button

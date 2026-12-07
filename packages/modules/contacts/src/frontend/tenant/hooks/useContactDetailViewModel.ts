@@ -30,14 +30,21 @@ export function useContactDetailViewModel({
   const viewerRole = role ?? "";
   const { t } = useTranslation();
   const [contactState, setContactState] = useState<Contact>(initialContact);
+  const activeContactId = contactState?.id != null ? String(contactState.id) : undefined;
+  const { data: fullContact } = useContactById(activeContactId);
+
   const [prevInitialContact, setPrevInitialContact] = useState(initialContact);
   if (prevInitialContact !== initialContact) {
     setPrevInitialContact(initialContact);
-    setContactState(initialContact);
+    if (String(initialContact.id) !== String(contactState.id)) {
+      setContactState(initialContact);
+    } else if (!fullContact) {
+      setContactState((prev) => ({
+        ...initialContact,
+        attachments: initialContact.attachments ?? prev.attachments,
+      }));
+    }
   }
-
-  const activeContactId = contactState?.id != null ? String(contactState.id) : undefined;
-  const { data: fullContact } = useContactById(activeContactId);
 
   const [prevFullContact, setPrevFullContact] = useState(fullContact);
   if (prevFullContact !== fullContact) {
