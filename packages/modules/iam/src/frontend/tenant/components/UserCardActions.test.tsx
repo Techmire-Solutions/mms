@@ -29,7 +29,7 @@ const mockUser: SystemUser = {
 };
 
 describe("UserCardActions Component", () => {
-  it("renders view action button with localized label and aria-label", () => {
+  it("renders the card View control plus one 3-dot actions menu", () => {
     const html = renderToStaticMarkup(
       <UserCardActions
         user={mockUser}
@@ -45,13 +45,14 @@ describe("UserCardActions Component", () => {
     );
 
     expect(html).toContain("users.actionViewShort");
-    expect(html).toContain('aria-label="users.actionView:Admin User"');
-    expect(html).toContain('aria-label="users.actionEdit:Admin User"');
-    expect(html).toContain('aria-label="users.actionResetPassword:Admin User"');
-    expect(html).toContain('aria-label="users.trash.delete:Admin User"');
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain("common.actionsFor");
+    // Commands live in the menu, not as an inline icon row.
+    expect(html).not.toContain("users.actionEdit:Admin User");
+    expect(html).not.toContain("users.actionResetPassword:Admin User");
   });
 
-  it("renders restore action instead of delete when showDeleted is true", () => {
+  it("keeps the same actions menu for archived users", () => {
     const html = renderToStaticMarkup(
       <UserCardActions
         user={mockUser}
@@ -66,7 +67,7 @@ describe("UserCardActions Component", () => {
       />,
     );
 
-    expect(html).toContain('aria-label="users.trash.restore"');
-    expect(html).not.toContain('aria-label="users.actionEdit:Admin User"');
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).not.toContain("users.actionEdit:Admin User");
   });
 });

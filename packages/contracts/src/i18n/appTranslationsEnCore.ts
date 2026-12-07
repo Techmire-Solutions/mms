@@ -446,6 +446,7 @@ export const APP_TRANSLATIONS_EN_CORE = {
   "common.notAvailable": "N/A",
   "common.notSpecified": "Not specified",
   "common.notUnique": "Not unique",
+  "common.opensInNewTab": "Opens in a new tab",
   "common.optional": "Optional",
   "common.other": "Other",
   "common.previous": "Previous",

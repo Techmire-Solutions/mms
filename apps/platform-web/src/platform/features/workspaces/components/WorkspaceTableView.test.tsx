@@ -80,16 +80,16 @@ describe("WorkspaceTableView column sizing and overflow contract", () => {
     expect(heading?.className).not.toContain("text-balance");
   });
 
-  it("wraps WorkspaceRowActions buttons cleanly inside a wide overflow-clipped actions column", () => {
+  it("renders one 3-dot trigger inside the default-width actions column", () => {
     const html = renderTableHtml();
     const doc = new DOMParser().parseFromString(html, "text/html");
 
     const actionsCell = doc.querySelector("tbody tr td:last-child");
-    expect(actionsCell?.className).toContain("w-60");
-    expect(actionsCell?.className).toContain("overflow-hidden");
+    expect(actionsCell?.className).toContain("w-28");
 
-    const actionsWrapper = actionsCell?.firstElementChild;
-    expect(actionsWrapper?.className).toContain("flex-wrap");
+    const triggers = actionsCell?.querySelectorAll('button[aria-haspopup="menu"]');
+    expect(triggers?.length).toBe(1);
+    expect(triggers?.[0]?.getAttribute("aria-label")).toContain("common.actionsFor");
   });
 
   it("respects non-sortable descriptor fields such as requireEmailVerification", () => {

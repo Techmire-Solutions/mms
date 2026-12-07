@@ -1,16 +1,16 @@
 import React from "react";
-import { MoreHorizontal, Eye, ExternalLink } from "lucide-react";
+import { ExternalLink, Eye } from "lucide-react";
 import type { PlatformWorkspaceRow } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { usePlatformInspector } from "@/platform/features/shell/lib/PlatformInspectorContext";
-import { Button } from "@mms/ui";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@mms/ui";
+import { RowActionsMenu } from "@mms/ui/app/RowActionsMenu";
 import { tenantUrl } from "@/lib/config/tenantConfig";
 
 interface PlatformDashboardFleetRowMenuProps {
   row: PlatformWorkspaceRow;
 }
 
+/** Dashboard fleet row actions — the shared 3-dot menu. */
 export function PlatformDashboardFleetRowMenu({
   row,
 }: PlatformDashboardFleetRowMenuProps): React.JSX.Element {
@@ -18,20 +18,15 @@ export function PlatformDashboardFleetRowMenu({
   const { openInspector } = usePlatformInspector();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={MoreHorizontal}
-          className="min-w-11"
-          aria-label={t("common.actionsFor", { name: row.madrasaName })}
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48 rounded-xl">
-        <DropdownMenuItem
-          className="cursor-pointer text-xs font-semibold gap-2"
-          onSelect={() =>
+    <RowActionsMenu
+      triggerLabel={t("common.actionsFor", { name: row.madrasaName })}
+      newTabLabel={t("common.opensInNewTab")}
+      items={[
+        {
+          id: "inspect",
+          label: t("platform.inspectWorkspace"),
+          icon: Eye,
+          onSelect: () =>
             openInspector({
               kind: "workspace",
               subdomain: row.subdomain,
@@ -41,19 +36,15 @@ export function PlatformDashboardFleetRowMenu({
               adminEmail: row.adminEmail,
               adminName: row.adminName,
               adminGender: row.adminGender,
-            })
-          }
-        >
-          <Eye className="h-3.5 w-3.5" aria-hidden />
-          {t("platform.inspectWorkspace")}
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild className="cursor-pointer text-xs font-semibold gap-2">
-          <a href={tenantUrl(row.subdomain, "/")} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-            {t("platform.openWorkspace")}
-          </a>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+            }),
+        },
+        {
+          id: "open",
+          label: t("platform.openWorkspace"),
+          icon: ExternalLink,
+          href: tenantUrl(row.subdomain, "/"),
+        },
+      ]}
+    />
   );
 }

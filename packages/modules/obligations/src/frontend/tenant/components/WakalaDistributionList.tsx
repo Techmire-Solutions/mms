@@ -106,6 +106,7 @@ export function WakalaDistributionList({
       card={{ title: (d: any) => d.name }}
       renderRowActions={(d: any) => (
         <DataTableRowActions
+          triggerLabel={t("common.actionsFor", { name: d.name })}
           actions={[
             {
               id: "edit",

@@ -1,6 +1,24 @@
-import React from "react";
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+async function renderOpenMenu(ui: React.ReactElement): Promise<string> {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => root.render(ui));
+  const text = document.body.textContent ?? "";
+  await act(async () => root.unmount());
+  container.remove();
+  document.body.innerHTML = "";
+  return text;
+}
 import { PlatformAdminActionButtons } from "@/platform/features/users/components/admin/PlatformAdminActionButtons";
 import type { PlatformUserProfile } from "@mms/contracts";
 import {
@@ -41,7 +59,7 @@ const mockSuperUser: PlatformUserProfile = {
 };
 
 describe("PlatformAdminActionButtons Component", () => {
-  it("renders action buttons for admin role when the actor is a super-user", () => {
+  it("renders one 3-dot trigger with the operator name", () => {
     mockIsSuperUser = true;
     const html = renderToStaticMarkup(
       <PlatformAdminActionButtons
@@ -53,16 +71,37 @@ describe("PlatformAdminActionButtons Component", () => {
       />,
     );
 
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('aria-label="common.actionsFor"');
+    // Closed menu: no inline management buttons in the action cell.
+    expect(html).not.toContain("platform.editAdminAccess");
+    expect(html).not.toContain("platform.deleteAdmin");
+  });
+
+  it("shows verify, edit, status, and delete items to a super-user", async () => {
+    mockIsSuperUser = true;
+    const html = await renderOpenMenu(
+      <PlatformAdminActionButtons
+        open
+        admin={mockAdminUser}
+        onEditAccess={vi.fn()}
+        onToggleStatus={vi.fn()}
+        onDelete={vi.fn()}
+        onVerifyEmail={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain("users.actionVerifyEmail");
     expect(html).toContain("platform.editAdminAccess");
     expect(html).toContain("platform.disableAdmin");
     expect(html).toContain("platform.deleteAdmin");
-    expect(html).toContain("users.actionVerifyEmail");
   });
 
-  it("hides management actions from a non-super-user operator (verify email only)", () => {
+  it("hides management actions from a non-super-user operator (verify email only)", async () => {
     mockIsSuperUser = false;
-    const html = renderToStaticMarkup(
+    const html = await renderOpenMenu(
       <PlatformAdminActionButtons
+        open
         admin={mockAdminUser}
         onEditAccess={vi.fn()}
         onToggleStatus={vi.fn()}

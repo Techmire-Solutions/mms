@@ -231,6 +231,7 @@ export function SessionCompletionTab({
           row.status === "completed" &&
           (row.certificateIssuedAt || (canWrite && hasCriteria && Boolean(row.completedAt))) ? (
             <DataTableRowActions
+              triggerLabel={t("common.actionsFor", { name: row.studentName })}
               actions={[
                 {
                   id: "print",

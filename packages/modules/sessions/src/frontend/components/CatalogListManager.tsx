@@ -143,6 +143,7 @@ export function CatalogListManager({
           canWrite
             ? (row: any) => (
                 <DataTableRowActions
+                  triggerLabel={t("common.actionsFor", { name: row.name })}
                   actions={
                     row.deletedAt
                       ? [

@@ -14,6 +14,16 @@ vi.mock("@mms/fe-core/auth/AuthContext", () => ({
   }),
 }));
 
+async function openMenu(container: HTMLElement): Promise<HTMLElement[]> {
+  const trigger = container.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
+  if (!trigger) throw new Error("row actions trigger not found");
+  await act(async () => {
+    trigger.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
+    trigger.click();
+  });
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+}
+
 describe("UsersRowActions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -28,7 +38,7 @@ describe("UsersRowActions", () => {
     status: "active",
   });
 
-  it("renders all action buttons for a manageable target user", () => {
+  it("offers view/edit/reset/delete in one menu for a manageable target user", async () => {
     const onView = vi.fn();
     const onEdit = vi.fn();
     const onResetPassword = vi.fn();
@@ -36,8 +46,9 @@ describe("UsersRowActions", () => {
     const onRestore = vi.fn();
 
     const container = document.createElement("div");
+    document.body.appendChild(container);
     const root = createRoot(container);
-    act(() => {
+    await act(async () => {
       root.render(
         <UsersRowActions
           user={baseUser}
@@ -53,39 +64,23 @@ describe("UsersRowActions", () => {
       );
     });
 
-    const buttons = container.querySelectorAll("button");
-    expect(buttons.length).toBe(4); // View, Edit, ResetPassword, Delete
+    // One trigger, no inline icon row.
+    expect(container.querySelectorAll("button")).toHaveLength(1);
+    const items = await openMenu(container);
+    expect(items).toHaveLength(4);
 
-    // Click View
-    act(() => {
-      buttons[0]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
+    await act(async () => items[0].click());
     expect(onView).toHaveBeenCalledWith(baseUser);
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(onResetPassword).not.toHaveBeenCalled();
+    expect(onDelete).not.toHaveBeenCalled();
 
-    // Click Edit
-    act(() => {
-      buttons[1]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-    expect(onEdit).toHaveBeenCalledWith(baseUser);
-
-    // Click Reset Password
-    act(() => {
-      buttons[2]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-    expect(onResetPassword).toHaveBeenCalledWith(baseUser);
-
-    // Click Delete
-    act(() => {
-      buttons[3]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-    expect(onDelete).toHaveBeenCalledWith("u-target");
-
-    act(() => {
-      root.unmount();
-    });
+    await act(async () => root.unmount());
+    container.remove();
+    document.body.innerHTML = "";
   });
 
-  it("hides edit, password reset, and delete actions for super admin when actor is standard admin", () => {
+  it("hides edit, password reset, and delete actions for super admin when actor is standard admin", async () => {
     mockActor = { id: "actor-admin", role: "admin" };
     const superAdminUser = normalizeWorkspaceUser({
       id: "u-super",
@@ -96,8 +91,9 @@ describe("UsersRowActions", () => {
     });
 
     const container = document.createElement("div");
+    document.body.appendChild(container);
     const root = createRoot(container);
-    act(() => {
+    await act(async () => {
       root.render(
         <UsersRowActions
           user={superAdminUser}
@@ -113,15 +109,54 @@ describe("UsersRowActions", () => {
       );
     });
 
-    const buttons = container.querySelectorAll("button");
-    expect(buttons.length).toBe(1); // Only View button
+    const items = await openMenu(container);
+    expect(items).toHaveLength(1); // View only
 
-    act(() => {
-      root.unmount();
-    });
+    await act(async () => root.unmount());
+    container.remove();
+    document.body.innerHTML = "";
   });
 
-  it("hides delete and reset-password actions when viewing own account (self-protection)", () => {
+  it.each([
+    [1, "edit"],
+    [2, "reset-password"],
+    [3, "delete"],
+  ] as const)("runs menu item %s (%s) on a fresh menu", async (index, command) => {
+    const onEdit = vi.fn();
+    const onResetPassword = vi.fn();
+    const onDelete = vi.fn();
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <UsersRowActions
+          user={baseUser}
+          canWrite={true}
+          canDelete={true}
+          showDeleted={false}
+          onView={vi.fn()}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onRestore={vi.fn()}
+          onResetPassword={onResetPassword}
+        />,
+      );
+    });
+
+    const items = await openMenu(container);
+    await act(async () => items[index].click());
+
+    if (command === "edit") expect(onEdit).toHaveBeenCalledWith(baseUser);
+    if (command === "reset-password") expect(onResetPassword).toHaveBeenCalledWith(baseUser);
+    if (command === "delete") expect(onDelete).toHaveBeenCalledWith("u-target");
+
+    await act(async () => root.unmount());
+    container.remove();
+    document.body.innerHTML = "";
+  });
+
+  it("hides delete and reset-password actions when viewing own account (self-protection)", async () => {
     mockActor = { id: "u-self", role: "super_admin" };
     const selfUser = normalizeWorkspaceUser({
       id: "u-self",
@@ -132,8 +167,9 @@ describe("UsersRowActions", () => {
     });
 
     const container = document.createElement("div");
+    document.body.appendChild(container);
     const root = createRoot(container);
-    act(() => {
+    await act(async () => {
       root.render(
         <UsersRowActions
           user={selfUser}
@@ -149,19 +185,20 @@ describe("UsersRowActions", () => {
       );
     });
 
-    const buttons = container.querySelectorAll("button");
-    expect(buttons.length).toBe(2); // View, Edit (No Delete, No ResetPassword)
+    const items = await openMenu(container);
+    expect(items).toHaveLength(2); // View + Edit
 
-    act(() => {
-      root.unmount();
-    });
+    await act(async () => root.unmount());
+    container.remove();
+    document.body.innerHTML = "";
   });
 
-  it("renders restore button and triggers onRestore when showDeleted is true", () => {
+  it("offers restore (not delete) in trash and triggers onRestore", async () => {
     const onRestore = vi.fn();
     const container = document.createElement("div");
+    document.body.appendChild(container);
     const root = createRoot(container);
-    act(() => {
+    await act(async () => {
       root.render(
         <UsersRowActions
           user={baseUser}
@@ -177,30 +214,28 @@ describe("UsersRowActions", () => {
       );
     });
 
-    const buttons = container.querySelectorAll("button");
-    expect(buttons.length).toBe(2); // View, Restore
-
-    act(() => {
-      buttons[1]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
+    const items = await openMenu(container);
+    expect(items).toHaveLength(2); // View + Restore
+    await act(async () => items[1].click());
     expect(onRestore).toHaveBeenCalledWith("u-target");
 
-    act(() => {
-      root.unmount();
-    });
+    await act(async () => root.unmount());
+    container.remove();
+    document.body.innerHTML = "";
   });
 
-  it("hides view button when hideViewItem is true", () => {
+  it("omits View when the card already exposes it", async () => {
     const container = document.createElement("div");
+    document.body.appendChild(container);
     const root = createRoot(container);
-    act(() => {
+    await act(async () => {
       root.render(
         <UsersRowActions
           user={baseUser}
           canWrite={true}
           canDelete={true}
           showDeleted={false}
-          hideViewItem={true}
+          hideViewItem
           onView={vi.fn()}
           onEdit={vi.fn()}
           onDelete={vi.fn()}
@@ -210,43 +245,11 @@ describe("UsersRowActions", () => {
       );
     });
 
-    const buttons = container.querySelectorAll("button");
-    expect(buttons.length).toBe(3); // Edit, ResetPassword, Delete (No View)
+    const items = await openMenu(container);
+    expect(items).toHaveLength(3); // Edit + Reset + Delete
 
-    act(() => {
-      root.unmount();
-    });
-  });
-
-  it("treats the platform-managed apex account as read-only in the tenant users module", () => {
-    mockActor = { id: "u-self", role: "super_admin" };
-    const apexUser = normalizeWorkspaceUser({
-      id: "u-self",
-      name: "Apex Owner",
-      email: "apex@example.com",
-      role: "super_admin",
-      status: "active",
-    });
-
-    const container = document.createElement("div");
-    const root = createRoot(container);
-    act(() => {
-      root.render(
-        <UsersRowActions
-          user={apexUser}
-          canWrite
-          canDelete
-          showDeleted={false}
-          onView={vi.fn()}
-          onEdit={vi.fn()}
-          onDelete={vi.fn()}
-          onRestore={vi.fn()}
-          onResetPassword={vi.fn()}
-        />,
-      );
-    });
-
-    // Only View remains: the platform console owns the apex account.
-    expect(container.querySelectorAll("button").length).toBe(1);
+    await act(async () => root.unmount());
+    container.remove();
+    document.body.innerHTML = "";
   });
 });

@@ -1,7 +1,6 @@
-import React from "react";
+import type React from "react";
 import type { LucideIcon } from "lucide-react";
-import { Button } from "@mms/ui";
-import { cn } from "@mms/ui";
+import { RowActionsMenu } from "@mms/ui/app/RowActionsMenu";
 
 export interface DataTableRowAction {
   id: string;
@@ -14,35 +13,42 @@ export interface DataTableRowAction {
   hidden?: boolean;
 }
 
-/** Inline icon actions for a table row or card footer (44×44 touch targets). */
+/**
+ * Table/card row actions for `DataTable` consumers — a thin adapter over the shared
+ * {@link RowActionsMenu}: one 3-dot trigger per row, never an inline icon row.
+ *
+ * `triggerLabel` must name the row (`common.actionsFor` + record name) so the
+ * overflow button is distinguishable out of context.
+ */
 export function DataTableRowActions({
   actions,
+  triggerLabel,
+  open,
+  triggerVariant = "table",
 }: {
   actions: readonly DataTableRowAction[];
-}): React.JSX.Element {
+  triggerLabel: string;
+  /** Optional controlled open state (tests/programmatic menus). */
+  open?: boolean;
+  /** Trigger chrome context. Default `table`. */
+  triggerVariant?: "table" | "card";
+}): React.JSX.Element | null {
   return (
-    <div className="flex items-center justify-end gap-1">
-      {actions
-        .filter((action) => !action.hidden)
-        .map(({ id, label, icon: Icon, onClick, tone = "default", disabled }) => (
-          <Button
-            key={id}
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onClick}
-            disabled={disabled}
-            aria-label={label}
-            className={cn(
-              "min-h-11 min-w-11 p-0 cursor-pointer",
-              tone === "destructive"
-                ? "hover:bg-destructive/10 hover:text-destructive"
-                : "hover:text-primary",
-            )}
-          >
-            <Icon className="size-4" aria-hidden="true" />
-          </Button>
-        ))}
-    </div>
+    <RowActionsMenu
+      open={open}
+      triggerLabel={triggerLabel}
+      triggerVariant={triggerVariant}
+      items={actions.map(
+        ({ id, label, icon: Icon, onClick, tone = "default", disabled, hidden }) => ({
+          id,
+          label,
+          icon: Icon,
+          onSelect: onClick,
+          tone,
+          disabled,
+          hidden,
+        }),
+      )}
+    />
   );
 }

@@ -1,8 +1,11 @@
 import React from "react";
 import { Blocks, ExternalLink, KeyRound, Pencil, Trash2, UserPlus } from "lucide-react";
-import { Button } from "@mms/ui";
-import { Switch } from "@mms/ui";
-import { Label } from "@mms/ui";
+import { Label, Switch } from "@mms/ui";
+import {
+  ROW_ACTIONS_CARD_TRIGGER_CLASS,
+  RowActionsMenu,
+  type RowActionItem,
+} from "@mms/ui/app/RowActionsMenu";
 import { useTranslation } from "@mms/fe-core/i18n";
 
 interface WorkspaceRowActionsProps {
@@ -22,6 +25,11 @@ interface WorkspaceRowActionsProps {
   onOpenRename?: () => void;
 }
 
+/**
+ * Workspace row/card actions — one shared 3-dot menu. The table cell holds only the
+ * menu trigger; the card footer keeps the enable / email-verification switches and
+ * places the trigger after them.
+ */
 export function WorkspaceRowActions({
   subdomain,
   enabled,
@@ -40,93 +48,74 @@ export function WorkspaceRowActions({
 }: WorkspaceRowActionsProps): React.JSX.Element {
   const { t } = useTranslation();
 
-  const actionButtons = (
-    <div className="flex flex-wrap items-center gap-1.5 justify-end">
-      <Button
-        asChild
-        variant="outline"
-        size="sm"
-        className="min-h-11 px-3.5 text-xs font-bold gap-1.5 rounded-xl shadow-2xs hover:bg-primary/10 hover:text-primary hover:border-primary/40 transition-all cursor-pointer"
-      >
-        <a
-          href={tenantLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`${t("platform.openWorkspace")} ${subdomain}`}
-        >
-          <ExternalLink className="w-3.5 h-3.5" aria-hidden />
-          {t("platform.openWorkspace")}
-        </a>
-      </Button>
+  const items: RowActionItem[] = [
+    {
+      id: "open",
+      label: t("platform.openWorkspace"),
+      icon: ExternalLink,
+      href: tenantLink,
+    },
+    {
+      id: "modules",
+      label: t("platform.modulesTitle"),
+      icon: Blocks,
+      disabled: busy,
+      onSelect: onOpenModules,
+    },
+  ];
 
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={busy}
-        onClick={onOpenModules}
-        icon={Blocks}
-        className="min-w-11 text-muted-foreground hover:text-primary hover:bg-primary/10"
-        title={`${t("platform.modulesTitle")} (${subdomain})`}
-        aria-label={`${t("platform.modulesTitle")} (${subdomain})`}
-      />
+  if (onOpenCreateAdmin) {
+    items.push({
+      id: "create-admin",
+      label: t("platform.tooltipCreateAdmin", { subdomain }),
+      icon: UserPlus,
+      disabled: busy,
+      onSelect: onOpenCreateAdmin,
+    });
+  }
 
-      {onOpenCreateAdmin ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={busy}
-          onClick={onOpenCreateAdmin}
-          icon={UserPlus}
-          className="min-w-11 text-muted-foreground hover:text-success hover:bg-success/10"
-          title={t("platform.tooltipCreateAdmin", { subdomain })}
-          aria-label={t("platform.tooltipCreateAdmin", { subdomain })}
-        />
-      ) : null}
+  if (onOpenResetPassword) {
+    items.push({
+      id: "reset-password",
+      label: t("platform.tooltipResetPassword", { subdomain }),
+      icon: KeyRound,
+      disabled: busy,
+      onSelect: onOpenResetPassword,
+    });
+  }
 
-      {onOpenResetPassword ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={busy}
-          onClick={onOpenResetPassword}
-          icon={KeyRound}
-          className="min-w-11 text-muted-foreground hover:text-warning hover:bg-warning/10"
-          title={t("platform.tooltipResetPassword", { subdomain })}
-          aria-label={t("platform.tooltipResetPassword", { subdomain })}
-        />
-      ) : null}
+  if (onOpenRename) {
+    items.push({
+      id: "rename",
+      label: t("platform.renameWorkspace"),
+      icon: Pencil,
+      disabled: busy,
+      onSelect: onOpenRename,
+    });
+  }
 
-      {onOpenRename ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={busy}
-          onClick={onOpenRename}
-          icon={Pencil}
-          className="min-w-11 text-muted-foreground hover:text-primary hover:bg-primary/10"
-          title={`${t("platform.renameWorkspace")} (${subdomain})`}
-          aria-label={`${t("platform.renameWorkspace")} (${subdomain})`}
-        />
-      ) : null}
+  if (onOpenDelete) {
+    items.push({
+      id: "delete",
+      label: t("platform.deleteWorkspace"),
+      icon: Trash2,
+      tone: "destructive",
+      disabled: busy || deletePending,
+      onSelect: onOpenDelete,
+    });
+  }
 
-      {onOpenDelete ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={busy || deletePending}
-          onClick={onOpenDelete}
-          icon={Trash2}
-          className="min-w-11 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-          title={`${t("platform.deleteWorkspace")} (${subdomain})`}
-          aria-label={`${t("platform.deleteWorkspace")} (${subdomain})`}
-        />
-      ) : null}
-    </div>
+  const menu = (
+    <RowActionsMenu
+      triggerLabel={t("common.actionsFor", { name: subdomain })}
+      triggerVariant={variant === "card" ? "card" : "table"}
+      triggerClassName={variant === "card" ? ROW_ACTIONS_CARD_TRIGGER_CLASS : undefined}
+      newTabLabel={t("common.opensInNewTab")}
+      items={items}
+    />
   );
 
-  if (variant === "table") {
-    return actionButtons;
-  }
+  if (variant === "table") return menu;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border/40">
@@ -170,7 +159,7 @@ export function WorkspaceRowActions({
         )}
       </div>
 
-      <div className="w-full sm:w-auto">{actionButtons}</div>
+      <div className="w-full sm:w-auto flex items-center justify-end">{menu}</div>
     </div>
   );
 }

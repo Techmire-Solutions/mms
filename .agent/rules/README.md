@@ -85,6 +85,7 @@ in the enforcement registry below are how the norm is actually held.
 | Page surface triad (directory / detail / write) | `mms-module-architecture.md` §0 | `mms-module-page` · `mms-module-work` · `mms-form-architecture` |
 | Work directory, drawer, trash UX | `mms-module-architecture.md` | `mms-module-work` · `ui-ux-pro-max` |
 | Directory & catalog table header (one toolbar) | `mms-module-architecture.md` §2 | `mms-module-work` · `mms-module-setup` · `mms-shared-ui` |
+| Row & card action menus (one 3-dot menu) | `mms-module-architecture.md` §3 | `mms-module-work` · `mms-shared-ui` |
 | Setup tier, preferences, sub-tabs | `mms-module-architecture.md` | `mms-module-setup` |
 | Field/tab registry and guards | `mms-fields.md` | `mms-fields-registry` |
 | Forms, FormModal, write schemas, uploads | `mms-form-architecture.md` | `mms-form-architecture` · `ui-ux-pro-max` |
@@ -177,6 +178,7 @@ Update this table in the same change that adds or removes a check.
 | Work directory convergence (selection SSOT, two-layer bulk chrome, no dead adapters) | `pnpm run check:work-directory` | ratchet |
 | Gold table header on every directory and catalog (one composition: Search, Filters, Show Deleted, View toggle, Columns; no IO/density/pill rows/header variants) | `ModuleWorkToolbar` contract tests (prop-key type + rendered order, Sessions = reference) + `pnpm run check:work-directory` (gold toolbar surface) | test + ratchet |
 | Retired table-header wrappers (`WorkTaskToolbar`, `WorkListFiltersScaffold`) stay deleted across apps and modules | `pnpm run check:work-directory` (retired-wrapper scan) | ratchet |
+| One 3-dot action menu per row/card (no inline action rows, bespoke overflow triggers, or custom action-column widths) | `pnpm run check:work-directory` (3-dot action-menu invariants) + `RowActionsMenu`/`DataTableRowActions` contract tests | ratchet + test |
 | Data tables use `DataTable` / `WorkBatchTable` (no hand-rolled `<Table>` outside the report/ledger allowlist) | `pnpm run check:work-directory` | ratchet |
 | Every table column is sized by a content `kind` (`MODULE_COLUMN_KIND_WIDTHS`) or explicit `width`; stale stored widths floor at the kind minimum | `pnpm run check:work-directory` (column literals) + `packages/contracts/src/__tests__/moduleColumnRegistryKinds.test.ts` (Work registries) | ratchet + test |
 | Shared UI component governance (zero duplicate components across consoles, `@mms/ui` SSOT, zero orphaned imports) | `mms-shared-ui.md` (norm) + `pnpm run check:shared-ui` (CI + pre-PR gate) | rule + ratchet |

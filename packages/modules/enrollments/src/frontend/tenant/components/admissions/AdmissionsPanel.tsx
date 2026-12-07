@@ -224,6 +224,7 @@ export function AdmissionsPanel({ canWrite }: { canWrite: boolean }): React.JSX.
             ? (row: any) =>
                 row.status === "approved" ? null : (
                   <DataTableRowActions
+                    triggerLabel={t("common.actionsFor", { name: row.fullName })}
                     actions={[
                       {
                         id: "approve",

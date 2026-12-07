@@ -154,9 +154,14 @@ test.describe.serial(
       // change lands in the console database immediately.
       const renamedMadrasa = "Renamed Madrasa (E2E)";
       await page.getByRole("searchbox", { name: /search/i }).fill(subdomain);
-      const renameBtn = page.getByRole("button", { name: `Rename Madrasa (${subdomain})` }).first();
-      await expect(renameBtn).toBeVisible({ timeout: 20_000 });
-      await renameBtn.click();
+      const rowActions = page
+        .getByRole("button", { name: new RegExp(`Actions for .*${subdomain}`, "i") })
+        .first();
+      await expect(rowActions).toBeVisible({ timeout: 20_000 });
+      await rowActions.click();
+      const renameItem = page.getByRole("menuitem", { name: /Rename Madrasa/i }).first();
+      await expect(renameItem).toBeVisible({ timeout: 10_000 });
+      await renameItem.click();
       await page.fill('input[name="madrasaName"]', renamedMadrasa);
       await page.keyboard.press("Enter");
       await expect(page.getByRole("heading", { name: renamedMadrasa })).toBeVisible({

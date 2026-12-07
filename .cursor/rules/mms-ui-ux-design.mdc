@@ -43,6 +43,7 @@ alwaysApply: false
 ## 5. Data Tables, Live Regions & Contrast Modes
 - **Table Semantics:** Real `<table>` elements with `<th scope="col|row">` and `<caption>`. Styling `<div>` grids into tables is banned. Sort headers set `aria-sort="ascending|descending|none"`.
 - **Table Header (one composition):** every directory and catalog uses the same shared table header — `ModuleWorkToolbar` via `DataTable` (Search · Filters · Show Deleted | View · Columns). The control contract, banned controls and IO placement are owned by `mms-module-architecture.mdc` §2; do not restate or vary them per surface.
+- **Row Actions (one menu):** every row/card exposes a single 3-dot overflow trigger from the shared row-actions menu (`mms-module-architecture.mdc` §3). The trigger names the record; command items are buttons, destinations are anchors; destructive items are last and separated; the menu flips at viewport edges and returns focus to its trigger.
 - **Virtualization:** All directories and tables rendering > 30 items must use virtual scrolling via `@tanstack/react-virtual` (`mms-performance.mdc`).
 - **Live Regions:** Background progress, save confirmations, and filter result counts expose `aria-live="polite"` (`role="status"`); busy containers set `aria-busy="true"`.
 - **Contrast & Reading Order:** Support `prefers-contrast` and `forced-colors`. DOM order must match RTL visual reading order; positive `tabindex` is banned.

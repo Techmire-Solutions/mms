@@ -53,15 +53,20 @@ describe("MessagingTemplateActionButtons", () => {
       root.unmount();
     });
     container.remove();
+    document.body.innerHTML = "";
     vi.clearAllMocks();
   });
 
-  it("renders copy button and dispatches onCopy with body", async () => {
-    const onCopy = vi.fn();
+  function menuItems(): HTMLElement[] {
+    return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  }
 
+  it("offers copy as a menu command and dispatches onCopy with the body", async () => {
+    const onCopy = vi.fn();
     await act(async () => {
       root.render(
         <MessagingTemplateActionButtons
+          open
           template={systemTemplate}
           canWrite={false}
           onCopy={onCopy}
@@ -72,24 +77,21 @@ describe("MessagingTemplateActionButtons", () => {
       );
     });
 
-    const copyBtn = container.querySelector("button[aria-label='messaging.copyTemplate']");
-    expect(copyBtn).toBeDefined();
-
+    const copyItem = menuItems().find((item) => item.textContent === "messaging.copyTemplate");
+    expect(copyItem).toBeDefined();
     await act(async () => {
-      (copyBtn as HTMLButtonElement)?.click();
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      copyItem!.click();
     });
 
     expect(onCopy).toHaveBeenCalledWith("Welcome to MMS!");
-    expect(container.textContent).toContain("messaging.tagSystem");
   });
 
-  it("renders duplicate button when canWrite is true", async () => {
+  it("offers duplicate when canWrite is true", async () => {
     const onDuplicate = vi.fn();
-
     await act(async () => {
       root.render(
         <MessagingTemplateActionButtons
+          open
           template={systemTemplate}
           canWrite={true}
           onCopy={vi.fn()}
@@ -100,20 +102,22 @@ describe("MessagingTemplateActionButtons", () => {
       );
     });
 
-    const dupBtn = container.querySelector("button[aria-label='messaging.duplicateTemplate']");
-    expect(dupBtn).toBeDefined();
-
+    const duplicateItem = menuItems().find(
+      (item) => item.textContent === "messaging.duplicateTemplate",
+    );
+    expect(duplicateItem).toBeDefined();
     await act(async () => {
-      (dupBtn as HTMLButtonElement)?.click();
+      duplicateItem!.click();
     });
 
     expect(onDuplicate).toHaveBeenCalledWith(systemTemplate);
   });
 
-  it("does not tag a custom template as system for read-only viewers", async () => {
+  it("keeps read-only custom templates to copy only", async () => {
     await act(async () => {
       root.render(
         <MessagingTemplateActionButtons
+          open
           template={customTemplate}
           canWrite={false}
           onCopy={vi.fn()}
@@ -124,20 +128,17 @@ describe("MessagingTemplateActionButtons", () => {
       );
     });
 
-    // Only non-custom templates carry the SYSTEM tag; a read-only role simply
-    // gets no edit/delete actions for a custom one.
-    expect(container.textContent).not.toContain("messaging.tagSystem");
-    expect(container.querySelector("button[aria-label='common.edit']")).toBeNull();
-    expect(container.querySelector("button[aria-label='common.delete']")).toBeNull();
+    expect(menuItems().map((item) => item.textContent)).toEqual(["messaging.copyTemplate"]);
+    expect(document.body.textContent).not.toContain("messaging.tagSystem");
   });
 
-  it("renders edit and delete buttons for custom templates when canWrite is true", async () => {
+  it("adds edit and destructive delete for custom templates when canWrite is true", async () => {
     const onEdit = vi.fn();
     const onDeleteRequest = vi.fn();
-
     await act(async () => {
       root.render(
         <MessagingTemplateActionButtons
+          open
           template={customTemplate}
           canWrite={true}
           onCopy={vi.fn()}
@@ -148,19 +149,19 @@ describe("MessagingTemplateActionButtons", () => {
       );
     });
 
-    const editBtn = container.querySelector("button[aria-label='common.edit']");
-    const deleteBtn = container.querySelector("button[aria-label='common.delete']");
-
-    expect(editBtn).toBeDefined();
-    expect(deleteBtn).toBeDefined();
+    const editItem = menuItems().find((item) => item.textContent === "common.edit");
+    const deleteItem = menuItems().find((item) => item.textContent === "common.delete");
+    expect(editItem).toBeDefined();
+    expect(deleteItem).toBeDefined();
+    expect(deleteItem?.getAttribute("data-variant")).toBe("destructive");
 
     await act(async () => {
-      (editBtn as HTMLButtonElement)?.click();
+      editItem!.click();
     });
     expect(onEdit).toHaveBeenCalledWith(customTemplate);
 
     await act(async () => {
-      (deleteBtn as HTMLButtonElement)?.click();
+      deleteItem!.click();
     });
     expect(onDeleteRequest).toHaveBeenCalledWith("custom_reminder");
   });

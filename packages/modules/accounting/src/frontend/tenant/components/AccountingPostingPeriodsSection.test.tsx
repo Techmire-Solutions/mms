@@ -65,8 +65,9 @@ describe("AccountingPostingPeriodsSection", () => {
     expect(html).toContain("accounting.settings.postingPeriods.title");
     expect(html).toContain("Nov 2026");
     expect(html).toContain("Oct 2026");
-    expect(html).toContain("accounting.settings.postingPeriods.close");
-    expect(html).toContain("accounting.settings.postingPeriods.reopen");
+    // Close/reopen is a menu command, not an inline action button.
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).not.toContain("accounting.settings.postingPeriods.close");
   });
 });
 

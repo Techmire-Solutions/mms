@@ -115,6 +115,7 @@ export function RegistrationLinksTab({
         card={{ title: (row: any) => row.title || session.name, badge }}
         renderRowActions={(row: any) => (
           <DataTableRowActions
+            triggerLabel={t("common.actionsFor", { name: row.title || session.name })}
             actions={[
               {
                 id: "copy",

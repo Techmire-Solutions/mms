@@ -20,6 +20,7 @@
     "./app/IntegrationPanels/types": "./src/app/IntegrationPanels/types.ts",
     "./app/LazyDeferredView": "./src/app/LazyDeferredView.tsx",
     "./app/ModuleRowActionsMenu": "./src/app/ModuleRowActionsMenu.tsx",
+    "./app/RowActionsMenu": "./src/app/RowActionsMenu.tsx",
     "./app/ModuleTableFooterCount": "./src/app/ModuleTableFooterCount.tsx",
     "./app/ModuleWorkDirectoryEmpty": "./src/app/ModuleWorkDirectoryEmpty.tsx",
     "./app/PageHeader": "./src/app/PageHeader.tsx",

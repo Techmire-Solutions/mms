@@ -92,16 +92,17 @@ describe("ObligationCollectionsListCards", () => {
     expect(html).not.toContain("obligations.columns.receivedDate");
   });
 
-  it("renders print button when showDeleted=false", () => {
+  it("keeps print inside the row-actions menu instead of a visible card button", () => {
     const html = renderToStaticMarkup(<ObligationCollectionsListCards {...baseProps} />);
-    expect(html).toContain("obligations.actions.printShort");
+    // Print is an overflow-menu item owned by ObligationCollectionRowActions.
+    expect(html).toContain('data-testid="row-actions"');
+    expect(html).not.toContain("obligations.actions.printShort");
   });
 
-  it("hides print button when showDeleted=true", () => {
+  it("keeps card actions menu-only in trash mode too", () => {
     const html = renderToStaticMarkup(
       <ObligationCollectionsListCards {...baseProps} showDeleted={true} />,
     );
-    // Print button hidden in trash mode
     expect(html).not.toContain("obligations.actions.printShort");
   });
 

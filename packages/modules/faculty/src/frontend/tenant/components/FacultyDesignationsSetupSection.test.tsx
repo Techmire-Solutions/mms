@@ -9,6 +9,18 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+async function openRowMenu(container: HTMLElement, rowText: string): Promise<void> {
+  const row = [...container.querySelectorAll("tbody tr")].find((tr) =>
+    tr.textContent?.includes(rowText),
+  );
+  const trigger = row?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
+  if (!trigger) throw new Error(`row actions trigger not found for ${rowText}`);
+  await act(async () => {
+    trigger.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
+    trigger.click();
+  });
+}
+
 const mockSaveMutateAsync = vi.fn().mockResolvedValue({
   id: "des-3",
   name: "Teaching Assistant",
@@ -159,13 +171,14 @@ describe("FacultyDesignationsSetupSection", () => {
       root.render(<FacultyDesignationsSetupSection />);
     });
 
-    const editBtn = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="common.edit Head of Faculty"]',
+    await openRowMenu(container, "Head of Faculty");
+    const editItem = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (item) => item.textContent === "common.edit Head of Faculty",
     );
-    expect(editBtn).not.toBeNull();
+    expect(editItem).toBeDefined();
 
     await act(async () => {
-      editBtn!.click();
+      editItem!.click();
     });
 
     const modalInput = document.querySelector<HTMLInputElement>("#modal-designation-name");

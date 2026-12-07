@@ -1,7 +1,4 @@
 import React from "react";
-import { Printer } from "lucide-react";
-import { Button } from "@mms/ui";
-import { MODULE_ROW_ACTIONS_TRIGGER_CLASS } from "@mms/ui/app/ModuleRowActionsMenu";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { ObligationCollectionRowActions } from "./ObligationCollectionRowActions";
 import { WorkBatchTable } from "@mms/fe-core/components/WorkBatchTable";
@@ -93,32 +90,17 @@ export function ObligationCollectionsListDesktopTable(
       }
       columnResize={{ getColumnWidth: (key: any) => getColumnWidth?.(key), onColumnResize }}
       renderRowActions={(collection: any) => (
-        <div className="flex items-center gap-1 justify-end">
-          {!showDeleted && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 touch-target-coarse"
-              onClick={() => onPrint(collection)}
-              aria-label={t("obligations.actions.printShort")}
-              title={t("obligations.actions.printShort")}
-            >
-              <Printer className="w-4 h-4" />
-            </Button>
-          )}
-          <ObligationCollectionRowActions
-            collection={collection}
-            canWrite={canWrite}
-            canDelete={canDelete}
-            showDeleted={showDeleted}
-            onView={onView}
-            onPrint={onPrint}
-            onMessage={onMessage}
-            onViewVoucher={onViewVoucher}
-            onTrashAction={onTrashAction}
-            triggerClassName={MODULE_ROW_ACTIONS_TRIGGER_CLASS}
-          />
-        </div>
+        <ObligationCollectionRowActions
+          collection={collection}
+          canWrite={canWrite}
+          canDelete={canDelete}
+          showDeleted={showDeleted}
+          onView={onView}
+          onPrint={onPrint}
+          onMessage={onMessage}
+          onViewVoucher={onViewVoucher}
+          onTrashAction={onTrashAction}
+        />
       )}
     />
   );

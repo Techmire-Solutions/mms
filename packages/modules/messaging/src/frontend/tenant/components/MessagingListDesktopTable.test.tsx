@@ -105,7 +105,7 @@ describe("MessagingListDesktopTable", () => {
     expect(container.textContent).toContain("Fatima Noor");
     expect(container.textContent).toContain("Welcome to MMS parent orientation");
     expect(container.textContent).toContain("Holiday Notice");
-    expect(container.textContent).toContain("messaging.resend");
+    expect(container.querySelector('button[aria-haspopup="menu"]')).not.toBeNull();
     expect(container.textContent).toContain("1 selected");
 
     // Mixed-script bodies resolve their own direction inside the table cell.
@@ -149,18 +149,20 @@ describe("MessagingListDesktopTable", () => {
       );
     });
 
-    const resendButtons = container.querySelectorAll("button");
-    const resendBtn = Array.from(resendButtons).find((btn) =>
-      btn.textContent?.includes("messaging.resend"),
+    const triggers = container.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="menu"]');
+    expect(triggers.length).toBeGreaterThan(0);
+    await act(async () => {
+      triggers[0].dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
+      triggers[0].click();
+    });
+    const resendItem = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (item) => item.textContent === "messaging.resend",
     );
-    expect(resendBtn).toBeDefined();
-
-    if (resendBtn) {
-      await act(async () => {
-        resendBtn.click();
-      });
-      expect(onResendLog).toHaveBeenCalled();
-    }
+    expect(resendItem).toBeDefined();
+    await act(async () => {
+      resendItem!.click();
+    });
+    expect(onResendLog).toHaveBeenCalled();
   });
 
   it("keeps hover-only row controls keyboard-visible and correctly labelled", async () => {
@@ -246,15 +248,21 @@ describe("MessagingListDesktopTable", () => {
       );
     });
 
-    const viewButtons = Array.from(container.querySelectorAll("button")).filter(
-      (button) => button.getAttribute("aria-label") === "messaging.viewLogAria",
-    );
-    expect(viewButtons).toHaveLength(mockLogs.length);
+    const triggers = container.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="menu"]');
+    expect(triggers).toHaveLength(mockLogs.length);
     // No resend affordance without messaging.write.
     expect(container.textContent).not.toContain("messaging.resend");
 
     await act(async () => {
-      viewButtons[0]?.click();
+      triggers[0].dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
+      triggers[0].click();
+    });
+    const viewItem = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (item) => item.textContent === "common.details",
+    );
+    expect(viewItem).toBeDefined();
+    await act(async () => {
+      viewItem!.click();
     });
     expect(onViewLog).toHaveBeenCalledWith(mockLogs[0]);
   });

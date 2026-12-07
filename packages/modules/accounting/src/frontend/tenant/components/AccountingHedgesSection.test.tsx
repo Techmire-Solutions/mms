@@ -54,18 +54,17 @@ vi.mock("../hooks/useHedges", () => ({
 }));
 
 describe("AccountingHedgesSection", () => {
-  it("given an active and a settled cash flow hedge, should offer value/settle and reclassify respectively", () => {
+  it("given an active and a settled cash flow hedge, should expose one 3-dot menu per row", () => {
     // Arrange / Act
     const html = renderToStaticMarkup(<AccountingHedgesSection accounts={[]} canEdit />);
 
     // Assert
     expect(html).toContain("Hedge active");
-    expect(html).toContain("accounting.settings.hedges.value");
-    expect(html).toContain("accounting.settings.hedges.settle");
-    // IFRS 9.6.5.6: an active hedge can be discontinued, and a settled or
-    // discontinued cash flow hedge can reclassify its reserve.
-    expect(html).toContain("accounting.settings.hedges.discontinue");
-    expect(html).toContain("accounting.settings.hedges.reclassify");
+    // Hedge commands (value/settle/discontinue/reclassify) live in the shared menu,
+    // never as inline action buttons.
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).not.toContain("accounting.settings.hedges.value");
+    expect(html).not.toContain("accounting.settings.hedges.settle");
   });
 
   it("given a view-only user, should hide every hedge action", () => {
@@ -74,6 +73,6 @@ describe("AccountingHedgesSection", () => {
 
     // Assert
     expect(html).not.toContain("accounting.settings.hedges.designate");
-    expect(html).not.toContain("accounting.settings.hedges.value");
+    expect(html).not.toContain('aria-haspopup="menu"');
   });
 });

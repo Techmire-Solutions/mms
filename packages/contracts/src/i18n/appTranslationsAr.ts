@@ -2004,6 +2004,7 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "common.notAvailable": "غير متاح",
   "common.notSpecified": "غير محدد",
   "common.notUnique": "غير فريد",
+  "common.opensInNewTab": "يفتح في علامة تبويب جديدة",
   "common.optional": "اختياري",
   "common.other": "أخرى",
   "common.previous": "السابق",

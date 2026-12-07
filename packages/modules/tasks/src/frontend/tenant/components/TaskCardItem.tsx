@@ -131,7 +131,14 @@ export function TaskCardItem({
           ) : null}
         </DirectoryCardMetaGrid>
       }
-      overflowActions={actions.length > 0 ? <DataTableRowActions actions={actions} /> : null}
+      overflowActions={
+        actions.length > 0 ? (
+          <DataTableRowActions
+            triggerLabel={t("common.actionsFor", { name: task.title })}
+            actions={actions}
+          />
+        ) : null
+      }
     />
   );
 }
