@@ -11,6 +11,7 @@ import {
   Heart,
   FolderKanban,
   Landmark,
+  FileText,
 } from "lucide-react";
 import {
   canViewContactTab,
@@ -32,6 +33,7 @@ export const SYSTEM_TAB_ICONS: Record<string, ComponentType> = {
   skills: Award,
   relationship: Heart,
   bankDetails: Landmark,
+  files: FileText,
 };
 
 export function computeContactTabErrorCounts(
@@ -85,7 +87,7 @@ export function buildContactFormVisibleTabs({
           isSystem: true,
         }));
 
-  return canonicalTabs
+  const baseTabs = canonicalTabs
     .filter((tab) => tab.enabled !== false)
     .filter((tab) => enabledTabIds.has(tab.key))
     .filter((tab) => !viewerRole || canViewContactTab(viewerRole, tab))
@@ -102,6 +104,18 @@ export function buildContactFormVisibleTabs({
         tone: hasErrors ? ("destructive" as const) : undefined,
       };
     });
+
+  const filesCount = collectionCounts.files ?? 0;
+  return [
+    ...baseTabs,
+    {
+      key: "files",
+      icon: FileText,
+      label: t("contacts.detail.tabFiles"),
+      badge: filesCount > 0 ? filesCount : undefined,
+      tone: undefined,
+    },
+  ];
 }
 
 export interface ContactValidationSummaryItem {

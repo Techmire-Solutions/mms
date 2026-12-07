@@ -63,7 +63,7 @@ describe("buildContactFormVisibleTabs", () => {
       t,
     });
 
-    expect(tabs.map((tab) => tab.key)).toEqual(["hobbies", "basic"]);
+    expect(tabs.map((tab) => tab.key)).toEqual(["hobbies", "basic", "files"]);
     expect(tabs[0]?.label).toBe("Hobbies");
     expect(tabs[0]?.badge).toBe(2);
   });
@@ -78,6 +78,6 @@ describe("buildContactFormVisibleTabs", () => {
       t,
     });
 
-    expect(tabs.map((tab) => tab.key)).toEqual(["basic"]);
+    expect(tabs.map((tab) => tab.key)).toEqual(["basic", "files"]);
   });
 });
