@@ -1,4 +1,4 @@
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { applyTitleCaseRecursive } from "@mms/contracts";
 import { withTenant, withTenantRead } from "@mms/db/context";
 import { enableIncludeDeleted } from "@mms/db/soft-delete";
@@ -98,13 +98,6 @@ export async function insertTenantUserRow(
   await invalidateMultiTierCache({ tenantId: tenant, domain: "users", key: columns.id });
 }
 
-export function toNaiveTimestamp(date: Date): string {
-  const pad = (value: number, width = 2): string => String(value).padStart(width, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
-}
-
 /**
  * Updates a single active tenant user row inside `withTenant`, with optional
  * optimistic concurrency check (`expectedUpdatedAt`). Never touches sibling rows.
@@ -152,9 +145,10 @@ export async function updateTenantUserRowById(
       }
     }
 
-    const updateSet: Record<string, unknown> = {
-      updatedAt: new Date(),
-    };
+    // `update_tenant_users_updated_at` owns this column (BEFORE UPDATE, NEW.updated_at = NOW()).
+    // Writing a client-clock value here made the optimistic-concurrency probe below compare
+    // against the value the previous write itself had guessed.
+    const updateSet: Record<string, unknown> = {};
     if (patch.role !== undefined) updateSet.role = patch.role;
     if (patch.contactId !== undefined) updateSet.contactId = patch.contactId;
     if (patch.loginEmail !== undefined) updateSet.loginEmail = patch.loginEmail;
@@ -172,12 +166,12 @@ export async function updateTenantUserRowById(
 
     const whereConditions = [tenantUserIdWhere(cleanId, tenant), isNull(tenantUsers.deletedAt)];
     if (expectedDate) {
-      const naiveExpected = toNaiveTimestamp(expectedDate);
+      // The client echoes the ISO string it read (`toIsoString(updatedAt)`), so compare the
+      // stored instant truncated to milliseconds. With the trigger owning `updated_at`, a
+      // concurrent write always moves it and this predicate fails as intended.
+      const expectedIso = expectedDate.toISOString();
       whereConditions.push(
-        or(
-          sql`date_trunc('milliseconds', ${tenantUsers.updatedAt}) = ${naiveExpected}::timestamp`,
-          sql`date_trunc('milliseconds', ${tenantUsers.updatedAt}) = ${expectedDate.toISOString()}::timestamptz`,
-        )!,
+        sql`date_trunc('milliseconds', ${tenantUsers.updatedAt}) = ${expectedIso}::timestamptz`,
       );
     }
 

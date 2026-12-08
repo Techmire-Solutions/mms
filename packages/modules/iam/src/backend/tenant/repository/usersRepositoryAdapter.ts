@@ -27,6 +27,8 @@ export const usersRepository: UsersRepository = {
   resetTenantUserPasswordRow: (tenant, id, passwordHash) =>
     repo.resetTenantUserPasswordRow(tenant, id, passwordHash),
   listTenantUsersDueRoleExpiry: (tenant, now) => repo.listTenantUsersDueRoleExpiry(tenant, now),
+  claimExpiredTemporaryRole: (tenant, id, options) =>
+    repo.claimExpiredTemporaryRole(tenant, id, options),
   listActivityLogsByWorkspace: (tenant) => deps.listActivityLogsByWorkspace(tenant),
   findActivityLogById: (tenant, id) => deps.findActivityLogById(tenant, id),
   findActivityLogsByIds: (tenant, ids) => deps.findActivityLogsByIds(tenant, ids),

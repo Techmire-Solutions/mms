@@ -123,44 +123,17 @@ export async function countTenantUsersByWorkspace(workspaceSubdomain: string): P
   });
 }
 
+/** Tenant RBAC matrix row, after a due temporary role has been resolved. */
 export interface TenantUserRoleRow {
   id: string;
   role: string;
   status: string;
   deletedAt: string | null;
   mustChangePassword: boolean;
-}
-
-/**
- * Minimal projection for the tenant RBAC matrix.
- *
- * The matrix only needs id/role/status/deletedAt/mustChangePassword; loading full
- * tenant users pulled `password_hash` and `profile_json` for every member on
- * the cold (cache-miss) auth path.
- */
-export async function listTenantUserRoleRows(
-  workspaceSubdomain: string,
-): Promise<TenantUserRoleRow[]> {
-  const subdomain = workspaceSubdomain.trim().toLowerCase();
-  return withTenantRead(subdomain, async (tx) => {
-    const rows = await tx
-      .select({
-        id: tenantUsers.id,
-        role: tenantUsers.role,
-        status: sql<string>`lower(trim(coalesce(${tenantUsers.profileJson}->>'status', 'active')))`,
-        deletedAt: tenantUsers.deletedAt,
-        mustChangePassword: tenantUsers.mustChangePassword,
-      })
-      .from(tenantUsers)
-      .where(eq(tenantUsers.workspaceSubdomain, subdomain));
-    return rows.map((row) => ({
-      id: row.id,
-      role: row.role ?? "user",
-      status: typeof row.status === "string" && row.status ? row.status : "active",
-      deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
-      mustChangePassword: Boolean(row.mustChangePassword),
-    }));
-  });
+  /** ISO instant a temporary role ends, when one applies. */
+  roleExpiry: string | null;
+  /** Role to fall back to when that temporary role ends. */
+  rolePriorRole: string | null;
 }
 
 /**

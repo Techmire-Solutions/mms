@@ -9,7 +9,6 @@ import {
   toTitleCase,
   type EditWorkspaceUserInput,
   type SystemUser,
-  type ModuleCustomField,
   type WorkspaceRole,
   getInitials,
   getPrimaryEmail,
@@ -27,18 +26,38 @@ import { firstZodFieldError } from "@mms/fe-core/forms/translateZodError";
 import { mapApiFormError } from "@mms/fe-core/forms/serverFormErrors";
 import { useSubmitGuard } from "@mms/fe-core/forms/useSubmitGuard";
 import { EditUserModalFields } from "./EditUserModalFields";
+import { useEditUserConcurrency } from "../hooks/useEditUserConcurrency";
+import { EditUserConflictAlert } from "./EditUserConflictAlert";
+import { EditUserSaveHint } from "./EditUserSaveHint";
+import {
+  buildCustomFieldDefaults,
+  buildUserCustomFieldPayload,
+} from "../lib/userCustomFieldPayload";
 
 export interface EditUserModalProps {
   user: SystemUser;
   onClose: () => void;
   onSave: (user: SystemUser) => void | Promise<void>;
+  /** Refreshes the directory after a stale-write conflict (the draft is kept). */
+  onReloadUser?: (id: string) => void;
 }
 
-export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): React.JSX.Element {
+export function EditUserModal({
+  user,
+  onClose,
+  onSave,
+  onReloadUser,
+}: EditUserModalProps): React.JSX.Element {
   const { t, language } = useTranslation();
   const { user: authUser } = useAuth();
   const workspaceRoles = useWorkspaceRoles();
   const { customFields } = useUsersConfig();
+  // Optimistic concurrency (row version + stale-write recovery) lives in a hook.
+  const concurrency = useEditUserConcurrency({
+    userId: String(user.id),
+    initialVersion: typeof user.updatedAt === "string" ? user.updatedAt : undefined,
+    onReloadUser,
+  });
   const canManageThisUser = canManageTargetUser(authUser?.role, user.role);
   const isSelf = Boolean(authUser && String(user.id) === String(authUser.id));
   const roleLockedByFaculty = user.roleSource === "faculty_designations";
@@ -77,9 +96,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
       role: user.role,
       status: user.status,
       twoFactorEnabled: user.twoFactorEnabled,
-      ...Object.fromEntries(
-        customFields.map((cf: ModuleCustomField) => [cf.id, user[cf.id] ?? cf.defaultValue ?? ""]),
-      ),
+      ...buildCustomFieldDefaults(customFields, user),
     },
   });
 
@@ -94,9 +111,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
       role: user.role,
       status: user.status,
       twoFactorEnabled: user.twoFactorEnabled,
-      ...Object.fromEntries(
-        customFields.map((cf: ModuleCustomField) => [cf.id, user[cf.id] ?? cf.defaultValue ?? ""]),
-      ),
+      ...buildCustomFieldDefaults(customFields, user),
     });
   }, [form, user, customFields]);
 
@@ -124,6 +139,19 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
     const contact = selectedContact;
     if (!contact && watchedContactId) return;
 
+    // A temporary grant is only meaningful with a different role and a future date.
+    if (values.temporaryRole) {
+      if (values.role === user.role) {
+        form.setError("role", { type: "manual", message: t("users.addErrorRole") });
+        return;
+      }
+      const expiry = typeof values.roleExpiry === "string" ? values.roleExpiry.trim() : "";
+      if (!expiry || expiry < new Date().toISOString().slice(0, 10)) {
+        form.setError("roleExpiry", { type: "manual", message: t("users.addErrorRoleExpiry") });
+        return;
+      }
+    }
+
     const customErrors = validateUserCustomFields(customFields, values, language);
     if (Object.keys(customErrors).length > 0) {
       for (const [key, message] of Object.entries(customErrors)) {
@@ -138,23 +166,16 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
     const name = contact ? (toTitleCase(contact.name.trim()) as string) : user.name;
     const email = contact ? (getPrimaryEmail(contact) || "").toLowerCase() : user.email;
     const phone = contact ? getPrimaryPhone(contact) || "" : user.phone || "";
-    // Setup custom fields travel as one validated map (`customFields`). A stored
-    // value is always sent so clearing it persists; a never-stored field is only
-    // sent once the admin actually enters something (no invented defaults).
-    const customFieldValues = Object.fromEntries(
-      customFields
-        .map((cf: ModuleCustomField): [string, string] | null => {
-          const raw = values[cf.id] ?? user[cf.id] ?? "";
-          const value = raw === undefined || raw === null ? "" : String(raw);
-          const wasStored = user[cf.id] !== undefined && user[cf.id] !== null;
-          if (!value && !wasStored) return null;
-          return [cf.id, value];
-        })
-        .filter((entry: [string, string] | null): entry is [string, string] => entry !== null),
-    );
+    const customFieldValues = buildUserCustomFieldPayload({
+      customFields,
+      values,
+      stored: user,
+      dirtyFields: form.formState.dirtyFields,
+    });
 
     setServerError(null);
     setSubmitting(true);
+    const expectedUpdatedAt = await concurrency.resolveVersion();
     try {
       await onSave({
         ...user,
@@ -167,7 +188,12 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
         twoFactorEnabled: values.twoFactorEnabled,
         avatarInitials: getInitials(name),
         ...(Object.keys(customFieldValues).length > 0 ? { customFields: customFieldValues } : {}),
-        ...(user.updatedAt ? { expectedUpdatedAt: user.updatedAt } : {}),
+        ...(values.temporaryRole
+          ? { temporaryRole: true, roleExpiry: String(values.roleExpiry) }
+          : {}),
+        // Always send a row version: without it the server falls back to
+        // last-write-wins, so a lost snapshot silently disables concurrency control.
+        expectedUpdatedAt,
       });
       onClose();
     } catch (error: unknown) {
@@ -194,6 +220,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
             ? mapped.message
             : t("users.conflictModified");
         setServerError(conflictMsg);
+        concurrency.markConflict();
         return;
       }
       setServerError(mapped.message ?? t("errors.module.description"));
@@ -201,6 +228,11 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
       setSubmitting(false);
     }
   });
+
+  const handleReloadConflict = async (): Promise<void> => {
+    await concurrency.reload();
+    setServerError(null);
+  };
 
   const handleSave = (event?: React.BaseSyntheticEvent): Promise<void> => {
     event?.preventDefault();
@@ -231,6 +263,18 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
       }
       formId="edit-user-form"
     >
+      <EditUserSaveHint
+        canManageThisUser={canManageThisUser}
+        hasContact={Boolean(watchedContactId)}
+        isLoadingContact={isLoadingContact}
+      />
+      {concurrency.conflictOpen ? (
+        <EditUserConflictAlert
+          onReload={() => {
+            void handleReloadConflict();
+          }}
+        />
+      ) : null}
       <Form {...form}>
         <EditUserModalFields
           form={form}

@@ -6,12 +6,13 @@ import {
   type WorkspaceRole,
 } from "@mms/contracts";
 import ContactPicker from "../host/ContactPicker";
-import { Button } from "@mms/ui";
 import { CheckboxField } from "@mms/ui";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { FormControl, FormField, FormItem, FormLabel } from "@mms/ui/form";
 import { TranslatedFormMessage } from "@mms/fe-core/forms/TranslatedFormMessage";
 import type { TranslationFunction } from "@mms/fe-core/i18n";
+import { RoleCard } from "./AddUserModalRoleCard";
+import { useRoleRadioNav } from "../lib/useRoleRadioNav";
 
 export interface InviteUserFormFieldsProps {
   form: UseFormReturn<InviteWorkspaceUserInput>;
@@ -26,6 +27,12 @@ export function InviteUserFormFields({
   assignableRoles,
   t,
 }: InviteUserFormFieldsProps): React.JSX.Element {
+  const roleNav = useRoleRadioNav(
+    assignableRoles,
+    form.watch("role"),
+    (id) => form.setValue("role", id, { shouldDirty: true, shouldValidate: true }),
+    "invite-user",
+  );
   return (
     <>
       <FormField
@@ -52,19 +59,23 @@ export function InviteUserFormFields({
         render={({ field }) => (
           <FormItem>
             <FormLabel>{t("users.fieldRole")}</FormLabel>
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              {assignableRoles.map((workspaceRole) => (
-                <Button
+            {/* Same RoleCard + radio contract as the add wizard and the edit modal. */}
+            <div
+              role="radiogroup"
+              aria-label={t("users.fieldRole")}
+              aria-invalid={Boolean(form.formState.errors.role) || undefined}
+              className="mt-1.5 max-h-56 space-y-2 overflow-y-auto pe-1"
+              data-role-scope="invite-user"
+            >
+              {assignableRoles.map((workspaceRole, index) => (
+                <RoleCard
                   key={workspaceRole.id}
-                  type="button"
-                  size="sm"
-                  aria-pressed={field.value === workspaceRole.id}
-                  variant={field.value === workspaceRole.id ? "default" : "outline"}
-                  onClick={() => field.onChange(workspaceRole.id)}
-                  className="min-h-11"
-                >
-                  {workspaceRole.customLabel?.trim() || t(workspaceRole.labelKey)}
-                </Button>
+                  role={workspaceRole}
+                  selected={field.value === workspaceRole.id}
+                  onSelect={(id) => field.onChange(id)}
+                  tabbable={roleNav.isTabbable(workspaceRole.id, index)}
+                  onArrowNavigate={(direction) => roleNav.onArrowNavigate(index, direction)}
+                />
               ))}
             </div>
             <TranslatedFormMessage messageKey={form.formState.errors.role?.message} />

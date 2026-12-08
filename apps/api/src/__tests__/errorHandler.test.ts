@@ -32,7 +32,7 @@ describe("production error handler", () => {
     expect(response.body).not.toContain("sensitive database detail");
   });
 
-  it("returns a safe reset-password stage and dependency for pre-handler failures", async () => {
+  it("reports only a request-id reference for pre-handler failures", async () => {
     const app = fastify({
       logger: false,
       genReqId: () => "req-password-reset-2",
@@ -59,16 +59,14 @@ describe("production error handler", () => {
     });
 
     expect(response.statusCode).toBe(500);
+    // Only the request id is disclosed; the failing stage/dependency stay in the log.
     expect(response.json()).toEqual({
       type: "server_error",
-      message:
-        "Internal server error during authentication workspace lookup. Reference: req-password-reset-2",
+      message: "Internal server error. Reference: req-password-reset-2",
       requestId: "req-password-reset-2",
-      operation: "users.reset_password",
-      stage: "authentication_workspace_lookup",
-      dependency: "database",
     });
     expect(response.body).not.toContain("sensitive database connection detail");
+    expect(response.body).not.toContain("authentication_workspace_lookup");
   });
 
   it("keeps a domain error's type and structured details instead of reporting server_error", async () => {

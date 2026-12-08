@@ -124,10 +124,12 @@ export function RegistryCustomFieldControl({
       );
     }
     if (field.type === "number" || field.type === "currency") {
+      // Native numeric keyboard/validation on touch; `inputMode` alone left the
+      // field looking like free text on desktop.
       return (
         <Input
           {...common}
-          type="text"
+          type="number"
           inputMode="decimal"
           value={String(value ?? "")}
           placeholder={field.placeholder}

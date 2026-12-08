@@ -78,6 +78,8 @@ export const buttonVariants = cva(
           "border border-destructive/30 bg-destructive/10 text-destructive shadow-none hover:bg-destructive/15 hover:text-destructive disabled:bg-destructive/10 disabled:text-destructive",
         capsAccent:
           "border border-primary/20 bg-primary/10 text-primary shadow-none hover:bg-primary/15 hover:text-primary disabled:bg-primary/10 disabled:text-primary",
+        capsSecondary:
+          "border border-secondary/30 bg-secondary/5 text-secondary shadow-none hover:bg-secondary/15 hover:border-secondary/40 hover:text-secondary disabled:bg-secondary/5 disabled:text-secondary",
       },
       size: {
         default: "min-h-11 h-11 px-4 py-2",

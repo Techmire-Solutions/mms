@@ -31,12 +31,35 @@ vi.mock("../tenant/use-cases/userActivityLogUseCases.js", () => ({
 
 const NOW = new Date("2026-12-10T00:00:00.000Z");
 
-function repoWith(rows: unknown[]) {
+/**
+ * Fake repository. `claim` records the decision the atomic UPDATE would return
+ * (`null` simulates a concurrent worker that already claimed the row).
+ */
+function repoWith(
+  rows: unknown[],
+  options: {
+    claim?: (id: string) => { applied: "reverted" | "suspended" } | null;
+    liveRows?: unknown[];
+  } = {},
+) {
   return {
     listTenantUsersDueRoleExpiry: vi.fn().mockResolvedValue(rows),
-    updateTenantUserRowById: vi.fn().mockResolvedValue({ status: "updated" }),
+    listTenantUsersPage: vi.fn().mockResolvedValue({
+      rows: options.liveRows ?? [],
+      total: (options.liveRows ?? []).length,
+      page: 1,
+      limit: 5000,
+      hasMore: false,
+    }),
+    claimExpiredTemporaryRole: vi.fn(async (_tenant: string, id: string, claimOptions: unknown) => {
+      if (options.claim) return options.claim(id);
+      const priorRole = (claimOptions as { priorRole: string | null }).priorRole;
+      return { applied: priorRole ? ("reverted" as const) : ("suspended" as const) };
+    }),
   };
 }
+
+const ADMIN_ROW = { id: "u-admin", role: "admin", status: "active" };
 
 describe("expireTemporaryRolesForTenant", () => {
   beforeEach(() => {
@@ -58,14 +81,10 @@ describe("expireTemporaryRolesForTenant", () => {
     const result = await expireTemporaryRolesForTenant(repo as never, "demo", { now: NOW });
 
     expect(result).toEqual({ expired: 1, suspended: 0, reverted: 1 });
-    expect(repo.updateTenantUserRowById).toHaveBeenCalledWith(
-      "demo",
-      "u-1",
-      expect.objectContaining({
-        role: "teacher",
-        profilePatch: expect.objectContaining({ status: "active", temporaryRole: null }),
-      }),
-    );
+    expect(repo.claimExpiredTemporaryRole).toHaveBeenCalledWith("demo", "u-1", {
+      now: NOW,
+      priorRole: "teacher",
+    });
     expect(mocks.revokeAllUserSessions).toHaveBeenCalledWith("u-1");
     expect(mocks.revokeUserSessionKeys).toHaveBeenCalledWith("u-1");
     expect(mocks.deleteRefreshTokensForUser).toHaveBeenCalledWith("u-1");
@@ -95,16 +114,10 @@ describe("expireTemporaryRolesForTenant", () => {
     const result = await expireTemporaryRolesForTenant(repo as never, "demo", { now: NOW });
 
     expect(result).toEqual({ expired: 1, suspended: 1, reverted: 0 });
-    expect(repo.updateTenantUserRowById).toHaveBeenCalledWith(
-      "demo",
-      "u-2",
-      expect.objectContaining({
-        profilePatch: expect.objectContaining({ status: "suspended", roleExpiry: null }),
-      }),
-    );
-    // A suspended account must not keep an elevation path in its patch.
-    const patch = repo.updateTenantUserRowById.mock.calls[0]?.[2] as Record<string, unknown>;
-    expect(patch.role).toBeUndefined();
+    expect(repo.claimExpiredTemporaryRole).toHaveBeenCalledWith("demo", "u-2", {
+      now: NOW,
+      priorRole: null,
+    });
   });
 
   it("never restores a platform-managed prior role", async () => {
@@ -116,26 +129,91 @@ describe("expireTemporaryRolesForTenant", () => {
         rolePriorRole: "super_admin",
       },
     ]);
+    // Two live admins, so the retained-admin rule does not fire.
+    const repoWithAdmins = repoWith(
+      [
+        {
+          id: "u-3",
+          role: "admin",
+          roleExpiry: "2021-01-01T00:00:00.000Z",
+          rolePriorRole: "super_admin",
+        },
+      ],
+      { liveRows: [ADMIN_ROW, { id: "u-other", role: "admin", status: "active" }] },
+    );
 
-    const result = await expireTemporaryRolesForTenant(repo as never, "demo", { now: NOW });
+    const result = await expireTemporaryRolesForTenant(repoWithAdmins as never, "demo", {
+      now: NOW,
+    });
 
     expect(result).toEqual({ expired: 1, suspended: 1, reverted: 0 });
-    const patch = repo.updateTenantUserRowById.mock.calls[0]?.[2] as Record<string, unknown>;
-    expect(patch.role).toBeUndefined();
+    expect(repoWithAdmins.claimExpiredTemporaryRole).toHaveBeenCalledWith("demo", "u-3", {
+      now: NOW,
+      priorRole: null,
+    });
+    expect(repo.claimExpiredTemporaryRole).not.toHaveBeenCalled();
   });
 
-  it("skips an account whose row could not be updated", async () => {
-    const repo = repoWith([
-      { id: "u-4", role: "teacher", roleExpiry: "2026-12-09T23:59:59.999Z", rolePriorRole: null },
-    ]);
-    repo.updateTenantUserRowById.mockResolvedValue({ status: "not_found" });
+  it("does not apply an expiry another worker already claimed", async () => {
+    const repo = repoWith(
+      [{ id: "u-4", role: "teacher", roleExpiry: "2026-12-09T23:59:59.999Z", rolePriorRole: null }],
+      { claim: () => null },
+    );
 
     const result = await expireTemporaryRolesForTenant(repo as never, "demo", { now: NOW });
 
     expect(result).toEqual({ expired: 0, suspended: 0, reverted: 0 });
     expect(mocks.revokeAllUserSessions).not.toHaveBeenCalled();
+    expect(mocks.recordUserActivityLog).not.toHaveBeenCalled();
     expect(mocks.invalidateTenantRbac).not.toHaveBeenCalled();
     expect(mocks.broadcastTenantUpdate).not.toHaveBeenCalled();
+  });
+
+  it("keeps the workspace's only active admin by expiring into the admin role", async () => {
+    const repo = repoWith(
+      [
+        {
+          id: "u-admin",
+          role: "super_admin",
+          roleExpiry: "2026-12-09T23:59:59.999Z",
+          rolePriorRole: null,
+        },
+      ],
+      { liveRows: [ADMIN_ROW], claim: () => ({ applied: "reverted" }) },
+    );
+
+    const result = await expireTemporaryRolesForTenant(repo as never, "demo", { now: NOW });
+
+    expect(result).toEqual({ expired: 1, suspended: 0, reverted: 1 });
+    expect(repo.claimExpiredTemporaryRole).toHaveBeenCalledWith("demo", "u-admin", {
+      now: NOW,
+      priorRole: "admin",
+    });
+  });
+
+  it("suspends an expiring admin when another active admin remains", async () => {
+    const repo = repoWith(
+      [
+        {
+          id: "u-admin",
+          role: "admin",
+          roleExpiry: "2026-12-09T23:59:59.999Z",
+          rolePriorRole: null,
+        },
+      ],
+      {
+        liveRows: [ADMIN_ROW, { id: "u-second", role: "admin", status: "active" }],
+        claim: () => ({ applied: "suspended" }),
+      },
+    );
+
+    const result = await expireTemporaryRolesForTenant(repo as never, "demo", { now: NOW });
+
+    expect(result).toEqual({ expired: 1, suspended: 1, reverted: 0 });
+    expect(repo.claimExpiredTemporaryRole).toHaveBeenCalledWith("demo", "u-admin", {
+      now: NOW,
+      priorRole: null,
+    });
   });
 
   it("does nothing when no expiry is due", async () => {
@@ -144,8 +222,8 @@ describe("expireTemporaryRolesForTenant", () => {
     const result = await expireTemporaryRolesForTenant(repo as never, "demo", { now: NOW });
 
     expect(result).toEqual({ expired: 0, suspended: 0, reverted: 0 });
-    expect(repo.updateTenantUserRowById).not.toHaveBeenCalled();
-    expect(mocks.invalidateTenantRbac).not.toHaveBeenCalled();
+    expect(repo.claimExpiredTemporaryRole).not.toHaveBeenCalled();
+    expect(repo.listTenantUsersPage).not.toHaveBeenCalled();
   });
 
   it("fails closed without a tenant", async () => {

@@ -1,34 +1,38 @@
 import React from "react";
-import { Users as UsersIcon, ShieldAlert, UserCheck } from "lucide-react";
+import { Users as UsersIcon, ShieldAlert, ShieldCheck, UserCheck } from "lucide-react";
 import type { UsersCommandMetricsSnapshot } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { ModuleCommandMetricsGrid } from "@mms/fe-core/components/ModuleCommandMetricsGrid";
 import { useUsersMetrics } from "../hooks/useUsersApi";
 
 interface UsersCommandMetricsProps {
+  /** Rows currently matching the Work filters (`undefined` = no filtered view). */
   shown?: number;
 }
+
+type MetricValue = number | string;
+
+/** Shown until the metrics query settles, so the strip never flashes a false zero. */
+const PENDING = "—";
 
 export const UsersCommandMetrics = function UsersCommandMetrics({
   shown,
 }: UsersCommandMetricsProps): React.JSX.Element {
   const { t } = useTranslation();
-  const { data: metrics } = useUsersMetrics();
+  const { data: metrics, isLoading } = useUsersMetrics();
 
-  const snapshot: UsersCommandMetricsSnapshot = (() =>
-    metrics ?? {
-      total: 0,
-      active: 0,
-      suspended: 0,
-      admins: 0,
-      twoFaEnabled: 0,
-    })();
+  // The server metrics cover the whole workspace; `shown` is the filtered page total.
+  // `isLoading` (not `isFetching`) keeps a background refetch from flickering to dashes.
+  const value = (next: number | undefined): MetricValue =>
+    isLoading || next === undefined ? PENDING : next;
 
-  const items = (() => [
+  const snapshot: Partial<UsersCommandMetricsSnapshot> = metrics ?? {};
+
+  const items = [
     {
       icon: UsersIcon,
       label: t("users.stats.total"),
-      value: snapshot.total,
+      value: value(snapshot.total),
       accent: "primary" as const,
     },
     ...(shown !== undefined
@@ -36,7 +40,7 @@ export const UsersCommandMetrics = function UsersCommandMetrics({
           {
             icon: UsersIcon,
             label: t("users.stats.filtered"),
-            value: shown,
+            value: shown as MetricValue,
             accent: "info" as const,
           },
         ]
@@ -44,16 +48,29 @@ export const UsersCommandMetrics = function UsersCommandMetrics({
     {
       icon: UserCheck,
       label: t("users.status.active"),
-      value: snapshot.active,
+      value: value(snapshot.active),
       accent: "success" as const,
     },
     {
       icon: ShieldAlert,
       label: t("users.status.suspended"),
-      value: snapshot.suspended,
+      value: value(snapshot.suspended),
       accent: "destructive" as const,
     },
-  ])();
+    // The two security metrics the backend already computes but never surfaced.
+    {
+      icon: ShieldCheck,
+      label: t("users.stats.admin"),
+      value: value(snapshot.admins),
+      accent: "warning" as const,
+    },
+    {
+      icon: ShieldCheck,
+      label: t("users.stats.twoFa"),
+      value: value(snapshot.twoFaEnabled),
+      accent: "info" as const,
+    },
+  ];
 
   return <ModuleCommandMetricsGrid items={items} />;
 };

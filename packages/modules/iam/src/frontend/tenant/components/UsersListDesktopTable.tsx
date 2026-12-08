@@ -3,6 +3,7 @@ import type { SystemUser } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { UserAvatar } from "@mms/ui/app/UserAvatar";
 import { UsersRowActions } from "./UsersRowActions";
+import type { UsersSortField } from "../hooks/useUsersDirectoryFilters";
 import { renderUserWorkColumnValue } from "./userWorkColumnCell";
 import { WorkBatchTable, type WorkBatchTableColumn } from "../host/WorkBatchTable";
 
@@ -25,6 +26,9 @@ interface UsersListDesktopTableProps {
   getColumnWidth?: (key: string) => number | undefined;
   onColumnResize?: (key: string, width: number) => void;
   isColumnVisible?: (key: string) => boolean;
+  sortField: UsersSortField;
+  sortDir: "asc" | "desc";
+  onSort: (field: UsersSortField) => void;
 }
 
 export function UsersListDesktopTable({
@@ -46,6 +50,9 @@ export function UsersListDesktopTable({
   getColumnWidth,
   onColumnResize,
   isColumnVisible,
+  sortField,
+  sortDir,
+  onSort,
 }: UsersListDesktopTableProps): React.JSX.Element {
   const { t } = useTranslation();
   const visible = React.useMemo(() => isColumnVisible ?? (() => true), [isColumnVisible]);
@@ -57,6 +64,10 @@ export function UsersListDesktopTable({
         id: "user",
         kind: "identity",
         label: t("users.colUser"),
+        // Server-side ordering: the endpoint re-sorts and re-pages, so the table
+        // renders the controlled order instead of sorting only the visible page.
+        sortField: "name",
+        sortable: true,
         headerClassName: "px-3 py-2.5",
         noWrap: true,
         cellClassName: "px-3 py-2.5",
@@ -76,6 +87,8 @@ export function UsersListDesktopTable({
         id: "email",
         kind: "email",
         label: t("users.fieldContactEmail"),
+        sortField: "email",
+        sortable: true,
         headerClassName: "px-3 py-2.5",
         cellClassName: "px-3 py-2.5 text-xs text-muted-foreground",
         render: (user) => renderUserWorkColumnValue(user, "email", columnContext),
@@ -85,6 +98,8 @@ export function UsersListDesktopTable({
     if (visible("role")) {
       cols.push({
         id: "role",
+        sortField: "role",
+        sortable: true,
         kind: "status",
         label: t("users.colRole"),
         headerClassName: "px-3 py-2.5",
@@ -96,6 +111,8 @@ export function UsersListDesktopTable({
     if (visible("status")) {
       cols.push({
         id: "status",
+        sortField: "status",
+        sortable: true,
         kind: "status",
         label: t("users.colStatus"),
         headerClassName: "px-3 py-2.5",
@@ -107,6 +124,8 @@ export function UsersListDesktopTable({
     if (visible("lastLogin")) {
       cols.push({
         id: "lastLogin",
+        sortField: "lastLogin",
+        sortable: true,
         kind: "dateTime",
         label: t("users.colLastLogin"),
         headerClassName: "px-3 py-2.5",
@@ -119,6 +138,8 @@ export function UsersListDesktopTable({
     if (visible("created")) {
       cols.push({
         id: "created",
+        sortField: "createdAt",
+        sortable: true,
         kind: "date",
         label: t("users.colCreated"),
         headerClassName: "px-3 py-2.5",
@@ -167,6 +188,7 @@ export function UsersListDesktopTable({
         getColumnWidth: (key) => getColumnWidth?.(key),
         onColumnResize,
       }}
+      sort={{ field: sortField, dir: sortDir, onSort: (field) => onSort(field as UsersSortField) }}
       renderRowActions={(user) => (
         <UsersRowActions
           user={user}

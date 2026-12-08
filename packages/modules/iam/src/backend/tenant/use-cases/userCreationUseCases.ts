@@ -179,7 +179,6 @@ export async function createWorkspaceUserHelper(
   const userId = randomBytes(8).toString("hex");
   const userRecord: PersistedUser = {
     ...initialCustomFields,
-    ...(temporaryRole ?? {}),
     id: userId,
     contactId: contactId != null && contactId !== "" ? String(contactId) : undefined,
     name: name || email,
@@ -203,6 +202,8 @@ export async function createWorkspaceUserHelper(
     // mark it verified so the login verification gate cannot block the first sign-in.
     ...(credential.emailVerifiedAt ? { emailVerifiedAt: credential.emailVerifiedAt } : {}),
     workspaceSubdomain: tenant,
+    // Server-owned markers last: a validated custom field can never shadow them.
+    ...(temporaryRole ?? {}),
   };
 
   try {

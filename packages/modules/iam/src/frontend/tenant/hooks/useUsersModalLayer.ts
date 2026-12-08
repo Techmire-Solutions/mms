@@ -20,6 +20,8 @@ export interface UseUsersModalLayerOptions {
   users: SystemUser[];
   actions: ReturnType<typeof useUsersPageActions>;
   t: TranslationFunction;
+  /** Reloads the directory after a stale-write conflict. */
+  onReloadUser?: (id: string) => void;
 }
 
 export function useUsersModalLayer({
@@ -31,6 +33,7 @@ export function useUsersModalLayer({
   users,
   actions,
   t,
+  onReloadUser,
 }: UseUsersModalLayerOptions) {
   const [viewing, setViewing] = useState<SystemUser | null>(null);
   const [editing, setEditing] = useState<SystemUser | null>(null);
@@ -115,6 +118,7 @@ export function useUsersModalLayer({
     setShowInvite,
     handleOpenEdit,
     closeComposer,
+    onReloadUser,
   });
 
   return {

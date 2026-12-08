@@ -100,15 +100,11 @@ export function PermissionMatrixRow({
         <TableCell variant="action" noWrap className="px-2 py-2.5">
           <Button
             type="button"
-            variant="ghost"
+            variant="capsAccent"
             size="icon"
             onClick={() => (allChecked ? onClearAll(mod.id) : onSelectAll(mod.id))}
             aria-label={`${t("users.permissions.colAll")}: ${t(mod.labelKey)}`}
-            className={`mx-auto flex min-h-11 min-w-11 items-center justify-center rounded-lg border-2 text-xs font-bold transition-all p-0 shadow-none cursor-pointer ${
-              allChecked
-                ? "border-primary bg-primary/15 text-primary hover:bg-primary/15"
-                : "border-primary/30 text-primary/60 hover:bg-primary/10"
-            }`}
+            className="mx-auto border-2 p-0"
           >
             {allChecked ? <X className="h-3 w-3" /> : <Check className="h-3 w-3" />}
           </Button>

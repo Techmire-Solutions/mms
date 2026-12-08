@@ -111,6 +111,7 @@ function createFakeRepo(): UsersRepository {
     verifyTenantUserEmailRow: vi.fn().mockResolvedValue(true),
     resetTenantUserPasswordRow: vi.fn().mockResolvedValue(true),
     listTenantUsersDueRoleExpiry: vi.fn().mockResolvedValue([]),
+    claimExpiredTemporaryRole: vi.fn().mockResolvedValue({ applied: "suspended" }),
     listActivityLogsByWorkspace: vi.fn().mockResolvedValue([]),
     findActivityLogById: vi.fn().mockResolvedValue(null),
     findActivityLogsByIds: vi.fn().mockResolvedValue([]),

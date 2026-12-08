@@ -128,8 +128,9 @@ test.describe.serial("Users module tenant lifecycle", () => {
 
     const editDialog = page.getByRole("dialog", { name: /Edit User/i });
     await expect(editDialog).toBeVisible({ timeout: 10_000 });
+    await expect(editDialog.getByText(/When the expiry passes/i)).toBeVisible({ timeout: 5_000 });
     await editDialog
-      .getByRole("button", { name: /^Accountant$/i })
+      .getByRole("radio", { name: /^Accountant\b/i })
       .first()
       .click();
     const updateReq = page.waitForResponse(

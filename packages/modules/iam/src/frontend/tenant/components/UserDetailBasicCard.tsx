@@ -57,10 +57,9 @@ export function UserDetailBasicCard({
             <div className="flex items-center gap-1.5 justify-end">
               <span>{user.email}</span>
               <Button
-                variant="outline"
+                variant="capsSecondary"
                 type="button"
                 size="icon"
-                className="rounded-lg border-secondary/30 bg-secondary/5 text-secondary hover:text-secondary hover:bg-secondary/15 hover:border-secondary/40 transition-colors shadow-none cursor-pointer"
                 onClick={composeChannel("email")}
                 title={t("users.sendEmail")}
                 aria-label={t("users.sendEmail")}
@@ -104,11 +103,11 @@ export function UserDetailBasicCard({
               </span>
               {canMutate && (
                 <Button
-                  variant="outline"
+                  variant="capsSuccess"
                   type="button"
                   size="sm"
                   disabled={verifyEmailPending}
-                  className="h-7 touch-target-coarse text-xs px-2.5 rounded-lg border-success/40 bg-success/10 text-success hover:bg-success/15 hover:border-success/60 transition-colors shadow-none font-medium cursor-pointer"
+                  className="h-7 px-2.5 touch-target-coarse"
                   onClick={onVerifyEmail}
                 >
                   <CheckCircle2 className="h-3.5 w-3.5 me-1" />
@@ -128,10 +127,9 @@ export function UserDetailBasicCard({
             <div className="flex items-center gap-1.5 justify-end">
               <span>{user.phone}</span>
               <Button
-                variant="outline"
+                variant="capsSuccess"
                 type="button"
                 size="icon"
-                className="rounded-lg border-success/30 bg-success/5 text-success hover:text-success hover:bg-success/15 hover:border-success/40 transition-colors shadow-none cursor-pointer"
                 onClick={composeChannel("whatsapp")}
                 title={t("messaging.channel.whatsapp")}
                 aria-label={t("messaging.channel.whatsapp")}
@@ -139,10 +137,9 @@ export function UserDetailBasicCard({
                 <MessageCircle className="h-4 w-4" aria-hidden="true" />
               </Button>
               <Button
-                variant="outline"
+                variant="capsAccent"
                 type="button"
                 size="icon"
-                className="rounded-lg border-primary/30 bg-primary/5 text-primary hover:text-primary hover:bg-primary/15 hover:border-primary/40 transition-colors shadow-none cursor-pointer"
                 onClick={composeChannel("sms")}
                 title={t("users.sendSms")}
                 aria-label={t("users.sendSms")}

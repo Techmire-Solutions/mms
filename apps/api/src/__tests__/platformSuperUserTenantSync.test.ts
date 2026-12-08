@@ -296,6 +296,8 @@ vi.mock("../services/auth/userServiceShared.js", () => ({
   getRawUsers: vi.fn().mockImplementation(async () => [...mockTenantUsers]),
   getContactsForUsers: vi.fn().mockResolvedValue([]),
   hydratedEmail: (u: { email?: string; loginEmail?: string }) => u.loginEmail || u.email || "",
+  /** Mirrors the real guard: the sync test only ever exercises active accounts. */
+  inactiveAccountReason: (u: { deletedAt?: unknown }) => (u.deletedAt ? "deleted" : null),
   asAuthUser: (u: TenantUserRow) => ({
     id: u.id,
     email: u.loginEmail,

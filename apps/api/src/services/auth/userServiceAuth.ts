@@ -19,46 +19,68 @@ import {
   type StoredUser,
 } from "./userServiceShared.js";
 import { getHydratedUsers, getWorkspaceUserRow } from "./userServiceList.js";
-export async function findUserByLoginEmailAndWorkspace(
+import { inactiveAccountReason } from "./userServiceShared.js";
+/**
+ * Resolves an account for sign-in.
+ *
+ * `blocked` is true when a row exists but must not authenticate (deleted,
+ * suspended, expired temporary role). The login path uses it to spend the same
+ * hashing work as an unknown email, so timing cannot reveal which accounts exist.
+ */
+export interface LoginAccount {
+  user?: StoredUser;
+  blocked: boolean;
+}
+
+export async function resolveLoginAccount(
   email: string,
   workspaceSubdomain: string,
-): Promise<StoredUser | undefined> {
+): Promise<LoginAccount> {
   const normalizedIdentifier = email.trim().toLowerCase();
   const normalizedSubdomain = workspaceSubdomain.trim().toLowerCase();
-  if (!normalizedIdentifier || !normalizedSubdomain) return undefined;
+  if (!normalizedIdentifier || !normalizedSubdomain) return { blocked: false };
   const existingByEmail = await findTenantUserByLoginEmail(
     workspaceSubdomain,
     normalizedIdentifier,
   );
   if (existingByEmail) {
+    if (inactiveAccountReason(existingByEmail)) return { blocked: true };
     const authUser = asAuthUser(existingByEmail);
-    if (authUser) return authUser;
+    if (authUser) return { user: authUser, blocked: false };
   }
-
   const users = await getHydratedUsers();
-
+  let blocked = Boolean(existingByEmail);
   let usernameFallback: StoredUser | undefined;
-  for (const user of users) {
+  for (const scopeUser of users) {
     const subdomain =
-      typeof user.workspaceSubdomain === "string"
-        ? user.workspaceSubdomain.trim().toLowerCase()
+      typeof scopeUser.workspaceSubdomain === "string"
+        ? scopeUser.workspaceSubdomain.trim().toLowerCase()
         : "";
     if (subdomain !== normalizedSubdomain) continue;
 
-    const loginEmail = resolveTenantLoginEmail(user, hydratedEmail(user));
-    if (loginEmail === normalizedIdentifier) {
-      const authUser = asAuthUser(user);
-      if (authUser) return authUser;
+    const loginEmail = resolveTenantLoginEmail(scopeUser, hydratedEmail(scopeUser));
+    const username =
+      typeof scopeUser.username === "string" ? scopeUser.username.trim().toLowerCase() : "";
+    const matchesEmail = loginEmail === normalizedIdentifier;
+    const matchesUsername = Boolean(username && username === normalizedIdentifier);
+    if (!matchesEmail && !matchesUsername) continue;
+    if (inactiveAccountReason(scopeUser)) {
+      blocked = true;
+      continue;
     }
-
-    const username = typeof user.username === "string" ? user.username.trim().toLowerCase() : "";
-    if (!usernameFallback && username && username === normalizedIdentifier) {
-      const authUser = asAuthUser(user);
-      if (authUser) usernameFallback = authUser;
-    }
+    const authUser = asAuthUser(scopeUser);
+    if (!authUser) continue;
+    if (matchesEmail) return { user: authUser, blocked: false };
+    if (!usernameFallback) usernameFallback = authUser;
   }
+  return usernameFallback ? { user: usernameFallback, blocked: false } : { blocked };
+}
 
-  return usernameFallback;
+export async function findUserByLoginEmailAndWorkspace(
+  email: string,
+  workspaceSubdomain: string,
+): Promise<StoredUser | undefined> {
+  return (await resolveLoginAccount(email, workspaceSubdomain)).user;
 }
 
 async function findUserById(id: string): Promise<StoredUser | undefined> {
@@ -166,11 +188,14 @@ export async function validateCredentials(
   password: string,
   workspaceSubdomain: string,
 ): Promise<PublicUser | null> {
-  let user = await findUserByLoginEmailAndWorkspace(email, workspaceSubdomain);
+  let account = await resolveLoginAccount(email, workspaceSubdomain);
+  let user = account.user;
 
   let valid = user ? await verifyPassword(password, user.passwordHash) : false;
+  // Unknown email OR an account that exists but cannot sign in (deleted, suspended,
+  // expired temporary role): burn the same scrypt work so response timing is uniform.
+  // Skipping it for blocked accounts made them measurably faster than unknown ones.
   if (!user) {
-    // Unknown account: run the same scrypt work so response timing is uniform.
     await verifyPassword(password, DUMMY_PASSWORD_HASH);
   }
   if (!user || !valid) {
@@ -184,7 +209,8 @@ export async function validateCredentials(
         if (validSuper) {
           await syncPlatformSuperUserToTenant(workspaceSubdomain, superUser);
           await invalidateTenantRbac(workspaceSubdomain);
-          user = await findUserByLoginEmailAndWorkspace(email, workspaceSubdomain);
+          account = await resolveLoginAccount(email, workspaceSubdomain);
+          user = account.user;
           valid = user ? await verifyPassword(password, user.passwordHash) : false;
         }
       }

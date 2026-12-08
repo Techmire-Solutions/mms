@@ -44,6 +44,9 @@ export const editWorkspaceUserSchema = z
     twoFactorEnabled: z.boolean(),
     expectedUpdatedAt: z.string().optional(),
     customFields: userCustomFieldValuesSchema,
+    /** Grant the (changed) role until `roleExpiry`. The server records the prior role. */
+    temporaryRole: z.boolean().optional(),
+    roleExpiry: z.string().optional(),
   })
   .passthrough();
 
@@ -175,6 +178,8 @@ export const workspaceUserRecordSchema = z
     deletedAt: z.string().nullable().optional(),
     deletedBy: z.string().nullable().optional(),
     emailVerifiedAt: z.string().nullable().optional(),
+    /** Row version for optimistic concurrency (`expectedUpdatedAt` on update). */
+    updatedAt: z.string().optional(),
   })
   .passthrough();
 

@@ -34,6 +34,8 @@ export interface UsersModalLayerProps {
   onRestoreUser: (id: string) => void | Promise<void>;
   onEditFromDetail: (user: SystemUser) => void;
   onCloseComposer: () => void;
+  /** Refreshes the directory so a conflicted edit can retry against fresh data. */
+  onReloadUser?: (id: string) => void;
 }
 
 export function UsersModalLayer({
@@ -59,6 +61,7 @@ export function UsersModalLayer({
   onRestoreUser,
   onEditFromDetail,
   onCloseComposer,
+  onReloadUser,
 }: UsersModalLayerProps): React.JSX.Element {
   const existingEmails = showAddUser ? users.map((user) => user.email.toLowerCase()) : [];
 
@@ -82,7 +85,12 @@ export function UsersModalLayer({
         ) : null}
         {editing && canWrite ? (
           <ErrorBoundary>
-            <EditUserModal user={editing} onClose={onCloseEditing} onSave={onSaveEdit} />
+            <EditUserModal
+              user={editing}
+              onClose={onCloseEditing}
+              onSave={onSaveEdit}
+              onReloadUser={onReloadUser}
+            />
           </ErrorBoundary>
         ) : null}
         {resettingPasswordFor && canWrite ? (

@@ -7,6 +7,7 @@ import { Button } from "@mms/ui";
 import { EmptyState } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { UsersListDesktopTable } from "./UsersListDesktopTable";
+import type { UsersSortField } from "../hooks/useUsersDirectoryFilters";
 import { UsersListCards } from "./UsersListCards";
 
 interface UsersListContentProps {
@@ -21,6 +22,9 @@ interface UsersListContentProps {
   search: string;
   roleFilter: string;
   statusFilter: string;
+  sortField: UsersSortField;
+  sortDir: "asc" | "desc";
+  onSort: (field: UsersSortField) => void;
   onAddUser: () => void;
   onToggleSelect: (id: string) => void;
   onToggleAll: () => void;
@@ -46,6 +50,9 @@ export function UsersListContent({
   search,
   roleFilter,
   statusFilter,
+  sortField,
+  sortDir,
+  onSort,
   onAddUser,
   onToggleSelect,
   onToggleAll,
@@ -101,6 +108,9 @@ export function UsersListContent({
     onRestore,
     onResetPassword,
     isColumnVisible,
+    sortField,
+    sortDir,
+    onSort,
   };
 
   if (viewMode === "cards") {

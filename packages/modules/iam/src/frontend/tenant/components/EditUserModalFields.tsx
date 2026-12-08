@@ -9,14 +9,16 @@ import {
   type ModuleCustomField,
 } from "@mms/contracts";
 import { Alert } from "@mms/ui";
-import { Button } from "@mms/ui";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { RegistryCustomFieldsGrid } from "@mms/fe-core/components/RegistryCustomFieldsGrid";
 import { Checkbox } from "@mms/ui";
+import { DatePicker } from "@mms/fe-core/components/DatePicker";
 import ContactPicker from "../host/ContactPicker";
 import { FormControl, FormField, FormItem, FormLabel } from "@mms/ui/form";
 import { TranslatedFormMessage } from "@mms/fe-core/forms/TranslatedFormMessage";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { RoleCard } from "./AddUserModalRoleCard";
+import { useRoleRadioNav } from "../lib/useRoleRadioNav";
 
 export interface EditUserModalFieldsProps {
   form: UseFormReturn<EditWorkspaceUserInput & Record<string, unknown>>;
@@ -42,6 +44,12 @@ export function EditUserModalFields({
 }: EditUserModalFieldsProps): React.JSX.Element {
   const { t } = useTranslation();
   const roleDisabled = !canManageThisUser || roleLockedByFaculty;
+  const roleNav = useRoleRadioNav(
+    assignableRoles,
+    (form.watch("role") as string | undefined) ?? undefined,
+    (id) => form.setValue("role", id as never, { shouldDirty: true }),
+    "edit-user",
+  );
   const watchedValues = useWatch({ control: form.control }) as Record<string, unknown>;
   const registryFields: FieldDefinition[] = customFields
     .filter((cf) => cf.showInForm !== false)
@@ -63,6 +71,10 @@ export function EditUserModalFields({
       })
       .filter((entry): entry is [string, string] => Boolean(entry)),
   );
+
+  const temporaryRole = Boolean(watchedValues.temporaryRole);
+  const roleExpiry = typeof watchedValues.roleExpiry === "string" ? watchedValues.roleExpiry : "";
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <form
@@ -113,31 +125,81 @@ export function EditUserModalFields({
             <FormLabel>{t("users.fieldRole")}</FormLabel>
             {roleLockedByFaculty ? (
               <p className="mt-1 text-xs text-muted-foreground">{t("users.roleLockedByFaculty")}</p>
+            ) : !canManageThisUser ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("users.roleChangeUnavailable")}
+              </p>
             ) : null}
+            {/* Same RoleCard + radio contract as the add wizard and the invite form. */}
             <div
-              role="group"
+              role="radiogroup"
               aria-label={t("users.fieldRole")}
-              className="mt-1.5 flex flex-wrap gap-2"
+              aria-invalid={Boolean(form.formState.errors.role) || undefined}
+              aria-disabled={roleDisabled || undefined}
+              className="mt-1.5 max-h-56 space-y-2 overflow-y-auto pe-1"
+              data-role-scope="edit-user"
             >
-              {assignableRoles.map((workspaceRole) => (
-                <Button
+              {assignableRoles.map((workspaceRole, index) => (
+                <RoleCard
                   key={workspaceRole.id}
-                  type="button"
-                  size="sm"
-                  disabled={roleDisabled}
-                  aria-pressed={field.value === workspaceRole.id}
-                  variant={field.value === workspaceRole.id ? "default" : "outline"}
-                  onClick={() => field.onChange(workspaceRole.id)}
-                  className="min-h-11"
-                >
-                  {workspaceRole.customLabel?.trim() || t(workspaceRole.labelKey)}
-                </Button>
+                  role={workspaceRole}
+                  selected={field.value === workspaceRole.id}
+                  onSelect={(id) => {
+                    if (roleDisabled) return;
+                    field.onChange(id);
+                  }}
+                  tabbable={!roleDisabled && roleNav.isTabbable(workspaceRole.id, index)}
+                  onArrowNavigate={(direction) => {
+                    if (roleDisabled) return;
+                    roleNav.onArrowNavigate(index, direction);
+                  }}
+                />
               ))}
             </div>
             <TranslatedFormMessage messageKey={form.formState.errors.role?.message} />
           </FormItem>
         )}
       />
+      {/* A temporary grant needs a *different* role plus an expiry; the server records
+          the current role as the fallback so expiry demotes instead of suspending. */}
+      {!roleLockedByFaculty && !roleDisabled ? (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="edit-temporary-role"
+              name="temporaryRole"
+              checked={Boolean(temporaryRole)}
+              onCheckedChange={(checked) => {
+                form.setValue("temporaryRole", Boolean(checked), { shouldDirty: true });
+                if (!checked) form.setValue("roleExpiry", undefined, { shouldDirty: true });
+              }}
+            />
+            <label
+              htmlFor="edit-temporary-role"
+              className="mb-0 cursor-pointer text-xs font-medium text-foreground"
+            >
+              {t("users.addTemporaryRole")}
+            </label>
+          </div>
+          {temporaryRole ? (
+            <DatePicker
+              id="edit-role-expiry"
+              name="roleExpiry"
+              value={roleExpiry || ""}
+              min={today}
+              onChange={(value) => form.setValue("roleExpiry", value, { shouldDirty: true })}
+              aria-label={t("users.addTemporaryRole")}
+              className="w-full"
+            />
+          ) : null}
+          <p className="text-xs text-muted-foreground">{t("users.temporaryRoleHint")}</p>
+          {form.formState.errors.roleExpiry ? (
+            <p className="text-xs text-destructive" role="alert">
+              {t(form.formState.errors.roleExpiry.message as Parameters<typeof t>[0])}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <FormField
         control={form.control}
         name="status"

@@ -1,8 +1,7 @@
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { userModulePreferences } from "@mms/db/schema";
 import { withTenant, withTenantRead } from "@mms/db/context";
 import { createWorkspaceSingletonJsonRepo } from "@mms/be-core/data";
-import { toNaiveTimestamp } from "./tenantUserSinglePersist.js";
 
 const repo = createWorkspaceSingletonJsonRepo({
   table: userModulePreferences,
@@ -63,17 +62,15 @@ export async function upsertUserModulePreferencesWithOcc(
         });
       return { status: "updated" as const, updatedAt: now };
     }
-    const naiveExpected = toNaiveTimestamp(expectedDate);
+    // Same rule as the user OCC probe: the client echoes the ISO instant it read.
+    const expectedIso = expectedDate.toISOString();
     const updated = await tx
       .update(userModulePreferences)
       .set({ preferences, updatedAt: now })
       .where(
         and(
           eq(userModulePreferences.workspaceSubdomain, subdomain),
-          or(
-            sql`date_trunc('milliseconds', ${userModulePreferences.updatedAt}) = ${naiveExpected}::timestamp`,
-            sql`date_trunc('milliseconds', ${userModulePreferences.updatedAt}) = ${expectedDate.toISOString()}::timestamptz`,
-          ),
+          sql`date_trunc('milliseconds', ${userModulePreferences.updatedAt}) = ${expectedIso}::timestamptz`,
         ),
       )
       .returning({ updatedAt: userModulePreferences.updatedAt });

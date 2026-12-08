@@ -11,6 +11,7 @@ import { CardSkeleton } from "@mms/ui";
 import type { ModuleColumnCustomizerLabels } from "@mms/fe-core/components/ModuleColumnCustomizer";
 import type { DataTableColumnLayout } from "@mms/fe-core/components/data-table";
 import { useTranslation } from "@mms/fe-core/i18n";
+import type { UsersSortField } from "../hooks/useUsersDirectoryFilters";
 import { ActivityLogs } from "./ActivityLogs";
 import { UsersList } from "./UsersList";
 
@@ -30,6 +31,11 @@ export interface UsersWorkTierProps {
   search: string;
   roleFilter: string;
   statusFilter: string;
+  /** Active server sort field/direction (mirrors the list endpoint). */
+  sortField: UsersSortField;
+  sortDir: "asc" | "desc";
+  onSort: (field: UsersSortField) => void;
+  onSortDirectionChange: (direction: "asc" | "desc") => void;
   selectedIds: string[];
   onSelectedIdsChange: (ids: string[]) => void;
   onSearchChange: (value: string) => void;
@@ -79,6 +85,10 @@ export function UsersWorkTier({
   search,
   roleFilter,
   statusFilter,
+  sortField,
+  sortDir,
+  onSort,
+  onSortDirectionChange,
   selectedIds,
   onSelectedIdsChange,
   onSearchChange,
@@ -120,11 +130,17 @@ export function UsersWorkTier({
 
   return (
     <>
-      <SubTabBar
-        tabs={tabs.map((tab) => ({ key: tab.id, label: tab.label }))}
-        value={activeSubTab}
-        onChange={onSubTabChange}
-      />
+      {/* `underline` keeps the Work sub-navigation visually distinct from the
+          tier tab strip directly above it. A single sub-tab has nothing to switch
+          between, so the bar is not rendered at all. */}
+      {tabs.length > 1 ? (
+        <SubTabBar
+          tabs={tabs.map((tab) => ({ key: tab.id, label: tab.label }))}
+          value={activeSubTab}
+          onChange={onSubTabChange}
+          variant="underline"
+        />
+      ) : null}
 
       <ModuleTierMotion
         tier={`work-${activeSubTab}`}
@@ -140,6 +156,10 @@ export function UsersWorkTier({
             search={search}
             roleFilter={roleFilter}
             statusFilter={statusFilter}
+            sortField={sortField}
+            sortDir={sortDir}
+            onSort={onSort}
+            onSortDirectionChange={onSortDirectionChange}
             selectedIds={selectedIds}
             onSelectedIdsChange={onSelectedIdsChange}
             onSearchChange={onSearchChange}

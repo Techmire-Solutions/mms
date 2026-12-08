@@ -74,7 +74,13 @@ export function DetailAttributeRow({
           <span className="mb-1 block text-xs font-bold uppercase leading-none tracking-tight text-muted-foreground">
             {label}
           </span>
-          <span dir={valueDir} className="block truncate text-sm font-semibold text-foreground">
+          {/* `truncate` hides long identifiers (email, login email) with no way to
+              read them; the title makes the full value recoverable on hover/focus. */}
+          <span
+            dir={valueDir}
+            title={typeof value === "string" ? value : undefined}
+            className="block truncate text-sm font-semibold text-foreground"
+          >
             {value}
           </span>
         </div>

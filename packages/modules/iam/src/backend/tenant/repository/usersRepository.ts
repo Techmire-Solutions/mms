@@ -73,6 +73,15 @@ export interface UsersRepository {
   resetTenantUserPasswordRow(tenant: string, id: string, passwordHash: string): Promise<boolean>;
   /** Users whose temporary-role expiry is due (used by the expiry sweep). */
   listTenantUsersDueRoleExpiry(tenant: string, now?: Date): Promise<DueRoleExpiryUser[]>;
+  /**
+   * Atomically withdraws one due temporary role. Returns `null` when another
+   * worker already claimed it, so each expiry is applied and audited once.
+   */
+  claimExpiredTemporaryRole(
+    tenant: string,
+    id: string,
+    options: { now?: Date; priorRole: string | null },
+  ): Promise<{ applied: "reverted" | "suspended" } | null>;
 
   // Activity logs
   listActivityLogsByWorkspace(tenant: string): Promise<ActivityLog[]>;

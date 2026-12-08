@@ -20,18 +20,15 @@ export function PermCell({
       type="button"
       role="checkbox"
       aria-checked={checked}
-      variant="ghost"
+      // Colour comes from the variant system, never per-call-site token strings.
+      variant={checked ? "primary" : "capsOutline"}
       size="icon"
       onClick={() => !disabled && onChange(!checked)}
       disabled={disabled}
       aria-label={ariaLabel}
-      className={`mx-auto flex min-h-11 min-w-11 items-center justify-center rounded-lg border-2 transition-all p-0 shadow-none hover:bg-transparent ${
-        checked
-          ? "border-primary bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
-          : "border-border bg-card text-transparent hover:border-primary/50"
-      } ${disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}
+      className="mx-auto border-2 p-0"
     >
-      <Check className="h-3.5 w-3.5" />
+      {checked ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
     </Button>
   );
 }

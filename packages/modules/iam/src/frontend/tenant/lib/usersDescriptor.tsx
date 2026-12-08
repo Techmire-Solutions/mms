@@ -6,12 +6,19 @@ import type {
 } from "@mms/fe-core/components/entityRegistryTypes";
 import { createEntityDescriptor } from "@mms/fe-core/components/entityDescriptorFactory";
 
-/** Badge configs derived from the shared USER_STATUS_REGISTRY — never re-declared per surface. */
+/**
+ * Badge configs derived from the shared USER_STATUS_REGISTRY — never re-declared
+ * per surface.
+ *
+ * `labelKey` is resolved by the renderer through `t()`. The previous literals
+ * ("On"/"Off"/"Active") were English text baked into a static descriptor, so any
+ * descriptor-driven surface would have shown them in ar/ur/fa.
+ */
 const userStatusBadgeMap: Record<string, FieldBadgeConfig> = Object.fromEntries(
   USER_STATUS_REGISTRY.map((status) => [
     status.id,
     {
-      label: status.id.charAt(0).toUpperCase() + status.id.slice(1),
+      labelKey: `users.status.${status.id}`,
       tone: status.badgeVariant,
       className: SEMANTIC_BADGE[status.badgeVariant],
     },
@@ -19,8 +26,8 @@ const userStatusBadgeMap: Record<string, FieldBadgeConfig> = Object.fromEntries(
 );
 
 const twoFactorBadgeMap: Record<string, FieldBadgeConfig> = {
-  true: { label: "On", tone: "success", className: SEMANTIC_BADGE.success },
-  false: { label: "Off", tone: "muted", className: SEMANTIC_BADGE.muted },
+  true: { labelKey: "users.twoFactorOn", tone: "success", className: SEMANTIC_BADGE.success },
+  false: { labelKey: "users.twoFactorOff", tone: "muted", className: SEMANTIC_BADGE.muted },
 };
 
 /**
@@ -51,6 +58,22 @@ export const usersEntityDescriptor: EntityDescriptor<SystemUser> =
         cardSlot: "hidden",
         drawerSection: "basic",
         drawerOrder: 10,
+      },
+      {
+        key: "email",
+        label: "Email",
+        labelKey: "users.fieldContactEmail",
+        type: "text",
+        sortable: false,
+        defaultVisibleInTable: false,
+        tableOrder: 15,
+        // The card header already renders the email as its subtitle; adding it to
+        // the card grid too would duplicate it.
+        showInCardGrid: false,
+        cardSlot: "hidden",
+        drawerSection: "basic",
+        drawerOrder: 15,
+        accessor: (user) => user.loginEmail || user.email || "",
       },
       {
         key: "role",

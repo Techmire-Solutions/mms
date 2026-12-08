@@ -65,18 +65,35 @@ export async function fetchUserPreferences(signal?: AbortSignal): Promise<UserMo
   return normalized;
 }
 
+/**
+ * Saves the preferences the caller actually changed.
+ *
+ * Only keys PRESENT on the input are sent: defaulting absent keys would echo
+ * `workspaceRoles` on every Preferences save (a privilege-bearing field the
+ * server accepts only from an admin), and would overwrite fields the caller
+ * never saw.
+ */
 export async function saveUserPreferencesAsync(
   preferences: UserModulePreferences | UsersSettings,
 ): Promise<UserModulePreferences> {
-  const normalized = normalizeUserModulePreferences(preferences);
+  const source = preferences as Record<string, unknown>;
+  const payload: Record<string, unknown> = {};
+  if (typeof source.requireEmailVerification === "boolean") {
+    payload.requireEmailVerification = source.requireEmailVerification;
+  }
+  if (typeof source.defaultViewLayout === "string") {
+    payload.defaultViewLayout = source.defaultViewLayout;
+  }
+  if (Array.isArray(source.workspaceRoles)) {
+    payload.workspaceRoles = normalizeUserModulePreferences(preferences).workspaceRoles;
+  }
   const expectedUpdatedAt =
-    (preferences as { expectedUpdatedAt?: string; updatedAt?: string }).expectedUpdatedAt ??
-    normalized.updatedAt;
-  const payload = expectedUpdatedAt ? { ...normalized, expectedUpdatedAt } : normalized;
+    (source.expectedUpdatedAt as string | undefined) ?? (source.updatedAt as string | undefined);
+  if (expectedUpdatedAt) payload.expectedUpdatedAt = expectedUpdatedAt;
   const response = await apiContract.users.updatePreferences({ body: payload });
   assertContractOk(response, "Failed to save user preferences");
   const data = response.body as { success: boolean; preferences: UserModulePreferences };
-  const saved = normalizeUserModulePreferences(data?.preferences ?? normalized);
+  const saved = normalizeUserModulePreferences(data?.preferences ?? payload);
   _memoryPreferences = saved;
   return saved;
 }

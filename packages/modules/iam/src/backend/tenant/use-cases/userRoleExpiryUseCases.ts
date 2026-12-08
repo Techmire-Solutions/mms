@@ -5,7 +5,7 @@ import { broadcastTenantUpdate } from "@mms/be-core/realtime";
 import { deleteRefreshTokensForUser, invalidateTenantRbac } from "../deps.js";
 import type { UsersRepository } from "../repository/usersRepository.js";
 import { recordUserActivityLog } from "./userActivityLogUseCases.js";
-import { TEMPORARY_ROLE_PROFILE_KEYS } from "../lib/temporaryRole.js";
+import { isActiveAdmin } from "./userLastAdminGuard.js";
 
 /** Outcome of one tenant's temporary-role expiry sweep. */
 export interface TemporaryRoleExpiryResult {
@@ -17,21 +17,22 @@ export interface TemporaryRoleExpiryResult {
   reverted: number;
 }
 
-function clearedTemporaryRoleMarkers(status: "active" | "suspended"): Record<string, unknown> {
-  return {
-    ...Object.fromEntries(TEMPORARY_ROLE_PROFILE_KEYS.map((key) => [key, null])),
-    status,
-  };
-}
+/** Minimum role a workspace keeps when its only admin's temporary role lapses. */
+const RETAINED_ADMIN_ROLE = "admin";
+
+/** Rows a single sweep reads to count live admins. */
+const ADMIN_COUNT_PAGE_LIMIT = 5000;
 
 /**
  * Applies due temporary-role expiries for one workspace.
  *
  * A temporary role ends exactly once: the account either returns to the role
  * recorded when the temporary grant was issued, or — for an account created with
- * a temporary role and therefore no prior role — is suspended. Either way the
- * live sessions are revoked and the RBAC matrix is invalidated, so the role
- * cannot survive in a cached token or on another node.
+ * a temporary role and therefore no prior role — is suspended. Each withdrawal is
+ * an atomic claim (see {@link UsersRepository.claimExpiredTemporaryRole}), so two
+ * instances sweeping together cannot both apply — or both audit — the same expiry.
+ * Live sessions are revoked and the RBAC matrix invalidated, so the role cannot
+ * survive in a cached token or on another node.
  */
 export async function expireTemporaryRolesForTenant(
   repo: UsersRepository,
@@ -47,25 +48,35 @@ export async function expireTemporaryRolesForTenant(
 
   const due = await repo.listTenantUsersDueRoleExpiry(cleanTenant, now);
   const result: TemporaryRoleExpiryResult = { expired: 0, suspended: 0, reverted: 0 };
+  if (due.length === 0) return result;
+
+  // Same rule as every other demotion: the workspace keeps one active admin.
+  // Counted from live rows (deleted/suspended/invited accounts excluded).
+  const liveRows = await repo.listTenantUsersPage(cleanTenant, { limit: ADMIN_COUNT_PAGE_LIMIT });
+  let liveActiveAdmins = liveRows.rows.filter((row) => isActiveAdmin(row)).length;
 
   for (const user of due) {
-    const priorRole =
-      user.rolePriorRole && !isPlatformManagedRole(user.rolePriorRole) ? user.rolePriorRole : null;
-    const update = await repo.updateTenantUserRowById(
-      cleanTenant,
-      user.id,
-      priorRole
-        ? { role: priorRole, profilePatch: clearedTemporaryRoleMarkers("active") }
-        : { profilePatch: clearedTemporaryRoleMarkers("suspended") },
-    );
-    if (update.status !== "updated") continue;
+    const isActiveAdminNow = isActiveAdmin({ role: user.role, status: "active" });
+    // The only active admin never loses access: it expires into the admin role.
+    const retainAdmin = isActiveAdminNow && liveActiveAdmins <= 1;
+    const priorRole = retainAdmin
+      ? RETAINED_ADMIN_ROLE
+      : user.rolePriorRole && !isPlatformManagedRole(user.rolePriorRole)
+        ? user.rolePriorRole
+        : null;
+
+    const claimed = await repo.claimExpiredTemporaryRole(cleanTenant, user.id, { now, priorRole });
+    // `null` means another worker already applied (and audited) this expiry.
+    if (!claimed) continue;
+    // A retained admin is still an active admin after the claim.
+    if (!retainAdmin) liveActiveAdmins -= 1;
 
     await revokeAllUserSessions(user.id);
     await revokeUserSessionKeys(user.id);
     await deleteRefreshTokensForUser(user.id);
 
     result.expired += 1;
-    if (priorRole) result.reverted += 1;
+    if (claimed.applied === "reverted") result.reverted += 1;
     else result.suspended += 1;
 
     await recordUserActivityLog(
@@ -73,13 +84,14 @@ export async function expireTemporaryRolesForTenant(
       cleanTenant,
       actorId,
       "update",
-      priorRole
+      claimed.applied === "reverted"
         ? `Temporary role expired for user ${user.id}; restored role ${priorRole}`
         : `Temporary role expired for user ${user.id}; account suspended`,
       "system",
       {
         targetUserId: user.id,
-        changedFields: priorRole ? ["role", "roleExpiry"] : ["status", "roleExpiry"],
+        changedFields:
+          claimed.applied === "reverted" ? ["role", "roleExpiry"] : ["status", "roleExpiry"],
       },
     );
   }

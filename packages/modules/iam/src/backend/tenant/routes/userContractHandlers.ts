@@ -80,15 +80,16 @@ export function handleUserRouterError(
     fallbackMessage,
   );
 
-  const stageMessage = failureStage ? ` during ${failureStage.replaceAll("_", " ")}` : "";
+  // The request id is the only diagnostic a client gets back. The failure stage,
+  // the dependency and the raw error stay in the server log: they describe the
+  // deployment's internals (which store is down, which step failed) and are not
+  // the caller's business.
   return {
     status: 500 as const,
     body: {
       type: error.type === "password_reset_failed" ? error.type : "database_error",
-      message: `${fallbackMessage}${stageMessage}. Reference: ${request.id}`,
+      message: `${fallbackMessage}. Reference: ${request.id}`,
       requestId: request.id,
-      ...(failureStage ? { stage: failureStage } : {}),
-      ...(dependency ? { dependency } : {}),
     },
   };
 }

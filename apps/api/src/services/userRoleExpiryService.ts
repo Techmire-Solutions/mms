@@ -1,3 +1,4 @@
+import { logger } from "@mms/be-core/logger";
 import {
   expireTemporaryRolesForTenant,
   type TemporaryRoleExpiryResult,
@@ -44,15 +45,24 @@ export async function expireTemporaryUserRoles(
       expireTemporaryRolesForTenant(usersRepository, tenant, { now: at }));
 
   const tenants = await listTenants(now);
+  const failures: Array<{ tenant: string; error: unknown }> = [];
   const result: TemporaryRoleSweepResult = { tenants: 0, expired: 0, suspended: 0, reverted: 0 };
 
   for (const tenant of tenants) {
-    const tenantResult = await expireTenant(tenant, now);
-    if (tenantResult.expired === 0) continue;
-    result.tenants += 1;
-    result.expired += tenantResult.expired;
-    result.suspended += tenantResult.suspended;
-    result.reverted += tenantResult.reverted;
+    try {
+      const tenantResult = await expireTenant(tenant, now);
+      if (tenantResult.expired === 0) continue;
+      result.tenants += 1;
+      result.expired += tenantResult.expired;
+      result.suspended += tenantResult.suspended;
+      result.reverted += tenantResult.reverted;
+    } catch (error) {
+      // One workspace's failure must not stop the sweep for every other tenant.
+      failures.push({ tenant, error });
+    }
+  }
+  if (failures.length > 0) {
+    logger.warn({ failures: failures.map((f) => f.tenant) }, "temporary role expiry failed");
   }
 
   return result;

@@ -59,19 +59,13 @@ export function registerErrorHandlers(app: FastifyInstance, isProd: boolean): vo
     }
 
     if (statusCode >= 500 && isProd) {
+      // Only the request id leaves the server. The failure stage, operation and
+      // dependency name stay in the log above: they describe deployment internals
+      // (which store is down, which step failed) and help an attacker map the stack.
       return reply.status(500).send({
         type: "server_error",
-        message: diagnostic?.stage
-          ? `Internal server error during ${diagnostic.stage.replaceAll("_", " ")}. Reference: ${request.id}`
-          : `Internal server error. Reference: ${request.id}`,
+        message: `Internal server error. Reference: ${request.id}`,
         requestId: request.id,
-        ...(diagnostic
-          ? {
-              operation: diagnostic.operation,
-              stage: diagnostic.stage,
-              ...(dependency ? { dependency } : {}),
-            }
-          : {}),
       });
     }
 

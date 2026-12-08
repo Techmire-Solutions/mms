@@ -27,7 +27,7 @@ import { recordUserActivityLog } from "./userActivityLogUseCases.js";
 import { assertFacultyRoleAllowed } from "./userCreationUseCases.js";
 import { assertNotLastActiveAdmin } from "./userLastAdminGuard.js";
 import { resolveUserCustomFieldValues } from "../lib/userCustomFieldValues.js";
-import { TEMPORARY_ROLE_PROFILE_KEYS } from "../lib/temporaryRole.js";
+import { resolveTemporaryGrantPatch } from "../lib/temporaryRole.js";
 
 export { upsertWorkspaceUsersHelper } from "./userBulkMutationUseCases.js";
 
@@ -189,11 +189,19 @@ export async function updateWorkspaceUserHelper(
   if (roleLocked) {
     profilePatch.roleSource = "faculty_designations";
   }
-  // A manual role change supersedes a pending temporary-role expiry: keeping the
-  // marker would let the sweep later revoke a role the administrator just chose.
-  if (input.role !== undefined && !roleLocked && input.role !== existingRow.role) {
-    for (const key of TEMPORARY_ROLE_PROFILE_KEYS) profilePatch[key] = null;
-  }
+  // Temporary grants: persist the marker AND the role to fall back to, so the
+  // expiry sweep demotes instead of suspending. A manual role change supersedes a
+  // pending expiry — keeping the marker would let the sweep revoke the new role.
+  Object.assign(
+    profilePatch,
+    resolveTemporaryGrantPatch({
+      temporaryRole: (input as { temporaryRole?: unknown }).temporaryRole,
+      roleExpiry: (input as { roleExpiry?: unknown }).roleExpiry,
+      nextRole: input.role,
+      currentRole: existingRow.role,
+      roleLocked,
+    }),
+  );
   if (input.status !== undefined) profilePatch.status = input.status;
   if (input.twoFactorEnabled !== undefined) profilePatch.twoFactorEnabled = input.twoFactorEnabled;
   // Setup custom fields are validated against the tenant field registry; `null`
