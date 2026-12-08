@@ -16,23 +16,47 @@ export function SafeResponsiveContainer({
   width = "100%",
   height,
   ariaLabel,
+  onResize,
   children,
   ...props
 }: SafeResponsiveContainerProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const onResizeRef = useRef(onResize);
   const [size, setSize] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    onResizeRef.current = onResize;
+  }, [onResize]);
+
+  useEffect(() => {
+    if (size.width > 0 && size.height > 0) {
+      onResizeRef.current?.(size.width, size.height);
+    }
+  }, [size.width, size.height]);
 
   useEffect(() => {
     const node = containerRef.current;
     if (!node) return;
 
+    const commitSize = (rawWidth: number, rawHeight: number): void => {
+      const nextWidth = Math.round(rawWidth);
+      const nextHeight = Math.round(rawHeight);
+      setSize((prev) =>
+        prev.width === nextWidth && prev.height === nextHeight
+          ? prev
+          : { width: nextWidth, height: nextHeight },
+      );
+    };
+
+    const rect = node.getBoundingClientRect();
+    commitSize(rect.width, rect.height);
+
+    if (typeof ResizeObserver === "undefined") return;
+
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (entry) {
-        setSize({
-          width: Math.round(entry.contentRect.width),
-          height: Math.round(entry.contentRect.height),
-        });
+        commitSize(entry.contentRect.width, entry.contentRect.height);
       }
     });
 
@@ -56,12 +80,12 @@ export function SafeResponsiveContainer({
     >
       {size.width > 0 && size.height > 0 ? (
         <ResponsiveContainer
-          width="100%"
-          height="100%"
+          {...props}
+          width={size.width}
+          height={size.height}
           minWidth={1}
           minHeight={1}
           initialDimension={{ width: size.width, height: size.height }}
-          {...props}
         >
           {children}
         </ResponsiveContainer>
