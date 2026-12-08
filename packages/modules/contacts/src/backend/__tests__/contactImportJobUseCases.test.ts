@@ -7,6 +7,7 @@ const mockInvalidateDuplicateScanCache = vi.fn();
 const mockBroadcastTenantUpdate = vi.fn();
 const mockReconcileContactSystemTags = vi.fn();
 const mockTenantUserHasPermission = vi.fn();
+const mockInvalidateMultiTierCache = vi.fn();
 
 vi.mock("../use-cases/contactWriteUseCases.js", () => ({
   upsertContact: (...args: unknown[]) => mockUpsertContact(...args),
@@ -20,6 +21,9 @@ vi.mock("../use-cases/contactDuplicateScanUseCases.js", () => ({
 vi.mock("../deps.js", async (importOriginal) => ({
   ...((await importOriginal()) as Record<string, unknown>),
   tenantUserHasPermission: (...args: unknown[]) => mockTenantUserHasPermission(...args),
+}));
+vi.mock("@mms/be-core/cache", () => ({
+  invalidateMultiTierCache: (...args: unknown[]) => mockInvalidateMultiTierCache(...args),
 }));
 vi.mock("@mms/be-core/realtime", () => ({
   broadcastTenantUpdate: (...args: unknown[]) => mockBroadcastTenantUpdate(...args),
@@ -143,6 +147,11 @@ describe("runContactsImportJob", () => {
 
     expect(result).toMatchObject({ imported: 2, failed: 1, total: 3 });
     expect(result.failures).toEqual(["Duplicate phone number"]);
+    expect(result.errors).toEqual([{ row: 2, reason: "Contact 1: Duplicate phone number" }]);
+    expect(mockInvalidateMultiTierCache).toHaveBeenCalledWith({
+      tenantId: "demo",
+      domain: "contacts",
+    });
     expect(mockRecordModernAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         workspaceSubdomain: "demo",
@@ -221,11 +230,11 @@ describe("runContactsImportJob", () => {
 
 describe("buildContactsImportJobLabel", () => {
   it("summarises a clean and a partial import", () => {
-    expect(buildContactsImportJobLabel({ imported: 5, failed: 0, total: 5, failures: [] })).toBe(
-      "Imported 5 contacts",
-    );
-    expect(buildContactsImportJobLabel({ imported: 3, failed: 2, total: 5, failures: [] })).toBe(
-      "Imported 3 of 5 contacts (2 failed)",
-    );
+    expect(
+      buildContactsImportJobLabel({ imported: 5, failed: 0, total: 5, failures: [], errors: [] }),
+    ).toBe("Imported 5 contacts");
+    expect(
+      buildContactsImportJobLabel({ imported: 3, failed: 2, total: 5, failures: [], errors: [] }),
+    ).toBe("Imported 3 of 5 contacts (2 failed)");
   });
 });

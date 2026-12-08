@@ -153,6 +153,22 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
                     })}
                   </p>
                 ) : null}
+                {completedJob.errors && completedJob.errors.length > 0 ? (
+                  <div role="alert" className="mt-2 space-y-0.5 text-start text-destructive">
+                    {completedJob.errors.slice(0, 10).map((issue, index) => (
+                      <p key={`${issue.row}-${index}`} className="break-words">
+                        {t("module.import.rowError", { row: issue.row, error: issue.reason })}
+                      </p>
+                    ))}
+                    {completedJob.errors.length > 10 ? (
+                      <p>
+                        {t("module.import.andMoreIssues", {
+                          count: completedJob.errors.length - 10,
+                        })}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             ) : null}
             <Button variant="outline" size="sm" onClick={handleReset} className="cursor-pointer">
