@@ -117,6 +117,8 @@ export function initCacheInvalidationSubscriber(): () => void {
   }
 
   isSubscriberInitialized = true;
+  let subscribed = false;
+  let hasSubscribedOnce = false;
 
   const handleMessage = (channel: string, message: string) => {
     if (channel !== CACHE_INVALIDATION_CHANNEL) return;
@@ -131,22 +133,63 @@ export function initCacheInvalidationSubscriber(): () => void {
     }
   };
 
-  subscriber
-    .subscribe(CACHE_INVALIDATION_CHANNEL, (err) => {
-      if (err) {
-        logger.warn({ err }, "Failed to subscribe to cache invalidation channel");
-      }
-    })
-    .catch((err) => {
-      logger.warn({ err }, "Failed to initiate cache invalidation subscription");
-    });
+  const subscribeChannel = (): void => {
+    if (subscribed) return;
+    subscribed = true;
+    subscriber
+      .subscribe(CACHE_INVALIDATION_CHANNEL, (err) => {
+        if (err) {
+          subscribed = false;
+          logger.warn({ err }, "Failed to subscribe to cache invalidation channel");
+        } else {
+          hasSubscribedOnce = true;
+        }
+      })
+      .catch((err) => {
+        subscribed = false;
+        logger.warn({ err }, "Failed to initiate cache invalidation subscription");
+      });
+  };
+
+  const handleReady = (): void => {
+    // Reconnecting after a Redis drop may have missed pub/sub invalidations;
+    // flush L1 before re-subscribing so stale RBAC/settings never survive.
+    if (hasSubscribedOnce) {
+      l1LruCache.clear();
+    }
+    subscribeChannel();
+  };
+
+  const handleDisconnect = (): void => {
+    subscribed = false;
+  };
 
   subscriber.on("message", handleMessage);
+  subscriber.on("ready", handleReady);
+  subscriber.on("close", handleDisconnect);
+  subscriber.on("end", handleDisconnect);
+
+  // Real ioredis clients with `lazyConnect: true` start in `"connecting"` with
+  // `enableOfflineQueue: false`; wait for `"ready"` instead of issuing `SUBSCRIBE`
+  // onto an unwritable stream. Test doubles without `status` subscribe eagerly.
+  const status = (subscriber as { status?: string }).status;
+  if (status === undefined || status === "ready") {
+    subscribeChannel();
+  }
 
   return () => {
     try {
-      subscriber.unsubscribe(CACHE_INVALIDATION_CHANNEL).catch(() => {});
-      subscriber.off("message", handleMessage);
+      if (subscribed) {
+        subscriber.unsubscribe(CACHE_INVALIDATION_CHANNEL).catch(() => {});
+      }
+      if (typeof subscriber.off === "function") {
+        subscriber.off("message", handleMessage);
+        subscriber.off("ready", handleReady);
+        subscriber.off("close", handleDisconnect);
+        subscriber.off("end", handleDisconnect);
+      }
+      subscribed = false;
+      hasSubscribedOnce = false;
       isSubscriberInitialized = false;
     } catch {
       // Ignored during shutdown
