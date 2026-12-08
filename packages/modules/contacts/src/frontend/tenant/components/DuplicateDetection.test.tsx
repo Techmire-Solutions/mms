@@ -29,6 +29,15 @@ vi.mock("../hooks/useDuplicateDetectionState", () => ({
   }),
 }));
 
+vi.mock("../hooks/useDuplicatePairDelete", () => ({
+  useDuplicatePairDelete: () => ({
+    target: null,
+    setTarget: vi.fn(),
+    deleting: false,
+    confirmDelete: vi.fn(),
+  }),
+}));
+
 vi.mock("./DuplicateDetectionModal.js", () => ({
   DuplicateDetectionModal: () => <div data-testid="duplicate-modal">Duplicate Modal</div>,
 }));

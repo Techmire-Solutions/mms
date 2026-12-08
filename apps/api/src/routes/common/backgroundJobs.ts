@@ -59,13 +59,20 @@ export default async function backgroundJobRoutes(
       request.log.error(err, "Failed to load background job for download");
       return sendDatabaseError(reply, "Failed to download export", err);
     }
-    if (!job) return sendNotFound(reply, "Export file not found or expired");
+    if (!job) {
+      request.log.warn({ jobId: params.data.id }, "Export download: job not found for user");
+      return sendNotFound(reply, "Export file not found or expired");
+    }
     if (!(await enforceModuleAccess(request, reply, job.moduleId, "export"))) return;
     let payload: NodeJS.ReadableStream | Buffer | string;
     let contentType: string;
     try {
       const artifact = await getExportArtifact(String(user.id), params.data.id);
       if (!artifact) {
+        request.log.warn(
+          { jobId: params.data.id, jobStatus: job.status },
+          "Export download: no artifact registered for job",
+        );
         return sendNotFound(reply, "Export file not found or expired");
       }
 
@@ -106,6 +113,10 @@ export default async function backgroundJobRoutes(
     } catch (err) {
       reply.header("Content-Type", "application/json; charset=utf-8");
       if (isMissingStorageObjectError(err)) {
+        request.log.warn(
+          { jobId: params.data.id, err },
+          "Export download: artifact blob missing from storage",
+        );
         return sendNotFound(reply, "Export file not found or expired");
       }
       request.log.error(err, "Failed to stream export artifact");

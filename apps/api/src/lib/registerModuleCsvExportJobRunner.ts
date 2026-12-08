@@ -6,7 +6,15 @@ import {
 } from "../services/exportArtifactService.js";
 import { registerBackgroundJobRunner } from "../services/backgroundJobWorkerService.js";
 import { uploadStreamToStorage, resolveTenantExportKey } from "../config/storage.js";
+import { deleteStorageObject } from "../config/storage.js";
 import { throwIfBackgroundJobAborted } from "@mms/be-core/jobs/backgroundJobAbort";
+
+/**
+ * Exports up to this size are kept inline in the DB-backed artifact registry instead of
+ * blob storage, so the download never depends on the API and worker processes sharing a
+ * filesystem/bucket view (a cross-process blob miss surfaced as "Export file not found").
+ */
+const INLINE_ARTIFACT_MAX_BYTES = 512 * 1024;
 
 export type ModuleCsvExportJobPayload = {
   query?: unknown;
@@ -86,9 +94,17 @@ async function streamCsvToStorage(
   );
 
   try {
+    // Keep a bounded copy of the stream so small exports can be stored inline.
+    let inlineChunks: string[] | null = [];
+    let inlineBytes = 0;
     let step = await generator.next();
     while (!step.done) {
       throwIfBackgroundJobAborted(ctx.signal);
+      if (inlineChunks) {
+        inlineBytes += Buffer.byteLength(step.value, "utf8");
+        if (inlineBytes <= INLINE_ARTIFACT_MAX_BYTES) inlineChunks.push(step.value);
+        else inlineChunks = null;
+      }
       if (!passThrough.write(step.value)) {
         // Apply backpressure so the in-memory buffer stays bounded to a few chunks.
         await new Promise<void>((resolve) => passThrough.once("drain", () => resolve()));
@@ -99,15 +115,23 @@ async function streamCsvToStorage(
     const meta = step.value; // { count, filename }
     passThrough.end();
     const result = await uploadPromise;
+    const artifactFilename = meta?.filename || filename;
+
+    if (inlineChunks) {
+      await saveExportArtifact(ctx.userId, ctx.jobId, inlineChunks.join(""), artifactFilename);
+      // The inline copy is authoritative; the blob is no longer referenced.
+      await deleteStorageObject(result.key, result.storageType).catch(() => undefined);
+      return { filename: artifactFilename, count: meta?.count ?? 0 };
+    }
 
     await saveStreamedExportArtifact(ctx.userId, ctx.jobId, {
       key: result.key,
       storageType: result.storageType,
-      filename: meta?.filename || filename,
+      filename: artifactFilename,
       contentType: "text/csv; charset=utf-8",
     });
 
-    return { filename: meta?.filename || filename, count: meta?.count ?? 0 };
+    return { filename: artifactFilename, count: meta?.count ?? 0 };
   } catch (error) {
     // Ensure the stream and upload settle so no handle leaks on error (mirrors
     // streamTableToExcel). Without this, a generator error leaves the

@@ -4,6 +4,9 @@ import type { Contact } from "@mms/contracts";
 import { MergePreview } from "./DuplicateMergePreview.js";
 import { DuplicateDetectionModal } from "./DuplicateDetectionModal.js";
 import { useDuplicateDetectionState } from "../hooks/useDuplicateDetectionState";
+import { useDuplicatePairDelete } from "../hooks/useDuplicatePairDelete";
+import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
+import { useTranslation } from "@mms/fe-core/i18n";
 
 export interface DuplicateDetectionProps {
   onClose: () => void;
@@ -15,6 +18,8 @@ export interface DuplicateDetectionProps {
     options?: { silent?: boolean; skipInvalidation?: boolean },
   ) => Promise<Contact | void>;
   canWrite?: boolean;
+  /** Enables archiving one side of a pair instead of merging (`contacts.delete`). */
+  canDelete?: boolean;
 }
 
 /**
@@ -25,7 +30,9 @@ export function DuplicateDetection({
   onClose,
   onMerge,
   canWrite = false,
+  canDelete = false,
 }: DuplicateDetectionProps): React.JSX.Element {
+  const { t } = useTranslation();
   const {
     prefs,
     pairsLoading,
@@ -62,6 +69,8 @@ export function DuplicateDetection({
     handleDismiss,
     setKeepIndexForPair,
   } = useDuplicateDetectionState({ onMerge });
+  const pairDelete = useDuplicatePairDelete(handleDismiss);
+  const deleteName = pairDelete.target?.contact.name;
 
   return (
     <>
@@ -92,6 +101,11 @@ export function DuplicateDetection({
         setMergeAllConfirmOpen={setMergeAllConfirmOpen}
         onMergeAllConfirm={handleMergeAll}
         canWrite={canWrite}
+        canDelete={canDelete}
+        onDeleteContact={(pair, contactIndex) => {
+          const contact = pair.contacts[contactIndex];
+          if (contact) pairDelete.setTarget({ pairId: pair.id, contact });
+        }}
         onClose={onClose}
         onMergePair={setMerging}
         onDismiss={handleDismiss}
@@ -114,6 +128,28 @@ export function DuplicateDetection({
           />
         )}
       </AnimatePresence>
+
+      {canDelete && (
+        <ConfirmAlertDialog
+          open={pairDelete.target !== null}
+          onOpenChange={(open) => {
+            if (!open && !pairDelete.deleting) pairDelete.setTarget(null);
+          }}
+          onConfirm={(reason) => pairDelete.confirmDelete(reason)}
+          title={t("contacts.deleteConfirmTitle")}
+          description={
+            deleteName
+              ? t("contacts.deleteConfirmDescription", { name: deleteName })
+              : t("contacts.deleteConfirmDescriptionDefault")
+          }
+          confirmLabel={t("common.delete")}
+          destructive
+          optionalReason={{
+            label: t("contacts.deletionReasonLabel"),
+            placeholder: t("contacts.deletionReasonPlaceholder"),
+          }}
+        />
+      )}
     </>
   );
 }
