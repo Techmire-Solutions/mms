@@ -230,6 +230,7 @@ describe("mergeContactsById summary-patch child preservation", () => {
       firstName: "Ali",
       name: "Ali",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      phones: [{ number: "+923009999999", label: "Work" }],
       education: [{ institution: "Jamia", degree: "Alim" }],
       attachments: [{ name: "cnic.pdf", url: "/api/uploads/demo/cnic.pdf" }],
     } as Contact;
@@ -243,11 +244,11 @@ describe("mergeContactsById summary-patch child preservation", () => {
       reparentContactReferences: vi.fn().mockResolvedValue(undefined),
     } as unknown as ContactsRepository;
 
+    // Partial patch omitting `phones` keeps survivor's phones while preserving unhydrated child tabs.
     const summaryPatch = {
       id: "c-keep",
       firstName: "Ali",
       name: "Ali",
-      phones: [{ number: "+923001111111", label: "Mobile" }],
     } as Contact;
 
     const saved = await runWithTenant("demo", () =>
@@ -256,6 +257,7 @@ describe("mergeContactsById summary-patch child preservation", () => {
       }),
     );
 
+    expect(saved.phones?.map((p) => p.number)).toEqual(["+923001111111"]);
     expect(saved.education).toEqual([{ institution: "Jamia", degree: "Alim" }]);
     expect(saved.attachments).toEqual([{ name: "cnic.pdf", url: "/api/uploads/demo/cnic.pdf" }]);
   });
