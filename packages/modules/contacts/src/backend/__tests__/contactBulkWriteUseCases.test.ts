@@ -212,6 +212,52 @@ describe("bulkTagContacts", () => {
       addedTags: ["English"],
       removedTags: ["Science"],
     });
+    expect(mockInvalidateDuplicateScanCache).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("mergeContactsById summary-patch child preservation", () => {
+  it("preserves loser's unhydrated child collections (education, attachments) when client sends a summary-hydrated patch", async () => {
+    const keepRecord: Contact = {
+      id: "c-keep",
+      firstName: "Ali",
+      name: "Ali",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      phones: [{ number: "+923001111111", label: "Mobile" }],
+    } as Contact;
+    const loserRecord: Contact = {
+      id: "c-lose",
+      firstName: "Ali",
+      name: "Ali",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      education: [{ institution: "Jamia", degree: "Alim" }],
+      attachments: [{ name: "cnic.pdf", url: "/api/uploads/demo/cnic.pdf" }],
+    } as Contact;
+    mockPrepareContactRecord.mockImplementation(async (input: Contact) => input);
+    const repo = {
+      findById: vi.fn(async (_t: string, id: string) =>
+        id === "c-keep" ? keepRecord : loserRecord,
+      ),
+      save: vi.fn().mockResolvedValue("2026-01-02T00:00:00.000Z"),
+      saveIfVersionMatches: vi.fn().mockResolvedValue("2026-01-02T00:00:00.000Z"),
+      reparentContactReferences: vi.fn().mockResolvedValue(undefined),
+    } as unknown as ContactsRepository;
+
+    const summaryPatch = {
+      id: "c-keep",
+      firstName: "Ali",
+      name: "Ali",
+      phones: [{ number: "+923001111111", label: "Mobile" }],
+    } as Contact;
+
+    const saved = await runWithTenant("demo", () =>
+      mergeContactsById("c-keep", "c-lose", summaryPatch, "u-admin", repo, {
+        expectedKeepUpdatedAt: "2026-01-01T00:00:00.000Z",
+      }),
+    );
+
+    expect(saved.education).toEqual([{ institution: "Jamia", degree: "Alim" }]);
+    expect(saved.attachments).toEqual([{ name: "cnic.pdf", url: "/api/uploads/demo/cnic.pdf" }]);
   });
 });
 

@@ -80,9 +80,10 @@ export async function mergeContactsById(
     const viewerSafeInput = mergedInput
       ? stripUnreadableContactWriteKeys(mergedInput, options.viewerRole, context.fieldConfig)
       : undefined;
+    const baseUnion = mergeContactRecords(keep, other);
     const rawMergedSource = viewerSafeInput
-      ? mergeContactPatch(keep, { ...viewerSafeInput, id: keepId })
-      : mergeContactRecords(keep, other);
+      ? mergeContactPatch(baseUnion, { ...viewerSafeInput, id: keepId })
+      : baseUnion;
     const mergedSource = {
       ...sanitizeMergedContactForWrite(rawMergedSource as Record<string, unknown>),
       id: keepId,
@@ -285,6 +286,7 @@ export async function bulkTagContacts(
           removedTags: previousTags.filter((tag) => !nextLower.has(tag.toLowerCase())),
         });
       }
+      await invalidateDuplicateScanCache();
     }
     return { updatedCount: toSave.length };
   });

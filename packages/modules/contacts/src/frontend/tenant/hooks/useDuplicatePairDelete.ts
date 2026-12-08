@@ -18,7 +18,9 @@ export interface DuplicateDeleteTarget {
  * contact still linked to a student/staff record is refused server-side). On success the
  * pair is resolved through `onResolved` so it leaves the list immediately.
  */
-export function useDuplicatePairDelete(onResolved: (pairId: string) => void | Promise<void>) {
+export function useDuplicatePairDelete(
+  onResolved: (pairId: string, deletedContactId: string) => void | Promise<void>,
+) {
   const { t } = useTranslation();
   const { deleteContact } = useContactMutations();
   const [target, setTarget] = useState<DuplicateDeleteTarget | null>(null);
@@ -35,7 +37,7 @@ export function useDuplicatePairDelete(onResolved: (pairId: string) => void | Pr
       });
       setTarget(null);
       notify.info(t("contacts.deletedTitle"), contact.name ? { description: contact.name } : {});
-      await onResolved(pairId);
+      await onResolved(pairId, String(contact.id));
     } catch (error) {
       notify.error(t("contacts.deleteFailed"), {
         description: extractMergeErrorMessage(error),

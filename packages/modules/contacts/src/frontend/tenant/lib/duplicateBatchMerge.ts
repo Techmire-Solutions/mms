@@ -1,4 +1,9 @@
-import type { Contact, ContactsDuplicatePairsPageResult } from "@mms/contracts";
+import type {
+  Contact,
+  ContactsDuplicatePairsPageResult,
+  ContactsDuplicateTierCounts,
+} from "@mms/contracts";
+import { isConflictError as isApiConflictError } from "@mms/fe-core/api/contractError";
 
 export interface BatchMergePair {
   id: string;
@@ -69,12 +74,6 @@ function resolveCanonicalContactId(id: string, mergedInto: ReadonlyMap<string, s
 
 /**
  * Remaps or prunes remaining duplicate pairs after `deleteId` is merged into `keepId`.
- *
- * - Pairs touching `deleteId` are remapped onto `updatedSurvivor` (or the surviving `keepId` record).
- * - Pairs touching `keepId` receive the refreshed `updatedSurvivor` snapshot (preventing stale 409s).
- * - Self-pairs (`keepId === keepId`) are dropped.
- * - Duplicate unordered pairs created by remapping (e.g., `A ↔ C` and `B ↔ C` after `B → A`)
- *   collapse to a single pair keeping the highest confidence.
  */
 export function remapDuplicatePairsAfterMerge<T extends BatchMergePair>(
   pairs: readonly T[],
@@ -99,7 +98,6 @@ export function remapDuplicatePairsAfterMerge<T extends BatchMergePair>(
   }
 
   const deduped = new Map<string, T>();
-
   for (const pair of pairs) {
     const [rawA, rawB] = pair.contacts;
     const mapContact = (c: Contact): Contact => {
@@ -113,10 +111,7 @@ export function remapDuplicatePairsAfterMerge<T extends BatchMergePair>(
     const nextB = mapContact(rawB);
     const idA = String(nextA.id);
     const idB = String(nextB.id);
-
-    if (idA === idB) continue;
-    // If deleteId could not be remapped because no survivor snapshot existed, drop the stale pair.
-    if (idA === deleteKey || idB === deleteKey) continue;
+    if (idA === idB || idA === deleteKey || idB === deleteKey) continue;
 
     const unorderedKey = idA < idB ? `${idA}::${idB}` : `${idB}::${idA}`;
     const remapped: T = { ...pair, contacts: [nextA, nextB] };
@@ -129,13 +124,42 @@ export function remapDuplicatePairsAfterMerge<T extends BatchMergePair>(
   return [...deduped.values()];
 }
 
+export interface BatchPairMergedEvent {
+  pair: BatchMergePair;
+  keepId: string;
+  otherId: string;
+  savedSurvivor?: Contact;
+}
+
 export interface RunBatchMergeOptions {
   sleep?: (ms: number) => Promise<void>;
+  /** Fetches a fresh contact snapshot when a 409 stale-version conflict occurs. */
+  refreshContact?: (contactId: string) => Promise<Contact | null | undefined>;
+  /** Invoked immediately after each pair merges so UI counts update live. */
+  onPairMerged?: (event: BatchPairMergedEvent) => void;
+  /** Invoked when a pair is pruned as already merged/deleted. */
+  onPairPruned?: (pair: BatchMergePair) => void;
+}
+
+function isMergeConflictError(error: unknown): boolean {
+  if (isApiConflictError(error)) return true;
+  if (typeof error !== "object" || error === null) return false;
+  const obj = error as { statusCode?: unknown; type?: unknown; body?: { type?: unknown } };
+  return obj.statusCode === 409 || obj.type === "conflict" || obj.body?.type === "conflict";
+}
+
+function isMissingDeleteContactError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const obj = error as { status?: unknown; statusCode?: unknown; body?: { type?: unknown } };
+  const is404 = obj.status === 404 || obj.statusCode === 404 || obj.body?.type === "not_found";
+  return is404 && /delete contact not found/i.test(extractMergeErrorMessage(error));
 }
 
 const DEFAULT_RATE_LIMIT_DELAY_MS = 5_000;
 const MIN_RATE_LIMIT_DELAY_MS = 1_000;
 const MAX_RATE_LIMIT_DELAY_MS = 65_000;
+const MAX_RATE_LIMIT_RETRIES = 2;
+const MAX_CONFLICT_REFRESHES = 2;
 
 function getRateLimitDelayMs(error: unknown): number | null {
   if (typeof error !== "object" || error === null) return null;
@@ -152,15 +176,8 @@ const defaultSleep = (ms: number): Promise<void> =>
   });
 
 /**
- * Merges duplicate pairs sequentially with union-find contact remapping.
- *
- * When 3+ contacts share duplicate pairs (e.g. `A ↔ B`, `A ↔ C`, `B ↔ C`):
- * 1. `A ↔ B` merges `B` into `A` and records `B → A` plus `A`'s refreshed survivor record.
- * 2. `A ↔ C` merges `C` into the refreshed `A` (avoiding stale `updatedAt` 409 conflicts) and records `C → A`.
- * 3. `B ↔ C` resolves both sides to `A` (`A === A`), so it is cleanly pruned as already resolved instead of failing.
- *
- * A single pair error never discards pairs that already merged; failures are collected with clear messages.
- * Transient 429 rate-limit responses wait `Retry-After` and retry the pair once.
+ * Merges duplicate pairs sequentially with union-find contact remapping, independent
+ * 429 rate-limit backoff + 409 stale-version refresh recovery, and live per-pair callbacks.
  */
 export async function runBatchMerge(
   pairs: readonly BatchMergePair[],
@@ -181,9 +198,7 @@ export async function runBatchMerge(
   for (const pair of pairs) {
     for (const c of pair.contacts) {
       const cid = String(c.id);
-      if (!latestContacts.has(cid)) {
-        latestContacts.set(cid, c);
-      }
+      if (!latestContacts.has(cid)) latestContacts.set(cid, c);
     }
   }
 
@@ -197,28 +212,73 @@ export async function runBatchMerge(
     if (keepId === otherId) {
       skippedAlreadyMerged += 1;
       mergedPairIds.push(pair.id);
+      options?.onPairPruned?.(pair);
       continue;
     }
 
-    const keepContact = latestContacts.get(keepId) ?? rawKeep;
-    const otherContact = latestContacts.get(otherId) ?? rawOther;
+    let keepContact = latestContacts.get(keepId) ?? rawKeep;
+    let otherContact = latestContacts.get(otherId) ?? rawOther;
+    let rateLimitRetries = 0;
+    let conflictRefreshes = 0;
 
     try {
-      let savedSurvivor: Contact | void;
-      try {
-        savedSurvivor = await onMergePair(keepContact, otherContact, pair);
-      } catch (firstError) {
-        const retryDelayMs = getRateLimitDelayMs(firstError);
-        if (retryDelayMs === null) throw firstError;
-        await sleep(retryDelayMs);
-        savedSurvivor = await onMergePair(keepContact, otherContact, pair);
+      let savedSurvivor: Contact | void = undefined;
+      let alreadyDeleted = false;
+      while (true) {
+        try {
+          savedSurvivor = await onMergePair(keepContact, otherContact, pair);
+          break;
+        } catch (attemptError) {
+          if (isMissingDeleteContactError(attemptError)) {
+            alreadyDeleted = true;
+            break;
+          }
+          const retryDelayMs = getRateLimitDelayMs(attemptError);
+          if (retryDelayMs !== null && rateLimitRetries < MAX_RATE_LIMIT_RETRIES) {
+            rateLimitRetries += 1;
+            await sleep(retryDelayMs);
+            continue;
+          }
+          if (
+            isMergeConflictError(attemptError) &&
+            options?.refreshContact &&
+            conflictRefreshes < MAX_CONFLICT_REFRESHES
+          ) {
+            conflictRefreshes += 1;
+            const [freshKeep, freshOther] = await Promise.all([
+              options.refreshContact(keepId),
+              options.refreshContact(otherId),
+            ]);
+            if (!freshKeep) throw attemptError;
+            latestContacts.set(keepId, freshKeep);
+            keepContact = freshKeep;
+            if (freshOther) {
+              latestContacts.set(otherId, freshOther);
+              otherContact = freshOther;
+            }
+            continue;
+          }
+          throw attemptError;
+        }
       }
+
+      if (alreadyDeleted) {
+        skippedAlreadyMerged += 1;
+        mergedPairIds.push(pair.id);
+        options?.onPairPruned?.(pair);
+        continue;
+      }
+
       mergedInto.set(otherId, keepId);
-      if (savedSurvivor) {
-        latestContacts.set(keepId, savedSurvivor);
-      }
+      if (savedSurvivor) latestContacts.set(keepId, savedSurvivor);
       merged += 1;
       mergedPairIds.push(pair.id);
+      options?.onPairMerged?.({
+        pair,
+        keepId,
+        otherId,
+        savedSurvivor: savedSurvivor ?? undefined,
+      });
     } catch (error) {
       failed += 1;
       failures.push({ pairId: pair.id, message: extractMergeErrorMessage(error) });
@@ -229,12 +289,7 @@ export async function runBatchMerge(
   return { merged, failed, skippedAlreadyMerged, mergedPairIds, failures };
 }
 
-/**
- * Repeats batch merges until no mergeable pairs remain. A single round only sees the
- * pairs loaded client-side (paged) and merges can surface new transitive pairs, so after
- * each successful round the full pair list is reloaded and merged again. Stops when a
- * round merges nothing (only failures left) or `maxRounds` is reached.
- */
+/** Repeats batch merges across reloaded pages until no mergeable pairs remain. */
 export async function runBatchMergeRounds<T extends BatchMergePair>(options: {
   initialPairs: readonly T[];
   mergeRound: (pairs: readonly T[]) => Promise<BatchMergeResult>;
@@ -277,11 +332,19 @@ export async function fetchDuplicatePairPages<T extends { id: string }>(options:
   initialTotal: number;
   fetchPage: (page: number, limit: number) => Promise<ContactsDuplicatePairsPageResult | undefined>;
   mapPair: (pair: ContactsDuplicatePairsPageResult["pairs"][number]) => T;
-}): Promise<{ pairs: T[]; total: number; hasMore: boolean }> {
+}): Promise<{
+  pairs: T[];
+  rawFirstPage?: ContactsDuplicatePairsPageResult;
+  total: number;
+  hasMore: boolean;
+  tierCounts?: ContactsDuplicateTierCounts;
+}> {
   const byId = new Map<string, T>((options.seedPairs ?? []).map((p) => [p.id, p]));
   let total = options.initialTotal;
   let hasMore = true;
   let page = options.startPage;
+  let tierCounts: ContactsDuplicateTierCounts | undefined;
+  let rawFirstPage: ContactsDuplicatePairsPageResult | undefined;
 
   for (let i = 0; i < options.maxPages && hasMore; i += 1) {
     const body = await options.fetchPage(page, options.limit);
@@ -289,13 +352,15 @@ export async function fetchDuplicatePairPages<T extends { id: string }>(options:
       hasMore = false;
       break;
     }
+    if (page === 1 && !rawFirstPage) rawFirstPage = body;
     for (const pair of body.pairs) {
       byId.set(pair.id, options.mapPair(pair));
     }
     total = body.total;
+    if (body.tierCounts) tierCounts = body.tierCounts;
     hasMore = Boolean(body.hasMore) && body.pairs.length > 0;
     page += 1;
   }
 
-  return { pairs: [...byId.values()], total, hasMore };
+  return { pairs: [...byId.values()], rawFirstPage, total, hasMore, tierCounts };
 }

@@ -67,9 +67,10 @@ export function DuplicateDetection({
     handleLoadAllDuplicates,
     handleMergeConfirm,
     handleDismiss,
+    handleContactDeleted,
     setKeepIndexForPair,
   } = useDuplicateDetectionState({ onMerge });
-  const pairDelete = useDuplicatePairDelete(handleDismiss);
+  const pairDelete = useDuplicatePairDelete(handleContactDeleted ?? handleDismiss);
   const deleteName = pairDelete.target?.contact.name;
 
   return (
