@@ -1,11 +1,6 @@
-import { randomBytes } from "node:crypto";
 import type { FastifyReply } from "fastify";
 import type { JWT } from "@fastify/jwt";
-import {
-  TENANT_PASSWORD_OTP_TTL_MINUTES,
-  TENANT_OTP_MAX_ATTEMPTS,
-  type ActivityLog,
-} from "@mms/contracts";
+import { TENANT_PASSWORD_OTP_TTL_MINUTES, TENANT_OTP_MAX_ATTEMPTS } from "@mms/contracts";
 import {
   deleteAuthArtifact,
   deleteRefreshTokensForUser,
@@ -27,6 +22,7 @@ import {
 import { establishSession, type AuthResult } from "./authService.js";
 import { broadcastCollection } from "../../lib/livePush.js";
 import { usersRepository } from "@mms/mod-iam/backend/tenant/repository";
+import { recordUserActivityLog } from "@mms/mod-iam/backend/tenant/use-cases";
 import { invalidateTenantRbac } from "../rbacService.js";
 import { dispatchTenantPasswordOtp, sendTenantWelcomeEmail } from "./tenantPasswordOtpDispatch.js";
 
@@ -120,18 +116,20 @@ async function verifyOtpWithAttempts(
   throw new TenantPasswordOtpError("invalid_code", "Invalid or expired code");
 }
 
-async function recordPasswordSetActivity(tenant: string, userId: string): Promise<void> {
-  const log: ActivityLog = {
-    id: `log_${randomBytes(8).toString("hex")}`,
+async function recordPasswordSetActivity(
+  tenant: string,
+  userId: string,
+  ip = "127.0.0.1",
+): Promise<void> {
+  await recordUserActivityLog(
+    usersRepository,
+    tenant,
     userId,
-    action: "update",
-    module: "users",
-    detail: "Set password and signed in",
-    ts: new Date().toISOString(),
-    ip: "127.0.0.1",
-  };
-  await usersRepository.bulkSaveActivityLogs(tenant, [log]);
-  await broadcastCollection("user_activity_logs");
+    "update",
+    "Set password and signed in",
+    ip,
+    { targetUserId: userId, changedFields: ["passwordHash"] },
+  );
 }
 
 /**
@@ -203,6 +201,7 @@ export async function resetTenantPassword(input: {
   password: string;
   jwtSigner: JWT;
   reply: FastifyReply;
+  ip?: string;
 }): Promise<AuthResult> {
   const email = input.email.trim().toLowerCase();
   const lookupKey = otpLookupKey(input.workspaceSubdomain, email);
@@ -247,7 +246,7 @@ export async function resetTenantPassword(input: {
     throw new TenantPasswordOtpError("not_found", "This account is no longer available");
   }
 
-  await recordPasswordSetActivity(entry.payload.workspaceSubdomain, entry.payload.userId);
+  await recordPasswordSetActivity(entry.payload.workspaceSubdomain, entry.payload.userId, input.ip);
   await broadcastCollection("users");
 
   return establishSession(user, input.jwtSigner, input.reply, true);

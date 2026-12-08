@@ -11,6 +11,8 @@ import { Field } from "@mms/ui/app/FormField";
 import { PasswordInput } from "@mms/fe-core/components/PasswordInput";
 import { Alert } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { mapApiFormError } from "@mms/fe-core/forms/serverFormErrors";
+import { useSubmitGuard } from "@mms/fe-core/forms/useSubmitGuard";
 import { useGlobalSettings } from "../host/useGlobalSettings";
 
 interface ResetUserPasswordModalProps {
@@ -29,22 +31,34 @@ export function ResetUserPasswordModal({
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{
+    temporaryPassword?: string;
+    confirmation?: string;
+  }>({});
   const [submitting, setSubmitting] = useState(false);
+  const guardSave = useSubmitGuard();
 
-  const handleReset = async (): Promise<void> => {
+  const submitReset = async (): Promise<void> => {
     setError("");
+    setFieldErrors({});
     const parsed = resetWorkspaceUserPasswordSchema.safeParse({ temporaryPassword });
     if (!parsed.success) {
-      setError(t("users.resetPasswordRequired"));
+      const msg = t("users.resetPasswordRequired");
+      setFieldErrors({ temporaryPassword: msg });
+      setError(msg);
       return;
     }
     if (temporaryPassword !== confirmation) {
-      setError(t("users.resetPasswordMismatch"));
+      const msg = t("users.resetPasswordMismatch");
+      setFieldErrors({ confirmation: msg });
+      setError(msg);
       return;
     }
     const policy = validatePasswordPolicy(temporaryPassword, settings.passwordPolicy);
     if (!policy.valid) {
-      setError(policy.errorKey ? t(policy.errorKey) : policy.message);
+      const msg = policy.errorKey ? t(policy.errorKey) : policy.message;
+      setFieldErrors({ temporaryPassword: msg });
+      setError(msg);
       return;
     }
 
@@ -53,12 +67,19 @@ export function ResetUserPasswordModal({
       await onReset(temporaryPassword);
       onClose();
     } catch (resetError: unknown) {
-      const message = resetError instanceof Error ? resetError.message.trim() : "";
+      const mapped = mapApiFormError(resetError);
+      if (mapped.fieldErrors?.temporaryPassword) {
+        setFieldErrors({ temporaryPassword: mapped.fieldErrors.temporaryPassword });
+      }
+      const message =
+        mapped.message?.trim() || (resetError instanceof Error ? resetError.message.trim() : "");
       setError(message || t("users.resetPasswordFailed"));
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleReset = (): Promise<void | undefined> => guardSave(() => submitReset());
 
   const policyHint = t(getPasswordPolicyHintKey(settings.passwordPolicy));
 
@@ -73,13 +94,21 @@ export function ResetUserPasswordModal({
       error={error || undefined}
       cancelLabel={t("users.cancel")}
       saveLabel={submitting ? t("users.resetPasswordSubmitting") : t("users.resetPasswordSubmit")}
-      onSave={handleReset}
+      isDirty={Boolean(temporaryPassword || confirmation)}
+      discardUnsavedTitle={t("settings.unsavedChanges")}
+      discardUnsavedDescription={t("common.discardUnsavedDescription")}
+      discardConfirmLabel={t("common.yes")}
+      discardCancelLabel={t("common.cancel")}
+      onSave={() => {
+        void handleReset();
+      }}
       saving={submitting}
-      saveDisabled={!temporaryPassword || !confirmation}
+      saveDisabled={submitting || !temporaryPassword || !confirmation}
       formId="reset-user-password-form"
     >
       <form
         id="reset-user-password-form"
+        noValidate
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
@@ -96,16 +125,21 @@ export function ResetUserPasswordModal({
           id="reset-user-temporary-password"
           label={t("users.resetPasswordTemporaryLabel")}
           hint={policyHint}
+          error={fieldErrors.temporaryPassword}
           required
         >
           <PasswordInput
             id="reset-user-temporary-password"
             name="temporaryPassword"
             autoComplete="new-password"
+            aria-invalid={Boolean(fieldErrors.temporaryPassword)}
             value={temporaryPassword}
             onChange={(event) => {
               setTemporaryPassword(event.target.value);
               if (error) setError("");
+              if (fieldErrors.temporaryPassword) {
+                setFieldErrors((prev) => ({ ...prev, temporaryPassword: undefined }));
+              }
             }}
             disabled={submitting}
           />
@@ -113,16 +147,21 @@ export function ResetUserPasswordModal({
         <Field
           id="reset-user-confirm-password"
           label={t("users.resetPasswordConfirmLabel")}
+          error={fieldErrors.confirmation}
           required
         >
           <PasswordInput
             id="reset-user-confirm-password"
             name="confirmTemporaryPassword"
             autoComplete="new-password"
+            aria-invalid={Boolean(fieldErrors.confirmation)}
             value={confirmation}
             onChange={(event) => {
               setConfirmation(event.target.value);
               if (error) setError("");
+              if (fieldErrors.confirmation) {
+                setFieldErrors((prev) => ({ ...prev, confirmation: undefined }));
+              }
             }}
             disabled={submitting}
           />

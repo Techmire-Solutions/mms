@@ -69,7 +69,7 @@ vi.mock("@mms/be-core/rbac", () => ({
 
 vi.mock("@mms/mod-contacts/backend/services", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mms/mod-contacts/backend/services")>()),
-  loadContactsByIds: vi.fn().mockResolvedValue([]),
+  loadContactsByIds: vi.fn().mockResolvedValue([{ id: "c1", deletedAt: null, status: "active" }]),
 }));
 
 vi.mock("@mms/mod-faculty/backend/deps", async (importOriginal) => ({
@@ -103,10 +103,14 @@ function createFakeRepo(): UsersRepository {
     }),
     listTenantUsersByIds: vi.fn().mockResolvedValue([]),
     findTenantUserRowById: vi.fn().mockResolvedValue(null),
+    findTenantUserByLoginEmail: vi.fn().mockResolvedValue(null),
+    insertTenantUserRow: vi.fn().mockResolvedValue(undefined),
+    updateTenantUserRowById: vi.fn().mockResolvedValue({ status: "updated" }),
     softDeleteTenantUserRow: vi.fn().mockResolvedValue(true),
     restoreTenantUserRow: vi.fn().mockResolvedValue(true),
     verifyTenantUserEmailRow: vi.fn().mockResolvedValue(true),
     resetTenantUserPasswordRow: vi.fn().mockResolvedValue(true),
+    listTenantUsersDueRoleExpiry: vi.fn().mockResolvedValue([]),
     listActivityLogsByWorkspace: vi.fn().mockResolvedValue([]),
     findActivityLogById: vi.fn().mockResolvedValue(null),
     findActivityLogsByIds: vi.fn().mockResolvedValue([]),

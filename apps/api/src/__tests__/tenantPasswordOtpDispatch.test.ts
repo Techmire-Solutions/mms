@@ -294,7 +294,7 @@ describe("tenantPasswordOtpDispatch", () => {
             "http://al-noor.localhost:5173/forgot-password?activate=1&email=admin%40al-noor.local",
           ),
           html: expect.stringContaining(
-            'href="http://al-noor.localhost:5173/forgot-password?activate=1&email=admin%40al-noor.local"',
+            'href="http://al-noor.localhost:5173/forgot-password?activate=1&amp;email=admin%40al-noor.local"',
           ),
         }),
       );

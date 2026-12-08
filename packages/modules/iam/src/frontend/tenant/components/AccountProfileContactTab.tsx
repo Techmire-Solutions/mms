@@ -10,7 +10,7 @@ import { FormSubmitActions } from "@mms/ui";
 import { Card, CardContent } from "@mms/ui";
 import { CardTitleBar } from "@mms/ui";
 import { Input } from "@mms/ui";
-import { Label } from "@mms/ui";
+import { Field } from "@mms/ui/app/FormField";
 import { Alert } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { CARD_STRIPE_INSET } from "@mms/fe-core/ui/semanticTone";
@@ -21,6 +21,7 @@ export interface AccountProfileContactTabProps {
   name: string;
   phone: string;
   contactEmail: string;
+  contactErrors?: Record<string, string>;
   savingContact: boolean;
   onNameChange: (value: string) => void;
   onPhoneChange: (value: string) => void;
@@ -33,6 +34,7 @@ export function AccountProfileContactTab({
   name,
   phone,
   contactEmail,
+  contactErrors = {},
   savingContact,
   onNameChange,
   onPhoneChange,
@@ -66,37 +68,41 @@ export function AccountProfileContactTab({
           />
         ) : (
           <form
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
               void onSaveContact();
             }}
             className="space-y-4"
           >
-            <div className="space-y-1 text-start">
-              <Label htmlFor="profile-name" className="text-xs font-semibold text-muted-foreground">
-                {t("account.fieldName")}
-              </Label>
+            <Field
+              id="profile-name"
+              label={t("account.fieldName")}
+              error={contactErrors.name || undefined}
+              required
+            >
               <Input
                 id="profile-name"
                 name="profileName"
+                aria-invalid={Boolean(contactErrors.name)}
                 value={name}
                 onChange={(event) => onNameChange(event.target.value)}
                 required
                 autoComplete="name"
                 className="min-h-11"
               />
-            </div>
-            <div className="space-y-1 text-start">
-              <Label
-                htmlFor="profile-phone"
-                className="text-xs font-semibold text-muted-foreground"
-              >
-                {t("account.fieldPhone")}
-              </Label>
+            </Field>
+            <Field
+              id="profile-phone"
+              label={t("account.fieldPhone")}
+              error={contactErrors.phone || contactErrors.phones || undefined}
+              required
+            >
               <Input
                 id="profile-phone"
                 name="profilePhone"
                 type="tel"
+                aria-invalid={Boolean(contactErrors.phone || contactErrors.phones)}
                 value={phone}
                 onChange={(event) => onPhoneChange(event.target.value)}
                 onBlur={() => onPhoneChange(normalizePhoneInput(phone))}
@@ -104,26 +110,26 @@ export function AccountProfileContactTab({
                 autoComplete="tel"
                 className="min-h-11"
               />
-            </div>
-            <div className="space-y-1 text-start">
-              <Label
-                htmlFor="profile-contact-email"
-                className="text-xs font-semibold text-muted-foreground"
-              >
-                {t("account.contactEmail")}
-              </Label>
+            </Field>
+            <Field
+              id="profile-contact-email"
+              label={t("account.contactEmail")}
+              hint={t("account.contactEmailHint")}
+              error={contactErrors.emails || contactErrors.email || undefined}
+              required
+            >
               <Input
                 id="profile-contact-email"
                 name="profileContactEmail"
                 type="email"
+                aria-invalid={Boolean(contactErrors.emails || contactErrors.email)}
                 value={contactEmail}
                 onChange={(event) => onContactEmailChange(event.target.value)}
                 required
                 autoComplete="email"
                 className="min-h-11"
               />
-              <p className="text-xs text-muted-foreground mt-1">{t("account.contactEmailHint")}</p>
-            </div>
+            </Field>
             <FormSubmitActions
               submitLabel={t("account.saveContact")}
               pending={savingContact}

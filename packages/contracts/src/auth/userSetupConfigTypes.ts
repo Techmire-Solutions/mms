@@ -101,27 +101,23 @@ export const userFieldConfigPutBodySchema = z.preprocess((raw) => {
   return deepSanitizeStrings(raw);
 }, userFieldConfigPutBodyBaseSchema);
 
-/** PUT /api/users/preferences — registration policy + workspace roles. */
+/** PUT /api/users/preferences — login-verification policy + workspace roles. */
 export const userPreferencesPutBodySchema = z
   .object({
-    allowSelfRegistration: z.boolean().optional(),
     requireEmailVerification: z.boolean().optional(),
     defaultViewLayout: z.string().optional(),
     workspaceRoles: z.array(workspaceRolePersistedSchema).optional(),
+    updatedAt: z.string().optional(),
+    expectedUpdatedAt: z.string().optional(),
   })
-  .passthrough();
+  .strict();
 
 export type UserModulePreferences = Pick<
   UsersSettings,
-  "allowSelfRegistration" | "requireEmailVerification" | "defaultViewLayout" | "workspaceRoles"
->;
+  "requireEmailVerification" | "defaultViewLayout" | "workspaceRoles"
+> & { updatedAt?: string };
 
-const PREF_KEYS = [
-  "allowSelfRegistration",
-  "requireEmailVerification",
-  "defaultViewLayout",
-  "workspaceRoles",
-] as const;
+const PREF_KEYS = ["requireEmailVerification", "defaultViewLayout", "workspaceRoles"] as const;
 
 export function normalizeWorkspaceRoles(
   raw: unknown,
@@ -162,7 +158,6 @@ export function normalizeUserModulePreferences(
   actorRole?: string,
 ): UserModulePreferences {
   const defaults: UserModulePreferences = {
-    allowSelfRegistration: DEFAULT_USERS_SETTINGS.allowSelfRegistration,
     requireEmailVerification: DEFAULT_USERS_SETTINGS.requireEmailVerification,
     defaultViewLayout: DEFAULT_USERS_SETTINGS.defaultViewLayout,
     workspaceRoles: DEFAULT_USERS_SETTINGS.workspaceRoles,
@@ -172,10 +167,6 @@ export function normalizeUserModulePreferences(
   const workspaceRoles = normalizeWorkspaceRoles(partial.workspaceRoles, actorRole);
 
   return {
-    allowSelfRegistration:
-      typeof partial.allowSelfRegistration === "boolean"
-        ? partial.allowSelfRegistration
-        : defaults.allowSelfRegistration,
     requireEmailVerification:
       typeof partial.requireEmailVerification === "boolean"
         ? partial.requireEmailVerification
@@ -185,16 +176,17 @@ export function normalizeUserModulePreferences(
         ? partial.defaultViewLayout.trim()
         : defaults.defaultViewLayout,
     workspaceRoles: workspaceRoles ?? defaults.workspaceRoles,
+    ...(typeof partial.updatedAt === "string" && partial.updatedAt
+      ? { updatedAt: partial.updatedAt }
+      : {}),
   };
 }
-
 /** Field-config slice persisted on `user_field_configs` (never formTabs / module prefs). */
 export function stripUserFieldConfigForPersist(
   config: UsersSettings | Record<string, unknown>,
 ): Record<string, unknown> {
   const {
     formTabs: _formTabs,
-    allowSelfRegistration: _allowSelfRegistration,
     requireEmailVerification: _requireEmailVerification,
     defaultViewLayout: _defaultViewLayout,
     workspaceRoles: _workspaceRoles,
@@ -264,33 +256,19 @@ export function composeUsersSettings(
   });
 }
 
-/**
- * Merge API custom_tabs with document/default form tabs for Users Setup/forms.
- */
+/** Merge API custom_tabs with document/default form tabs for Users Setup/forms. */
 export function mergeUsersFormTabsFromApi(
   documentFormTabs: TabDefinition[] | undefined,
   apiTabs: TabDefinition[],
   _fields?: Record<string, FieldDefinition[]> | undefined,
 ): TabDefinition[] {
-  const documentOrDefault =
-    documentFormTabs && documentFormTabs.length > 0 ? documentFormTabs : [...USERS_TAB_REGISTRY];
-
-  const merged =
-    apiTabs.length === 0
-      ? documentOrDefault
-      : [
-          ...apiTabs,
-          ...USERS_TAB_REGISTRY.filter(
-            (seedTab) => !apiTabs.some((apiTab) => apiTab.key === seedTab.key),
-          ),
-        ];
-
+  const defaults = documentFormTabs?.length ? documentFormTabs : [...USERS_TAB_REGISTRY];
+  const extras = USERS_TAB_REGISTRY.filter((s) => !apiTabs.some((a) => a.key === s.key));
+  const merged = apiTabs.length === 0 ? defaults : [...apiTabs, ...extras];
   const seenKeys = new Set<string>();
-  return merged.filter((tab) => {
-    if (!tab?.key || seenKeys.has(tab.key)) return false;
-    seenKeys.add(tab.key);
-    return true;
-  });
+  return merged.filter((tab) =>
+    Boolean(tab?.key && !seenKeys.has(tab.key) && seenKeys.add(tab.key)),
+  );
 }
 
 export { PREF_KEYS as USER_MODULE_PREFERENCE_KEYS };

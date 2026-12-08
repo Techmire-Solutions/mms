@@ -10,6 +10,7 @@ import {
   ModuleFilterDropdown,
   ModuleFilterRadioGroup,
 } from "@mms/ui/app/ModuleFiltersMenuButton";
+import { FilterChips, type FilterChip } from "@mms/fe-core/components/FilterChips";
 import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
@@ -64,6 +65,36 @@ export function UsersListFilters({
     onStatusFilterChange("all");
   };
 
+  const statusLabels: Record<string, string> = {
+    active: t("users.status.active"),
+    inactive: t("users.status.inactive"),
+    suspended: t("users.status.suspended"),
+  };
+
+  const chips: FilterChip[] = [
+    ...(roleFilter !== "all"
+      ? [
+          {
+            key: `role:${roleFilter}`,
+            label: (() => {
+              const matched = workspaceRoles.find((role) => role.id === roleFilter);
+              return matched ? workspaceRoleLabel(matched, t) : roleFilter;
+            })(),
+            onRemove: () => onRoleFilterChange("all"),
+          },
+        ]
+      : []),
+    ...(!showDeleted && statusFilter !== "all"
+      ? [
+          {
+            key: `status:${statusFilter}`,
+            label: statusLabels[statusFilter] ?? statusFilter,
+            onRemove: () => onStatusFilterChange("all"),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <ModuleWorkToolbar
       regionLabel={t("page.users.title")}
@@ -74,6 +105,7 @@ export function UsersListFilters({
       hasActiveFilters={hasActiveFilters}
       onClearFilters={handleClearFilters}
       clearFiltersLabel={t("common.clearFilters")}
+      filterChips={<FilterChips chips={chips} onClearAll={handleClearFilters} />}
       viewModeToggle={{
         viewMode,
         onViewModeChange,

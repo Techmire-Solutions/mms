@@ -42,12 +42,21 @@ export function handleUserRouterError(
       body: { type: error.type ?? "validation_error", message: error.message },
     };
   }
-  if (error.statusCode === 409 || isUniqueViolation(err)) {
+  if (error.statusCode === 409) {
+    return {
+      status: 409 as const,
+      body: {
+        type: error.type ?? "conflict",
+        message: error.message || "A record with this unique identifier already exists",
+      },
+    };
+  }
+  if (isUniqueViolation(err)) {
     return {
       status: 409 as const,
       body: {
         type: "conflict",
-        message: error.message || "A record with this unique identifier already exists",
+        message: "A record with this unique identifier already exists",
       },
     };
   }
@@ -102,6 +111,7 @@ export async function handleUserBulkUpdate({
       body as WorkspaceUser[],
       user.role,
       String(user.id),
+      request.ip,
     );
     return { status: 200 as const, body: { users: updated } };
   } catch (err: unknown) {
@@ -127,6 +137,7 @@ export async function handleUserBulkDelete({
       body.ids.map(String),
       String(user.id),
       user.role,
+      request.ip,
     );
     return { status: 200 as const, body: { success: true, ...result } };
   } catch (err: unknown) {

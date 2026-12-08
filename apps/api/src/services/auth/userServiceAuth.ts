@@ -1,19 +1,24 @@
 import { randomBytes } from "node:crypto";
 import { resolveTenantLoginEmail, type Contact, type TenantUserProfile } from "@mms/contracts";
+import {
+  findTenantUserByLoginEmail,
+  findTenantUserRowById,
+  insertTenantUserRow,
+} from "@mms/mod-iam/backend/tenant/repository";
 import { getContactById } from "@mms/mod-contacts/backend/services";
 import { assertPasswordMeetsPolicy } from "../globalSettingsService.js";
 import { invalidateTenantRbac } from "../rbacService.js";
 import { hashPassword, verifyPassword, DUMMY_PASSWORD_HASH } from "./passwordService.js";
 import {
   asAuthUser,
-  getRawUsers,
   hydratedEmail,
+  requireTenantSubdomain,
   toPublicUser,
   type PersistedUser,
   type PublicUser,
   type StoredUser,
 } from "./userServiceShared.js";
-import { getHydratedUsers, getWorkspaceUserRow, saveUsers } from "./userServiceList.js";
+import { getHydratedUsers, getWorkspaceUserRow } from "./userServiceList.js";
 export async function findUserByLoginEmailAndWorkspace(
   email: string,
   workspaceSubdomain: string,
@@ -21,6 +26,15 @@ export async function findUserByLoginEmailAndWorkspace(
   const normalizedIdentifier = email.trim().toLowerCase();
   const normalizedSubdomain = workspaceSubdomain.trim().toLowerCase();
   if (!normalizedIdentifier || !normalizedSubdomain) return undefined;
+  const existingByEmail = await findTenantUserByLoginEmail(
+    workspaceSubdomain,
+    normalizedIdentifier,
+  );
+  if (existingByEmail) {
+    const authUser = asAuthUser(existingByEmail);
+    if (authUser) return authUser;
+  }
+
   const users = await getHydratedUsers();
 
   let usernameFallback: StoredUser | undefined;
@@ -71,8 +85,7 @@ export async function getTenantUserProfile(userId: string): Promise<TenantUserPr
     contact = await getContactById(String(hydrated.contactId));
   }
 
-  const raw = await getRawUsers();
-  const row = raw.find((rawUser) => rawUser.id === userId);
+  const row = await findTenantUserRowById(requireTenantSubdomain(), userId);
   const pendingLoginEmail =
     typeof row?.pendingLoginEmail === "string" ? row.pendingLoginEmail : undefined;
 
@@ -132,9 +145,10 @@ export async function createUser(
     contactId: options?.contactId,
   };
 
-  const users = await getRawUsers();
-  users.push(user);
-  await saveUsers(users);
+  await insertTenantUserRow(workspaceSubdomain, {
+    ...user,
+    contactId: user.contactId != null ? String(user.contactId) : undefined,
+  });
   await invalidateTenantRbac(workspaceSubdomain);
 
   const authUser = asAuthUser(user);
@@ -174,8 +188,16 @@ export async function validateCredentials(
           valid = user ? await verifyPassword(password, user.passwordHash) : false;
         }
       }
-    } catch {
-      // Degrades gracefully in unit tests without database connection
+    } catch (syncError: unknown) {
+      if (process.env.NODE_ENV !== "test") {
+        process.stderr.write(
+          JSON.stringify({
+            level: "warn",
+            msg: "Platform superuser sync fallback failed",
+            error: syncError instanceof Error ? syncError.message : String(syncError),
+          }) + "\n",
+        );
+      }
     }
   }
 

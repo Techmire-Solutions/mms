@@ -3,6 +3,7 @@ import { dedupeTrimmedIds, type StoredTenantUser } from "@mms/contracts";
 import { withTenantRead, withGlobalTenant } from "@mms/db/context";
 import { tenantUsers } from "@mms/db/schema";
 import { mapAuditTimestamps, toIsoString } from "@mms/db";
+import { enableIncludeDeleted } from "@mms/db/soft-delete";
 import { getPreparedTenantUserById } from "../../deps.js";
 
 export type TenantUserRow = StoredTenantUser & Record<string, unknown>;
@@ -21,9 +22,16 @@ export function rowToTenantUser(row: typeof tenantUsers.$inferSelect): TenantUse
     createdAt:
       audit.createdAt ??
       (row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt)),
+    ...(audit.updatedAt ? { updatedAt: audit.updatedAt } : {}),
     mustChangePassword: row.mustChangePassword,
     deletedAt: audit.deletedAt ?? null,
     deletedBy: audit.deletedBy ?? null,
+    ...(audit.deletionReason !== undefined ? { deletionReason: audit.deletionReason } : {}),
+    ...(audit.restoredAt !== undefined ? { restoredAt: audit.restoredAt } : {}),
+    ...(audit.restoredBy !== undefined ? { restoredBy: audit.restoredBy } : {}),
+    ...(audit.deletedWithCascade !== undefined
+      ? { deletedWithCascade: audit.deletedWithCascade }
+      : {}),
   };
 
   if (row.contactId) base.contactId = row.contactId;
@@ -40,7 +48,7 @@ export function rowToTenantUser(row: typeof tenantUsers.$inferSelect): TenantUse
 }
 
 /** Shared projection for tenant-user reads (kept in one place to avoid drift). */
-const tenantUserColumns = {
+export const tenantUserColumns = {
   id: tenantUsers.id,
   workspaceSubdomain: tenantUsers.workspaceSubdomain,
   loginEmail: tenantUsers.loginEmail,
@@ -63,23 +71,20 @@ const tenantUserColumns = {
 } as const;
 
 /**
- * Loads tenant users by id **within one workspace**.
- *
- * The workspace predicate is mandatory. `tenant_users` carries a row-level
- * security policy that permits every row whenever `app.rls_bypass = 'on'`, and
- * that flag is set for any transaction opened without a tenant — so an
- * id-only lookup is NOT implicitly tenant-safe and must not be relied upon.
- * @see withTenant in ../tenant-context.ts
+ * Loads tenant users by id within one workspace (workspace predicate is
+ * mandatory because `app.rls_bypass = 'on'` runs when no tenant is bound).
  */
 export async function listTenantUsersByIds(
   workspaceSubdomain: string,
   ids: string[],
+  options?: { includeDeleted?: boolean },
 ): Promise<TenantUserRow[]> {
   const subdomain = workspaceSubdomain.trim().toLowerCase();
   if (!subdomain) return [];
   const uniqueIds = dedupeTrimmedIds(ids);
   if (uniqueIds.length === 0) return [];
   return withTenantRead(subdomain, async (tx) => {
+    if (options?.includeDeleted) await enableIncludeDeleted(tx);
     const rows = await tx
       .select(tenantUserColumns)
       .from(tenantUsers)
@@ -118,49 +123,10 @@ export async function countTenantUsersByWorkspace(workspaceSubdomain: string): P
   });
 }
 
-export async function listTenantUsersByWorkspace(
-  workspaceSubdomain: string,
-  options?: { includeDeleted?: boolean; limit?: number; offset?: number },
-): Promise<TenantUserRow[]> {
-  const subdomain = workspaceSubdomain.trim().toLowerCase();
-  const includeDeleted = options?.includeDeleted === true;
-  const limit = Math.min(Math.max(options?.limit ?? 500, 1), 5000);
-  const offset = Math.max(options?.offset ?? 0, 0);
-  return withTenantRead(subdomain, async (tx) => {
-    const rows = await tx
-      .select(tenantUserColumns)
-      .from(tenantUsers)
-      .where(
-        includeDeleted
-          ? and(
-              eq(tenantUsers.workspaceSubdomain, subdomain),
-              sql`${tenantUsers.deletedAt} is not null`,
-            )
-          : and(eq(tenantUsers.workspaceSubdomain, subdomain), isNull(tenantUsers.deletedAt)),
-      )
-      .limit(limit)
-      .offset(offset);
-    return rows.map(rowToTenantUser);
-  });
-}
-
-/** Every workspace row, active and soft-deleted — backup snapshots and restore merges. */
-export async function listAllTenantUsersByWorkspace(
-  workspaceSubdomain: string,
-): Promise<TenantUserRow[]> {
-  const subdomain = workspaceSubdomain.trim().toLowerCase();
-  return withTenantRead(subdomain, async (tx) => {
-    const rows = await tx
-      .select(tenantUserColumns)
-      .from(tenantUsers)
-      .where(eq(tenantUsers.workspaceSubdomain, subdomain));
-    return rows.map(rowToTenantUser);
-  });
-}
-
 export interface TenantUserRoleRow {
   id: string;
   role: string;
+  status: string;
   deletedAt: string | null;
   mustChangePassword: boolean;
 }
@@ -168,9 +134,9 @@ export interface TenantUserRoleRow {
 /**
  * Minimal projection for the tenant RBAC matrix.
  *
- * The matrix only needs id/role/deletedAt/mustChangePassword; loading full tenant
- * users pulled `password_hash` and `profile_json` for every member on the cold
- * (cache-miss) auth path.
+ * The matrix only needs id/role/status/deletedAt/mustChangePassword; loading full
+ * tenant users pulled `password_hash` and `profile_json` for every member on
+ * the cold (cache-miss) auth path.
  */
 export async function listTenantUserRoleRows(
   workspaceSubdomain: string,
@@ -181,6 +147,7 @@ export async function listTenantUserRoleRows(
       .select({
         id: tenantUsers.id,
         role: tenantUsers.role,
+        status: sql<string>`lower(trim(coalesce(${tenantUsers.profileJson}->>'status', 'active')))`,
         deletedAt: tenantUsers.deletedAt,
         mustChangePassword: tenantUsers.mustChangePassword,
       })
@@ -189,6 +156,7 @@ export async function listTenantUserRoleRows(
     return rows.map((row) => ({
       id: row.id,
       role: row.role ?? "user",
+      status: typeof row.status === "string" && row.status ? row.status : "active",
       deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
       mustChangePassword: Boolean(row.mustChangePassword),
     }));
@@ -204,13 +172,16 @@ export async function listTenantUserRoleRows(
 export async function findTenantUserRowById(
   workspaceSubdomain: string,
   id: string,
+  options?: { includeDeleted?: boolean },
 ): Promise<TenantUserRow | null> {
   const subdomain = workspaceSubdomain.trim().toLowerCase();
   const cleanId = id?.trim();
   if (!subdomain || !cleanId) return null;
   return withTenantRead(subdomain, async (tx) => {
+    if (options?.includeDeleted) await enableIncludeDeleted(tx);
     let row: typeof tenantUsers.$inferSelect | undefined;
     if (
+      !options?.includeDeleted &&
       process.env.MMS_USE_PREPARED_STATEMENTS !== "false" &&
       typeof (tx as { execute?: unknown }).execute === "function" &&
       (tx as { dialect?: unknown }).dialect !== undefined
@@ -281,3 +252,7 @@ export async function findTenantUserRowByIdGlobal(id: string): Promise<TenantUse
     return row ? rowToTenantUser(row) : null;
   });
 }
+
+// Whole-workspace list helpers live in their own module (300-line band); re-exported
+// here so every existing `tenantUserRepository` import path keeps working.
+export * from "./tenantUserWorkspaceList.js";

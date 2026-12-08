@@ -5,7 +5,10 @@ import { INITIAL_USERS_FIELD_SEED } from "../settings/moduleFieldSetupPersons.js
 // ─── Users Module Settings ───────────────────────────────────────────────────
 
 export interface UsersSettings {
-  allowSelfRegistration: boolean;
+  /**
+   * Email-verification login policy. Tenant Setup may only change it with admin
+   * authority (see `canWriteUserPreferences`); it is enforced at sign-in.
+   */
   requireEmailVerification: boolean;
   defaultViewLayout?: string;
   fields?: Record<string, unknown>;
@@ -19,7 +22,6 @@ export interface UsersSettings {
 }
 
 export const DEFAULT_USERS_SETTINGS: UsersSettings = {
-  allowSelfRegistration: false,
   requireEmailVerification: true,
   defaultViewLayout: "list",
   fields: {

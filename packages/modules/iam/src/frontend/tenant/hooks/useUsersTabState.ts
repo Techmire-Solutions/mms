@@ -9,6 +9,8 @@ export interface UseUsersTabStateOptions {
   canAccessRoles: boolean;
   canViewSetup: boolean;
   canViewReports: boolean;
+  /** `audit.view`: governs the Work > Activity sub-tab. */
+  canViewAudit: boolean;
   onResetSelection?: () => void;
   t: (key: AppTranslationKey) => string;
 }
@@ -17,6 +19,7 @@ export function useUsersTabState({
   canAccessRoles,
   canViewSetup,
   canViewReports,
+  canViewAudit,
   onResetSelection,
   t,
 }: UseUsersTabStateOptions) {
@@ -26,7 +29,7 @@ export function useUsersTabState({
   }, [onResetSelection]);
 
   const USERS_CONFIG_TABS = getUsersConfigTabs(canAccessRoles, t);
-  const SUB_TABS = getUsersSubTabs(t);
+  const SUB_TABS = getUsersSubTabs(t, { canViewAudit });
   const [activeTab, setActiveTab] = usePersistedTabState<string>("users_active_tab", "work");
   const [activeSubTab, setActiveSubTab] = usePersistedTabState<string>("users_ops_subtab", "users");
   const [configSubTab, setConfigSubTab] = usePersistedTabState<string>(

@@ -18,7 +18,6 @@ vi.mock("@mms/db/context", async (importOriginal) => ({
                 suspended: 0,
                 admins: 0,
                 twoFaEnabled: 0,
-                activeSessions: 0,
               },
             ],
           }),

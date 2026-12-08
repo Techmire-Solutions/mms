@@ -2,7 +2,7 @@ import type React from "react";
 import { useMemo } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { CalendarClock } from "lucide-react";
-import { Checkbox } from "@mms/ui";
+import { Alert, Checkbox } from "@mms/ui";
 import { Label } from "@mms/ui";
 import { DatePicker } from "@mms/fe-core/components/DatePicker";
 
@@ -36,16 +36,27 @@ export function Step2({ form, setForm, errors }: AddUserStepProps): React.JSX.El
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2" role="radiogroup" aria-label={t("users.fieldRole")}>
-        {assignableRoles.map((role) => (
-          <RoleCard
-            key={role.id}
-            role={role}
-            selected={form.role === role.id}
-            onSelect={selectRole}
-          />
-        ))}
-      </div>
+      {assignableRoles.length === 0 ? (
+        // Defensive: the page only offers create/invite when the actor can assign a
+        // role, so this appears only if the catalog was emptied mid-session.
+        <Alert
+          tone="destructive"
+          density="compact"
+          role="alert"
+          description={t("users.noAssignableRoles")}
+        />
+      ) : (
+        <div className="space-y-2" role="radiogroup" aria-label={t("users.fieldRole")}>
+          {assignableRoles.map((role) => (
+            <RoleCard
+              key={role.id}
+              role={role}
+              selected={form.role === role.id}
+              onSelect={selectRole}
+            />
+          ))}
+        </div>
+      )}
       <FieldErrorMessage message={errors.role} />
 
       {(() => {

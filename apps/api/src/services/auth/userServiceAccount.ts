@@ -1,15 +1,14 @@
-import { resolveTenantLoginEmail, type Contact } from "@mms/contracts";
-import { findTenantUserRowById } from "@mms/mod-iam/backend/tenant/repository";
+import { type Contact } from "@mms/contracts";
+import {
+  findTenantUserByLoginEmail,
+  findTenantUserRowById,
+  updateTenantUserRowById,
+} from "@mms/mod-iam/backend/tenant/repository";
 import { updateContactById } from "@mms/mod-contacts/backend/services";
 import { assertPasswordMeetsPolicy } from "../globalSettingsService.js";
 import { hashPassword, verifyPassword } from "./passwordService.js";
-import {
-  getRawUsers,
-  requireTenantSubdomain,
-  type PersistedUser,
-  type PublicUser,
-} from "./userServiceShared.js";
-import { getLinkedContactId, saveUsers } from "./userServiceList.js";
+import { getRawUsers, requireTenantSubdomain, type PublicUser } from "./userServiceShared.js";
+import { getLinkedContactId } from "./userServiceList.js";
 import { getPublicUserById } from "./userServiceAuth.js";
 
 export async function verifyUserPassword(userId: string, password: string): Promise<boolean> {
@@ -31,11 +30,10 @@ export async function changeTenantUserPassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<void> {
-  const users = await getRawUsers();
-  const index = users.findIndex((u) => u.id === userId);
-  if (index < 0) throw new Error("User not found");
+  const tenant = requireTenantSubdomain();
+  const row = await findTenantUserRowById(tenant, userId);
+  if (!row || row.deletedAt) throw new Error("User not found");
 
-  const row = users[index];
   const passwordHash = typeof row.passwordHash === "string" ? row.passwordHash : "";
   if (!passwordHash || !(await verifyPassword(currentPassword, passwordHash))) {
     const err = new Error("Current password is incorrect") as Error & {
@@ -48,32 +46,25 @@ export async function changeTenantUserPassword(
   }
 
   await assertPasswordMeetsPolicy(newPassword);
-  users[index] = {
-    ...row,
-    passwordHash: await hashPassword(newPassword),
+  const nextHash = await hashPassword(newPassword);
+  const res = await updateTenantUserRowById(tenant, userId, {
+    passwordHash: nextHash,
     mustChangePassword: false,
-  };
-  await saveUsers(users);
+  });
+  if (res.status !== "updated") throw new Error("User not found");
 }
 
 export async function setTenantLoginEmail(
   userId: string,
   loginEmail: string,
 ): Promise<PublicUser | null> {
+  const tenant = requireTenantSubdomain();
   const normalized = loginEmail.trim().toLowerCase();
-  const users = await getRawUsers();
-  const index = users.findIndex((u) => u.id === userId);
-  if (index < 0) return null;
+  const existing = await findTenantUserRowById(tenant, userId);
+  if (!existing || existing.deletedAt) return null;
 
-  const subdomain =
-    typeof users[index].workspaceSubdomain === "string" ? users[index].workspaceSubdomain! : "";
-  const conflict = users.some(
-    (u, i) =>
-      i !== index &&
-      u.workspaceSubdomain === subdomain &&
-      resolveTenantLoginEmail(u) === normalized,
-  );
-  if (conflict) {
+  const conflictRow = await findTenantUserByLoginEmail(tenant, normalized);
+  if (conflictRow && conflictRow.id !== userId) {
     const err = new Error("Login email is already in use") as Error & {
       statusCode?: number;
       type?: string;
@@ -83,15 +74,12 @@ export async function setTenantLoginEmail(
     throw err;
   }
 
-  const next: PersistedUser = {
-    ...users[index],
+  const res = await updateTenantUserRowById(tenant, userId, {
     loginEmail: normalized,
-    emailVerifiedAt: new Date().toISOString(),
-    pendingLoginEmail: undefined,
-  };
-  delete next.email;
-  users[index] = next;
-  await saveUsers(users);
+    emailVerifiedAt: new Date(),
+    pendingLoginEmail: null,
+  });
+  if (res.status !== "updated") return null;
 
   return getPublicUserById(userId);
 }
@@ -100,17 +88,10 @@ export async function setPendingLoginEmail(
   userId: string,
   pendingLoginEmail: string | undefined,
 ): Promise<void> {
-  const users = await getRawUsers();
-  const index = users.findIndex((u) => u.id === userId);
-  if (index < 0) return;
-  const next = { ...users[index] };
-  if (pendingLoginEmail) {
-    next.pendingLoginEmail = pendingLoginEmail.trim().toLowerCase();
-  } else {
-    delete next.pendingLoginEmail;
-  }
-  users[index] = next;
-  await saveUsers(users);
+  const tenant = requireTenantSubdomain();
+  await updateTenantUserRowById(tenant, userId, {
+    pendingLoginEmail: pendingLoginEmail ? pendingLoginEmail.trim().toLowerCase() : null,
+  });
 }
 
 export async function updateOwnLinkedContact(

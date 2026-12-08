@@ -22,6 +22,7 @@ import { FormModal } from "@mms/fe-core/components/FormModal";
 import { Form } from "@mms/ui/form";
 import { firstZodFieldError } from "@mms/fe-core/forms/translateZodError";
 import { mapApiFormError } from "@mms/fe-core/forms/serverFormErrors";
+import { useSubmitGuard } from "@mms/fe-core/forms/useSubmitGuard";
 import { InviteUserFormFields } from "./InviteUserFormFields";
 
 export interface InviteUserModalProps {
@@ -44,6 +45,7 @@ export function InviteUserModal({
   );
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const guardSave = useSubmitGuard();
 
   const excludeIds = (() => existingContactIds.map(String))();
 
@@ -63,7 +65,7 @@ export function InviteUserModal({
     Boolean(watchedContactId),
   );
 
-  const handleSave = form.handleSubmit(async (values) => {
+  const submitInvite = form.handleSubmit(async (values) => {
     const resolvedRole = normalizeAssignableRoleId(values.role, workspaceRoles);
     if (!assignableRoles.some((role) => role.id === resolvedRole)) {
       form.setError("role", { type: "manual", message: t("users.addErrorRole") });
@@ -71,7 +73,7 @@ export function InviteUserModal({
     }
     const contact = selectedContact;
     if (!contact) {
-      form.setError("contactId", { type: "manual", message: "users.addErrorContact" });
+      form.setError("contactId", { type: "manual", message: t("users.addErrorContact") });
       return;
     }
     setServerError(null);
@@ -113,6 +115,8 @@ export function InviteUserModal({
     }
   });
 
+  const handleSave = (): Promise<void | undefined> => guardSave(() => submitInvite());
+
   return (
     <FormModal
       open
@@ -123,15 +127,28 @@ export function InviteUserModal({
       error={serverError ?? firstZodFieldError(form.formState.errors, t) ?? undefined}
       cancelLabel={t("users.cancel")}
       saveLabel={t("users.inviteSubmit")}
-      onSave={async () => {
-        await handleSave();
+      isDirty={form.formState.isDirty}
+      discardUnsavedTitle={t("settings.unsavedChanges")}
+      discardUnsavedDescription={t("common.discardUnsavedDescription")}
+      discardConfirmLabel={t("common.yes")}
+      discardCancelLabel={t("common.cancel")}
+      onSave={() => {
+        void handleSave();
       }}
       saving={submitting}
       saveDisabled={submitting || !watchedContactId || isLoadingContact}
       formId="invite-user-form"
     >
       <Form {...form}>
-        <form id="invite-user-form" noValidate className="space-y-4" onSubmit={handleSave}>
+        <form
+          id="invite-user-form"
+          noValidate
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSave();
+          }}
+        >
           <InviteUserFormFields
             form={form}
             excludeIds={excludeIds}

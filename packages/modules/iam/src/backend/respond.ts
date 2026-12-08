@@ -1,4 +1,6 @@
-import type { FastifyReply } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { isUniqueViolation } from "@mms/be-core/http/errors";
+import { logger } from "@mms/be-core/logger";
 import type { IamErrorCode } from "../shared/errors.js";
 import { isIamError } from "../shared/errors.js";
 
@@ -11,10 +13,14 @@ const STATUS: Record<IamErrorCode, number> = {
 };
 
 /**
- * Single HTTP mapping for IAM failures. Unknown errors fall back to 400 rather
- * than leaking a stack or a DB message through a 500.
+ * Single HTTP mapping for IAM failures. Logs unexpected errors server-side and
+ * returns sanitized 409/500 responses instead of leaking raw DB error messages.
  */
-export function sendIamError(reply: FastifyReply, error: unknown): FastifyReply {
+export function sendIamError(
+  reply: FastifyReply,
+  error: unknown,
+  request?: FastifyRequest,
+): FastifyReply {
   if (isIamError(error)) {
     return reply.status(STATUS[error.code]).send({ type: error.code, message: error.message });
   }
@@ -30,6 +36,19 @@ export function sendIamError(reply: FastifyReply, error: unknown): FastifyReply 
       message: domainErr.message || "IAM operation failed",
     });
   }
-  const message = error instanceof Error ? error.message : "IAM operation failed";
-  return reply.status(400).send({ type: "bad_request", message });
+  if (isUniqueViolation(error)) {
+    return reply.status(409).send({
+      type: "conflict",
+      message: "A record with this unique identifier already exists",
+    });
+  }
+  if (request?.log) {
+    request.log.error({ err: error, requestId: request.id }, "Unhandled IAM error");
+  } else {
+    logger.error({ err: error }, "Unhandled IAM error");
+  }
+  return reply.status(500).send({
+    type: "internal_error",
+    message: "An unexpected error occurred",
+  });
 }

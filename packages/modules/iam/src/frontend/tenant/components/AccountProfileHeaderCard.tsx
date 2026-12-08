@@ -2,9 +2,9 @@ import type React from "react";
 import type { ChangeEvent, RefObject } from "react";
 import { Camera } from "lucide-react";
 import {
-  DEFAULT_WORKSPACE_ROLES,
   getInitials,
-  type AppTranslationKey,
+  resolveWorkspaceRole,
+  workspaceRoleLabel,
   type TenantUserProfile,
 } from "@mms/contracts";
 import { Button, Input } from "@mms/ui";
@@ -12,6 +12,7 @@ import { Badge } from "@mms/ui";
 import { Card, CardContent } from "@mms/ui";
 import { ProgressBar } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useWorkspaceRoles } from "../host/useWorkspaceRoles";
 
 interface AccountProfileHeaderCardProps {
   profile: TenantUserProfile;
@@ -31,9 +32,10 @@ export function AccountProfileHeaderCard({
   onFileChange,
 }: AccountProfileHeaderCardProps): React.JSX.Element {
   const { t } = useTranslation();
-  const roleLabelKey = DEFAULT_WORKSPACE_ROLES.find((role) => role.id === profile.role)?.labelKey;
-  const roleLabel = roleLabelKey
-    ? t(roleLabelKey as AppTranslationKey)
+  const workspaceRoles = useWorkspaceRoles();
+  const resolvedRole = resolveWorkspaceRole(profile.role, workspaceRoles);
+  const roleLabel = resolvedRole
+    ? workspaceRoleLabel(resolvedRole, t)
     : profile.role.replace(/_/g, " ");
 
   return (
@@ -87,9 +89,9 @@ export function AccountProfileHeaderCard({
           </div>
 
           <div className="space-y-1">
-            <h1 className="text-xl font-bold text-foreground tracking-tight">
+            <h2 className="text-xl font-bold text-foreground tracking-tight">
               {name || profile.name}
-            </h1>
+            </h2>
             <div className="flex flex-wrap items-center gap-2 justify-center md:justify-start">
               <Badge pill tone="primary" className="capitalize">
                 {roleLabel}

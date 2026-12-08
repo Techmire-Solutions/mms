@@ -55,6 +55,10 @@ export type CreateModuleExportServiceOptions<
     options: ModuleExportOptions & { columns?: TCol[] },
   ) => { columns: TCol[]; context: TContext } | Promise<{ columns: TCol[]; context: TContext }>;
   loadByIds: (ids: string[]) => Promise<TRow[]>;
+  loadByIdsWithQuery?: (
+    ids: string[],
+    query: TQuery & { includeIds?: Array<string | number> },
+  ) => Promise<TRow[]>;
   loadPage: (
     query: TQuery & { includeIds?: Array<string | number> },
     page: number,

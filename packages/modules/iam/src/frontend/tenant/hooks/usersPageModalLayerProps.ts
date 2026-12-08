@@ -10,6 +10,7 @@ export interface BuildUsersModalLayerSource {
   showAddUser: boolean;
   showInvite: boolean;
   canWrite: boolean;
+  canCreateUsers: boolean;
   canDelete: boolean;
   users: SystemUser[];
   messagingTarget: MessagingTarget | null;
@@ -38,6 +39,7 @@ export function buildUsersModalLayerProps(
     showAddUser: source.showAddUser,
     showInvite: source.showInvite,
     canWrite: source.canWrite,
+    canCreateUsers: source.canCreateUsers,
     canDelete: source.canDelete,
     users: source.users,
     messagingTarget: source.messagingTarget,

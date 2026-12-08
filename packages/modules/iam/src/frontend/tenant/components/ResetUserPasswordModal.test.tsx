@@ -122,6 +122,7 @@ describe("ResetUserPasswordModal", () => {
     });
 
     expect(onReset).not.toHaveBeenCalled();
+    expect(inputs[1]?.getAttribute("aria-invalid")).toBe("true");
     expect(container.textContent).toContain("users.resetPasswordMismatch");
   });
 });

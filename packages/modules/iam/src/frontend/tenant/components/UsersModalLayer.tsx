@@ -17,6 +17,8 @@ export interface UsersModalLayerProps {
   showAddUser: boolean;
   showInvite: boolean;
   canWrite: boolean;
+  /** Admin-level capability required to assign a role on create/invite. */
+  canCreateUsers: boolean;
   canDelete: boolean;
   users: SystemUser[];
   messagingTarget: MessagingTarget | null;
@@ -41,6 +43,7 @@ export function UsersModalLayer({
   showAddUser,
   showInvite,
   canWrite,
+  canCreateUsers,
   canDelete,
   users,
   messagingTarget,
@@ -93,7 +96,7 @@ export function UsersModalLayer({
             />
           </ErrorBoundary>
         ) : null}
-        {showAddUser && canWrite ? (
+        {showAddUser && canCreateUsers ? (
           <ErrorBoundary>
             <AddUserModal
               onClose={onCloseAddUser}
@@ -102,7 +105,7 @@ export function UsersModalLayer({
             />
           </ErrorBoundary>
         ) : null}
-        {showInvite && canWrite ? (
+        {showInvite && canCreateUsers ? (
           <ErrorBoundary>
             <InviteUserModal
               onClose={onCloseInvite}

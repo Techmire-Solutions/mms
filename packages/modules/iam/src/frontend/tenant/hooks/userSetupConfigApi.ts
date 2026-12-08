@@ -2,7 +2,6 @@
  * Users Setup field-config + preferences via typed REST.
  */
 import {
-  composeUsersSettings,
   normalizeUserModulePreferences,
   normalizeUsersSettings,
   stripUserFieldConfigForPersist,
@@ -10,16 +9,17 @@ import {
   type UsersSettings,
 } from "@mms/contracts";
 import { apiContract } from "@mms/fe-core/api/tsRest";
+import { assertContractOk } from "@mms/fe-core/api/contractError";
 
-let memoryFieldConfig: UsersSettings | null = null;
-let memoryPreferences: UserModulePreferences | null = null;
+let _memoryFieldConfig: UsersSettings | null = null;
+let _memoryPreferences: UserModulePreferences | null = null;
 
 export function setUserFieldConfigMemory(config: UsersSettings): void {
-  memoryFieldConfig = normalizeUsersSettings(config);
+  _memoryFieldConfig = normalizeUsersSettings(config);
 }
 
 export function setUserPreferencesMemory(preferences: UserModulePreferences): void {
-  memoryPreferences = normalizeUserModulePreferences(preferences);
+  _memoryPreferences = normalizeUserModulePreferences(preferences);
 }
 
 export async function fetchUserFieldConfig(signal?: AbortSignal): Promise<UsersSettings> {
@@ -30,21 +30,23 @@ export async function fetchUserFieldConfig(signal?: AbortSignal): Promise<UsersS
     signal,
     fetchOptions: { signal },
   });
+  assertContractOk(response, "Failed to load user field config");
   const data = response.body as { config: UsersSettings | null };
   const merged = normalizeUsersSettings(data?.config ?? null);
-  memoryFieldConfig = merged;
+  _memoryFieldConfig = merged;
   return merged;
 }
 
 export async function saveUserFieldConfigAsync(config: UsersSettings): Promise<UsersSettings> {
   const bodyPayload = stripUserFieldConfigForPersist(config);
   const response = await apiContract.users.updateFieldConfig({ body: bodyPayload });
+  assertContractOk(response, "Failed to save user field config");
   const data = response.body as { success: boolean; config: UsersSettings };
   const saved = normalizeUsersSettings({
     ...(data?.config ?? bodyPayload),
     formTabs: data?.config?.formTabs ?? config.formTabs,
   });
-  memoryFieldConfig = saved;
+  _memoryFieldConfig = saved;
   return saved;
 }
 
@@ -56,9 +58,10 @@ export async function fetchUserPreferences(signal?: AbortSignal): Promise<UserMo
     signal,
     fetchOptions: { signal },
   });
+  assertContractOk(response, "Failed to load user preferences");
   const data = response.body as { preferences: UserModulePreferences };
   const normalized = normalizeUserModulePreferences(data?.preferences ?? null);
-  memoryPreferences = normalized;
+  _memoryPreferences = normalized;
   return normalized;
 }
 
@@ -66,17 +69,14 @@ export async function saveUserPreferencesAsync(
   preferences: UserModulePreferences | UsersSettings,
 ): Promise<UserModulePreferences> {
   const normalized = normalizeUserModulePreferences(preferences);
-  const response = await apiContract.users.updatePreferences({ body: normalized });
+  const expectedUpdatedAt =
+    (preferences as { expectedUpdatedAt?: string; updatedAt?: string }).expectedUpdatedAt ??
+    normalized.updatedAt;
+  const payload = expectedUpdatedAt ? { ...normalized, expectedUpdatedAt } : normalized;
+  const response = await apiContract.users.updatePreferences({ body: payload });
+  assertContractOk(response, "Failed to save user preferences");
   const data = response.body as { success: boolean; preferences: UserModulePreferences };
   const saved = normalizeUserModulePreferences(data?.preferences ?? normalized);
-  memoryPreferences = saved;
+  _memoryPreferences = saved;
   return saved;
-}
-
-export function getUserSettingsMemoryFallback(): UsersSettings {
-  return composeUsersSettings(
-    memoryFieldConfig,
-    memoryPreferences ?? normalizeUserModulePreferences(null),
-    memoryFieldConfig?.formTabs,
-  );
 }

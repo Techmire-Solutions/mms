@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../app.js";
 import type { WorkspaceUser, ActivityLog } from "@mms/contracts";
 import { adminToken, teacherToken, signTenantToken } from "./helpers/tokens.js";
+import { HttpDomainError } from "@mms/be-core/http/errors";
 
 vi.mock("../db/database.js", () => ({
   initDb: vi.fn().mockResolvedValue(undefined),
@@ -66,6 +67,9 @@ const mockLoadWorkspaceUsers = vi.fn();
 const mockUpsertWorkspaceUsers = vi.fn();
 const mockLoadLogs = vi.fn();
 const mockUpsertLogs = vi.fn();
+const mockCreateWorkspaceUser = vi.fn();
+const mockUpdateWorkspaceUser = vi.fn();
+const mockInviteWorkspaceUser = vi.fn();
 const mockDeleteUserById = vi.fn();
 const mockRestoreUserById = vi.fn();
 const mockBulkSoftDeleteUsers = vi.fn();
@@ -90,9 +94,9 @@ vi.mock("@mms/mod-iam/backend/tenant/use-cases/usersUseCases", () => ({
     countUsers: vi.fn().mockResolvedValue(0),
     loadUsersCommandMetrics: vi.fn().mockResolvedValue({}),
     loadUsersByIds: vi.fn().mockResolvedValue([]),
-    createWorkspaceUser: vi.fn(),
-    updateWorkspaceUser: vi.fn(),
-    inviteWorkspaceUser: vi.fn(),
+    createWorkspaceUser: (...args: unknown[]) => mockCreateWorkspaceUser(...args),
+    updateWorkspaceUser: (...args: unknown[]) => mockUpdateWorkspaceUser(...args),
+    inviteWorkspaceUser: (...args: unknown[]) => mockInviteWorkspaceUser(...args),
     verifyUserEmailById: vi.fn(),
   },
 }));
@@ -106,6 +110,25 @@ vi.mock("../services/userColumnPreferencesService.js", () => ({
   setUserColumnPreferencesForModule: (...args: unknown[]) =>
     mockSetUserColumnPreferencesForModule(...args),
 }));
+
+const mockGetTenantRoleCatalog = vi.fn();
+const mockGetTenantRoleMatrix = vi.fn();
+
+vi.mock("../lib/tenantRoleCatalog.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/tenantRoleCatalog.js")>();
+  return {
+    ...actual,
+    getTenantRoleCatalog: (...args: unknown[]) => mockGetTenantRoleCatalog(...args),
+  };
+});
+
+vi.mock("../services/rbacService.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../services/rbacService.js")>();
+  return {
+    ...actual,
+    getTenantRoleMatrix: (...args: unknown[]) => mockGetTenantRoleMatrix(...args),
+  };
+});
 
 const sampleUser: WorkspaceUser = {
   id: "u-1",
@@ -142,6 +165,9 @@ describe("users REST routes", () => {
     mockUpsertWorkspaceUsers.mockReset().mockResolvedValue([sampleUser]);
     mockLoadLogs.mockReset().mockResolvedValue([sampleLog]);
     mockUpsertLogs.mockReset().mockResolvedValue([sampleLog]);
+    mockCreateWorkspaceUser.mockReset().mockResolvedValue({ user: sampleUser });
+    mockUpdateWorkspaceUser.mockReset().mockResolvedValue(sampleUser);
+    mockInviteWorkspaceUser.mockReset();
     mockDeleteUserById.mockReset().mockResolvedValue(true);
     mockRestoreUserById.mockReset().mockResolvedValue(true);
     mockBulkSoftDeleteUsers.mockReset().mockResolvedValue({ succeeded: 1, failed: 0 });
@@ -149,6 +175,23 @@ describe("users REST routes", () => {
     mockResetUserPasswordById.mockReset().mockResolvedValue(true);
     mockGetUserColumnPreferencesForModule.mockReset().mockResolvedValue([]);
     mockSetUserColumnPreferencesForModule.mockReset().mockResolvedValue(undefined);
+    mockGetTenantRoleCatalog.mockReset().mockResolvedValue([
+      {
+        id: "custom_users_reader",
+        labelKey: "users.role.custom",
+        descriptionKey: "users.role.customDesc",
+        customLabel: "Users Reader",
+        isSystem: false,
+        badgeVariant: "muted",
+        permissions: { users: ["read"] },
+      },
+    ]);
+    mockGetTenantRoleMatrix.mockReset().mockResolvedValue({
+      "u-admin": { role: "admin", deletedAt: null },
+      "u-teacher": { role: "teacher", deletedAt: null },
+      "u-viewer": { role: "viewer", deletedAt: null },
+      "u-custom_users_reader": { role: "custom_users_reader", deletedAt: null },
+    });
   });
 
   afterEach(() => {
@@ -298,6 +341,7 @@ describe("users REST routes", () => {
       ],
       "admin",
       "u-admin",
+      "127.0.0.1",
     );
     await app.close();
   });
@@ -343,7 +387,7 @@ describe("users REST routes", () => {
     });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ success: true });
-    expect(mockDeleteUserById).toHaveBeenCalledWith("u-1", "u-admin", "admin");
+    expect(mockDeleteUserById).toHaveBeenCalledWith("u-1", "u-admin", "admin", "127.0.0.1");
     await app.close();
   });
 
@@ -504,6 +548,135 @@ describe("users REST routes", () => {
     await app.close();
   });
 
+  it("POST /api/users/invite requires users.manage", async () => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/users/invite",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${signTenantToken(app, { role: "custom_users_reader" as never })}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        contactId: "c-1",
+        role: "teacher",
+        status: "inactive",
+        sendEmail: true,
+      }),
+    });
+    expect(res.statusCode).toBe(403);
+    expect(mockInviteWorkspaceUser).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("POST /api/users/invite passes the actor, origin and reports email delivery", async () => {
+    const app = await buildApp();
+    mockInviteWorkspaceUser.mockResolvedValue({
+      user: sampleUser,
+      inviteEmailSent: false,
+      inviteEmailError: "SMTP unavailable",
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/users/invite",
+      headers: {
+        host: "demo.localhost",
+        origin: "https://demo.mms.local",
+        authorization: `Bearer ${adminToken(app)}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        contactId: "c-1",
+        role: "teacher",
+        status: "inactive",
+        sendEmail: true,
+      }),
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      inviteEmailSent: false,
+      inviteEmailError: "SMTP unavailable",
+    });
+    expect(mockInviteWorkspaceUser).toHaveBeenCalledWith(
+      expect.objectContaining({ contactId: "c-1", role: "teacher", sendEmail: true }),
+      "u-admin",
+      "admin",
+      expect.any(String),
+      "https://demo.mms.local",
+    );
+    await app.close();
+  });
+
+  it("POST /api/users/invite surfaces a duplicate login email as a 400", async () => {
+    const app = await buildApp();
+    mockInviteWorkspaceUser.mockRejectedValue(
+      new HttpDomainError(400, "duplicate_user_email", 'User with email "a@b.c" already exists'),
+    );
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/users/invite",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${adminToken(app)}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        contactId: "c-1",
+        role: "teacher",
+        status: "inactive",
+        sendEmail: false,
+      }),
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ type: "duplicate_user_email" });
+    await app.close();
+  });
+
+  it("POST /api/users/bulk-delete reports partial failures instead of a silent success", async () => {
+    const app = await buildApp();
+    mockBulkSoftDeleteUsers.mockResolvedValue({ succeeded: 0, failed: 1 });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/users/bulk-delete",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${adminToken(app)}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ ids: ["u-1"] }),
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ success: true, succeeded: 0, failed: 1 });
+    await app.close();
+  });
+
+  it("DELETE /api/users/:id maps the self-delete guard to a 400", async () => {
+    const app = await buildApp();
+    mockDeleteUserById.mockRejectedValue(
+      new HttpDomainError(400, "self_delete", "Cannot delete your own account"),
+    );
+
+    const res = await app.inject({
+      method: "DELETE",
+      url: "/api/users/u-1",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${adminToken(app)}`,
+      },
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ type: "self_delete" });
+    await app.close();
+  });
+
   it("GET /api/users/activity loads logs", async () => {
     const app = await buildApp();
     const res = await app.inject({
@@ -520,45 +693,101 @@ describe("users REST routes", () => {
     await app.close();
   });
 
-  it("PUT /api/users/activity/bulk upserts logs without wipe semantics", async () => {
+  it("allows users.read on GET endpoints and denies mutations with 403", async () => {
     const app = await buildApp();
-    const res = await app.inject({
-      method: "PUT",
-      url: "/api/users/activity/bulk",
-      headers: {
-        host: "demo.localhost",
-        authorization: `Bearer ${adminToken(app)}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify([sampleLog]),
+    const token = signTenantToken(app, { role: "custom_users_reader" as never });
+    const headers = {
+      host: "demo.localhost",
+      authorization: `Bearer ${token}`,
+    };
+
+    const listRes = await app.inject({ method: "GET", url: "/api/users", headers });
+    expect(listRes.statusCode).toBe(200);
+
+    const metricsRes = await app.inject({ method: "GET", url: "/api/users/metrics", headers });
+    expect(metricsRes.statusCode).toBe(200);
+
+    const countRes = await app.inject({ method: "GET", url: "/api/users/count", headers });
+    expect(countRes.statusCode).toBe(200);
+
+    // Activity logs require audit.view in addition to users.read.
+    const activityRes = await app.inject({ method: "GET", url: "/api/users/activity", headers });
+    expect(activityRes.statusCode).toBe(403);
+
+    const postRes = await app.inject({
+      method: "POST",
+      url: "/api/users",
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({ contactId: "c-1", role: "teacher", status: "active" }),
     });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ logs: [sampleLog] });
-    expect(mockUpsertLogs).toHaveBeenCalledWith([
-      expect.objectContaining({
-        id: sampleLog.id,
-        userId: "u-admin",
-        userName: "Admin",
-        ip: "127.0.0.1",
-      }),
-    ]);
+    expect(postRes.statusCode).toBe(403);
+
+    const patchRes = await app.inject({
+      method: "PATCH",
+      url: "/api/users/u-1",
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({ role: "teacher" }),
+    });
+    expect(patchRes.statusCode).toBe(403);
+
+    const bulkPutRes = await app.inject({
+      method: "PUT",
+      url: "/api/users/bulk",
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({ ids: ["u-1"], status: "inactive" }),
+    });
+    expect(bulkPutRes.statusCode).toBe(403);
+
+    const deleteRes = await app.inject({
+      method: "DELETE",
+      url: "/api/users/u-1",
+      headers,
+    });
+    expect(deleteRes.statusCode).toBe(403);
+
     await app.close();
   });
 
-  it("PUT /api/users/activity/bulk returns 403 for unauthorized roles", async () => {
+  it("sanitizes unhandled 500 errors and translates 23505 conflicts to 409", async () => {
     const app = await buildApp();
-    const res = await app.inject({
-      method: "PUT",
-      url: "/api/users/activity/bulk",
+    mockRestoreUserById.mockRejectedValueOnce(
+      Object.assign(
+        new Error('duplicate key value violates unique constraint "tenant_users_ws_email_uniq"'),
+        {
+          code: "23505",
+        },
+      ),
+    );
+
+    const conflictRes = await app.inject({
+      method: "POST",
+      url: "/api/users/u-1/restore",
       headers: {
         host: "demo.localhost",
-        authorization: `Bearer ${signTenantToken(app, { role: "viewer" })}`,
-        "content-type": "application/json",
+        authorization: `Bearer ${adminToken(app)}`,
       },
-      body: JSON.stringify([sampleLog]),
     });
-    expect(res.statusCode).toBe(403);
-    expect(mockUpsertLogs).not.toHaveBeenCalled();
+    expect(conflictRes.statusCode).toBe(409);
+    expect(conflictRes.json()).toMatchObject({
+      type: "conflict",
+      message: "A record with this unique identifier already exists",
+    });
+
+    mockLoadWorkspaceUsers.mockRejectedValueOnce(
+      new Error("SELECT * FROM tenant_users WHERE secret=123 crashed"),
+    );
+    const serverErrRes = await app.inject({
+      method: "GET",
+      url: "/api/users",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${adminToken(app)}`,
+      },
+    });
+    expect(serverErrRes.statusCode).toBe(500);
+    expect(serverErrRes.body).not.toContain("SELECT * FROM tenant_users");
+    expect(serverErrRes.body).not.toContain("secret=123");
+
     await app.close();
   });
 });

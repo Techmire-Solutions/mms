@@ -28,7 +28,6 @@ describe("getTenantUsersSettings", () => {
   it("reads requireEmailVerification from typed user_module_preferences", async () => {
     mockGetRequestTenant.mockReturnValue("demo");
     mockGetUserModulePreferencesByWorkspace.mockResolvedValue({
-      allowSelfRegistration: false,
       requireEmailVerification: true,
       defaultViewLayout: "table",
       workspaceRoles: [],

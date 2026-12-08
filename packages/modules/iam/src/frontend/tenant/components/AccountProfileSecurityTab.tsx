@@ -12,10 +12,12 @@ export interface AccountProfileSecurityTabProps {
   verifyCode: string;
   devCode: string | null;
   loginEmailBusy: boolean;
+  emailErrors?: Record<string, string>;
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
   passwordBusy: boolean;
+  passwordErrors?: Record<string, string>;
   showEmailForm: boolean;
   showPasswordForm: boolean;
   onNewLoginEmailChange: (value: string) => void;
@@ -43,10 +45,12 @@ export function AccountProfileSecurityTab({
   verifyCode,
   devCode,
   loginEmailBusy,
+  emailErrors,
   currentPassword,
   newPassword,
   confirmPassword,
   passwordBusy,
+  passwordErrors,
   showEmailForm,
   showPasswordForm,
   onNewLoginEmailChange,
@@ -75,6 +79,7 @@ export function AccountProfileSecurityTab({
         verifyCode={verifyCode}
         devCode={devCode}
         loginEmailBusy={loginEmailBusy}
+        emailErrors={emailErrors}
         showEmailForm={showEmailForm}
         onNewLoginEmailChange={onNewLoginEmailChange}
         onLoginPasswordChange={onLoginPasswordChange}
@@ -91,6 +96,7 @@ export function AccountProfileSecurityTab({
         newPassword={newPassword}
         confirmPassword={confirmPassword}
         passwordBusy={passwordBusy}
+        passwordErrors={passwordErrors}
         showPasswordForm={showPasswordForm}
         onCurrentPasswordChange={onCurrentPasswordChange}
         onNewPasswordChange={onNewPasswordChange}

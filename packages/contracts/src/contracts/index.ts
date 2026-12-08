@@ -30,7 +30,7 @@ import {
   contactsPickerRoutes,
 } from "./contacts.contract.js";
 import { facultyContract } from "./faculty.contract.js";
-import { userContract } from "./users.contract.js";
+import { userContract, userCoreContract } from "./users.contract.js";
 import { messagingContract } from "./messaging.contract.js";
 import { sessionContract } from "./sessions.contract.js";
 import {
@@ -237,6 +237,7 @@ export {
   platformAdminsContract,
   documentTemplatesContract,
   platformIamContract,
+  userCoreContract,
 };
 export type DomainContracts = {
   students: typeof studentContract;

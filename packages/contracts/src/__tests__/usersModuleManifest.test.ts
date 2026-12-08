@@ -109,6 +109,81 @@ describe("workspace user form schemas", () => {
     }
   });
 
+  it("carries Setup custom-field values through create, invite and edit", () => {
+    const customFields = {
+      department: "Sciences",
+      memorizedJuz: 12,
+      hafiz: true,
+      remarks: null,
+    };
+
+    const edit = editWorkspaceUserSchema.parse({
+      contactId: "c-1",
+      role: "teacher",
+      status: "active",
+      twoFactorEnabled: false,
+      customFields,
+    });
+    expect(edit.customFields).toEqual(customFields);
+
+    const invite = inviteWorkspaceUserSchema.parse({
+      contactId: "c-1",
+      role: "teacher",
+      status: "inactive",
+      sendEmail: true,
+      customFields,
+    });
+    expect(invite.customFields).toEqual(customFields);
+
+    const create = createWorkspaceUserSchema.parse({
+      contactId: "c-1",
+      role: "teacher",
+      status: "active",
+      setupMethod: "invite",
+      twoFactorEnabled: false,
+      customFields,
+    });
+    expect(create.customFields).toEqual(customFields);
+
+    // Optional on every DTO: callers that never send Setup values stay valid.
+    expect(
+      editWorkspaceUserSchema.parse({
+        contactId: "c-1",
+        role: "teacher",
+        status: "active",
+        twoFactorEnabled: false,
+      }).customFields,
+    ).toBeUndefined();
+  });
+
+  it("rejects custom-field values that are not JSON scalars", () => {
+    const base = {
+      contactId: "c-1",
+      role: "teacher",
+      status: "active" as const,
+      twoFactorEnabled: false,
+    };
+
+    expect(
+      editWorkspaceUserSchema.safeParse({
+        ...base,
+        customFields: { nested: { a: 1 } },
+      }).success,
+    ).toBe(false);
+    expect(
+      editWorkspaceUserSchema.safeParse({
+        ...base,
+        customFields: { "": "blank key" },
+      }).success,
+    ).toBe(false);
+    expect(
+      editWorkspaceUserSchema.safeParse({
+        ...base,
+        customFields: { ok: "value" },
+      }).success,
+    ).toBe(true);
+  });
+
   it("validates workspace user records with default fallbacks and passthrough fields", () => {
     const parsed = workspaceUserRecordSchema.parse({
       id: "u-1",

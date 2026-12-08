@@ -6,4 +6,5 @@ export * from "./userLastAdminGuard.js";
 export * from "./userLifecycleUseCases.js";
 export * from "./userMutationUseCases.js";
 export * from "./userPasswordUseCases.js";
+export * from "./userRoleExpiryUseCases.js";
 export * from "./usersUseCases.js";

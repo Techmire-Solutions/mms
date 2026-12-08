@@ -13,7 +13,10 @@ export function useUsersActivityLogs({ enabled }: UseUsersActivityLogsOptions) {
     { enabled },
   );
   const activityUsers = (activityUsersResult.data ?? []) as SystemUser[];
-  const logsLoadFailed = logsResult.isError;
+  // ts-rest returns non-2xx as query *data*, so `isError` alone hides a 403
+  // (missing `audit.view`) behind an empty table.
+  const logsLoadFailed =
+    logsResult.isError || (logsResult.data != null && logsResult.data.status !== 200);
   const isLogsLoading = logsResult.isLoading || activityUsersResult.isLoading;
 
   const refetchLogs = () => {

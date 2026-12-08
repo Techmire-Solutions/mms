@@ -106,6 +106,7 @@ export function normalizeWorkspaceUser(
     failedLoginAttempts: data.failedLoginAttempts ?? 0,
     activeSessions: data.activeSessions ?? 0,
     avatarInitials: initials,
+    ...(typeof data.updatedAt === "string" && data.updatedAt ? { updatedAt: data.updatedAt } : {}),
     deletedAt: data.deletedAt ?? null,
     deletedBy: data.deletedBy ?? null,
     emailVerifiedAt:

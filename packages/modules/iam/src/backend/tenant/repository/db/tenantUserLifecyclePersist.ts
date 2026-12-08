@@ -1,5 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { withTenant } from "@mms/db/context";
+import { enableIncludeDeleted } from "@mms/db/soft-delete";
 import { tenantUsers } from "@mms/db/schema";
 import {
   findTenantUserRowById,
@@ -29,6 +30,7 @@ export async function softDeleteTenantUserRow(
   workspaceSubdomain: string,
   id: string,
   deletedBy: string,
+  options?: { deletionReason?: string | null; deletedWithCascade?: boolean },
 ): Promise<boolean> {
   const tenant = workspaceSubdomain.trim().toLowerCase();
   if (!tenant) return false;
@@ -40,6 +42,12 @@ export async function softDeleteTenantUserRow(
       .set({
         deletedAt: new Date(),
         deletedBy,
+        ...(options?.deletionReason !== undefined
+          ? { deletionReason: options.deletionReason }
+          : {}),
+        ...(options?.deletedWithCascade !== undefined
+          ? { deletedWithCascade: options.deletedWithCascade }
+          : {}),
         updatedAt: new Date(),
       })
       .where(tenantUserIdWhere(id, tenant));
@@ -55,17 +63,23 @@ export async function softDeleteTenantUserRow(
 export async function restoreTenantUserRow(
   workspaceSubdomain: string,
   id: string,
+  restoredBy?: string,
 ): Promise<boolean> {
   const tenant = workspaceSubdomain.trim().toLowerCase();
   if (!tenant) return false;
-  const existing = await findTenantUserRowById(tenant, id);
+  const existing = await findTenantUserRowById(tenant, id, { includeDeleted: true });
   if (!existing || !existing.deletedAt) return false;
   await withTenant(tenant, async (tx) => {
+    await enableIncludeDeleted(tx);
     await tx
       .update(tenantUsers)
       .set({
         deletedAt: null,
         deletedBy: null,
+        deletionReason: null,
+        deletedWithCascade: false,
+        restoredAt: new Date(),
+        restoredBy: restoredBy ?? null,
         updatedAt: new Date(),
       })
       .where(tenantUserIdWhere(id, tenant));
@@ -93,6 +107,9 @@ export async function verifyTenantUserEmailRow(
       })
       .where(tenantUserIdWhere(id, tenant));
   });
+  // Verification is an auth gate, so every derived read must see it immediately.
+  await invalidateMultiTierCache({ tenantId: tenant, domain: "users", key: id });
+  await invalidateTenantRbac(tenant);
   return true;
 }
 
@@ -153,7 +170,7 @@ export async function resetTenantUserPasswordRow(
   return true;
 }
 
-/** Sets a self-chosen password from an accepted invite: verifies email, no forced re-change. */
+/** Sets a self-chosen password from an accepted invite: verifies email, activates status, no forced re-change. */
 export async function activateInvitedTenantUserRow(
   workspaceSubdomain: string,
   id: string,
@@ -170,6 +187,7 @@ export async function activateInvitedTenantUserRow(
         passwordHash,
         mustChangePassword: false,
         emailVerifiedAt: new Date(),
+        profileJson: sql`jsonb_set(coalesce(${tenantUsers.profileJson}, '{}'::jsonb), '{status}', '"active"'::jsonb, true)`,
         updatedAt: new Date(),
       })
       .where(tenantUserIdWhere(id, tenant));

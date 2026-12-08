@@ -157,7 +157,9 @@ export function UsersList({
         pageData={pageData}
         onPageChange={onPageChange}
         i18nNamespace="users"
-        showPagination={users.length > 0}
+        // Keep the pager on an empty later page: deleting the last row of page 3
+        // must leave a control that goes back, not strand the user on a dead page.
+        showPagination={users.length > 0 || (workPageData?.page ?? listPage) > 1}
         loadingLabel={t("common.loading")}
       >
         <UsersListContent

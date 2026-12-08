@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   broadcastCollection: vi.fn(),
   assertPasswordMeetsPolicy: vi.fn(),
   sendTenantWelcomeEmail: vi.fn(),
+  loadContactsByIds: vi.fn(),
 }));
 
 vi.mock("../tenant/deps.js", async (importOriginal) => ({
@@ -20,6 +21,7 @@ vi.mock("../tenant/deps.js", async (importOriginal) => ({
   getRawUsers: mocks.getRawUsers,
   assertPasswordMeetsPolicy: mocks.assertPasswordMeetsPolicy,
   sendTenantWelcomeEmail: mocks.sendTenantWelcomeEmail,
+  loadContactsByIds: mocks.loadContactsByIds,
 }));
 
 vi.mock("@mms/be-core/rbac", () => ({
@@ -34,8 +36,15 @@ vi.mock("../tenant/use-cases/userActivityLogUseCases.js", () => ({
   recordUserActivityLog: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock("../tenant/services/userConfigService.js", () => ({
+  loadUserFieldConfig: vi.fn(async () => ({ customFields: [{ id: "department" }] })),
+  saveUserFieldConfig: vi.fn(),
+}));
+
 const repo = {
   bulkSaveActivityLogs: vi.fn().mockResolvedValue(undefined),
+  findTenantUserByLoginEmail: vi.fn().mockResolvedValue(null),
+  insertTenantUserRow: vi.fn().mockResolvedValue(undefined),
 } as never;
 
 const baseInput = {
@@ -48,8 +57,9 @@ const baseInput = {
 };
 
 function savedRecord(): Record<string, unknown> {
-  const saved = mocks.saveUsers.mock.calls[0]?.[0] as Array<Record<string, unknown>>;
-  return saved[saved.length - 1] as Record<string, unknown>;
+  const insertMock = (repo as { insertTenantUserRow: ReturnType<typeof vi.fn> })
+    .insertTenantUserRow;
+  return insertMock.mock.calls[0]?.[1] as Record<string, unknown>;
 }
 
 describe("createWorkspaceUserHelper", () => {
@@ -188,5 +198,167 @@ describe("createWorkspaceUserHelper", () => {
       ),
     ).rejects.toMatchObject({ statusCode: 403, type: "cross_workspace_forbidden" });
     expect(mocks.saveUsers).not.toHaveBeenCalled();
+  });
+
+  it("ignores client-supplied id so an admin cannot overwrite super_admin on create (BE-C01)", async () => {
+    const insertMock = (repo as { insertTenantUserRow: ReturnType<typeof vi.fn> })
+      .insertTenantUserRow;
+    insertMock.mockClear();
+
+    const res = await runWithTenant("demo", () =>
+      createWorkspaceUserHelper(
+        repo,
+        {
+          ...baseInput,
+          id: "u-super-admin",
+          email: "attacker@demo.local",
+          role: "teacher",
+          setupMethod: "password",
+          password: "TempPass123!",
+        } as never,
+        "actor-admin",
+        "admin",
+      ),
+    );
+
+    expect(res.user.id).not.toBe("u-super-admin");
+    expect(insertMock).toHaveBeenCalledTimes(1);
+    const insertedRow = insertMock.mock.calls[0]?.[1] as { id: string };
+    expect(insertedRow.id).not.toBe("u-super-admin");
+  });
+
+  it("rejects missing or soft-deleted contactId on create (BE-H07)", async () => {
+    mocks.loadContactsByIds.mockResolvedValue([]);
+
+    await expect(
+      runWithTenant("demo", () =>
+        createWorkspaceUserHelper(
+          repo,
+          { ...baseInput, contactId: "c-missing", setupMethod: "invite" },
+          "actor",
+          "admin",
+        ),
+      ),
+    ).rejects.toMatchObject({ statusCode: 400, type: "validation_error" });
+
+    mocks.loadContactsByIds.mockResolvedValue([
+      { id: "c-deleted", name: "Deleted Contact", deletedAt: "2026-01-01T00:00:00Z" },
+    ]);
+
+    await expect(
+      runWithTenant("demo", () =>
+        createWorkspaceUserHelper(
+          repo,
+          { ...baseInput, contactId: "c-deleted", setupMethod: "invite" },
+          "actor",
+          "admin",
+        ),
+      ),
+    ).rejects.toMatchObject({ statusCode: 400, type: "validation_error" });
+  });
+
+  it("fails closed when actorRole is omitted (BE-H08)", async () => {
+    await expect(
+      runWithTenant("demo", () =>
+        createWorkspaceUserHelper(
+          repo,
+          { ...baseInput, setupMethod: "invite" },
+          "actor",
+          undefined,
+        ),
+      ),
+    ).rejects.toMatchObject({ statusCode: 403 });
+  });
+
+  it("persists Setup custom-field values on the created row", async () => {
+    const insertMock = (repo as { insertTenantUserRow: ReturnType<typeof vi.fn> })
+      .insertTenantUserRow;
+    insertMock.mockClear();
+
+    await runWithTenant("demo", () =>
+      createWorkspaceUserHelper(
+        repo,
+        { ...baseInput, setupMethod: "invite", customFields: { department: "Sciences" } },
+        "actor",
+        "admin",
+      ),
+    );
+
+    const insertedRow = insertMock.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(insertedRow.department).toBe("Sciences");
+    // Server-owned fields are untouched by the custom-field map.
+    expect(insertedRow.role).toBe("teacher");
+    expect(insertedRow.workspaceSubdomain).toBe("demo");
+  });
+
+  it("persists the temporary-role markers so the expiry sweep can withdraw the role", async () => {
+    const insertMock = (repo as { insertTenantUserRow: ReturnType<typeof vi.fn> })
+      .insertTenantUserRow;
+    insertMock.mockClear();
+
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+    await runWithTenant("demo", () =>
+      createWorkspaceUserHelper(
+        repo,
+        { ...baseInput, setupMethod: "invite", temporaryRole: true, roleExpiry: tomorrow },
+        "actor",
+        "admin",
+      ),
+    );
+
+    const insertedRow = insertMock.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(insertedRow.temporaryRole).toBe(true);
+    expect(insertedRow.roleExpiry).toBe(`${tomorrow}T23:59:59.999Z`);
+    expect(insertedRow.role).toBe("teacher");
+  });
+
+  it("rejects a temporary role without a usable expiry before inserting", async () => {
+    const insertMock = (repo as { insertTenantUserRow: ReturnType<typeof vi.fn> })
+      .insertTenantUserRow;
+    insertMock.mockClear();
+
+    await expect(
+      runWithTenant("demo", () =>
+        createWorkspaceUserHelper(
+          repo,
+          { ...baseInput, setupMethod: "invite", temporaryRole: true },
+          "actor",
+          "admin",
+        ),
+      ),
+    ).rejects.toMatchObject({ statusCode: 400, type: "role_expiry_required" });
+
+    await expect(
+      runWithTenant("demo", () =>
+        createWorkspaceUserHelper(
+          repo,
+          { ...baseInput, setupMethod: "invite", temporaryRole: true, roleExpiry: "2000-01-01" },
+          "actor",
+          "admin",
+        ),
+      ),
+    ).rejects.toMatchObject({ statusCode: 400, type: "role_expiry_past" });
+
+    expect(insertMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a custom-field id that is not in the tenant registry before inserting", async () => {
+    const insertMock = (repo as { insertTenantUserRow: ReturnType<typeof vi.fn> })
+      .insertTenantUserRow;
+    insertMock.mockClear();
+
+    await expect(
+      runWithTenant("demo", () =>
+        createWorkspaceUserHelper(
+          repo,
+          { ...baseInput, setupMethod: "invite", customFields: { notConfigured: "x" } },
+          "actor",
+          "admin",
+        ),
+      ),
+    ).rejects.toMatchObject({ statusCode: 400, type: "unknown_custom_field" });
+
+    expect(insertMock).not.toHaveBeenCalled();
   });
 });

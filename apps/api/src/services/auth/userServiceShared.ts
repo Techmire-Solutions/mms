@@ -1,4 +1,5 @@
 import {
+  isTemporaryRoleExpired,
   resolveTenantLoginEmail,
   type ContactLike,
   type StoredTenantUser,
@@ -57,9 +58,10 @@ export async function getRawUsers(options?: {
   includeDeleted?: boolean;
 }): Promise<PersistedUser[]> {
   const subdomain = requireTenantSubdomain();
+  // `listTenantUsersByWorkspace` defaults to its hard row ceiling and throws above
+  // it rather than truncating, so this never returns a silently short list.
   const fromTable = await listTenantUsersByWorkspace(subdomain, {
     includeDeleted: options?.includeDeleted === true,
-    limit: 5000,
   });
   return fromTable as PersistedUser[];
 }
@@ -70,7 +72,17 @@ export function hydratedEmail(user: PersistedUser): string {
 
 export function asAuthUser(user: PersistedUser): StoredUser | null {
   if (user.deletedAt) return null;
-  if (typeof user.status === "string" && user.status.trim().toLowerCase() === "suspended") {
+  if (
+    typeof user.status === "string" &&
+    user.status.trim() &&
+    user.status.trim().toLowerCase() !== "active"
+  ) {
+    return null;
+  }
+  // A temporary role that has already ended must not authenticate. The expiry
+  // sweep withdraws the role and revokes sessions, but a sign-in can land in the
+  // window between the expiry instant and the next sweep tick.
+  if (isTemporaryRoleExpired((user as Record<string, unknown>).roleExpiry)) {
     return null;
   }
   const loginEmail = resolveTenantLoginEmail(user, hydratedEmail(user));

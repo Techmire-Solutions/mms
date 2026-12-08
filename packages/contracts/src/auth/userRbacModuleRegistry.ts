@@ -7,7 +7,7 @@ import { SYSTEM_MODULES_BY_ID } from "../settings/globalSettingsModuleRegistry.j
 import { normalizeEnabledModules } from "../settings/globalSettingsCore.js";
 import type { RbacModuleDef } from "./userEntityTypes.js";
 
-/** Canonical tuple of all 19 RBAC module identifiers (includes Tasks elevate capability). */
+/** Canonical tuple of all 20 RBAC module identifiers (includes Tasks elevate capability + Audit). */
 export const RBAC_MODULE_IDS = [
   "dashboard",
   "contacts",

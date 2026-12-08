@@ -3,6 +3,7 @@ import { Shield } from "lucide-react";
 import {
   filterRbacModulesForSettings,
   formatDate,
+  isPlatformManagedRole,
   resolveWorkspaceRole,
   type SystemUser,
 } from "@mms/contracts";
@@ -16,6 +17,7 @@ import {
 } from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { UserRoleBadge, UserStatusBadge } from "./UserBadges";
 import { notify } from "@mms/fe-core/notify";
+import { assertContractOk } from "@mms/fe-core/api/contractError";
 import { usePermissions } from "../host/usePermissions";
 import { useUsersContractVerifyEmail } from "../host/useUsersContractVerifyEmail";
 import { UserDetailSections } from "./UserDetailSections";
@@ -37,20 +39,23 @@ export function UserDetail({
   onRestore,
 }: UserDetailProps): React.JSX.Element {
   const { t } = useTranslation();
-  const { canManageUser } = usePermissions();
+  const { canManageUser, can } = usePermissions();
   const globalSettings = useGlobalSettings();
   const workspaceRoles = useWorkspaceRoles();
   const verifyEmailMutation = useUsersContractVerifyEmail();
 
   const handleVerifyEmail = async () => {
     try {
-      await verifyEmailMutation.mutateAsync({
+      const res = await verifyEmailMutation.mutateAsync({
         params: { id: String(user.id) },
         body: {},
       });
+      assertContractOk(res, t("errors.state.generic"));
       notify.success(t("users.emailVerifiedSuccess"));
-    } catch {
-      notify.error(t("errors.state.generic"));
+    } catch (error: unknown) {
+      notify.error(
+        error instanceof Error && error.message ? error.message : t("errors.state.generic"),
+      );
     }
   };
 
@@ -60,8 +65,10 @@ export function UserDetail({
   } | null>(null);
 
   const isArchived = Boolean(user.deletedAt);
-  const canManageThisUser = canManageUser(user.role);
-  const canMutate = !isArchived && canManageThisUser;
+  const canManageThisUser = canManageUser(user.role) && !isPlatformManagedRole(user.role);
+  const canEditUsers = can ? can("users.manage") : true;
+  const canMessage = (can ? can("messaging.write") : true) && !isArchived;
+  const canMutate = !isArchived && canManageThisUser && canEditUsers;
 
   const workspaceRole = resolveWorkspaceRole(user.role, workspaceRoles);
   const effectivePerms = workspaceRole?.permissions ?? {};
@@ -72,7 +79,7 @@ export function UserDetail({
   };
 
   const handleCompose = (channel: "sms" | "whatsapp" | "email") => {
-    if (isArchived) return;
+    if (!canMessage) return;
     setMessagingTarget({
       channel,
       recipients: [{ id: user.id, name: user.name, phone: user.phone || "", email: user.email }],
@@ -90,7 +97,7 @@ export function UserDetail({
           <DetailDrawerRestoreOrEditAction
             isArchived={isArchived}
             canRestore={canDelete && canManageThisUser}
-            canEdit={Boolean(onEdit && canManageThisUser)}
+            canEdit={Boolean(onEdit && canManageThisUser && canEditUsers)}
             restoreLabel={t("users.trash.restore")}
             editLabel={t("users.edit")}
             onRestore={onRestore ? () => onRestore(String(user.id)) : undefined}
@@ -113,6 +120,7 @@ export function UserDetail({
         <UserDetailSections
           user={user}
           canMutate={canMutate}
+          canMessage={canMessage}
           fmtDate={fmtDate}
           workspaceRole={workspaceRole}
           effectivePerms={effectivePerms}

@@ -1,3 +1,21 @@
+vi.mock("@mms/mod-iam/backend/tenant/repository", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@mms/mod-iam/backend/tenant/repository")>()),
+  findTenantUserByLoginEmail: vi.fn(
+    async (tenant: string, email: string, options?: { includeDeleted?: boolean }) => {
+      const target = tenant.trim().toLowerCase();
+      const targetEmail = email.trim().toLowerCase();
+      return (
+        mockTenantUsers.find(
+          (u: TenantUserRow) =>
+            (u.workspaceSubdomain || "").toLowerCase() === target &&
+            String(u.loginEmail ?? u.email ?? "").toLowerCase() === targetEmail &&
+            (options?.includeDeleted || !u.deletedAt),
+        ) ?? null
+      );
+    },
+  ),
+}));
+
 vi.mock("@mms/mod-iam/backend/tenant/repository/usersRepositoryAdapter", () => ({
   usersRepository: {
     findTenantUserRowById: async (tenant: string, id: string) => {
@@ -57,93 +75,103 @@ vi.mock("../db/database.js", () => ({
   runInGlobalTransaction: vi.fn().mockImplementation((cb) => cb()),
 }));
 
-vi.mock("@mms/db/context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@mms/db/context")>()),
-
-  withTenant: vi.fn().mockImplementation(async (tenantId: string | null | undefined, cb) => {
-    const mockTx = {
-      select: () => ({
-        from: () => ({
-          where: () => {
-            if (!tenantId) return mockTenantUsers;
-            return mockTenantUsers.filter(
-              (u: any) =>
-                (u.workspaceSubdomain || "").toLowerCase() === tenantId.toLowerCase() &&
-                !u.deletedAt,
-            );
-          },
+vi.mock("@mms/db/context", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@mms/db/context")>();
+  const runMockTenant = vi
+    .fn()
+    .mockImplementation(async (tenantId: string | null | undefined, cb) => {
+      const mockTx = {
+        select: () => ({
+          from: () => ({
+            where: () => {
+              const rows = !tenantId
+                ? mockTenantUsers
+                : mockTenantUsers.filter(
+                    (u: any) =>
+                      (u.workspaceSubdomain || "").toLowerCase() === tenantId.toLowerCase() &&
+                      !u.deletedAt,
+                  );
+              return Object.assign(rows, {
+                limit: (n: number) => rows.slice(0, n),
+              });
+            },
+          }),
         }),
-      }),
-      insert: () => ({
-        values: async (data: Record<string, unknown> | Record<string, unknown>[]) => {
-          const arr = Array.isArray(data) ? data : [data];
-          for (const item of arr) {
-            mockTenantUsers.push({
-              id: String(item.id),
-              workspaceSubdomain: String(item.workspaceSubdomain),
-              loginEmail: String(item.loginEmail),
-              email: String(item.loginEmail),
-              passwordHash: String(item.passwordHash),
-              name: String(item.name || ""),
-              role: String(item.role || "assistant_teacher"),
-              emailVerifiedAt: item.emailVerifiedAt ? String(item.emailVerifiedAt) : undefined,
-              createdAt: new Date().toISOString(),
-              mustChangePassword: Boolean(item.mustChangePassword),
-              deletedAt: null,
-              deletedBy: null,
-            });
-          }
-        },
-      }),
-      update: () => ({
-        set: (patch: Record<string, unknown>) => ({
-          where: () => {
-            for (let i = 0; i < mockTenantUsers.length; i++) {
-              const u = mockTenantUsers[i];
-              if (
-                !tenantId ||
-                (u.workspaceSubdomain || "").toLowerCase() === tenantId.toLowerCase()
-              ) {
-                mockTenantUsers[i] = {
-                  ...u,
-                  ...(patch.name ? { name: String(patch.name) } : {}),
-                  ...(patch.loginEmail
-                    ? { loginEmail: String(patch.loginEmail), email: String(patch.loginEmail) }
-                    : {}),
-                  ...(patch.passwordHash ? { passwordHash: String(patch.passwordHash) } : {}),
-                  ...(patch.role ? { role: String(patch.role) } : {}),
-                  ...(patch.emailVerifiedAt
-                    ? { emailVerifiedAt: String(patch.emailVerifiedAt) }
-                    : {}),
-                  ...(patch.deletedAt !== undefined
-                    ? { deletedAt: patch.deletedAt ? String(patch.deletedAt) : null }
-                    : {}),
-                  ...(patch.deletedBy !== undefined
-                    ? { deletedBy: patch.deletedBy ? String(patch.deletedBy) : null }
-                    : {}),
-                };
-              }
+        insert: () => ({
+          values: async (data: Record<string, unknown> | Record<string, unknown>[]) => {
+            const arr = Array.isArray(data) ? data : [data];
+            for (const item of arr) {
+              mockTenantUsers.push({
+                id: String(item.id),
+                workspaceSubdomain: String(item.workspaceSubdomain),
+                loginEmail: String(item.loginEmail),
+                email: String(item.loginEmail),
+                passwordHash: String(item.passwordHash),
+                name: String(item.name || ""),
+                role: String(item.role || "assistant_teacher"),
+                emailVerifiedAt: item.emailVerifiedAt ? String(item.emailVerifiedAt) : undefined,
+                createdAt: new Date().toISOString(),
+                mustChangePassword: Boolean(item.mustChangePassword),
+                deletedAt: null,
+                deletedBy: null,
+              });
             }
           },
         }),
-      }),
-      delete: () => ({
-        where: () => {
-          if (!tenantId) {
-            mockTenantUsers.length = 0;
-          } else {
-            const rem = mockTenantUsers.filter(
-              (u: any) => (u.workspaceSubdomain || "").toLowerCase() !== tenantId.toLowerCase(),
-            );
-            mockTenantUsers.length = 0;
-            mockTenantUsers.push(...rem);
-          }
-        },
-      }),
-    };
-    return cb(mockTx);
-  }),
-}));
+        update: () => ({
+          set: (patch: Record<string, unknown>) => ({
+            where: () => {
+              for (let i = 0; i < mockTenantUsers.length; i++) {
+                const u = mockTenantUsers[i];
+                if (
+                  !tenantId ||
+                  (u.workspaceSubdomain || "").toLowerCase() === tenantId.toLowerCase()
+                ) {
+                  mockTenantUsers[i] = {
+                    ...u,
+                    ...(patch.name ? { name: String(patch.name) } : {}),
+                    ...(patch.loginEmail
+                      ? { loginEmail: String(patch.loginEmail), email: String(patch.loginEmail) }
+                      : {}),
+                    ...(patch.passwordHash ? { passwordHash: String(patch.passwordHash) } : {}),
+                    ...(patch.role ? { role: String(patch.role) } : {}),
+                    ...(patch.emailVerifiedAt
+                      ? { emailVerifiedAt: String(patch.emailVerifiedAt) }
+                      : {}),
+                    ...(patch.deletedAt !== undefined
+                      ? { deletedAt: patch.deletedAt ? String(patch.deletedAt) : null }
+                      : {}),
+                    ...(patch.deletedBy !== undefined
+                      ? { deletedBy: patch.deletedBy ? String(patch.deletedBy) : null }
+                      : {}),
+                  };
+                }
+              }
+            },
+          }),
+        }),
+        delete: () => ({
+          where: () => {
+            if (!tenantId) {
+              mockTenantUsers.length = 0;
+            } else {
+              const rem = mockTenantUsers.filter(
+                (u: any) => (u.workspaceSubdomain || "").toLowerCase() !== tenantId.toLowerCase(),
+              );
+              mockTenantUsers.length = 0;
+              mockTenantUsers.push(...rem);
+            }
+          },
+        }),
+      };
+      return cb(mockTx);
+    });
+  return {
+    ...actual,
+    withTenant: runMockTenant,
+    withTenantRead: runMockTenant,
+  };
+});
 
 vi.mock("@mms/mod-platform/backend/platform/repository/db/platformUserRepository", () => ({
   findPlatformUserRowByRole: vi.fn().mockImplementation(async (role: string) => {

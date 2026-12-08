@@ -235,7 +235,7 @@ Current tenant prefixes and target:
 | sessions           | `/api/sessions`                                                                 | `/api/tenant/sessions`        |
 | students           | `/api/students`                                                                 | `/api/tenant/students`        |
 | tasks              | `/api/tasks`                                                                    | `/api/tenant/tasks`           |
-| users              | `/api/users`, `/api/iam` (module package)                                       | `/api/tenant/users`           |
+| users              | `/api/users` (module package; `/api/iam` retired)                               | `/api/tenant/users`           |
 | workshops          | `/api/workshops` (manifest `restBasePath`)                                      | `/api/tenant/workshops`       |
 | module-adjacent    | `/api/audit`, `/api/notifications`, `/api/saved-reports`, `/api/templates`, `/api/background-jobs`, `/api/workspace` + `/api/workspaces`, `/api/module-access` | `/api/tenant/<surface>` |
 

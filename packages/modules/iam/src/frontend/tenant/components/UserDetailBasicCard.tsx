@@ -1,5 +1,13 @@
 import React from "react";
-import { Shield, AlertTriangle, CheckCircle2, Phone, Mail, Send } from "lucide-react";
+import {
+  Shield,
+  AlertTriangle,
+  CheckCircle2,
+  Phone,
+  Mail,
+  Send,
+  MessageCircle,
+} from "lucide-react";
 import type { SystemUser } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { Button } from "@mms/ui";
@@ -9,6 +17,7 @@ import { DetailAttributeRow } from "@mms/fe-core/components/DetailAttributeRow";
 export interface UserDetailBasicCardProps {
   user: SystemUser;
   canMutate: boolean;
+  canMessage?: boolean;
   fmtDate: (ts: string) => string;
   onCompose: (channel: "sms" | "whatsapp" | "email") => void;
   onVerifyEmail: () => void;
@@ -18,6 +27,7 @@ export interface UserDetailBasicCardProps {
 export function UserDetailBasicCard({
   user,
   canMutate,
+  canMessage = canMutate,
   fmtDate,
   onCompose,
   onVerifyEmail,
@@ -43,7 +53,7 @@ export function UserDetailBasicCard({
         icon={Mail}
         label={t("users.fieldContactEmail")}
         value={
-          canMutate ? (
+          canMessage ? (
             <div className="flex items-center gap-1.5 justify-end">
               <span>{user.email}</span>
               <Button
@@ -114,7 +124,7 @@ export function UserDetailBasicCard({
         icon={Phone}
         label={t("users.fieldPhone")}
         value={
-          canMutate && user.phone ? (
+          canMessage && user.phone ? (
             <div className="flex items-center gap-1.5 justify-end">
               <span>{user.phone}</span>
               <Button
@@ -123,10 +133,10 @@ export function UserDetailBasicCard({
                 size="icon"
                 className="rounded-lg border-success/30 bg-success/5 text-success hover:text-success hover:bg-success/15 hover:border-success/40 transition-colors shadow-none cursor-pointer"
                 onClick={composeChannel("whatsapp")}
-                title={t("contacts.detail.call")}
-                aria-label={t("contacts.detail.call")}
+                title={t("messaging.channel.whatsapp")}
+                aria-label={t("messaging.channel.whatsapp")}
               >
-                <Phone className="h-4 w-4" aria-hidden="true" />
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
               </Button>
               <Button
                 variant="outline"
@@ -156,12 +166,6 @@ export function UserDetailBasicCard({
         icon={Shield}
         label={t("users.colLastLogin")}
         value={fmtDate(user.lastLogin)}
-      />
-      <DetailAttributeRow
-        variant="inset"
-        icon={Shield}
-        label={t("users.detailSessions")}
-        value={user.activeSessions}
       />
     </DetailSectionCard>
   );

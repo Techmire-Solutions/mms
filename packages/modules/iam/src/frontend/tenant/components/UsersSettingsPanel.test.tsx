@@ -31,7 +31,7 @@ describe("UsersSettingsPanel Component", () => {
   it("renders section card and save footer", () => {
     const html = renderToStaticMarkup(
       <UsersSettingsPanel
-        settingsDraft={{ allowSelfRegistration: false, requireEmailVerification: false }}
+        settingsDraft={{ requireEmailVerification: false }}
         saved={true}
         saving={false}
         isDirty={false}

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Lock, User } from "lucide-react";
 import type { TenantUserProfile } from "@mms/contracts";
+import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
 import { SubTabBar } from "@mms/ui/app/SubTabBar";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { AccountProfileContactTab } from "./AccountProfileContactTab";
@@ -12,6 +13,8 @@ interface AccountProfileSettingsTabsProps {
   name: string;
   phone: string;
   contactEmail: string;
+  contactErrors?: Record<string, string>;
+  isContactDirty?: boolean;
   savingContact: boolean;
   newLoginEmail: string;
   loginPassword: string;
@@ -19,15 +22,20 @@ interface AccountProfileSettingsTabsProps {
   verifyCode: string;
   devCode: string | null;
   loginEmailBusy: boolean;
+  emailErrors?: Record<string, string>;
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
   passwordBusy: boolean;
+  passwordErrors?: Record<string, string>;
+  isSecurityDirty?: boolean;
   showEmailForm: boolean;
   showPasswordForm: boolean;
   onNameChange: (value: string) => void;
   onPhoneChange: (value: string) => void;
   onContactEmailChange: (value: string) => void;
+  onDiscardContact?: () => void;
+  onDiscardSecurity?: () => void;
   onSaveContact: () => Promise<void>;
   onNewLoginEmailChange: (value: string) => void;
   onLoginPasswordChange: (value: string) => void;
@@ -51,6 +59,8 @@ export function AccountProfileSettingsTabs({
   name,
   phone,
   contactEmail,
+  contactErrors,
+  isContactDirty = false,
   savingContact,
   newLoginEmail,
   loginPassword,
@@ -58,15 +68,20 @@ export function AccountProfileSettingsTabs({
   verifyCode,
   devCode,
   loginEmailBusy,
+  emailErrors,
   currentPassword,
   newPassword,
   confirmPassword,
   passwordBusy,
+  passwordErrors,
+  isSecurityDirty = false,
   showEmailForm,
   showPasswordForm,
   onNameChange,
   onPhoneChange,
   onContactEmailChange,
+  onDiscardContact,
+  onDiscardSecurity,
   onSaveContact,
   onNewLoginEmailChange,
   onLoginPasswordChange,
@@ -85,18 +100,37 @@ export function AccountProfileSettingsTabs({
 }: AccountProfileSettingsTabsProps): React.JSX.Element {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<"profile" | "security">("profile");
+  const [pendingTab, setPendingTab] = useState<"profile" | "security" | null>(null);
 
   const tabs = (() => [
     { key: "profile" as const, label: t("account.contactSection"), icon: User },
     { key: "security" as const, label: t("account.loginSection"), icon: Lock },
   ])();
 
+  const handleTabChange = (nextTab: "profile" | "security") => {
+    if (nextTab === activeTab) return;
+    const currentDirty = activeTab === "profile" ? isContactDirty : isSecurityDirty;
+    if (currentDirty) {
+      setPendingTab(nextTab);
+      return;
+    }
+    setActiveTab(nextTab);
+  };
+
+  const handleConfirmDiscard = () => {
+    if (!pendingTab) return;
+    if (activeTab === "profile") onDiscardContact?.();
+    else onDiscardSecurity?.();
+    setActiveTab(pendingTab);
+    setPendingTab(null);
+  };
+
   return (
     <div className="w-full">
       <SubTabBar
         tabs={tabs}
         value={activeTab}
-        onChange={setActiveTab}
+        onChange={handleTabChange}
         panelIdPrefix="account-profile"
         className="mb-8 justify-center"
       />
@@ -108,6 +142,7 @@ export function AccountProfileSettingsTabs({
             name={name}
             phone={phone}
             contactEmail={contactEmail}
+            contactErrors={contactErrors}
             savingContact={savingContact}
             onNameChange={onNameChange}
             onPhoneChange={onPhoneChange}
@@ -126,10 +161,12 @@ export function AccountProfileSettingsTabs({
             verifyCode={verifyCode}
             devCode={devCode}
             loginEmailBusy={loginEmailBusy}
+            emailErrors={emailErrors}
             currentPassword={currentPassword}
             newPassword={newPassword}
             confirmPassword={confirmPassword}
             passwordBusy={passwordBusy}
+            passwordErrors={passwordErrors}
             showEmailForm={showEmailForm}
             showPasswordForm={showPasswordForm}
             onNewLoginEmailChange={onNewLoginEmailChange}
@@ -149,6 +186,19 @@ export function AccountProfileSettingsTabs({
           />
         </div>
       )}
+
+      <ConfirmAlertDialog
+        open={pendingTab !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingTab(null);
+        }}
+        title={t("settings.unsavedChanges")}
+        description={t("common.discardUnsavedDescription")}
+        confirmLabel={t("common.yes")}
+        cancelLabel={t("common.cancel")}
+        destructive
+        onConfirm={handleConfirmDiscard}
+      />
     </div>
   );
 }

@@ -66,6 +66,7 @@ describe("UsersModalLayer", () => {
     showAddUser: false,
     showInvite: false,
     canWrite: true,
+    canCreateUsers: true,
     canDelete: true,
     users: [
       normalizeWorkspaceUser({ id: "u1", name: "User 1", email: "u1@test.com", role: "admin" }),

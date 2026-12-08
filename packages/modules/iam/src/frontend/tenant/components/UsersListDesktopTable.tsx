@@ -149,6 +149,7 @@ export function UsersListDesktopTable({
       stickyColumnId="user"
       className="table-fixed"
       tableBodyClassName="divide-y divide-border"
+      onRowClick={onView}
       selection={
         canDelete
           ? {

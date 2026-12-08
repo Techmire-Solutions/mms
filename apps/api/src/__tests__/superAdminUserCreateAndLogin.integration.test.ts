@@ -199,36 +199,8 @@ function hydrateRowsForTenant(workspaceSubdomain: string): TenantUserRow[] {
   return out;
 }
 
-vi.mock("@mms/mod-iam/backend/tenant/repository", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@mms/mod-iam/backend/tenant/repository")>()),
-  listTenantUsersPage: vi.fn(async (subdomain: string) => {
-    const rows = hydrateRowsForTenant(subdomain);
-    return { rows, total: rows.length };
-  }),
-  listTenantUsersByWorkspace: vi.fn(async (subdomain: string) => hydrateRowsForTenant(subdomain)),
-  listAllTenantUsersByWorkspace: vi.fn(async (subdomain: string) =>
-    hydrateRowsForTenant(subdomain),
-  ),
-  findTenantUserRowById: vi.fn(async (subdomain: string, id: string) => {
-    const row = tenantUserStore.get(`${subdomain.trim().toLowerCase()}:${id}`);
-    return row ? rowToTenantUser(row as never) : null;
-  }),
-  upsertTenantUserRow: vi.fn(async (subdomain: string, user: TenantUserRow) => {
-    persistRow(subdomain, user);
-  }),
-  upsertTenantUsersBatch: vi.fn(async (subdomain: string, users: TenantUserRow[]) => {
-    for (const user of users) {
-      persistRow(subdomain, user);
-    }
-  }),
-}));
-
-vi.mock(
-  "../../../../packages/modules/iam/dist/backend/tenant/repository/index.js",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../../../packages/modules/iam/dist/backend/tenant/repository/index.js")
-    >()),
+function createRepoMockOverrides() {
+  return {
     listTenantUsersPage: vi.fn(async (subdomain: string) => {
       const rows = hydrateRowsForTenant(subdomain);
       return { rows, total: rows.length };
@@ -241,6 +213,25 @@ vi.mock(
       const row = tenantUserStore.get(`${subdomain.trim().toLowerCase()}:${id}`);
       return row ? rowToTenantUser(row as never) : null;
     }),
+    findTenantUserByLoginEmail: vi.fn(
+      async (subdomain: string, email: string, options?: { includeDeleted?: boolean }) => {
+        const targetSub = subdomain.trim().toLowerCase();
+        const targetEmail = email.trim().toLowerCase();
+        for (const row of tenantUserStore.values()) {
+          if (
+            row.workspaceSubdomain === targetSub &&
+            String(row.loginEmail ?? "").toLowerCase() === targetEmail &&
+            (options?.includeDeleted || !row.deletedAt)
+          ) {
+            return rowToTenantUser(row as never);
+          }
+        }
+        return null;
+      },
+    ),
+    insertTenantUserRow: vi.fn(async (subdomain: string, user: TenantUserRow) => {
+      persistRow(subdomain, user);
+    }),
     upsertTenantUserRow: vi.fn(async (subdomain: string, user: TenantUserRow) => {
       persistRow(subdomain, user);
     }),
@@ -249,6 +240,42 @@ vi.mock(
         persistRow(subdomain, user);
       }
     }),
+  };
+}
+
+vi.mock("@mms/mod-iam/backend/tenant/repository", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@mms/mod-iam/backend/tenant/repository")>();
+  const overrides = createRepoMockOverrides();
+  return {
+    ...actual,
+    ...overrides,
+    usersRepository: { ...actual.usersRepository, ...overrides },
+  };
+});
+
+vi.mock(
+  "../../../../packages/modules/iam/dist/backend/tenant/repository/index.js",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("../../../../packages/modules/iam/dist/backend/tenant/repository/index.js")
+      >();
+    const overrides = createRepoMockOverrides();
+    return {
+      ...actual,
+      ...overrides,
+      usersRepository: { ...actual.usersRepository, ...overrides },
+    };
+  },
+);
+
+vi.mock(
+  "../../../../packages/modules/iam/dist/backend/tenant/repository/db/tenantUserSinglePersist.js",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("../../../../packages/modules/iam/dist/backend/tenant/repository/db/tenantUserSinglePersist.js")
+    >()),
+    ...createRepoMockOverrides(),
   }),
 );
 
@@ -316,7 +343,7 @@ describe("Super Admin user creation -> Sign-In authentication flow", () => {
       },
     });
 
-    expect(createRes.statusCode).toBe(200);
+    expect(createRes.statusCode, createRes.body).toBe(200);
     expect(createRes.json().user.status).toBe("active");
 
     const loginRes = await app.inject({
@@ -395,7 +422,7 @@ describe("Super Admin user creation -> Sign-In authentication flow", () => {
       },
     });
 
-    expect(createRes.statusCode).toBe(200);
+    expect(createRes.statusCode, createRes.body).toBe(200);
 
     const loginRes = await app.inject({
       method: "POST",

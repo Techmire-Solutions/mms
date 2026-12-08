@@ -264,6 +264,25 @@ function createRepoMockOverrides() {
       const row = tenantUserStore.get(`${subdomain.trim().toLowerCase()}:${id}`);
       return row ? rowToTenantUser(row as never) : null;
     }),
+    findTenantUserByLoginEmail: vi.fn(
+      async (subdomain: string, email: string, options?: { includeDeleted?: boolean }) => {
+        const targetSub = subdomain.trim().toLowerCase();
+        const targetEmail = email.trim().toLowerCase();
+        for (const row of tenantUserStore.values()) {
+          if (
+            row.workspaceSubdomain === targetSub &&
+            String(row.loginEmail ?? "").toLowerCase() === targetEmail &&
+            (options?.includeDeleted || !row.deletedAt)
+          ) {
+            return rowToTenantUser(row as never);
+          }
+        }
+        return null;
+      },
+    ),
+    insertTenantUserRow: vi.fn(async (subdomain: string, user: TenantUserRow) => {
+      persistRow(subdomain, user);
+    }),
     upsertTenantUserRow: vi.fn(async (subdomain: string, user: TenantUserRow) => {
       persistRow(subdomain, user);
     }),
@@ -297,9 +316,25 @@ vi.mock("@mms/mod-iam/backend/tenant/repository", async (importOriginal) => ({
 
 vi.mock(
   "../../../../packages/modules/iam/dist/backend/tenant/repository/index.js",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("../../../../packages/modules/iam/dist/backend/tenant/repository/index.js")
+      >();
+    const overrides = createRepoMockOverrides();
+    return {
+      ...actual,
+      ...overrides,
+      usersRepository: { ...actual.usersRepository, ...overrides },
+    };
+  },
+);
+
+vi.mock(
+  "../../../../packages/modules/iam/dist/backend/tenant/repository/db/tenantUserSinglePersist.js",
   async (importOriginal) => ({
     ...(await importOriginal<
-      typeof import("../../../../packages/modules/iam/dist/backend/tenant/repository/index.js")
+      typeof import("../../../../packages/modules/iam/dist/backend/tenant/repository/db/tenantUserSinglePersist.js")
     >()),
     ...createRepoMockOverrides(),
   }),
@@ -404,32 +439,6 @@ describe("Workspace Super User Add-Admin authorization & tenant scoping", () => 
       role: "admin",
       status: "active",
       mustChangePassword: true,
-    });
-
-    const iamCreateRes = await app.inject({
-      method: "POST",
-      url: "/api/iam/members",
-      headers: {
-        host: "demo.localhost",
-        "x-tenant-id": "demo",
-        authorization: `Bearer ${superUserJwt}`,
-      },
-      payload: {
-        contactId: "c-admin-2",
-        email: "bilal.admin@demo.org",
-        role: "admin",
-        status: "active",
-        setupMethod: "password",
-        password: "AdminTempPassword123!",
-        forceReset: true,
-        twoFactorEnabled: false,
-      },
-    });
-
-    expect(iamCreateRes.statusCode).toBe(200);
-    expect(iamCreateRes.json().user).toMatchObject({
-      email: "bilal.admin@demo.org",
-      role: "admin",
     });
 
     await app.close();

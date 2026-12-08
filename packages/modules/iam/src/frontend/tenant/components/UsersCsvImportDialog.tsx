@@ -1,6 +1,12 @@
 import React from "react";
-import { usersTransferSchema, type UserTransferEntity } from "@mms/contracts";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  USERS_MODULE_MANIFEST,
+  usersTransferSchema,
+  type UserTransferEntity,
+} from "@mms/contracts";
 import { StandardModuleCsvImportDialog } from "@mms/fe-core/components/StandardModuleCsvImportDialog";
+import { invalidateUsersQueries } from "../hooks/invalidateUsersQueries";
 
 export interface UsersCsvImportDialogProps {
   open: boolean;
@@ -14,14 +20,19 @@ export function UsersCsvImportDialog({
   onClose,
   canWrite,
 }: UsersCsvImportDialogProps): React.JSX.Element | null {
+  const queryClient = useQueryClient();
+
   return (
     <StandardModuleCsvImportDialog<UserTransferEntity>
       open={open}
       onClose={onClose}
       canWrite={canWrite}
-      apiPath="/api/users/import"
+      apiPath={`${USERS_MODULE_MANIFEST.restBasePath}/import`}
       schema={usersTransferSchema}
       navKey="page.users.title"
+      onSuccess={() => {
+        void invalidateUsersQueries(queryClient);
+      }}
     />
   );
 }

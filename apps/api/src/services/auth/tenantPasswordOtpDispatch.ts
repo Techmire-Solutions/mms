@@ -21,6 +21,15 @@ const WELCOME_EMAIL_FAILURE_MESSAGES: Record<string, string> = {
   not_configured: "No outgoing mail server is configured in Messaging → Setup → Preferences.",
 };
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 function buildTenantActivationLink(subdomain: string, origin: string, email?: string): string {
   const path = email
     ? `/forgot-password?activate=1&email=${encodeURIComponent(email)}`
@@ -62,6 +71,9 @@ export async function sendTenantWelcomeEmail(input: {
   phone?: string;
 }): Promise<{ sent: boolean; error?: string }> {
   const link = buildTenantActivationLink(input.workspaceSubdomain, input.origin, input.email);
+  const safeName = escapeHtml(input.name);
+  const safeLink = escapeHtml(link);
+  const htmlBody = `<p>Hi ${safeName},</p><p>You've been added as a user. Activate your account and set your password:</p><p><a href="${safeLink}">${safeLink}</a></p>`;
   const settings = await loadGlobalSettings();
   const channel = resolveNotificationChannel(settings);
   const text = `Hi ${input.name},\n\nYou've been added as a user on MMS. Activate your account and set your password:\n${link}`;
@@ -76,7 +88,7 @@ export async function sendTenantWelcomeEmail(input: {
       to: input.email,
       subject: `You're invited to join ${input.workspaceSubdomain} on MMS`,
       text,
-      html: `<p>Hi ${input.name},</p><p>You've been added as a user. Activate your account and set your password:</p><p><a href="${link}">${link}</a></p>`,
+      html: htmlBody,
     });
 
     if (
@@ -87,7 +99,7 @@ export async function sendTenantWelcomeEmail(input: {
         to: input.email,
         subject: `You're invited to join ${input.workspaceSubdomain} on MMS`,
         text,
-        html: `<p>Hi ${input.name},</p><p>You've been added as a user. Activate your account and set your password:</p><p><a href="${link}">${link}</a></p>`,
+        html: htmlBody,
       });
       if (platformResult.sent) {
         result = { sent: true };
@@ -154,12 +166,15 @@ export async function dispatchTenantPasswordOtp(
   let smsSent = false;
   let whatsappSent = false;
 
+  const safeCode = escapeHtml(code);
+  const codeHtml = `<p>Your verification code is <strong>${safeCode}</strong>.</p><p>It expires in ${TENANT_PASSWORD_OTP_TTL_MINUTES} minutes.</p><p>If you didn't request this, you can ignore this email.</p>`;
+
   if (canSendEmailNotifications(settings) || channel === "none") {
     let res = await sendTenantEmail({
       to: email,
       subject: "Your MMS verification code",
       text,
-      html: `<p>Your verification code is <strong>${code}</strong>.</p><p>It expires in ${TENANT_PASSWORD_OTP_TTL_MINUTES} minutes.</p><p>If you didn't request this, you can ignore this email.</p>`,
+      html: codeHtml,
     });
 
     if (!res.sent && (res.reason === "not_configured" || res.reason === "notifications_disabled")) {
@@ -167,7 +182,7 @@ export async function dispatchTenantPasswordOtp(
         to: email,
         subject: "Your MMS verification code",
         text,
-        html: `<p>Your verification code is <strong>${code}</strong>.</p><p>It expires in ${TENANT_PASSWORD_OTP_TTL_MINUTES} minutes.</p><p>If you didn't request this, you can ignore this email.</p>`,
+        html: codeHtml,
       });
       if (platformResult.sent) {
         res = { sent: true };

@@ -1,7 +1,14 @@
 import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import UsersPage from "./UsersPage";
+
+const controllerState = {
+  showDeleted: false,
+  canExport: true,
+  canWrite: true,
+};
 
 vi.mock("./hooks/useUsersPageController", () => ({
   useUsersPageController: () => ({
@@ -11,15 +18,18 @@ vi.mock("./hooks/useUsersPageController", () => ({
     effectiveConfigTab: "preferences",
     visibleTopTabs: [{ id: "work", label: "Users" }],
     USERS_CONFIG_TABS: [],
-    canExport: true,
-    canWrite: true,
-    showDeleted: false,
+    canExport: controllerState.canExport,
+    canWrite: controllerState.canWrite,
+    canCreateUsers: controllerState.canWrite,
+    showDeleted: controllerState.showDeleted,
     shownCount: 5,
     setActiveTab: vi.fn(),
     setConfigSubTab: vi.fn(),
     setShowInvite: vi.fn(),
     setShowAddUser: vi.fn(),
     handleExportCSV: vi.fn(),
+    onInviteUser: vi.fn(),
+    onAddUser: vi.fn(),
     workTierProps: {
       tabs: [{ id: "users", label: "Users" }],
       activeSubTab: "users",
@@ -88,6 +98,17 @@ vi.mock("./hooks/useUsersPageController", () => ({
       onEditFromDetail: vi.fn(),
       onCloseComposer: vi.fn(),
     },
+    trashDialogProps: {
+      pendingTrashId: null,
+      onPendingTrashIdChange: vi.fn(),
+      confirmBulkOpen: false,
+      onConfirmBulkOpenChange: vi.fn(),
+      showDeleted: controllerState.showDeleted,
+      selectedCount: 0,
+      i18nNamespace: "users",
+      onConfirmRowTrash: vi.fn(),
+      onConfirmBulkTrash: vi.fn(),
+    },
   }),
 }));
 
@@ -105,10 +126,28 @@ vi.mock("./components/UsersCommandMetrics", () => ({
 
 describe("UsersPage", () => {
   it("renders page shell with header actions and work tier", () => {
-    const html = renderToStaticMarkup(<UsersPage />);
+    controllerState.showDeleted = false;
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <UsersPage />
+      </QueryClientProvider>,
+    );
     expect(html).toContain("Users Work Tier Content");
     expect(html).toContain("users.exportCsv");
     expect(html).toContain("users.invite");
     expect(html).toContain("users.add");
+  });
+
+  it("hides export and write CTAs when viewing deleted users", () => {
+    controllerState.showDeleted = true;
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <UsersPage />
+      </QueryClientProvider>,
+    );
+    expect(html).not.toContain("users.exportCsv");
+    expect(html).not.toContain("users.invite");
+    expect(html).not.toContain("users.add");
+    controllerState.showDeleted = false;
   });
 });

@@ -13,10 +13,15 @@ export const TABLE_AUTH_KEYS = new Set([
   "emailVerifiedAt",
   "pendingLoginEmail",
   "createdAt",
+  "updatedAt",
   "email",
   "mustChangePassword",
   "deletedAt",
   "deletedBy",
+  "deletionReason",
+  "restoredAt",
+  "restoredBy",
+  "deletedWithCascade",
 ]);
 
 export function splitProfileFields(user: TenantUserRow): {
@@ -64,6 +69,26 @@ export function splitProfileFields(user: TenantUserRow): {
           : user.deletedBy === null
             ? null
             : undefined,
+      deletionReason:
+        typeof user.deletionReason === "string" && user.deletionReason
+          ? user.deletionReason
+          : user.deletionReason === null
+            ? null
+            : undefined,
+      restoredAt:
+        typeof user.restoredAt === "string" && user.restoredAt
+          ? new Date(user.restoredAt)
+          : user.restoredAt === null
+            ? null
+            : undefined,
+      restoredBy:
+        typeof user.restoredBy === "string" && user.restoredBy
+          ? user.restoredBy
+          : user.restoredBy === null
+            ? null
+            : undefined,
+      deletedWithCascade:
+        typeof user.deletedWithCascade === "boolean" ? user.deletedWithCascade : undefined,
       profileJson: Object.keys(profile).length > 0 ? profile : null,
     },
     profile,

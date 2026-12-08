@@ -27,6 +27,7 @@ export function AddUserModal({
     step,
     submitting,
     success,
+    isDirty,
     errors,
     formError,
     form,
@@ -46,6 +47,11 @@ export function AddUserModal({
       size="lg"
       hideFooter
       saving={submitting}
+      isDirty={isDirty && !success}
+      discardUnsavedTitle={t("settings.unsavedChanges")}
+      discardUnsavedDescription={t("common.discardUnsavedDescription")}
+      discardConfirmLabel={t("common.yes")}
+      discardCancelLabel={t("common.cancel")}
       error={formError ?? undefined}
     >
       {success ? (
@@ -63,6 +69,11 @@ export function AddUserModal({
           <form
             id="add-user-modal-form"
             noValidate
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing && event.key === "Enter") {
+                event.preventDefault();
+              }
+            }}
             onSubmit={(event) => {
               event.preventDefault();
               if (submitting) return;
@@ -94,7 +105,11 @@ export function AddUserModal({
               className="min-h-11"
               onClick={step === 1 ? onClose : handleBack}
             >
-              {step === 1 ? <X className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+              {step === 1 ? (
+                <X className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+              )}
               {step === 1 ? t("users.cancel") : t("users.addBack")}
             </Button>
             <div className="flex items-center gap-1.5">
@@ -121,7 +136,7 @@ export function AddUserModal({
                   handleNext();
                 }}
               >
-                {t("users.addNext")} <ChevronRight className="h-3.5 w-3.5" />
+                {t("users.addNext")} <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
               </Button>
             ) : (
               <Button

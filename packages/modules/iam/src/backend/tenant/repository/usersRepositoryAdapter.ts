@@ -12,14 +12,21 @@ export const usersRepository: UsersRepository = {
   countTenantUsersActive: (tenant) => repo.countTenantUsersActive(tenant),
   aggregateUsersCommandMetrics: (tenant, periodDays) =>
     repo.aggregateUsersCommandMetrics(tenant, periodDays),
-  listTenantUsersByIds: (tenant, ids) => repo.listTenantUsersByIds(tenant, ids),
-  findTenantUserRowById: (tenant, id) => repo.findTenantUserRowById(tenant, id),
-  softDeleteTenantUserRow: (tenant, id, deletedBy) =>
-    repo.softDeleteTenantUserRow(tenant, id, deletedBy),
-  restoreTenantUserRow: (tenant, id) => repo.restoreTenantUserRow(tenant, id),
+  listTenantUsersByIds: (tenant, ids, options) => repo.listTenantUsersByIds(tenant, ids, options),
+  findTenantUserRowById: (tenant, id, options) => repo.findTenantUserRowById(tenant, id, options),
+  findTenantUserByLoginEmail: (tenant, email, options) =>
+    repo.findTenantUserByLoginEmail(tenant, email, options),
+  insertTenantUserRow: (tenant, user) => repo.insertTenantUserRow(tenant, user),
+  updateTenantUserRowById: (tenant, id, patch, options) =>
+    repo.updateTenantUserRowById(tenant, id, patch, options),
+  softDeleteTenantUserRow: (tenant, id, deletedBy, options) =>
+    repo.softDeleteTenantUserRow(tenant, id, deletedBy, options),
+  restoreTenantUserRow: (tenant, id, restoredBy) =>
+    repo.restoreTenantUserRow(tenant, id, restoredBy),
   verifyTenantUserEmailRow: (tenant, id) => repo.verifyTenantUserEmailRow(tenant, id),
   resetTenantUserPasswordRow: (tenant, id, passwordHash) =>
     repo.resetTenantUserPasswordRow(tenant, id, passwordHash),
+  listTenantUsersDueRoleExpiry: (tenant, now) => repo.listTenantUsersDueRoleExpiry(tenant, now),
   listActivityLogsByWorkspace: (tenant) => deps.listActivityLogsByWorkspace(tenant),
   findActivityLogById: (tenant, id) => deps.findActivityLogById(tenant, id),
   findActivityLogsByIds: (tenant, ids) => deps.findActivityLogsByIds(tenant, ids),

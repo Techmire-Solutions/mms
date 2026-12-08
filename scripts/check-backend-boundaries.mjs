@@ -30,7 +30,10 @@ import { fileURLToPath } from "node:url";
 import { changedFiles } from "./lib/changed-files.mjs";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const routesDir = path.join(rootDir, "apps", "api", "src", "routes");
+const routesDirs = [
+  path.join(rootDir, "apps", "api", "src", "routes"),
+  path.join(rootDir, "packages", "modules", "iam", "src", "backend", "tenant", "routes"),
+];
 
 /** Measured 2026-10-12: all route→storage imports migrated away. Zero tolerated. */
 const BASELINE = 0;
@@ -92,9 +95,11 @@ function findRawClientCalls(source) {
   return hits;
 }
 
-if (!fs.existsSync(routesDir)) {
-  console.error(`✗ Backend routes not found at ${path.relative(rootDir, routesDir)}`);
-  process.exit(1);
+for (const dir of routesDirs) {
+  if (!fs.existsSync(dir)) {
+    console.error(`✗ Backend routes not found at ${path.relative(rootDir, dir)}`);
+    process.exit(1);
+  }
 }
 
 // In `--changed` mode only the touched route files are scanned, so the *global*
@@ -105,10 +110,15 @@ const baseline = changedMode ? 0 : BASELINE;
 
 const sources = changedMode
   ? changedFiles()
-      .filter((rel) => rel.startsWith("apps/api/src/routes/") && isRouteSource(rel))
+      .filter(
+        (rel) =>
+          (rel.startsWith("apps/api/src/routes/") ||
+            rel.startsWith("packages/modules/iam/src/backend/tenant/routes/")) &&
+          isRouteSource(rel),
+      )
       .map((rel) => path.join(rootDir, rel))
       .filter((file) => fs.existsSync(file))
-  : collectSourceFiles(routesDir);
+  : routesDirs.flatMap((dir) => collectSourceFiles(dir));
 
 const offenders = [];
 for (const file of sources) {

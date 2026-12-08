@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodType, z } from "zod";
 import type { Permission, User } from "@mms/contracts";
 import {} from "@mms/contracts";
-import { sendDatabaseError, sendForbidden } from "../errors/index.js";
+import { sendDatabaseError, sendForbidden, sendIfHttpDomainError } from "../errors/index.js";
 import { parseRequest, replyValidationError } from "./zodRequest.js";
 import { getRequestTenant } from "../index.js";
 import { getOrSetMultiTier, invalidateMultiTierCache } from "../../cache/index.js";
@@ -31,8 +31,8 @@ export type RegisterModuleSetupConfigRoutesOptions<
   saveFieldConfig: (body: TConfig) => Promise<unknown>;
   loadPreferences: () => Promise<TPrefs | null | unknown>;
   /** Normalize prefs for GET fallback and before save. */
-  normalizePreferences: (partial?: TPrefsInput) => TPrefs;
-  savePreferences: (normalized: TPrefs) => Promise<unknown>;
+  normalizePreferences: (partial?: TPrefsInput, user?: User) => TPrefs;
+  savePreferences: (normalized: TPrefs, rawBody?: unknown, user?: User) => Promise<unknown>;
   audit: (user: User, action: string, summary: string, entityId: string) => Promise<void>;
   fieldConfigAuditAction: string;
   fieldConfigAuditSummary: string;
@@ -122,10 +122,13 @@ export function registerModuleSetupConfigRoutes<
       }
       return reply.send({ success: true, config: saved });
     } catch (error: unknown) {
-      return sendDatabaseError(
-        reply,
-        options.saveFieldConfigError ?? "Failed to save field config",
-        error,
+      return (
+        sendIfHttpDomainError(reply, error) ??
+        sendDatabaseError(
+          reply,
+          options.saveFieldConfigError ?? "Failed to save field config",
+          error,
+        )
       );
     }
   };
@@ -178,7 +181,9 @@ export function registerModuleSetupConfigRoutes<
     const tenant = getRequestTenant() ?? user.workspaceSubdomain;
     try {
       const saved = await options.savePreferences(
-        options.normalizePreferences(body.data as TPrefsInput),
+        options.normalizePreferences(body.data as TPrefsInput, user),
+        body.data,
+        user,
       );
       if (tenant) {
         await invalidateMultiTierCache({
@@ -199,10 +204,13 @@ export function registerModuleSetupConfigRoutes<
       }
       return reply.send({ success: true, preferences: saved });
     } catch (error: unknown) {
-      return sendDatabaseError(
-        reply,
-        options.savePreferencesError ?? "Failed to save preferences",
-        error,
+      return (
+        sendIfHttpDomainError(reply, error) ??
+        sendDatabaseError(
+          reply,
+          options.savePreferencesError ?? "Failed to save preferences",
+          error,
+        )
       );
     }
   };

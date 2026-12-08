@@ -1,10 +1,8 @@
 import type { FastifyInstance, FastifyPluginOptions } from "fastify";
-import { USERS_MODULE_MANIFEST, activityLogListSchema, type User } from "@mms/contracts";
-import {
-  registerBulkRoutes,
-  registerCountRoute,
-  registerMetricsRoute,
-} from "@mms/be-core/http/crud";
+import { USERS_MODULE_MANIFEST, type User } from "@mms/contracts";
+import { registerCountRoute, registerMetricsRoute } from "@mms/be-core/http/crud";
+import { canReadCollection } from "@mms/be-core/rbac";
+import { sendDatabaseError, sendForbidden } from "@mms/be-core/http/errors";
 
 import { usersUseCases } from "./use-cases/usersUseCases.js";
 import { userExportRoutes } from "./routes/userExportRoutes.js";
@@ -39,33 +37,18 @@ export default async function usersRoutes(
         errorMessagePrefix: "workspace users",
       });
 
-      registerBulkRoutes(sub, {
-        path: "/activity",
-        collection: LOGS_COLLECTION,
-        schema: activityLogListSchema,
-        loadFn: usersUseCases.loadLogs,
-        saveFn: usersUseCases.upsertLogs,
-        // Server-derive the actor, source IP and a bounded timestamp: the body's
-        // userId/ip/ts must never be able to forge another user's activity row.
-        // `action`/`module`/`detail`/`id` remain client-supplied by design — this
-        // is the client-synced activity feed; the tamper-evident audit trail is
-        // produced server-side via recordUserActivityLog / recordModernAuditEvent.
-        beforeSave: async (user: User, logs, request) => {
-          const now = Date.now();
-          return logs.map((log) => {
-            const parsed = Date.parse(log.ts);
-            const inWindow = Number.isFinite(parsed) && Math.abs(now - parsed) <= 10 * 60 * 1000;
-            return {
-              ...log,
-              userId: String(user.id),
-              userName: user.name,
-              ip: request.ip,
-              ts: inWindow ? new Date(parsed).toISOString() : new Date(now).toISOString(),
-            };
-          });
-        },
-        responseKey: "logs",
-        errorMessagePrefix: "activity logs",
+      // Read-only activity feed. The old `PUT /activity/bulk` accepted
+      // client-authored `action`/`detail`/`module` rows and wrote no audit event,
+      // so it could forge the very trail it displayed — the server is the only
+      // writer of activity rows now.
+      sub.get("/activity", async (request, reply) => {
+        const user = request.user as User;
+        if (!canReadCollection(user, LOGS_COLLECTION)) return sendForbidden(reply);
+        try {
+          return reply.send({ logs: await usersUseCases.loadLogs() });
+        } catch (error: unknown) {
+          return sendDatabaseError(reply, "Failed to load activity logs", error);
+        }
       });
     },
     { prefix: "/api/users" },

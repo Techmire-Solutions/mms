@@ -10,6 +10,11 @@ import {
   resetWorkspaceUserPasswordSchema,
   workspaceUserRecordSchema,
 } from "../auth/usersModuleManifest.js";
+import {
+  userFieldConfigPutBodySchema,
+  userPreferencesPutBodySchema,
+} from "../auth/userSetupConfigTypes.js";
+import { usersBulkBodySchema } from "../schemas/users.dto.js";
 
 const c = initContract();
 const errorResponse = z.unknown();
@@ -21,6 +26,7 @@ export const userListPageResponseSchema = z.object({
   page: z.number(),
   limit: z.number(),
   hasMore: z.boolean(),
+  nextCursor: z.string().optional(),
 });
 
 /** `{ success: true, succeeded, failed }` bulk-operation envelope. */
@@ -30,7 +36,7 @@ const userBulkResultResponseSchema = z.object({
   failed: z.number(),
 });
 
-export const userContract = c.router({
+export const userCoreContract = c.router({
   list: {
     method: "GET",
     path: "/api/users",
@@ -48,7 +54,7 @@ export const userContract = c.router({
   create: {
     method: "POST",
     path: "/api/users",
-    body: createWorkspaceUserSchema.or(workspaceUserRecordSchema),
+    body: createWorkspaceUserSchema,
     responses: {
       200: z.object({
         user: workspaceUserRecordSchema,
@@ -58,6 +64,7 @@ export const userContract = c.router({
       400: errorResponse,
       403: errorResponse,
       409: errorResponse,
+      429: errorResponse,
       500: errorResponse,
     },
     summary: "Create a single workspace user",
@@ -90,42 +97,10 @@ export const userContract = c.router({
       400: errorResponse,
       403: errorResponse,
       409: errorResponse,
+      429: errorResponse,
       500: errorResponse,
     },
     summary: "Invite a workspace user",
-  },
-  activity: {
-    method: "GET",
-    path: "/api/users/activity",
-    responses: {
-      200: z.object({ logs: z.array(activityLogRecordSchema) }),
-      403: errorResponse,
-      500: errorResponse,
-    },
-    summary: "List user activity logs",
-  },
-  activityBulkUpdate: {
-    method: "PUT",
-    path: "/api/users/activity/bulk",
-    body: z.array(activityLogRecordSchema),
-    responses: {
-      200: z.object({ logs: z.array(activityLogRecordSchema) }),
-      403: errorResponse,
-      500: errorResponse,
-    },
-    summary: "Bulk upsert activity logs",
-  },
-  exportAudit: {
-    method: "POST",
-    path: "/api/users/export-audit",
-    body: z.object({ count: z.number(), scope: z.string() }),
-    responses: {
-      200: z.object({ success: z.literal(true) }),
-      400: errorResponse,
-      403: errorResponse,
-      500: errorResponse,
-    },
-    summary: "Log export audit",
   },
   bulkUpdate: {
     method: "PUT",
@@ -136,6 +111,7 @@ export const userContract = c.router({
       400: errorResponse,
       403: errorResponse,
       409: errorResponse,
+      429: errorResponse,
       500: errorResponse,
     },
     summary: "Bulk upsert workspace users",
@@ -143,7 +119,7 @@ export const userContract = c.router({
   bulkDelete: {
     method: "POST",
     path: "/api/users/bulk-delete",
-    body: z.object({ ids: z.array(z.string()) }),
+    body: usersBulkBodySchema,
     responses: {
       200: userBulkResultResponseSchema,
       400: errorResponse,
@@ -157,7 +133,7 @@ export const userContract = c.router({
   bulkRestore: {
     method: "POST",
     path: "/api/users/bulk-restore",
-    body: z.object({ ids: z.array(z.string()) }),
+    body: usersBulkBodySchema,
     responses: {
       200: userBulkResultResponseSchema,
       400: errorResponse,
@@ -210,7 +186,6 @@ export const userContract = c.router({
     },
     summary: "Manually verify a user email address",
   },
-
   resetPassword: {
     method: "POST",
     path: "/api/users/:id/reset-password",
@@ -227,6 +202,20 @@ export const userContract = c.router({
     },
     summary: "Issue a temporary password for a workspace user",
   },
+});
+
+export const userContract = c.router({
+  ...userCoreContract,
+  activity: {
+    method: "GET",
+    path: "/api/users/activity",
+    responses: {
+      200: z.object({ logs: z.array(activityLogRecordSchema) }),
+      403: errorResponse,
+      500: errorResponse,
+    },
+    summary: "List user activity logs",
+  },
   getFieldConfig: {
     method: "GET",
     path: "/api/users/config/fields",
@@ -236,8 +225,14 @@ export const userContract = c.router({
   updateFieldConfig: {
     method: "PUT",
     path: "/api/users/config/fields",
-    body: z.unknown(),
-    responses: { 200: z.unknown(), 403: errorResponse, 500: errorResponse },
+    body: userFieldConfigPutBodySchema,
+    responses: {
+      200: z.unknown(),
+      400: errorResponse,
+      403: errorResponse,
+      409: errorResponse,
+      500: errorResponse,
+    },
     summary: "Update field config",
   },
   getPreferences: {
@@ -249,8 +244,14 @@ export const userContract = c.router({
   updatePreferences: {
     method: "PUT",
     path: "/api/users/config/preferences",
-    body: z.unknown(),
-    responses: { 200: z.unknown(), 403: errorResponse, 500: errorResponse },
+    body: userPreferencesPutBodySchema,
+    responses: {
+      200: z.unknown(),
+      400: errorResponse,
+      403: errorResponse,
+      409: errorResponse,
+      500: errorResponse,
+    },
     summary: "Update preferences",
   },
   getComposedConfig: {

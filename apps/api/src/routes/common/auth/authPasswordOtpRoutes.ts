@@ -88,6 +88,7 @@ export const authPasswordOtpRoutes: FastifyPluginAsync = async (fastify) => {
           password: body.data.password,
           jwtSigner: fastify.jwt,
           reply,
+          ip: request.ip,
         });
         return reply.send({ user: result.user });
       } catch (error: unknown) {

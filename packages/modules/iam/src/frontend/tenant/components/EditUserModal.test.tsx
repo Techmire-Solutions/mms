@@ -157,22 +157,48 @@ describe("EditUserModal", () => {
       status: "active",
       contactId: "c1",
     });
-    const onClose = vi.fn();
-    const onSave = vi.fn();
-
     const container = document.createElement("div");
     const root = createRoot(container);
-    act(() => {
-      root.render(<EditUserModal user={user} onClose={onClose} onSave={onSave} />);
-    });
-
+    act(() => root.render(<EditUserModal user={user} onClose={vi.fn()} onSave={vi.fn()} />));
     expect(container.textContent).toContain("Updated Contact Name");
     expect(container.querySelector('[data-testid="contact-picker"]')).not.toBeNull();
     expect(container.querySelector('input[id="custom-field-department"]')).not.toBeNull();
+    act(() => root.unmount());
+  });
 
-    act(() => {
-      root.unmount();
+  it("submits a Setup custom-field value the admin typed into the form", async () => {
+    const user = normalizeWorkspaceUser({
+      id: "u1",
+      name: "Existing User",
+      email: "existing@test.com",
+      role: "admin",
+      status: "active",
+      contactId: "c1",
     });
+    const onSave = vi.fn();
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    act(() => root.render(<EditUserModal user={user} onClose={vi.fn()} onSave={onSave} />));
+
+    const input = container.querySelector<HTMLInputElement>('input[id="custom-field-department"]');
+    expect(input).not.toBeNull();
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set?.call(
+        input,
+        "Sciences",
+      );
+      input?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    const submitEvent = new Event("submit", { bubbles: true, cancelable: true });
+    await act(async () => {
+      container.querySelector("form")?.dispatchEvent(submitEvent);
+    });
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ customFields: { department: "Sciences" } }),
+    );
+    act(() => root.unmount());
   });
 
   it("shows warning when standard admin tries to edit super admin", () => {
@@ -184,23 +210,59 @@ describe("EditUserModal", () => {
       role: "super_admin",
       status: "active",
     });
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    act(() => root.render(<EditUserModal user={user} onClose={vi.fn()} onSave={vi.fn()} />));
+    expect(container.textContent).toContain("users.errors.cannotModifySuperAdmin");
+    expect(
+      container.querySelector('[data-testid="modal-save-btn"]')?.hasAttribute("disabled"),
+    ).toBe(true);
+    act(() => root.unmount());
+  });
 
+  it("submits updated user data and expectedUpdatedAt on save", async () => {
+    const user = normalizeWorkspaceUser({
+      id: "u1",
+      name: "Existing User",
+      email: "existing@test.com",
+      role: "admin",
+      status: "active",
+      contactId: "c1",
+      updatedAt: "2026-10-01T10:00:00.000Z",
+    });
+    const onSave = vi.fn();
+    const onClose = vi.fn();
     const container = document.createElement("div");
     const root = createRoot(container);
     act(() => {
-      root.render(<EditUserModal user={user} onClose={vi.fn()} onSave={vi.fn()} />);
+      root.render(<EditUserModal user={user} onClose={onClose} onSave={onSave} />);
     });
-
-    expect(container.textContent).toContain("users.errors.cannotModifySuperAdmin");
-    const saveBtn = container.querySelector('[data-testid="modal-save-btn"]');
-    expect(saveBtn?.hasAttribute("disabled")).toBe(true);
-
+    const roleBtn = container.querySelectorAll('button[type="button"]')[1];
     act(() => {
-      root.unmount();
+      roleBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
+    const submitEvent = new Event("submit", { bubbles: true, cancelable: true });
+    await act(async () => {
+      container.querySelector("form")?.dispatchEvent(submitEvent);
+    });
+    expect(submitEvent.defaultPrevented).toBe(true);
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "u1",
+        name: "Updated Contact Name",
+        email: "contact@example.com",
+        contactId: "c1",
+        expectedUpdatedAt: "2026-10-01T10:00:00.000Z",
+        // Setup values are submitted as one validated map, not as flat keys the
+        // contracts would strip.
+        customFields: { department: "General" },
+      }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+    act(() => root.unmount());
   });
 
-  it("submits updated user data on save", async () => {
+  it("maps generic 409 Conflict to users.conflictModified without closing", async () => {
     const user = normalizeWorkspaceUser({
       id: "u1",
       name: "Existing User",
@@ -209,38 +271,25 @@ describe("EditUserModal", () => {
       status: "active",
       contactId: "c1",
     });
-    const onSave = vi.fn();
+    const onSave = vi
+      .fn()
+      .mockRejectedValue(new ApiError(409, "Conflict", "conflict", undefined, undefined));
     const onClose = vi.fn();
-
     const container = document.createElement("div");
     const root = createRoot(container);
-    act(() => {
+    await act(async () => {
       root.render(<EditUserModal user={user} onClose={onClose} onSave={onSave} />);
     });
-
-    const roleBtn = container.querySelectorAll('button[type="button"]')[1];
-    act(() => {
-      roleBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-
-    const form = container.querySelector("form");
+    const submitEvent = new Event("submit", { bubbles: true, cancelable: true });
     await act(async () => {
-      form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      container.querySelector("form")?.dispatchEvent(submitEvent);
     });
-
-    expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: "u1",
-        name: "Updated Contact Name",
-        email: "contact@example.com",
-        contactId: "c1",
-      }),
+    expect(submitEvent.defaultPrevented).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      "users.conflictModified",
     );
-    expect(onClose).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      root.unmount();
-    });
+    await act(async () => root.unmount());
   });
 
   it("blocks a self user from changing their own role", async () => {
@@ -254,13 +303,11 @@ describe("EditUserModal", () => {
       contactId: "c1",
     });
     const onSave = vi.fn();
-
     const container = document.createElement("div");
     const root = createRoot(container);
     act(() => {
       root.render(<EditUserModal user={user} onClose={vi.fn()} onSave={onSave} />);
     });
-
     const roleGroup = container.querySelector('[role="group"][aria-label="users.fieldRole"]');
     const teacherBtn = roleGroup
       ? Array.from(roleGroup.querySelectorAll("button")).find(
@@ -271,17 +318,13 @@ describe("EditUserModal", () => {
     act(() => {
       teacherBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
-
-    const form = container.querySelector("form");
+    const submitEvent = new Event("submit", { bubbles: true, cancelable: true });
     await act(async () => {
-      form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      container.querySelector("form")?.dispatchEvent(submitEvent);
     });
-
+    expect(submitEvent.defaultPrevented).toBe(true);
     expect(onSave).not.toHaveBeenCalled();
     expect(container.textContent).toContain("users.errors.cannotEditSelfRole");
-
-    act(() => {
-      root.unmount();
-    });
+    act(() => root.unmount());
   });
 });

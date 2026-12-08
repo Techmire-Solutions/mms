@@ -44,7 +44,7 @@ function lintHybridSubtree(source, subtree, audience) {
 
 const IMPORT_PLATFORM = 'import { GlobalUsersTable } from "@mms/mod-iam/frontend/platform";\n';
 const IMPORT_BACKEND = 'import { createIamService } from "@mms/mod-iam/backend/tenant";\n';
-const IMPORT_TENANT = 'import { TeamMembersPage } from "@mms/mod-iam/frontend/tenant";\n';
+const IMPORT_TENANT = 'import { UsersPage } from "@mms/mod-iam/frontend/tenant";\n';
 const IMPORT_SHARED = 'import type { IamMemberSummary } from "@mms/mod-iam/shared";\n';
 
 test("tenant-web cannot import a module platform frontend audience", async () => {

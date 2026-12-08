@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useDebounce } from "@mms/fe-core/hooks";
+import { useWorkSelection } from "@mms/fe-core/hooks/useWorkSelection";
 import { useDirectoryTrashState } from "@mms/fe-core/lib/useDirectoryTrashState";
 
 /** Directory filters, trash, and selection SSOT for Users Work (Students-shaped). */
@@ -10,7 +11,7 @@ export function useUsersDirectoryFilters() {
   const debouncedSearch = useDebounce(search, 250);
   const [roleFilter, setRoleFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const { selectedIds, setSelectedIds, clearSelection } = useWorkSelection<string>();
 
   // Adjust state during render: a filter change returns to page one and clears the selection.
   const filterResetInputs = [debouncedSearch, roleFilter, statusFilter, showDeleted];
@@ -25,10 +26,6 @@ export function useUsersDirectoryFilters() {
     setSearch("");
     setRoleFilter("all");
     setStatusFilter("all");
-  };
-
-  const clearSelection = () => {
-    setSelectedIds([]);
   };
 
   const hasActiveFilters = Boolean(search.trim()) || roleFilter !== "all" || statusFilter !== "all";

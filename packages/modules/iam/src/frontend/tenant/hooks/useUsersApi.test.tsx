@@ -37,9 +37,6 @@ vi.mock("@mms/fe-core/api/tsRest", () => ({
       update: { useMutation: (opts: unknown) => mockUseMutation("update", opts) },
       invite: { useMutation: (opts: unknown) => mockUseMutation("invite", opts) },
       bulkUpdate: { useMutation: (opts: unknown) => mockUseMutation("bulkUpdate", opts) },
-      activityBulkUpdate: {
-        useMutation: (opts: unknown) => mockUseMutation("activityBulkUpdate", opts),
-      },
       delete: { useMutation: (opts: unknown) => mockUseMutation("delete", opts) },
       restore: { useMutation: (opts: unknown) => mockUseMutation("restore", opts) },
       bulkDelete: { useMutation: (opts: unknown) => mockUseMutation("bulkDelete", opts) },
@@ -203,7 +200,7 @@ describe("useUsersApi", () => {
       const { result, unmount } = await renderTestHook(() => useUsersMutations());
 
       const created = await result.current.createUser.mutateAsync({ name: "Created User" });
-      expect(created).toEqual({ id: "u-created", name: "Created User" });
+      expect(created).toEqual({ user: { id: "u-created", name: "Created User" } });
 
       capturedCreateOpts.onSuccess();
       expect(invalidateUsersQueries).toHaveBeenCalled();

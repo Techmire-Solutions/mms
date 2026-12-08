@@ -102,6 +102,41 @@ export const AUTH_RATE_LIMIT = {
     buildRateLimitError(RATE_LIMIT_MESSAGE, context),
 };
 
+/** Reads a per-bucket override so a suite/deployment can tune one limit. */
+function limitFromEnv(envName: string, productionMax: number, nonProductionMax = 10_000): number {
+  const parsed = Number.parseInt(process.env[envName] ?? "", 10);
+  if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  if (isProduction()) return productionMax;
+  return isTest() ? 1000 : nonProductionMax;
+}
+
+/**
+ * Tenant module writes (staff onboarding, bulk edits, CSV import).
+ *
+ * `AUTH_RATE_LIMIT` is for credential endpoints; reusing its 10/min ceiling here
+ * throttled ordinary workspace administration. This bucket is sized for a real
+ * batch while still bounding abuse.
+ */
+export const WRITE_RATE_LIMIT = {
+  max: limitFromEnv("RATE_LIMIT_WRITE_MAX", 120),
+  timeWindow: "1 minute" as const,
+  keyGenerator: (request: FastifyRequest) => generateCompositeRateLimitKey(request),
+  errorResponseBuilder: (_request: unknown, context: RateLimitErrorContext) =>
+    buildRateLimitError(RATE_LIMIT_MESSAGE, context),
+};
+
+/**
+ * Destructive/administrative routes: soft delete, restore, email verification.
+ * Tighter than {@link WRITE_RATE_LIMIT} because a burst here is far more damaging.
+ */
+export const DESTRUCTIVE_RATE_LIMIT = {
+  max: limitFromEnv("RATE_LIMIT_DESTRUCTIVE_MAX", 20),
+  timeWindow: "1 minute" as const,
+  keyGenerator: (request: FastifyRequest) => generateCompositeRateLimitKey(request),
+  errorResponseBuilder: (_request: unknown, context: RateLimitErrorContext) =>
+    buildRateLimitError(RATE_LIMIT_MESSAGE, context),
+};
+
 /** Public registration submissions: per IP + workspace (anti-spam, no auth on this path). */
 export const PUBLIC_REGISTRATION_RATE_LIMIT = {
   max: isProduction() ? 5 : 1000,

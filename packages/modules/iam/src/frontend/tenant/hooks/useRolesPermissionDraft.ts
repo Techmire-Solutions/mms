@@ -28,7 +28,10 @@ export function useRolesPermissionDraft(displayRole: WorkspaceRole | null) {
 
   const permDirty = (() => {
     if (!displayRole || !permDraft) return false;
-    return JSON.stringify(permDraft) !== JSON.stringify(displayRole.permissions);
+    return (
+      JSON.stringify(normalizePermissionMap(permDraft)) !==
+      JSON.stringify(normalizePermissionMap(displayRole.permissions))
+    );
   })();
 
   const togglePermDraft = (moduleId: string, action: PermissionAction): void => {

@@ -111,7 +111,8 @@ const KNOWN_MODULES = [
 const moduleOf = (file) => {
   const modPkg = file.match(/^packages\/modules\/([^/]+)\//);
   if (modPkg) {
-    const camel = modPkg[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+    const raw = modPkg[1] === "iam" ? "users" : modPkg[1];
+    const camel = raw.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
     return `apps/api/src/${camel}`;
   }
   if (file.startsWith("apps/api/src/__tests__/")) {

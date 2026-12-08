@@ -1,13 +1,12 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { useModulePermissions } from "../host/usePermissions";
+import { useModulePermissions, usePermissions } from "../host/usePermissions";
 import {
   canAccessRolesAndPermissions,
   normalizeWorkspaceUser,
   USERS_MODULE_MANIFEST,
   type SystemUser,
 } from "@mms/contracts";
-import { useUsersMutations } from "./useUsersApi";
 import { useUsersActivityLogs } from "./useUsersActivityLogs";
 import { useUsersPaginated } from "./useUsersListQueries";
 import { useUsersDirectoryFilters } from "./useUsersDirectoryFilters";
@@ -32,7 +31,16 @@ export function useUsersPageController() {
     canReports: canViewReports,
     canViewSetup,
   } = useModulePermissions(USERS_MODULE_MANIFEST);
-  const canAccessRoles = canAccessRolesAndPermissions(authUser?.role);
+  const { can } = usePermissions();
+  const canMessageUsers = can("messaging.write");
+  const canViewAudit = can("audit.view");
+  // Creating or inviting always assigns a role, which only admin/super_admin can
+  // do; a bare `users.manage` holder would otherwise hit an empty role picker.
+  const canCreateUsers = canWrite && canAccessRolesAndPermissions(authUser?.role);
+  const canAccessRoles =
+    canAccessRolesAndPermissions(authUser?.role) || can("users.manage") || canViewSetup;
+  const [pendingTrashId, setPendingTrashId] = useState<string | null>(null);
+  const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
 
   const filters = useUsersDirectoryFilters();
   const { listPage, showDeleted, search, debouncedSearch, roleFilter, statusFilter, selectedIds } =
@@ -54,6 +62,7 @@ export function useUsersPageController() {
     canAccessRoles,
     canViewSetup,
     canViewReports,
+    canViewAudit,
     onResetSelection: filters.clearSelection,
     t,
   });
@@ -86,7 +95,6 @@ export function useUsersPageController() {
   const columns = useUserColumnLayout();
   const activityColumns = useUserActivityColumnLayout();
 
-  const { logExportAudit } = useUsersMutations();
   const exportColumns = useMemo(() => defaultUsersExportColumns(t), [t]);
   const { handleExportCSV } = useUsersExportActions({
     tableColumns: exportColumns,
@@ -96,7 +104,6 @@ export function useUsersPageController() {
     statusFilter,
     viewingDeleted: showDeleted,
     selectedIds,
-    logExportAudit,
   });
 
   const actorId = authUser?.id ?? "system";
@@ -115,7 +122,9 @@ export function useUsersPageController() {
   } = useUsersModalLayer({
     authUser,
     canWrite,
+    canCreateUsers,
     canDelete,
+    canMessageUsers,
     users,
     actions,
     t,
@@ -127,7 +136,7 @@ export function useUsersPageController() {
     hasActiveFilters: filters.hasActiveFilters,
     clearFilters: filters.clearFilters,
     clearSelection: filters.clearSelection,
-    canWrite,
+    canWrite: canCreateUsers,
     showDeleted,
     onCreate: () => {
       setShowInvite(false);
@@ -165,12 +174,46 @@ export function useUsersPageController() {
     onResetPassword: handleOpenPasswordReset,
     onAddUser: handleOpenAddUser,
     onInviteUser: handleOpenInviteUser,
-    onMessageUsers: handleMessageUsers,
+    onMessageUsers: canMessageUsers ? handleMessageUsers : undefined,
+    onRequestDeleteUser: (id: string) => setPendingTrashId(id),
+    onRequestBulkDelete: () => setConfirmBulkOpen(true),
+    onRequestBulkRestore: () => setConfirmBulkOpen(true),
   });
+
+  const trashDialogProps = {
+    pendingTrashId,
+    onPendingTrashIdChange: setPendingTrashId,
+    confirmBulkOpen,
+    onConfirmBulkOpenChange: setConfirmBulkOpen,
+    showDeleted,
+    selectedCount: selectedIds.length,
+    i18nNamespace: "users",
+    onConfirmRowTrash: async () => {
+      const targetId = pendingTrashId;
+      setPendingTrashId(null);
+      if (!targetId) return;
+      const ok = await actions.handleDeleteUser(targetId);
+      if (ok) {
+        filters.setSelectedIds((prev) => prev.filter((id) => id !== targetId));
+      }
+    },
+    onConfirmBulkTrash: async () => {
+      const idsToProcess = [...selectedIds];
+      setConfirmBulkOpen(false);
+      if (idsToProcess.length === 0) return;
+      const ok = showDeleted
+        ? await actions.handleBulkRestore(idsToProcess)
+        : await actions.handleBulkDelete(idsToProcess);
+      if (ok) {
+        filters.clearSelection();
+      }
+    },
+  };
 
   return {
     t,
     canWrite,
+    canCreateUsers,
     canExport,
     canEditSetup,
     showDeleted,
@@ -189,5 +232,6 @@ export function useUsersPageController() {
     refetchLogs,
     workTierProps,
     modalLayerProps,
+    trashDialogProps,
   };
 }

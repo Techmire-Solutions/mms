@@ -13,11 +13,14 @@ export async function restoreUserByIdHelper(
   actorId = "system",
   ip = "127.0.0.1",
 ): Promise<boolean> {
+  if (!actorRole?.trim()) {
+    throw new HttpDomainError(403, "forbidden", "Actor role is required");
+  }
   const tenant = requireTenant();
-  const existing = await repo.findTenantUserRowById(tenant, id);
+  const existing = await repo.findTenantUserRowById(tenant, id, { includeDeleted: true });
   if (!existing) return false;
 
-  if (actorRole && !canManageTargetUser(actorRole, existing.role)) {
+  if (!canManageTargetUser(actorRole, existing.role)) {
     throw new HttpDomainError(
       403,
       "forbidden_super_admin_mutation",
@@ -25,7 +28,7 @@ export async function restoreUserByIdHelper(
     );
   }
 
-  const ok = await repo.restoreTenantUserRow(tenant, id);
+  const ok = await repo.restoreTenantUserRow(tenant, id, actorId);
   if (ok) {
     await invalidateTenantRbac(tenant);
     await broadcastCollection("users");
@@ -37,6 +40,7 @@ export async function restoreUserByIdHelper(
       "update",
       `Restored user ${existing.name || id}`,
       ip,
+      { targetUserId: id, changedFields: ["deletedAt"] },
     );
   }
   return ok;
@@ -49,11 +53,14 @@ export async function verifyUserEmailByIdHelper(
   actorId = "system",
   ip = "127.0.0.1",
 ): Promise<boolean> {
+  if (!actorRole?.trim()) {
+    throw new HttpDomainError(403, "forbidden", "Actor role is required");
+  }
   const tenant = requireTenant();
   const existing = await repo.findTenantUserRowById(tenant, id);
   if (!existing) return false;
 
-  if (actorRole && !canManageTargetUser(actorRole, existing.role)) {
+  if (!canManageTargetUser(actorRole, existing.role)) {
     throw new HttpDomainError(
       403,
       "forbidden_super_admin_mutation",
@@ -71,6 +78,7 @@ export async function verifyUserEmailByIdHelper(
       "update",
       `Verified email for user ${existing.name || id}`,
       ip,
+      { targetUserId: id, changedFields: ["emailVerifiedAt"] },
     );
   }
   return ok;

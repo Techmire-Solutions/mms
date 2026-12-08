@@ -23,6 +23,15 @@ import { verifyJwtOrUnauthorized } from "./verification.js";
 import type { TenantAuthRequest, TenantClaims } from "./tenantAuthTypes.js";
 export type { TenantAuthRequest, TenantClaims } from "./tenantAuthTypes.js";
 
+function parseCachedJson<T>(raw: string | undefined): T | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
 export interface TenantAuthPipelineSnapshot {
   tenantBlocked: boolean;
   tokenRevoked: boolean;
@@ -48,7 +57,12 @@ export interface TenantAuthSessionPorts {
   resolveAuthoritativeRole(
     tenant: string,
     userId: string,
-  ): Promise<{ role?: string; deletedAt?: unknown; mustChangePassword?: boolean } | null>;
+  ): Promise<{
+    role?: string;
+    status?: string;
+    deletedAt?: unknown;
+    mustChangePassword?: boolean;
+  } | null>;
   /** Attaches tenant-authored role catalogs for custom/composite roles. */
   attachRoleCatalog?(user: TenantClaims, tenant: string): Promise<void>;
   /** Faculty soft-delete check (account must not retain access). */
@@ -162,7 +176,13 @@ export function createTenantAuthGuard(ports: TenantAuthSessionPorts): TenantAuth
     if (user.id) {
       try {
         const userStatus = await ports.resolveAuthoritativeRole(tenant, String(user.id));
-        if (!userStatus || userStatus.deletedAt) {
+        if (
+          !userStatus ||
+          userStatus.deletedAt ||
+          (typeof userStatus.status === "string" &&
+            userStatus.status.trim() !== "" &&
+            userStatus.status.trim().toLowerCase() !== "active")
+        ) {
           await sendUnauthorized(reply, "Session revoked");
           return;
         }
@@ -199,17 +219,9 @@ export function createTenantAuthGuard(ports: TenantAuthSessionPorts): TenantAuth
     }
 
     ports.markStage?.(request, "authentication_idle_clock");
-    let globalSettings: GlobalSettings | null = null;
-    if (globalSettingsCached) {
-      try {
-        globalSettings = JSON.parse(globalSettingsCached) as GlobalSettings;
-      } catch {
-        // Fall through on parse failure.
-      }
-    }
-    if (!globalSettings) {
-      globalSettings = await ports.loadGlobalSettings(tenant);
-    }
+    const globalSettings =
+      parseCachedJson<GlobalSettings>(globalSettingsCached) ??
+      (await ports.loadGlobalSettings(tenant));
 
     const sessionPolicy = ports.sessionPolicyFor(globalSettings);
     const idleScope = user.id ? tenantSessionScope(tenant, String(user.id)) : "";
@@ -226,17 +238,8 @@ export function createTenantAuthGuard(ports: TenantAuthSessionPorts): TenantAuth
     if (!clockOk) return;
 
     ports.markStage?.(request, "authentication_workspace_lookup");
-    let workspace: Workspace | null = null;
-    if (workspaceCached) {
-      try {
-        workspace = JSON.parse(workspaceCached) as Workspace;
-      } catch {
-        // Fall through on parse failure.
-      }
-    }
-    if (!workspace) {
-      workspace = await ports.loadWorkspace(tenant);
-    }
+    const workspace =
+      parseCachedJson<Workspace>(workspaceCached) ?? (await ports.loadWorkspace(tenant));
     if (!workspace || !isWorkspaceEnabled(workspace)) {
       await sendWorkspaceDisabled(reply);
       return;
@@ -248,13 +251,13 @@ export function createTenantAuthGuard(ports: TenantAuthSessionPorts): TenantAuth
       return;
     }
 
-    if (user.tokenType === "refresh") {
-      await sendUnauthorized(reply, "Refresh token cannot access this resource");
-      return;
-    }
-
-    if (user.tokenType === "platform_access") {
-      await sendUnauthorized(reply, "Platform session cannot access tenant resources");
+    if (user.tokenType === "refresh" || user.tokenType === "platform_access") {
+      await sendUnauthorized(
+        reply,
+        user.tokenType === "refresh"
+          ? "Refresh token cannot access this resource"
+          : "Platform session cannot access tenant resources",
+      );
       return;
     }
 

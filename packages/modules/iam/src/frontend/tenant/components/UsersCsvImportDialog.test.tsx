@@ -1,7 +1,12 @@
 import React, { act } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot, type Root } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { UsersCsvImportDialog } from "./UsersCsvImportDialog";
+
+function renderWithQuery(ui: React.ReactNode): React.ReactNode {
+  return <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>;
+}
 
 vi.mock("@mms/fe-core/api/download", () => ({
   triggerFileDownload: vi.fn(),
@@ -56,12 +61,16 @@ describe("UsersCsvImportDialog", () => {
 
   it("renders nothing when closed or without write permission", () => {
     act(() => {
-      root.render(<UsersCsvImportDialog open={false} onClose={vi.fn()} canWrite={true} />);
+      root.render(
+        renderWithQuery(<UsersCsvImportDialog open={false} onClose={vi.fn()} canWrite={true} />),
+      );
     });
     expect(document.body.textContent).toBe("");
 
     act(() => {
-      root.render(<UsersCsvImportDialog open={true} onClose={vi.fn()} canWrite={false} />);
+      root.render(
+        renderWithQuery(<UsersCsvImportDialog open={true} onClose={vi.fn()} canWrite={false} />),
+      );
     });
     expect(document.body.textContent).toBe("");
   });
@@ -70,7 +79,9 @@ describe("UsersCsvImportDialog", () => {
     const { triggerFileDownload } = await import("@mms/fe-core/api/download");
 
     act(() => {
-      root.render(<UsersCsvImportDialog open={true} onClose={vi.fn()} canWrite={true} />);
+      root.render(
+        renderWithQuery(<UsersCsvImportDialog open={true} onClose={vi.fn()} canWrite={true} />),
+      );
     });
 
     expect(document.body.textContent).toContain("Import");
@@ -92,7 +103,9 @@ describe("UsersCsvImportDialog", () => {
     const onClose = vi.fn();
 
     act(() => {
-      root.render(<UsersCsvImportDialog open={true} onClose={onClose} canWrite={true} />);
+      root.render(
+        renderWithQuery(<UsersCsvImportDialog open={true} onClose={onClose} canWrite={true} />),
+      );
     });
 
     const fileInput = document.body.querySelector('input[type="file"]') as HTMLInputElement;

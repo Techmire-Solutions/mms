@@ -7,6 +7,7 @@ import { getOrSetMultiTier, invalidateMultiTierCache } from "@mms/be-core/cache"
 export interface TenantRoleMatrix {
   [userId: string]: {
     role: string;
+    status?: string;
     deletedAt: string | null;
     mustChangePassword?: boolean;
   };
@@ -29,6 +30,7 @@ export async function getTenantRoleMatrix(tenantId: string): Promise<TenantRoleM
       for (const u of users) {
         matrix[u.id] = {
           role: u.role,
+          status: u.status,
           deletedAt: u.deletedAt,
           mustChangePassword: u.mustChangePassword,
         };

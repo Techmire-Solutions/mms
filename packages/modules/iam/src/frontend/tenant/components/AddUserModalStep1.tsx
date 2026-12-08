@@ -104,7 +104,7 @@ export function Step1({ form, setForm, errors }: AddUserStepProps): React.JSX.El
               variant="ghost"
               size="icon"
               onClick={() => handleContactChange(null, null)}
-              className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground shrink-0"
+              className="min-h-11 min-w-11 touch-target-coarse rounded-lg text-muted-foreground hover:text-foreground shrink-0"
               aria-label={t("common.clearSearch")}
               title={t("common.clearSearch")}
             >
@@ -119,6 +119,7 @@ export function Step1({ form, setForm, errors }: AddUserStepProps): React.JSX.El
                 name="email"
                 type="text"
                 autoComplete="username"
+                aria-invalid={Boolean(errors.email)}
                 placeholder={t("auth.emailAddress")}
                 value={form.email}
                 onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}

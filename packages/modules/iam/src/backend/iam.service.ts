@@ -1,118 +1,17 @@
 import { bypassTenantScope } from "@mms/db";
 import { IamError } from "../shared/errors.js";
 import {
-  assertCanManageMember,
   assertPlatformActionReason,
-  assertLastAdminRetained,
   assertPlatformIamAccess,
   canSuspendTenantUser,
-  isActiveAdmin,
 } from "../shared/policy.js";
-import type {
-  CreateWorkspaceUserInput,
-  EditWorkspaceUserInput,
-  InviteWorkspaceUserInput,
-  PlatformUserProfile,
-  WorkspaceRole,
-  WorkspaceUser,
-} from "@mms/contracts";
-import type { IamMemberSummary, IamPlatformActor, IamTenantContext } from "../shared/types.js";
+import type { PlatformUserProfile } from "@mms/contracts";
+import type { IamMemberSummary, IamPlatformActor } from "../shared/types.js";
 import { searchPlatformOrganizations, searchPlatformUsers } from "./iamPlatformSearch.js";
-import type { IamPorts, TenantMemberPage } from "./ports.js";
-
-function assertActor(actor: { id?: string | number } | undefined): string {
-  const id = actor?.id == null ? "" : String(actor.id);
-  if (!id.trim())
-    throw new IamError("unauthorized", "IAM operation requires an authenticated actor");
-  return id;
-}
+import type { IamPorts } from "./ports.js";
 
 export function createIamService(ports: IamPorts) {
   return {
-    async listMembers(
-      ctx: IamTenantContext,
-      query: Record<string, unknown>,
-    ): Promise<TenantMemberPage> {
-      assertActor(ctx.actor);
-      return ports.tenant.listMembers(ctx, query);
-    },
-
-    async inviteMember(ctx: IamTenantContext, input: InviteWorkspaceUserInput) {
-      assertActor(ctx.actor);
-      assertCanManageMember(ctx.actor.role, input.role);
-      return ports.tenant.inviteMember(ctx, input);
-    },
-
-    async createMember(ctx: IamTenantContext, input: CreateWorkspaceUserInput) {
-      assertActor(ctx.actor);
-      assertCanManageMember(ctx.actor.role, input.role);
-      return ports.tenant.createMember(ctx, input);
-    },
-
-    async updateMember(
-      ctx: IamTenantContext,
-      id: string,
-      input: Partial<EditWorkspaceUserInput>,
-    ): Promise<WorkspaceUser> {
-      assertActor(ctx.actor);
-      const members = await ports.tenant.loadMembers(ctx);
-      const target = members.find((member) => member.id === id);
-      if (!target) throw new IamError("not_found", "Member not found");
-      assertCanManageMember(ctx.actor.role, target.role);
-      if (input.role) assertCanManageMember(ctx.actor.role, input.role);
-      // A role change can demote an admin just as surely as a status change:
-      // gate on the *resulting* role+status so the workspace keeps an active admin.
-      const nextMember = {
-        ...target,
-        role: input.role ?? target.role,
-        status: input.status ?? target.status,
-      };
-      if (isActiveAdmin(target) && !isActiveAdmin(nextMember)) {
-        assertLastAdminRetained(members, id, "suspended");
-      }
-      return ports.tenant.updateMember(ctx, id, input);
-    },
-
-    async removeMember(ctx: IamTenantContext, id: string): Promise<boolean> {
-      assertActor(ctx.actor);
-      const members = await ports.tenant.loadMembers(ctx);
-      const target = members.find((member) => member.id === id);
-      if (!target) return false;
-      assertCanManageMember(ctx.actor.role, target.role);
-      assertLastAdminRetained(members, id, "suspended");
-      return ports.tenant.removeMember(ctx, id);
-    },
-
-    async restoreMember(ctx: IamTenantContext, id: string): Promise<boolean> {
-      assertActor(ctx.actor);
-      return ports.tenant.restoreMember(ctx, id);
-    },
-
-    async resetMemberPassword(
-      ctx: IamTenantContext,
-      id: string,
-      temporaryPassword: string,
-    ): Promise<boolean> {
-      assertActor(ctx.actor);
-      // Self-reset must go through the current-password flow, never the admin endpoint.
-      if (String(ctx.actor.id) === id) {
-        throw new IamError(
-          "forbidden",
-          "Cannot reset your own password through the admin endpoint",
-        );
-      }
-      const members = await ports.tenant.loadMembers(ctx);
-      const target = members.find((member) => member.id === id);
-      if (!target) return false;
-      assertCanManageMember(ctx.actor.role, target.role);
-      return ports.tenant.resetMemberPassword(ctx, id, temporaryPassword);
-    },
-
-    async listRoles(ctx: IamTenantContext): Promise<WorkspaceRole[]> {
-      assertActor(ctx.actor);
-      return ports.tenant.listRoles(ctx);
-    },
-
     async listPlatformAdmins(actor: IamPlatformActor): Promise<PlatformUserProfile[]> {
       assertPlatformIamAccess(actor);
       return ports.platform.listAdmins();

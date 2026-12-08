@@ -11,7 +11,7 @@ import {
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useWorkspaceRoles } from "../host/useWorkspaceRoles";
 import { Badge, type BadgeTone } from "@mms/ui";
-import { RoleBadge } from "@mms/mod-iam/frontend/tenant";
+import { RoleBadge } from "../../components/RoleBadge";
 import { StatusBadge, type StatusBadgeConfigItem } from "@mms/fe-core/components/StatusBadge";
 import { SEMANTIC_BADGE } from "@mms/fe-core/ui/semanticTone";
 
