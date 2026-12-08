@@ -40,7 +40,8 @@ const usersCsv = createModuleExportService<WorkspaceUser, UsersExportQueryInput,
     includeDeleted: normalizeIncludeDeletedFlag(query.includeDeleted, allowDeleted),
   }),
   prepareExport: prepareUsersExport,
-  loadByIds: (ids) => loadUsersByIds(ids),
+  loadByIds: (ids) => loadUsersByIds(ids, false),
+  loadByIdsWithQuery: (ids, query) => loadUsersByIds(ids, Boolean(query?.includeDeleted)),
   loadPage: async (query, page, limit, afterId) => {
     const pageResult = await loadUsersPage({
       ...query,

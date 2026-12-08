@@ -152,7 +152,7 @@ describe("usersService activity log upsert", () => {
     vi.mocked(resetTenantUserPasswordRow).mockResolvedValue(true);
 
     const result = await runWithTenant("demo", () =>
-      resetUserPasswordById("u-123", "TemporaryPass1!"),
+      resetUserPasswordById("u-123", "TemporaryPass1!", "admin"),
     );
 
     expect(result).toBe(true);
@@ -358,8 +358,8 @@ describe("usersService activity log upsert", () => {
     };
 
     // Changed intent: platform-managed roles can never be assigned from the tenant console.
-    await expect(upsertWorkspaceUsers([superAdminUser], "admin")).rejects.toThrow(
-      /platform console/i,
-    );
+    await expect(
+      runWithTenant("demo", () => upsertWorkspaceUsers([superAdminUser], "admin")),
+    ).rejects.toThrow(/platform console/i);
   });
 });

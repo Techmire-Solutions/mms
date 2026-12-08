@@ -125,6 +125,7 @@ describe("userPasswordUseCases", () => {
         const result = await executeUserPasswordReset(mockRepo, {
           id: "u-missing",
           temporaryPassword: "Password123!",
+          actorRole: "admin",
         });
         expect(result).toBe(false);
       });
@@ -195,6 +196,7 @@ describe("userPasswordUseCases", () => {
           "update",
           "Reset password for user Fatima Noor",
           "10.0.0.1",
+          { targetUserId: "u-target", changedFields: ["passwordHash"] },
         );
       });
     });

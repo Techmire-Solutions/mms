@@ -72,12 +72,17 @@ export function createModuleExportService<
     const filename = resolveFilename(rawFilename, ".csv");
     const chunkSize = Math.max(1, exportOptions.chunkSize ?? options.manifest.exportChunkSize);
 
+    const loadChunk = (ids: string[]) =>
+      options.loadByIdsWithQuery
+        ? options.loadByIdsWithQuery(ids, normalized)
+        : options.loadByIds(ids);
+
     return yield* generateCsvStreamChunks({
       filename,
       chunkSize,
       columns: prepared.columns,
       includeIds,
-      loadByIds: options.loadByIds,
+      loadByIds: loadChunk,
       loadPage: async (page, limit, afterId) => options.loadPage(normalized, page, limit, afterId),
       yieldDataChunks: (rows, cols, size) =>
         options.yieldDataChunks(rows as TRow[], cols as TCol[], size, prepared.context),
@@ -105,7 +110,10 @@ export function createModuleExportService<
       }
       const batchSize = options.manifest.exportChunkSize;
       for (let i = 0; i < includeIds.length; i += batchSize) {
-        const chunk = await options.loadByIds(includeIds.slice(i, i + batchSize));
+        const slice = includeIds.slice(i, i + batchSize);
+        const chunk = await (options.loadByIdsWithQuery
+          ? options.loadByIdsWithQuery(slice, normalized)
+          : options.loadByIds(slice));
         allRows.push(...chunk);
       }
     } else {

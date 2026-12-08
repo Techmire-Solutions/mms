@@ -1,26 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { runWithTenant } from "@mms/be-core/http";
 
-const mockGetPrefs = vi.fn();
-const mockUpsertPrefs = vi.fn();
-const mockBroadcast = vi.fn();
-const mockInvalidateRbac = vi.fn();
+const mocks = vi.hoisted(() => ({
+  getUserModulePreferencesRow: vi.fn(),
+  upsertUserModulePreferencesWithOcc: vi.fn(),
+  invalidateTenantRbac: vi.fn().mockResolvedValue(undefined),
+  broadcastCollection: vi.fn().mockResolvedValue(undefined),
+  mergeWorkspaceRolesForPrefsSave: vi.fn(async (incoming) => incoming),
+}));
 
 vi.mock("../tenant/repository/db/userModulePreferencesRepository.js", () => ({
-  getUserModulePreferencesByWorkspace: (...args: unknown[]) => mockGetPrefs(...args),
-  upsertUserModulePreferences: (...args: unknown[]) => mockUpsertPrefs(...args),
-}));
-
-vi.mock("@mms/be-core/http", () => ({
-  requireTenant: () => "demo",
-}));
-
-vi.mock("@mms/be-core/realtime", () => ({
-  broadcastCollection: (...args: unknown[]) => mockBroadcast(...args),
+  getUserModulePreferencesByWorkspace: vi.fn(),
+  upsertUserModulePreferences: vi.fn(),
+  getUserModulePreferencesRow: mocks.getUserModulePreferencesRow,
+  upsertUserModulePreferencesWithOcc: mocks.upsertUserModulePreferencesWithOcc,
 }));
 
 vi.mock("../tenant/deps.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../tenant/deps.js")>()),
-  invalidateTenantRbac: (...args: unknown[]) => mockInvalidateRbac(...args),
+  invalidateTenantRbac: mocks.invalidateTenantRbac,
+  mergeWorkspaceRolesForPrefsSave: mocks.mergeWorkspaceRolesForPrefsSave,
+}));
+
+vi.mock("@mms/be-core/realtime", () => ({
+  broadcastCollection: mocks.broadcastCollection,
 }));
 
 import {
@@ -28,31 +31,41 @@ import {
   saveUserModulePreferences,
 } from "../tenant/services/userPreferencesService.js";
 
-describe("user module preferences", () => {
+describe("userPreferencesService OCC and role normalization", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetPrefs.mockResolvedValue(null);
-    mockUpsertPrefs.mockResolvedValue(undefined);
-    mockBroadcast.mockResolvedValue(undefined);
-    mockInvalidateRbac.mockResolvedValue(undefined);
   });
 
-  it("returns null when the workspace has no stored preferences", async () => {
-    await expect(loadUserModulePreferences()).resolves.toBeNull();
-    expect(mockGetPrefs).toHaveBeenCalledWith("demo");
-  });
-
-  it("saves normalized preferences and invalidates the RBAC catalog", async () => {
-    const saved = await saveUserModulePreferences({
-      allowSelfRegistration: true,
-      requireEmailVerification: false,
-      defaultViewLayout: "grid",
-      workspaceRoles: [],
+  it("loads preferences alongside updatedAt OCC timestamp", async () => {
+    const ts = new Date("2026-12-01T10:00:00.000Z");
+    mocks.getUserModulePreferencesRow.mockResolvedValue({
+      preferences: { requireEmailVerification: true, workspaceRoles: [] },
+      updatedAt: ts,
     });
 
-    expect(saved.defaultViewLayout).toBe("grid");
-    expect(mockUpsertPrefs).toHaveBeenCalledWith("demo", expect.any(Object));
-    expect(mockInvalidateRbac).toHaveBeenCalledWith("demo");
-    expect(mockBroadcast).toHaveBeenCalledWith("users");
+    const loaded = await runWithTenant("demo", () => loadUserModulePreferences());
+    expect(loaded).toMatchObject({
+      requireEmailVerification: true,
+      updatedAt: ts.toISOString(),
+    });
+  });
+
+  it("throws 409 conflict when expectedUpdatedAt fails OCC check", async () => {
+    const ts = new Date("2026-12-01T10:00:00.000Z");
+    mocks.getUserModulePreferencesRow.mockResolvedValue({
+      preferences: { requireEmailVerification: false, workspaceRoles: [] },
+      updatedAt: ts,
+    });
+    mocks.upsertUserModulePreferencesWithOcc.mockResolvedValue({ status: "conflict" });
+
+    await expect(
+      runWithTenant("demo", () =>
+        saveUserModulePreferences(
+          { requireEmailVerification: false },
+          { actorRole: "admin", expectedUpdatedAt: "2020-01-01T00:00:00.000Z" },
+        ),
+      ),
+    ).rejects.toMatchObject({ statusCode: 409, type: "conflict" });
+    expect(mocks.invalidateTenantRbac).not.toHaveBeenCalled();
   });
 });

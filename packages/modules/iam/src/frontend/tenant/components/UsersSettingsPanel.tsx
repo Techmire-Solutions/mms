@@ -13,6 +13,7 @@ export interface UsersSettingsPanelProps {
   saved: boolean;
   saving: boolean;
   isDirty: boolean;
+  readOnly?: boolean;
   upd: <K extends keyof UsersSettings>(field: K, value: UsersSettings[K]) => void;
   onSave: () => void | Promise<void>;
 }
@@ -22,6 +23,7 @@ export const UsersSettingsPanel = function UsersSettingsPanel({
   saved,
   saving,
   isDirty,
+  readOnly = false,
   upd,
   onSave,
 }: UsersSettingsPanelProps): React.JSX.Element {
@@ -39,29 +41,26 @@ export const UsersSettingsPanel = function UsersSettingsPanel({
       >
         <div className="space-y-2 pt-1">
           <ToggleRow
-            label={t("users.selfRegistration")}
-            description={t("users.selfRegistrationDesc")}
-            value={settingsDraft.allowSelfRegistration || false}
-            onChange={(value) => upd("allowSelfRegistration", value)}
-          />
-          <ToggleRow
             label={t("users.emailVerification")}
             description={t("users.emailVerificationDesc")}
             value={settingsDraft.requireEmailVerification || false}
+            disabled={readOnly}
             onChange={(value) => upd("requireEmailVerification", value)}
           />
         </div>
       </SectionCard>
 
-      <ModuleSetupSaveFooter
-        dirty={isDirty}
-        saving={saving}
-        saved={saved}
-        unsavedWarning={unsavedWarning}
-        saveLabel={t("common.save")}
-        savedLabel={t("settings.savedBadge")}
-        onSave={onSave}
-      />
+      {!readOnly ? (
+        <ModuleSetupSaveFooter
+          dirty={isDirty}
+          saving={saving}
+          saved={saved}
+          unsavedWarning={unsavedWarning}
+          saveLabel={t("common.save")}
+          savedLabel={t("settings.savedBadge")}
+          onSave={onSave}
+        />
+      ) : null}
     </ModuleSetupContent>
   );
 };

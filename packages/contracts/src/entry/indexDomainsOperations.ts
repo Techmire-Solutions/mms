@@ -149,7 +149,7 @@ export * from "../auth/userRolePrivilege.js";
 export * from "../auth/userSetupConfigTypes.js";
 export * from "../auth/usersExportUtils.js";
 export * from "../auth/usersListQuery.js";
+export * from "../auth/temporaryRole.js";
 export * from "../auth/usersModuleManifest.js";
 export * from "../auth/usersModuleSettings.js";
-export * from "../auth/usersReportAggregates.js";
 export * from "../messaging/whatsappProvider.js";

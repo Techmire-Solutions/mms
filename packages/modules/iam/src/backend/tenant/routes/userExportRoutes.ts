@@ -21,6 +21,9 @@ export const userExportRoutes: FastifyPluginAsync = async (fastify) => {
     exportAuditAction: "user.export",
     queueAuditAction: "user.export.queue",
     exportAuditSchema: userExportAuditSchema,
+    // The queue path writes the authoritative audit row; a second client-supplied
+    // one would duplicate it and let the caller forge `count`/`scope` (C-09).
+    registerExportAudit: false,
   });
 
   registerModuleCsvImportRoutes(fastify, {

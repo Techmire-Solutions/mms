@@ -3,7 +3,6 @@ import { type PlatformUserProfile } from "@mms/contracts";
 import { withGlobalTenant, withTenant } from "@mms/db/context";
 import { tenantUsers, workspaces } from "@mms/db/schema";
 import type { IamPorts } from "@mms/mod-iam/backend/tenant";
-import { createTenantIamPort } from "@mms/mod-iam/backend/tenant/iamPort";
 import { usersUseCases } from "@mms/mod-iam/backend/tenant/use-cases";
 import { IamError } from "@mms/mod-iam/shared";
 import type {
@@ -60,7 +59,6 @@ function toMember(row: {
 }
 
 export const iamPorts: IamPorts = {
-  tenant: createTenantIamPort(),
   platform: {
     verifyActorPassword: (actorId, password) => verifyPlatformUserPassword(actorId, password),
     listAdmins: () => listPlatformUsers() as Promise<PlatformUserProfile[]>,

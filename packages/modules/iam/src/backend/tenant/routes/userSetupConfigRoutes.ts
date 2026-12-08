@@ -8,7 +8,7 @@ import {
   type User,
 } from "@mms/contracts";
 import { registerModuleSetupConfigRoutes } from "../lib/registerModuleSetupConfigRoutes.js";
-import { canReadCollection } from "@mms/be-core/rbac";
+import { canReadCollection, userHasPermission } from "@mms/be-core/rbac";
 import { sendDatabaseError, sendForbidden } from "@mms/be-core/http/errors";
 import { loadUserFieldConfig, saveUserFieldConfig } from "../services/userConfigService.js";
 import {
@@ -21,7 +21,9 @@ import { canWriteUserPreferences } from "./userSetupConfigAuthorization.js";
 /** Users Setup field-config + preferences (typed FORCE-RLS tables). */
 export const userSetupConfigRoutes: FastifyPluginAsync = async (fastify) => {
   registerModuleSetupConfigRoutes(fastify, {
-    canRead: (user) => canReadCollection(user, "users"),
+    canRead: (user) =>
+      canReadCollection(user, "users") ||
+      userHasPermission(user, USERS_MODULE_MANIFEST.permissions.setupView),
     setupWritePermission: USERS_MODULE_MANIFEST.permissions.setupWrite,
     canWritePreferences: canWriteUserPreferences,
     fieldConfigSchema: userFieldConfigPutBodySchema,
@@ -29,8 +31,16 @@ export const userSetupConfigRoutes: FastifyPluginAsync = async (fastify) => {
     loadFieldConfig: loadUserFieldConfig,
     saveFieldConfig: (body) => saveUserFieldConfig(body),
     loadPreferences: loadUserModulePreferences,
-    normalizePreferences: normalizeUserModulePreferences,
-    savePreferences: saveUserModulePreferences,
+    normalizePreferences: (partial, user) => normalizeUserModulePreferences(partial, user?.role),
+    savePreferences: (normalized, rawBody, user) =>
+      saveUserModulePreferences(normalized, {
+        actorRole: user?.role,
+        expectedUpdatedAt:
+          typeof (rawBody as { expectedUpdatedAt?: unknown } | undefined)?.expectedUpdatedAt ===
+          "string"
+            ? (rawBody as { expectedUpdatedAt: string }).expectedUpdatedAt
+            : undefined,
+      }),
     audit: auditUser,
     fieldConfigAuditAction: "user.field-config",
     fieldConfigAuditSummary: "Updated user field configuration",
@@ -44,7 +54,12 @@ export const userSetupConfigRoutes: FastifyPluginAsync = async (fastify) => {
 
   const handleGetComposed = async (request: FastifyRequest, reply: FastifyReply) => {
     const user = request.user as User;
-    if (!canReadCollection(user, "users")) return sendForbidden(reply);
+    if (
+      !canReadCollection(user, "users") &&
+      !userHasPermission(user, USERS_MODULE_MANIFEST.permissions.setupView)
+    ) {
+      return sendForbidden(reply);
+    }
     try {
       const [fieldConfig, preferences] = await Promise.all([
         loadUserFieldConfig(),

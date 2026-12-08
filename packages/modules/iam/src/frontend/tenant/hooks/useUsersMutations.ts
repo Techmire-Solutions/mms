@@ -1,9 +1,23 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { MutateOptions } from "@tanstack/react-query";
-import type { WorkspaceUser, ActivityLog } from "@mms/contracts";
+import type { WorkspaceUser } from "@mms/contracts";
 import { tsrClient } from "@mms/fe-core/api/tsRest";
 import { invalidateUsersQueries } from "./invalidateUsersQueries";
 import { assertContractOk } from "@mms/fe-core/api/contractError";
+
+function stripClientDerivedUserFields(user: Record<string, unknown>): Record<string, unknown> {
+  const {
+    id: _id,
+    createdDate: _createdDate,
+    lastLogin: _lastLogin,
+    failedLoginAttempts: _failedLoginAttempts,
+    activeSessions: _activeSessions,
+    avatarInitials: _avatarInitials,
+    updatedAt: _updatedAt,
+    ...rest
+  } = user;
+  return rest;
+}
 
 export function useUsersMutations() {
   const queryClient = useQueryClient();
@@ -13,31 +27,35 @@ export function useUsersMutations() {
   const updateUser = tsrClient.users.update.useMutation({ onSuccess: invalidate });
   const inviteUser = tsrClient.users.invite.useMutation({ onSuccess: invalidate });
   const replaceUsers = tsrClient.users.bulkUpdate.useMutation({ onSuccess: invalidate });
-  const replaceLogs = tsrClient.users.activityBulkUpdate.useMutation({ onSuccess: invalidate });
   const deleteUser = tsrClient.users.delete.useMutation({ onSuccess: invalidate });
   const restoreUser = tsrClient.users.restore.useMutation({ onSuccess: invalidate });
   const bulkDeleteUsers = tsrClient.users.bulkDelete.useMutation({ onSuccess: invalidate });
   const bulkRestoreUsers = tsrClient.users.bulkRestore.useMutation({ onSuccess: invalidate });
   const resetPassword = tsrClient.users.resetPassword.useMutation({ onSuccess: invalidate });
-  const logExportAudit = tsrClient.users.exportAudit.useMutation();
 
   return {
     createUser: {
       ...createUser,
       mutate: (user: Record<string, unknown>, opts?: MutateOptions) =>
-        createUser.mutate({ body: user }, opts),
+        createUser.mutate({ body: stripClientDerivedUserFields(user) }, opts),
       mutateAsync: async (user: Record<string, unknown>) => {
-        const res = await createUser.mutateAsync({ body: user });
+        const res = await createUser.mutateAsync({ body: stripClientDerivedUserFields(user) });
         assertContractOk(res, "Failed to create user");
-        return res.body.user;
+        return res.body;
       },
     },
     updateUser: {
       ...updateUser,
       mutate: (input: { id: string; data: Record<string, unknown> }, opts?: MutateOptions) =>
-        updateUser.mutate({ params: { id: input.id }, body: input.data }, opts),
+        updateUser.mutate(
+          { params: { id: input.id }, body: stripClientDerivedUserFields(input.data) },
+          opts,
+        ),
       mutateAsync: async (input: { id: string; data: Record<string, unknown> }) => {
-        const res = await updateUser.mutateAsync({ params: { id: input.id }, body: input.data });
+        const res = await updateUser.mutateAsync({
+          params: { id: input.id },
+          body: stripClientDerivedUserFields(input.data),
+        });
         assertContractOk(res, "Failed to update user");
         return res.body.user;
       },
@@ -45,48 +63,62 @@ export function useUsersMutations() {
     inviteUser: {
       ...inviteUser,
       mutate: (user: Record<string, unknown>, opts?: MutateOptions) =>
-        inviteUser.mutate({ body: user }, opts),
+        inviteUser.mutate({ body: stripClientDerivedUserFields(user) }, opts),
       mutateAsync: async (user: Record<string, unknown>) => {
-        const res = await inviteUser.mutateAsync({ body: user });
+        const res = await inviteUser.mutateAsync({ body: stripClientDerivedUserFields(user) });
         assertContractOk(res, "Failed to invite user");
-        return res.body.user;
+        return res.body;
       },
     },
     replaceUsers: {
       ...replaceUsers,
       mutate: (users: WorkspaceUser[], opts?: MutateOptions) =>
         replaceUsers.mutate({ body: users }, opts),
-      mutateAsync: (users: WorkspaceUser[]) => replaceUsers.mutateAsync({ body: users }),
-    },
-    replaceLogs: {
-      ...replaceLogs,
-      mutate: (logs: ActivityLog[], opts?: MutateOptions) =>
-        replaceLogs.mutate({ body: logs }, opts),
-      mutateAsync: (logs: ActivityLog[]) => replaceLogs.mutateAsync({ body: logs }),
+      mutateAsync: async (users: WorkspaceUser[]) => {
+        const res = await replaceUsers.mutateAsync({ body: users });
+        assertContractOk(res, "Failed to update users");
+        return res.body;
+      },
     },
     deleteUser: {
       ...deleteUser,
       mutate: (id: string, opts?: MutateOptions) =>
         deleteUser.mutate({ params: { id }, body: {} }, opts),
-      mutateAsync: (id: string) => deleteUser.mutateAsync({ params: { id }, body: {} }),
+      mutateAsync: async (id: string) => {
+        const res = await deleteUser.mutateAsync({ params: { id }, body: {} });
+        assertContractOk(res, "Failed to delete user");
+        return res.body;
+      },
     },
     restoreUser: {
       ...restoreUser,
       mutate: (id: string, opts?: MutateOptions) =>
         restoreUser.mutate({ params: { id }, body: {} }, opts),
-      mutateAsync: (id: string) => restoreUser.mutateAsync({ params: { id }, body: {} }),
+      mutateAsync: async (id: string) => {
+        const res = await restoreUser.mutateAsync({ params: { id }, body: {} });
+        assertContractOk(res, "Failed to restore user");
+        return res.body;
+      },
     },
     bulkDeleteUsers: {
       ...bulkDeleteUsers,
       mutate: (ids: string[], opts?: MutateOptions) =>
         bulkDeleteUsers.mutate({ body: { ids } }, opts),
-      mutateAsync: (ids: string[]) => bulkDeleteUsers.mutateAsync({ body: { ids } }),
+      mutateAsync: async (ids: string[]) => {
+        const res = await bulkDeleteUsers.mutateAsync({ body: { ids } });
+        assertContractOk(res, "Failed to delete users");
+        return res.body;
+      },
     },
     bulkRestoreUsers: {
       ...bulkRestoreUsers,
       mutate: (ids: string[], opts?: MutateOptions) =>
         bulkRestoreUsers.mutate({ body: { ids } }, opts),
-      mutateAsync: (ids: string[]) => bulkRestoreUsers.mutateAsync({ body: { ids } }),
+      mutateAsync: async (ids: string[]) => {
+        const res = await bulkRestoreUsers.mutateAsync({ body: { ids } });
+        assertContractOk(res, "Failed to restore users");
+        return res.body;
+      },
     },
     resetPassword: {
       ...resetPassword,
@@ -98,13 +130,6 @@ export function useUsersMutations() {
         assertContractOk(response, "");
         return response.body;
       },
-    },
-    logExportAudit: {
-      ...logExportAudit,
-      mutate: (payload: { count: number; scope: string }, opts?: MutateOptions) =>
-        logExportAudit.mutate({ body: payload }, opts),
-      mutateAsync: (payload: { count: number; scope: string }) =>
-        logExportAudit.mutateAsync({ body: payload }),
     },
   };
 }

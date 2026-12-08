@@ -22,6 +22,7 @@ export interface AccountProfileLoginEmailCardProps {
   verifyCode: string;
   devCode: string | null;
   loginEmailBusy: boolean;
+  emailErrors?: Record<string, string>;
   showEmailForm: boolean;
   onNewLoginEmailChange: (value: string) => void;
   onLoginPasswordChange: (value: string) => void;
@@ -42,6 +43,7 @@ export function AccountProfileLoginEmailCard({
   verifyCode,
   devCode,
   loginEmailBusy,
+  emailErrors = {},
   showEmailForm,
   onNewLoginEmailChange,
   onLoginPasswordChange,
@@ -109,17 +111,24 @@ export function AccountProfileLoginEmailCard({
               </p>
               {!challengeId ? (
                 <form
+                  noValidate
                   onSubmit={(event) => {
                     event.preventDefault();
                     void onRequestLoginEmail();
                   }}
                   className="space-y-4"
                 >
-                  <Field id={`${id}-new-login-email`} label={t("account.newLoginEmail")} required>
+                  <Field
+                    id={`${id}-new-login-email`}
+                    label={t("account.newLoginEmail")}
+                    error={emailErrors.newLoginEmail || undefined}
+                    required
+                  >
                     <Input
                       id={`${id}-new-login-email`}
                       name="newLoginEmail"
                       type="email"
+                      aria-invalid={Boolean(emailErrors.newLoginEmail)}
                       value={newLoginEmail}
                       onChange={(event) => onNewLoginEmailChange(event.target.value)}
                       required
@@ -127,15 +136,22 @@ export function AccountProfileLoginEmailCard({
                       className="min-h-11"
                     />
                   </Field>
-                  <PasswordInput
+                  <Field
                     id={`${id}-password`}
-                    name="loginPassword"
                     label={t("account.currentPassword")}
-                    value={loginPassword}
-                    onChange={(event) => onLoginPasswordChange(event.target.value)}
+                    error={emailErrors.currentPassword || undefined}
                     required
-                    autoComplete="current-password"
-                  />
+                  >
+                    <PasswordInput
+                      id={`${id}-password`}
+                      name="loginPassword"
+                      aria-invalid={Boolean(emailErrors.currentPassword)}
+                      value={loginPassword}
+                      onChange={(event) => onLoginPasswordChange(event.target.value)}
+                      required
+                      autoComplete="current-password"
+                    />
+                  </Field>
                   <FormSubmitActions
                     submitLabel={t("account.sendCode")}
                     pending={loginEmailBusy}
@@ -146,6 +162,7 @@ export function AccountProfileLoginEmailCard({
                 </form>
               ) : (
                 <form
+                  noValidate
                   onSubmit={(event) => {
                     event.preventDefault();
                     void onConfirmLoginEmail();
@@ -162,12 +179,14 @@ export function AccountProfileLoginEmailCard({
                   <Field
                     id={`${id}-login-email-code`}
                     label={t("account.verificationCode")}
+                    error={emailErrors.code || undefined}
                     required
                   >
                     <Input
                       id={`${id}-login-email-code`}
                       name="verifyCode"
                       inputMode="numeric"
+                      aria-invalid={Boolean(emailErrors.code)}
                       value={verifyCode}
                       onChange={(event) => onVerifyCodeChange(event.target.value)}
                       required

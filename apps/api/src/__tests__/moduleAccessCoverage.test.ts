@@ -44,7 +44,6 @@ const MODULE_ROUTE_PREFIXES: Readonly<Record<string, string>> = {
   "/api/students": "students",
   "/api/tasks": "tasks",
   "/api/users": "users",
-  "/api/iam": "users",
 };
 
 /**
@@ -425,6 +424,11 @@ const EXPECTED_MODULE_ROUTE_ACTIONS: Readonly<Record<string, ModuleAction>> = {
   // read (its handler enforces canRead). See moduleRouteActionRulesExaminations.ts.
   "POST /api/examinations/import": "delete",
   "POST /api/examinations/export/csv": "read",
+  // Users & IAM delete/restore routes pin `delete` action explicitly.
+  "DELETE /api/users/:id": "delete",
+  "POST /api/users/:id/restore": "delete",
+  "POST /api/users/bulk-delete": "delete",
+  "POST /api/users/bulk-restore": "delete",
 };
 
 /**

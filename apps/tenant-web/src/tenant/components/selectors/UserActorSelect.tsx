@@ -36,10 +36,15 @@ export function UserActorSelect({
   const [search, setSearch] = React.useState("");
   const debouncedSearch = useDebounce(search, SELECT_SEARCH_DEBOUNCE_MS);
   const [pickedUser, setPickedUser] = React.useState<{ id: string; label: string } | null>(null);
-  const usersQuery = useUsersPaginated({ page: 1, limit: 50, search: debouncedSearch });
+  const usersQuery = useUsersPaginated({
+    page: 1,
+    limit: 50,
+    search: debouncedSearch,
+    enabled: !disabled,
+  });
   const users: WorkspaceUser[] = usersQuery.data?.users ?? [];
 
-  const selectedValue = value || authUser?.id || "";
+  const selectedValue = value || (allowEmpty ? "" : (authUser?.id ?? ""));
   const selectOptions = users
     .toSorted((a, b) => (a.name ?? "").localeCompare(b.name ?? ""))
     .map((user) => ({ value: user.id, label: user.name }));

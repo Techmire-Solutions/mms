@@ -18,6 +18,8 @@ export function PermCell({
   return (
     <Button
       type="button"
+      role="checkbox"
+      aria-checked={checked}
       variant="ghost"
       size="icon"
       onClick={() => !disabled && onChange(!checked)}

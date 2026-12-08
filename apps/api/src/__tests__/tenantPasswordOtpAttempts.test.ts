@@ -56,6 +56,11 @@ vi.mock("@mms/mod-iam/backend/tenant/repository", () => ({
   usersRepository: { bulkSaveActivityLogs: vi.fn() },
 }));
 
+vi.mock("@mms/mod-iam/backend/tenant/use-cases", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@mms/mod-iam/backend/tenant/use-cases")>()),
+  recordUserActivityLog: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("../services/auth/authService.js", () => ({
   establishSession: mocks.establishSession,
 }));

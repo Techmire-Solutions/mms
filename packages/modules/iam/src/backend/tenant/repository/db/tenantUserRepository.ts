@@ -20,4 +20,9 @@ export {
   verifyTenantUserEmailRowGlobal,
   resetTenantUserPasswordRow,
   activateInvitedTenantUserRow,
+  findTenantUserByLoginEmail,
+  insertTenantUserRow,
+  updateTenantUserRowById,
+  type SingleUserUpdatePatch,
+  type SingleUserUpdateResult,
 } from "./tenantUserRepositoryPersist.js";

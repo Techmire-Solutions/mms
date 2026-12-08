@@ -47,13 +47,19 @@ export interface FinanceCommandMetricsSnapshot {
   outstandingPrevMonth: number;
 }
 
+/**
+ * Users command-centre metrics.
+ *
+ * There is deliberately no `activeSessions` field: sessions live in the auth
+ * artifact store, never in `tenant_users.profile_json`, so a column read from the
+ * profile was permanently 0 and read as a live KPI.
+ */
 export interface UsersCommandMetricsSnapshot {
   total: number;
   active: number;
   suspended: number;
   admins: number;
   twoFaEnabled: number;
-  activeSessions: number;
 }
 
 type StatusRecord = { status?: string };
@@ -67,7 +73,6 @@ type JoinDateRecord = StatusRecord & {
 type WorkspaceUserMetricRecord = StatusRecord & {
   role?: string;
   twoFactorEnabled?: boolean;
-  activeSessions?: number;
 };
 
 export function countRecordsWithStatus<T>(
@@ -202,8 +207,7 @@ export function computeUsersCommandMetrics(
   let active = 0,
     suspended = 0,
     admins = 0,
-    twoFaEnabled = 0,
-    activeSessions = 0;
+    twoFaEnabled = 0;
 
   for (let i = 0; i < users.length; i++) {
     const user = users[i];
@@ -212,7 +216,6 @@ export function computeUsersCommandMetrics(
 
     if (isAdministrativeRole(user.role)) admins++;
     if (user.twoFactorEnabled) twoFaEnabled++;
-    if (user.activeSessions) activeSessions += user.activeSessions;
   }
 
   return {
@@ -221,6 +224,5 @@ export function computeUsersCommandMetrics(
     suspended,
     admins,
     twoFaEnabled,
-    activeSessions,
   };
 }

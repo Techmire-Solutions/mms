@@ -31,7 +31,10 @@ export interface BuildUsersWorkTierSource {
   onResetPassword: (user: SystemUser) => void;
   onAddUser: () => void;
   onInviteUser: () => void;
-  onMessageUsers: (channel: "sms" | "whatsapp" | "email", users: SystemUser[]) => void;
+  onMessageUsers?: (channel: "sms" | "whatsapp" | "email", users: SystemUser[]) => void;
+  onRequestDeleteUser: (id: string) => void;
+  onRequestBulkDelete: () => void;
+  onRequestBulkRestore: () => void;
 }
 
 /**
@@ -78,17 +81,15 @@ export function buildUsersWorkTierProps(source: BuildUsersWorkTierSource): Users
     onRetryLogs: source.onRetryLogs,
     onViewUser: source.onViewUser,
     onEditUser: source.onEditUser,
-    onDeleteUser: (id: string) => {
-      void actions.handleDeleteUser(id);
-    },
+    onDeleteUser: source.onRequestDeleteUser,
     onRestoreUser: (id: string) => {
       void actions.handleRestoreUser(id);
     },
-    onBulkDeleteUsers: (ids) => {
-      void actions.handleBulkDelete(ids);
+    onBulkDeleteUsers: () => {
+      source.onRequestBulkDelete();
     },
-    onBulkRestoreUsers: (ids) => {
-      void actions.handleBulkRestore(ids);
+    onBulkRestoreUsers: () => {
+      source.onRequestBulkRestore();
     },
     onResetPassword: source.onResetPassword,
     onAddUser: source.onAddUser,

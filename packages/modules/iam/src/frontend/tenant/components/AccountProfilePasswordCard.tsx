@@ -1,12 +1,12 @@
 import { PasswordStrengthMeter } from "@mms/fe-core/components/PasswordStrengthMeter";
 import { FormSubmitActions } from "@mms/ui";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Lock } from "lucide-react";
 import { PasswordInput } from "@mms/fe-core/components/PasswordInput";
 import { Button } from "@mms/ui";
 import { Card, CardContent } from "@mms/ui";
 import { CardTitleBar } from "@mms/ui";
-import { FieldErrorMessage } from "@mms/ui/app/FormField";
+import { Field, FieldErrorMessage } from "@mms/ui/app/FormField";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { CARD_STRIPE_INSET } from "@mms/fe-core/ui/semanticTone";
 import { cn } from "@mms/ui";
@@ -16,6 +16,7 @@ export interface AccountProfilePasswordCardProps {
   newPassword: string;
   confirmPassword: string;
   passwordBusy: boolean;
+  passwordErrors?: Record<string, string>;
   showPasswordForm: boolean;
   onCurrentPasswordChange: (value: string) => void;
   onNewPasswordChange: (value: string) => void;
@@ -30,6 +31,7 @@ export function AccountProfilePasswordCard({
   newPassword,
   confirmPassword,
   passwordBusy,
+  passwordErrors = {},
   showPasswordForm,
   onCurrentPasswordChange,
   onNewPasswordChange,
@@ -40,6 +42,14 @@ export function AccountProfilePasswordCard({
 }: AccountProfilePasswordCardProps): React.JSX.Element {
   const { t } = useTranslation();
   const id = useId();
+  const [confirmTouched, setConfirmTouched] = useState(false);
+  const mismatchError =
+    passwordErrors.confirmPassword ||
+    (confirmTouched && newPassword && confirmPassword && newPassword !== confirmPassword
+      ? t("account.passwordMismatch")
+      : newPassword && confirmPassword && newPassword !== confirmPassword
+        ? t("account.passwordMismatch")
+        : "");
 
   return (
     // Title bar and content each reserve the stripe inset; `ps-0` stops Card stacking a second one.
@@ -64,37 +74,50 @@ export function AccountProfilePasswordCard({
           </div>
         ) : (
           <form
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
+              setConfirmTouched(true);
               void onChangePassword();
             }}
             className="space-y-4"
           >
-            <PasswordInput
+            <Field
               id={`${id}-current-password`}
-              name="currentPassword"
               label={t("account.currentPassword")}
-              value={currentPassword}
-              onChange={(event) => onCurrentPasswordChange(event.target.value)}
+              error={passwordErrors.currentPassword || undefined}
               required
-              autoComplete="current-password"
-              className="min-h-11"
-            />
-            <div className="space-y-1">
+            >
               <PasswordInput
-                id={`${id}-new-password`}
-                name="newPassword"
-                label={t("account.newPassword")}
-                value={newPassword}
-                onChange={(event) => onNewPasswordChange(event.target.value)}
+                id={`${id}-current-password`}
+                name="currentPassword"
+                aria-invalid={Boolean(passwordErrors.currentPassword)}
+                value={currentPassword}
+                onChange={(event) => onCurrentPasswordChange(event.target.value)}
                 required
-                autoComplete="new-password"
+                autoComplete="current-password"
                 className="min-h-11"
               />
-
-              <p className="text-xs leading-snug text-muted-foreground">
-                {t("account.passwordRulesHint")}
-              </p>
+            </Field>
+            <div className="space-y-1">
+              <Field
+                id={`${id}-new-password`}
+                label={t("account.newPassword")}
+                hint={t("account.passwordRulesHint")}
+                error={passwordErrors.newPassword || undefined}
+                required
+              >
+                <PasswordInput
+                  id={`${id}-new-password`}
+                  name="newPassword"
+                  aria-invalid={Boolean(passwordErrors.newPassword)}
+                  value={newPassword}
+                  onChange={(event) => onNewPasswordChange(event.target.value)}
+                  required
+                  autoComplete="new-password"
+                  className="min-h-11"
+                />
+              </Field>
               <PasswordStrengthMeter password={newPassword} />
             </div>
             <div className="space-y-1">
@@ -102,16 +125,11 @@ export function AccountProfilePasswordCard({
                 id={`${id}-confirm-password`}
                 name="confirmPassword"
                 label={t("account.confirmPassword")}
-                aria-invalid={Boolean(
-                  newPassword && confirmPassword && newPassword !== confirmPassword,
-                )}
-                aria-describedby={
-                  newPassword && confirmPassword && newPassword !== confirmPassword
-                    ? `${id}-confirm-password-error`
-                    : undefined
-                }
+                aria-invalid={Boolean(mismatchError)}
+                aria-describedby={mismatchError ? `${id}-confirm-password-error` : undefined}
                 value={confirmPassword}
                 onChange={(event) => onConfirmPasswordChange(event.target.value)}
+                onBlur={() => setConfirmTouched(true)}
                 required
                 autoComplete="new-password"
                 className="min-h-11"
@@ -121,11 +139,8 @@ export function AccountProfilePasswordCard({
                   {t("account.passwordSecure")}
                 </p>
               ) : null}
-              {newPassword && confirmPassword && newPassword !== confirmPassword ? (
-                <FieldErrorMessage
-                  id={`${id}-confirm-password-error`}
-                  message={t("account.passwordMismatch")}
-                />
+              {mismatchError ? (
+                <FieldErrorMessage id={`${id}-confirm-password-error`} message={mismatchError} />
               ) : null}
             </div>
             <FormSubmitActions

@@ -1,20 +1,20 @@
 import type { UsersRepository } from "../repository/usersRepository.js";
 import { requireTenant } from "@mms/be-core/http";
+import { withTenant } from "@mms/db/context";
 import { broadcastCollection } from "@mms/be-core/realtime";
+import { revokeAllUserSessions, revokeUserSessionKeys } from "@mms/be-core/auth/sessionRevocation";
 import {
   deleteRefreshTokensForUser,
-  getHydratedUsers,
-  getRawUsers,
   invalidateTenantRbac,
   isFacultyDesignationRoleLocked,
-  type PersistedUser,
-  saveUsers,
+  loadContactsByIds,
 } from "../deps.js";
 import { HttpDomainError } from "@mms/be-core/http/errors";
 import {
   type WorkspaceUser,
   type EditWorkspaceUserInput,
-  workspaceUserListSchema,
+  createContactLookupMap,
+  hydrateWorkspaceUserProfile,
   normalizeAssignableRoleId,
   normalizeWorkspaceUser,
   canAssignRole,
@@ -25,8 +25,11 @@ import {
 } from "@mms/contracts";
 import { recordUserActivityLog } from "./userActivityLogUseCases.js";
 import { assertFacultyRoleAllowed } from "./userCreationUseCases.js";
-import { sanitizeBulkUserRow } from "./userBulkUpsertSanitize.js";
 import { assertNotLastActiveAdmin } from "./userLastAdminGuard.js";
+import { resolveUserCustomFieldValues } from "../lib/userCustomFieldValues.js";
+import { TEMPORARY_ROLE_PROFILE_KEYS } from "../lib/temporaryRole.js";
+
+export { upsertWorkspaceUsersHelper } from "./userBulkMutationUseCases.js";
 
 export async function deleteUserByIdHelper(
   repo: UsersRepository,
@@ -35,6 +38,9 @@ export async function deleteUserByIdHelper(
   actorRole?: string,
   ip = "127.0.0.1",
 ): Promise<boolean> {
+  if (!actorRole?.trim()) {
+    throw new HttpDomainError(403, "forbidden", "Actor role is required");
+  }
   if (id === deletedBy) {
     throw new HttpDomainError(400, "self_delete", "Cannot delete your own account");
   }
@@ -42,7 +48,7 @@ export async function deleteUserByIdHelper(
   const existing = await repo.findTenantUserRowById(tenant, id);
   if (!existing || existing.deletedAt) return false;
 
-  if (actorRole && !canManageTargetUser(actorRole, existing.role)) {
+  if (!canManageTargetUser(actorRole, existing.role)) {
     throw new HttpDomainError(
       403,
       "forbidden_super_admin_deletion",
@@ -50,119 +56,32 @@ export async function deleteUserByIdHelper(
     );
   }
 
-  // Never delete the tenant's last active administrator.
-  await assertNotLastActiveAdmin(existing, "last_admin_delete");
-
-  const ok = await repo.softDeleteTenantUserRow(tenant, id, deletedBy);
+  // Serialize last-active-admin check + soft-delete under pg_advisory_xact_lock.
+  // The audit row enlists in the same transaction: a failed audit write rolls the
+  // deletion back instead of leaving it unlogged.
+  const ok = await withTenant(tenant, async (tx) => {
+    await assertNotLastActiveAdmin(existing, "last_admin_delete", { tx, tenant });
+    const deleted = await repo.softDeleteTenantUserRow(tenant, id, deletedBy);
+    if (deleted) {
+      await recordUserActivityLog(
+        repo,
+        tenant,
+        deletedBy,
+        "delete",
+        `Deleted user ${existing.name || id}`,
+        ip,
+        { targetUserId: id, changedFields: ["deletedAt"] },
+        tx,
+      );
+    }
+    return deleted;
+  });
   if (ok) {
     await deleteRefreshTokensForUser(id);
     await invalidateTenantRbac(tenant);
     await broadcastCollection("users");
-
-    await recordUserActivityLog(
-      repo,
-      tenant,
-      deletedBy,
-      "delete",
-      `Deleted user ${existing.name || id}`,
-      ip,
-    );
   }
   return ok;
-}
-
-export async function upsertWorkspaceUsersHelper(
-  records: WorkspaceUser[],
-  actorRole?: string,
-  loadWorkspaceUsers?: () => Promise<WorkspaceUser[]>,
-  actorId?: string,
-): Promise<WorkspaceUser[]> {
-  const parsed = workspaceUserListSchema.parse(records);
-  // Authoritative allowlist: strip credential/lifecycle fields before any merge
-  // or save, so even a non-contract caller cannot inject them.
-  const sanitized = parsed.map((row) =>
-    sanitizeBulkUserRow(row as WorkspaceUser & Record<string, unknown>),
-  );
-  const existing = await getHydratedUsers();
-
-  const existingById = new Map<string, PersistedUser>(
-    existing.map((u) => [String(u.id), u] as const),
-  );
-  const updatesById = new Map(sanitized.map((u) => [String(u.id), u] as const));
-
-  for (const update of sanitized) {
-    const existingUser = existingById.get(String(update.id));
-
-    // The apex tenant account is platform-owned: bulk upserts may neither create it
-    // nor change its role.
-    if (isPlatformManagedRole(update.role) && update.role !== existingUser?.role) {
-      throw new HttpDomainError(
-        403,
-        "platform_managed_role",
-        "The Super Admin role can only be assigned from the platform console",
-      );
-    }
-    if (
-      existingUser &&
-      isPlatformManagedRole(existingUser.role) &&
-      update.role !== existingUser.role
-    ) {
-      throw new HttpDomainError(
-        403,
-        "platform_managed_role",
-        "This account is managed from the platform console",
-      );
-    }
-
-    if (actorId && String(update.id) === String(actorId)) {
-      if (update.role !== undefined && update.role !== existingUser?.role) {
-        throw new HttpDomainError(
-          400,
-          "self_role_change",
-          "Use profile settings to change your own role",
-        );
-      }
-      if (update.status !== undefined && update.status !== "active") {
-        throw new HttpDomainError(
-          400,
-          "self_status_change",
-          "Use profile settings to change your own status",
-        );
-      }
-    }
-
-    if (actorRole) {
-      if (existingUser && !canManageTargetUser(actorRole, existingUser.role)) {
-        throw new HttpDomainError(
-          403,
-          "forbidden_super_admin_mutation",
-          "Cannot modify a Super Admin user account",
-        );
-      }
-      if (update.role && !canAssignRole(actorRole, update.role)) {
-        throw new HttpDomainError(
-          403,
-          "forbidden_super_admin_assignment",
-          "Only Super Admin can assign the Super Admin role",
-        );
-      }
-    }
-  }
-
-  const merged: PersistedUser[] = existing.map((u) => {
-    const update = updatesById.get(String(u.id));
-    return update ? ({ ...u, ...update } as PersistedUser) : u;
-  });
-  for (const update of sanitized) {
-    if (!existingById.has(String(update.id))) {
-      merged.push(update as PersistedUser);
-    }
-  }
-
-  await saveUsers(merged);
-  await invalidateTenantRbac(requireTenant());
-  await broadcastCollection("users");
-  return loadWorkspaceUsers ? loadWorkspaceUsers() : [];
 }
 
 export async function updateWorkspaceUserHelper(
@@ -172,8 +91,11 @@ export async function updateWorkspaceUserHelper(
   actorId: string,
   actorRole?: string,
   ip = "127.0.0.1",
-  loadWorkspaceUsers?: () => Promise<WorkspaceUser[]>,
+  _loadWorkspaceUsers?: () => Promise<WorkspaceUser[]>,
 ): Promise<WorkspaceUser> {
+  if (!actorRole?.trim()) {
+    throw new HttpDomainError(403, "forbidden", "Actor role is required");
+  }
   const tenant = requireTenant();
   const existingRow = await repo.findTenantUserRowById(tenant, id);
   if (!existingRow || existingRow.deletedAt) {
@@ -201,7 +123,7 @@ export async function updateWorkspaceUserHelper(
     }
   }
 
-  if (actorRole && !canManageTargetUser(actorRole, existingRow.role)) {
+  if (!canManageTargetUser(actorRole, existingRow.role)) {
     throw new HttpDomainError(
       403,
       "forbidden_super_admin_mutation",
@@ -218,12 +140,7 @@ export async function updateWorkspaceUserHelper(
       );
     }
   }
-  if (
-    input.role &&
-    input.role !== existingRow.role &&
-    actorRole &&
-    !canAssignRole(actorRole, input.role)
-  ) {
+  if (input.role && input.role !== existingRow.role && !canAssignRole(actorRole, input.role)) {
     throw new HttpDomainError(
       403,
       "forbidden_super_admin_assignment",
@@ -231,12 +148,20 @@ export async function updateWorkspaceUserHelper(
     );
   }
 
-  // Never demote or deactivate the tenant's last active administrator.
   const removesActiveAdmin =
     (input.role !== undefined && !isAdminRole(input.role) && !isSuperAdminRole(input.role)) ||
     (input.status !== undefined && input.status !== "active");
-  if (removesActiveAdmin) {
-    await assertNotLastActiveAdmin(existingRow, "last_admin_mutation");
+
+  if (input.contactId !== undefined && input.contactId !== null && input.contactId !== "") {
+    const contacts = await loadContactsByIds([String(input.contactId)]);
+    const contact = contacts[0];
+    if (!contact || contact.deletedAt) {
+      throw new HttpDomainError(
+        400,
+        "validation_error",
+        "Selected contact was not found or is archived",
+      );
+    }
   }
 
   const rawCid = input.contactId !== undefined ? input.contactId : existingRow.contactId;
@@ -257,40 +182,99 @@ export async function updateWorkspaceUserHelper(
     roleLocked ? existingRow.role : (input.role ?? existingRow.role),
   );
 
-  const rawUsers = await getRawUsers();
-  const target = rawUsers.find((u) => String(u.id) === id);
-  if (!target) {
+  const profilePatch: Record<string, unknown> = {};
+  if (input.role !== undefined && !roleLocked) {
+    profilePatch.roleSource = "manual";
+  }
+  if (roleLocked) {
+    profilePatch.roleSource = "faculty_designations";
+  }
+  // A manual role change supersedes a pending temporary-role expiry: keeping the
+  // marker would let the sweep later revoke a role the administrator just chose.
+  if (input.role !== undefined && !roleLocked && input.role !== existingRow.role) {
+    for (const key of TEMPORARY_ROLE_PROFILE_KEYS) profilePatch[key] = null;
+  }
+  if (input.status !== undefined) profilePatch.status = input.status;
+  if (input.twoFactorEnabled !== undefined) profilePatch.twoFactorEnabled = input.twoFactorEnabled;
+  // Setup custom fields are validated against the tenant field registry; `null`
+  // clears a stored value. Reserved auth/lifecycle keys are rejected upstream, so
+  // this merge cannot override `roleSource`/`status`/`twoFactorEnabled`.
+  Object.assign(
+    profilePatch,
+    await resolveUserCustomFieldValues((input as { customFields?: unknown }).customFields),
+  );
+
+  const rawExpected = (input as { expectedUpdatedAt?: unknown }).expectedUpdatedAt;
+  const expectedUpdatedAt =
+    typeof rawExpected === "string" || rawExpected instanceof Date ? rawExpected : undefined;
+
+  const changedFields = Object.keys(input).filter(
+    (k) => input[k] !== undefined && k !== "expectedUpdatedAt",
+  );
+  const updateRes = await withTenant(tenant, async (tx) => {
+    if (removesActiveAdmin) {
+      await assertNotLastActiveAdmin(existingRow, "last_admin_mutation", { tx, tenant });
+    }
+    const res = await repo.updateTenantUserRowById(
+      tenant,
+      id,
+      {
+        ...(input.contactId !== undefined
+          ? {
+              contactId:
+                input.contactId != null && input.contactId !== "" ? String(input.contactId) : null,
+            }
+          : {}),
+        ...(input.role !== undefined && !roleLocked ? { role: input.role } : {}),
+        ...(Object.keys(profilePatch).length > 0 ? { profilePatch } : {}),
+      },
+      expectedUpdatedAt !== undefined ? { expectedUpdatedAt } : undefined,
+    );
+    if (res.status === "updated") {
+      await recordUserActivityLog(
+        repo,
+        tenant,
+        actorId,
+        "update",
+        `Updated user ${res.row?.name || existingRow.name || id}`,
+        ip,
+        { targetUserId: id, changedFields },
+        tx,
+      );
+    }
+    return res;
+  });
+
+  if (updateRes.status === "conflict") {
+    throw new HttpDomainError(
+      409,
+      "conflict",
+      "User was modified by another user. Reload and try again.",
+    );
+  }
+  if (updateRes.status === "not_found") {
     throw new HttpDomainError(404, "not_found", "User not found");
   }
 
-  if (input.contactId !== undefined) {
-    target.contactId =
-      input.contactId != null && input.contactId !== "" ? String(input.contactId) : undefined;
+  const statusDeactivated =
+    input.status !== undefined && input.status !== "active" && input.status !== existingRow.status;
+  const roleChanged = input.role !== undefined && !roleLocked && input.role !== existingRow.role;
+  if (statusDeactivated || roleChanged) {
+    await revokeAllUserSessions(id);
+    await revokeUserSessionKeys(id);
+    await deleteRefreshTokensForUser(id);
   }
-  if (input.role !== undefined && !roleLocked) {
-    target.role = input.role;
-    (target as Record<string, unknown>).roleSource = "manual";
-  }
-  if (roleLocked) {
-    (target as Record<string, unknown>).roleSource = "faculty_designations";
-  }
-  if (input.status !== undefined) target.status = input.status;
-  if (input.twoFactorEnabled !== undefined) target.twoFactorEnabled = input.twoFactorEnabled;
 
-  await saveUsers(rawUsers);
   await invalidateTenantRbac(tenant);
   await broadcastCollection("users");
 
-  await recordUserActivityLog(
-    repo,
-    tenant,
-    actorId,
-    "update",
-    `Updated user ${target.name || id}`,
-    ip,
-  );
-
-  const reloaded = loadWorkspaceUsers ? await loadWorkspaceUsers() : [];
-  const updated = reloaded.find((u) => String(u.id) === id);
-  return updated ?? normalizeWorkspaceUser(target);
+  const updatedRow = updateRes.row ?? existingRow;
+  if (updatedRow.contactId != null && updatedRow.contactId !== "") {
+    const contacts = await loadContactsByIds([String(updatedRow.contactId)]);
+    const contactMap = createContactLookupMap(contacts);
+    return normalizeWorkspaceUser(
+      hydrateWorkspaceUserProfile(updatedRow, contactMap) as Partial<WorkspaceUser>,
+    );
+  }
+  return normalizeWorkspaceUser(updatedRow);
 }

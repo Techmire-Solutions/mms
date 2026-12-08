@@ -35,9 +35,18 @@ export function getUsersConfigTabs(
   }));
 }
 
-export function getUsersSubTabs(t: (key: AppTranslationKey) => string): UserSubTabItem[] {
-  return [
-    { id: "users", label: t("users.list"), icon: UsersIcon },
-    { id: "activity", label: t("users.activity"), icon: Activity },
-  ];
+/**
+ * Work sub-tabs. The activity feed is backed by `user_activity_logs`, whose read
+ * permission is `audit.view` — not `users.read` — so a role without it must not
+ * see a tab whose every request would 403.
+ */
+export function getUsersSubTabs(
+  t: (key: AppTranslationKey) => string,
+  options: { canViewAudit: boolean },
+): UserSubTabItem[] {
+  const tabs: UserSubTabItem[] = [{ id: "users", label: t("users.list"), icon: UsersIcon }];
+  if (options.canViewAudit) {
+    tabs.push({ id: "activity", label: t("users.activity"), icon: Activity });
+  }
+  return tabs;
 }

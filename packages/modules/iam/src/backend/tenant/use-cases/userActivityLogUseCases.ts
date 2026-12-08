@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import type { UsersRepository } from "../repository/usersRepository.js";
 import { getRequestTenant, requireTenant } from "@mms/be-core/http";
-import { withTenant } from "@mms/db/context";
+import { withTenant, type TenantTransaction } from "@mms/db/context";
+import { runAfterCommit } from "@mms/db/client";
 import { defineTenantBulkCollectionService } from "@mms/be-core/data";
 import { broadcastCollection } from "@mms/be-core/realtime";
 import { recordModernAuditEvent, mapActionStringToAuditType } from "@mms/be-core/audit";
@@ -12,6 +13,18 @@ import {
   dedupeTrimmedIds,
 } from "@mms/contracts";
 
+export interface UserActivityAuditOptions {
+  targetUserId?: string;
+  changedFields?: string[];
+}
+
+/**
+ * Records a user activity row and its tamper-evident audit event.
+ *
+ * Pass the mutation's `tx` so both rows enlist in the same transaction as the
+ * change they describe: a crash between the change and its audit trail must roll
+ * the change back rather than leave a privilege-affecting write unlogged.
+ */
 export async function recordUserActivityLog(
   repo: UsersRepository,
   tenant: string,
@@ -19,6 +32,8 @@ export async function recordUserActivityLog(
   action: ActivityLog["action"],
   detail: string,
   ip = "127.0.0.1",
+  auditOptions?: UserActivityAuditOptions,
+  tx?: TenantTransaction,
 ): Promise<void> {
   const log: ActivityLog = {
     id: `log_${randomBytes(8).toString("hex")}`,
@@ -29,23 +44,33 @@ export async function recordUserActivityLog(
     ts: new Date().toISOString(),
     ip,
   };
-  // The activity row and its tamper-evident audit event share one tenant
-  // transaction. The bridge used to be fire-and-forget (`.catch()`): a failed
-  // append left the LOGIN/LOGOUT event out of the hash chain with only a log
-  // line to show for it, and a tx-less append could fork the chain from genesis.
-  await withTenant(tenant, async (tx) => {
+  const targetRecordId = auditOptions?.targetUserId ?? userId;
+  const sanitizedState: Record<string, unknown> = {
+    action,
+    module: "users",
+    ...(auditOptions?.targetUserId ? { targetUserId: auditOptions.targetUserId } : {}),
+    ...(auditOptions?.changedFields?.length ? { changedFields: auditOptions.changedFields } : {}),
+  };
+  // Target `tenant_users` + target subjectId (never actorId or raw PII).
+  const write = async (transaction: TenantTransaction): Promise<void> => {
     await repo.bulkSaveActivityLogs(tenant, [log]);
-    await recordModernAuditEvent(tx, {
+    await recordModernAuditEvent(transaction, {
       workspaceSubdomain: tenant,
-      tableName: "users",
-      recordId: userId,
+      tableName: "tenant_users",
+      recordId: targetRecordId,
       actionType: mapActionStringToAuditType(action),
       realUserId: userId,
+      subjectId: targetRecordId,
       ipAddress: ip,
-      newState: { action, detail, module: "users" },
+      newState: sanitizedState,
     });
-  });
-  await broadcastCollection("user_activity_logs");
+  };
+
+  if (tx) await write(tx);
+  else await withTenant(tenant, write);
+  // Deferred until the owning transaction commits so clients never refetch a
+  // state the database refused to store.
+  runAfterCommit(() => broadcastCollection("user_activity_logs"));
 }
 
 export function createUserActivityLogService(repo: UsersRepository) {

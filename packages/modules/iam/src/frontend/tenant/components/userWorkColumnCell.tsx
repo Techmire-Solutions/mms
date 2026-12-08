@@ -27,7 +27,9 @@ export function renderUserWorkColumnValue(
     case "lastLogin":
       return formatLoginDate(user.lastLogin);
     case "created":
-      return <span className="font-mono">{user.createdDate}</span>;
+      // Same locale-aware formatter as `lastLogin`; the raw ISO date ignored the
+      // workspace date format and read differently in every language.
+      return <span className="font-mono">{formatLoginDate(user.createdDate)}</span>;
     case "twoFactor":
       return (
         <Badge as="span" tone={user.twoFactorEnabled ? "success" : "muted"} size="sm">

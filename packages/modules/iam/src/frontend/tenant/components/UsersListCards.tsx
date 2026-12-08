@@ -1,4 +1,11 @@
-import { isAdminRole, isSuperAdminRole, type SystemUser } from "@mms/contracts";
+import {
+  canManageTargetUser,
+  isAdminRole,
+  isPlatformManagedRole,
+  isSuperAdminRole,
+  type SystemUser,
+} from "@mms/contracts";
+import { useOptionalAuth } from "@mms/fe-core/auth/AuthContext";
 import { DirectoryEntityCard } from "@mms/fe-core/components/DirectoryEntityCard";
 import { ModuleDirectoryCards } from "@mms/fe-core/components/ModuleDirectoryCards";
 import { useReducedMotion } from "@mms/fe-core/tenant";
@@ -60,8 +67,15 @@ function UserCard({
   isColumnVisible,
   reducedMotion,
 }: UserCardProps): React.JSX.Element {
+  const auth = useOptionalAuth();
+  const authUser = auth?.user;
   const showEmail = !isColumnVisible || isColumnVisible("email");
   const displayName = user.name?.trim() || user.email || "";
+  const canEditCard =
+    canWrite &&
+    !showDeleted &&
+    !isPlatformManagedRole(user.role) &&
+    (authUser ? canManageTargetUser(authUser.role, user.role) : true);
 
   return (
     <DirectoryEntityCard
@@ -70,7 +84,7 @@ function UserCard({
       canSelect={canDelete}
       onToggleSelected={onToggleSelect}
       onView={onView}
-      onEdit={onEdit}
+      onEdit={canEditCard ? onEdit : undefined}
       reducedMotion={reducedMotion}
       accentClassName={
         isAdminRole(user.role) || isSuperAdminRole(user.role)

@@ -100,11 +100,13 @@ export function buildDomainKPICards({
       isAvailable: (usersMetrics?.total ?? 0) > 0,
     },
     {
-      id: "kpi-users-sessions",
+      // Session counts live in the auth store, so this card reports the two
+      // security metrics the users snapshot actually has (2FA adoption + suspend count).
+      id: "kpi-users-2fa",
       icon: ShieldCheck,
-      label: t("users.detailSessions"),
-      value: String(usersMetrics?.activeSessions ?? 0),
-      sub: `${usersMetrics?.twoFaEnabled ?? 0} 2FA`,
+      label: t("users.col2fa"),
+      value: String(usersMetrics?.twoFaEnabled ?? 0),
+      sub: `${usersMetrics?.suspended ?? 0} ${t("users.status.suspended")}`,
       color: "info",
       trend: "flat",
       categories: ["users"],

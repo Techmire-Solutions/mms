@@ -534,7 +534,7 @@ describe("soft deletion and restore integrations", () => {
       },
     });
     expect(res.statusCode).toBe(200);
-    expect(mockDeleteUserById).toHaveBeenCalledWith("u-1", "u-admin", "admin");
+    expect(mockDeleteUserById).toHaveBeenCalledWith("u-1", "u-admin", "admin", "127.0.0.1");
     await app.close();
   });
 

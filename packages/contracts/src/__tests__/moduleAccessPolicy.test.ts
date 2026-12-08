@@ -100,6 +100,7 @@ describe("moduleAccessPolicy", () => {
     expect(getModuleActionPermission("dashboard", "write")).toBe("analytics.view");
     expect(getModuleActionPermission("students", "setupWrite")).toBe("settings.global.write");
     expect(getModuleActionPermission("messaging", "setupWrite")).toBe("settings.global.write");
+    expect(getModuleActionPermission("users", "setupView")).toBe("configuration.view");
   });
 
   it("collapses availability to effective flags and fails closed without data", () => {

@@ -40,6 +40,7 @@ const ROOT = process.cwd();
 const FE_SRC_ROOTS = [
   { label: "tenant-web src", dir: path.join(ROOT, "apps/tenant-web/src") },
   { label: "platform-web src/platform", dir: path.join(ROOT, "apps/platform-web/src/platform") },
+  { label: "iam tenant src", dir: path.join(ROOT, "packages/modules/iam/src/frontend/tenant") },
 ];
 
 // Fail closed: never report a clean work-directory convergence on an empty scan.
@@ -173,7 +174,7 @@ const RAW_TABLE_ALLOWLIST = new Set([
   "apps/tenant-web/src/tenant/features/question-bank/components/PrintablePaper.tsx",
   "apps/tenant-web/src/tenant/features/reports/components/ContactReport.tsx",
   "apps/tenant-web/src/tenant/features/reports/components/QuestionBankSummaryDataGrid.tsx",
-  "apps/tenant-web/src/tenant/features/users/components/PermissionMatrixDesktopTable.tsx",
+  "packages/modules/iam/src/frontend/tenant/components/PermissionMatrixDesktopTable.tsx",
 ]);
 
 /**
@@ -230,7 +231,10 @@ for (const rel of files) {
     const isController = /(PageController|PageState)\.ts$/.test(rel);
     if (isController) {
       const match = rel.match(/tenant\/features\/([^/]+)\//);
-      if (match && CONVERGED_MODULES.has(match[1])) {
+      const isConverged =
+        (match && CONVERGED_MODULES.has(match[1])) ||
+        rel.startsWith("packages/modules/iam/src/frontend/tenant/");
+      if (isConverged) {
         if (/selectedCount:\s*0\b/.test(content)) {
           stubShortcutSites.push(rel);
         }
@@ -240,7 +244,8 @@ for (const rel of files) {
 
   const isFeatureSource =
     (rel.startsWith("apps/tenant-web/src/tenant/features/") ||
-      rel.startsWith("apps/tenant-web/src/platform/")) &&
+      rel.startsWith("apps/tenant-web/src/platform/") ||
+      rel.startsWith("packages/modules/iam/src/frontend/tenant/")) &&
     rel.endsWith(".tsx") &&
     !TEST_FILE.test(rel);
   if (isFeatureSource && /<(Table|table)[\s>]/.test(content) && !RAW_TABLE_ALLOWLIST.has(rel)) {
@@ -271,7 +276,8 @@ for (const rel of files) {
 
   // Check tenant feature directory *List.tsx for CSS dual-rendering (table/cards rendered simultaneously via CSS)
   if (
-    rel.startsWith("apps/tenant-web/src/tenant/features/") &&
+    (rel.startsWith("apps/tenant-web/src/tenant/features/") ||
+      rel.startsWith("packages/modules/iam/src/frontend/tenant/")) &&
     rel.endsWith("List.tsx") &&
     !TEST_FILE.test(rel)
   ) {

@@ -22,7 +22,6 @@ export const UsersCommandMetrics = function UsersCommandMetrics({
       suspended: 0,
       admins: 0,
       twoFaEnabled: 0,
-      activeSessions: 0,
     })();
 
   const items = (() => [

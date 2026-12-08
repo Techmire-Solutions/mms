@@ -150,6 +150,19 @@ export const MODULE_ROUTE_ACTION_RULES: readonly ModuleRouteActionRule[] = [
     action: "availability",
     onlyModules: ["dashboard"],
   },
+  // Users archive/restore routes require `users.manage` (`delete`) explicitly.
+  {
+    methods: ["DELETE"],
+    pattern: /^\/api\/users\/:id$/,
+    action: "delete",
+    onlyModules: ["users"],
+  },
+  {
+    methods: ["POST"],
+    pattern: /^\/api\/users\/(bulk-delete|bulk-restore)$|^\/api\/users\/:id\/restore$/,
+    action: "delete",
+    onlyModules: ["users"],
+  },
   {
     methods: ALL_METHODS,
     pattern: /\/users\/activity(\/|$)/,
@@ -201,6 +214,12 @@ export const MODULE_ROUTE_ACTION_RULES: readonly ModuleRouteActionRule[] = [
     pattern: /^\/api\/messaging\/logs$/,
     action: "availability",
     onlyModules: ["messaging"],
+  },
+  {
+    methods: ["GET"],
+    pattern: /\/(field-config|preferences|config\/fields|config\/preferences|config\/composed)$/,
+    action: "setupView",
+    onlyModules: ["users"],
   },
   {
     methods: ["PUT"],

@@ -88,6 +88,9 @@ export async function executeUserPasswordReset(
   if (!tenant) {
     throw new HttpDomainError(400, "tenant_context_required", "Tenant context required");
   }
+  if (!actorRole?.trim()) {
+    throw new HttpDomainError(403, "forbidden", "Actor role is required");
+  }
 
   // Tenant-scoped lookup: the workspace predicate is enforced in SQL, so a
   // foreign user id can never resolve here.
@@ -98,7 +101,7 @@ export async function executeUserPasswordReset(
     return false;
   }
 
-  if (actorRole && !canManageTargetUser(actorRole, existing.role)) {
+  if (!canManageTargetUser(actorRole, existing.role)) {
     throw new HttpDomainError(
       403,
       "forbidden_super_admin_mutation",
@@ -143,6 +146,7 @@ export async function executeUserPasswordReset(
         "update",
         `Reset password for user ${existing.name || id}`,
         ip,
+        { targetUserId: id, changedFields: ["passwordHash"] },
       ),
     onAuxiliaryError,
   );

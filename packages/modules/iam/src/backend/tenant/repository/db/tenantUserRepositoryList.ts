@@ -10,6 +10,7 @@ import {
 import { tenantUsers } from "@mms/db/schema";
 import { withTenantRead } from "@mms/db/context";
 import { runListPage } from "@mms/db";
+import { enableIncludeDeleted } from "@mms/db/soft-delete";
 import { rowToTenantUser, type TenantUserRow } from "./tenantUserRepository.js";
 
 // List-page projection excludes bcrypt passwordHash so credential hashes are never pulled.
@@ -27,6 +28,10 @@ const TENANT_USER_LIST_COLUMNS = {
   updatedAt: tenantUsers.updatedAt,
   deletedAt: tenantUsers.deletedAt,
   deletedBy: tenantUsers.deletedBy,
+  deletionReason: tenantUsers.deletionReason,
+  restoredAt: tenantUsers.restoredAt,
+  restoredBy: tenantUsers.restoredBy,
+  deletedWithCascade: tenantUsers.deletedWithCascade,
   profileJson: tenantUsers.profileJson,
 } as const;
 
@@ -155,6 +160,7 @@ export async function listTenantUsersPage(
   const subdomain = tenant.trim().toLowerCase();
 
   return withTenantRead(subdomain, async (tx) => {
+    if (isQueryFlagTrue(query.includeDeleted)) await enableIncludeDeleted(tx);
     const result = await runListPage(tx, tenantUsers, {
       conditions: buildListConditions(subdomain, query),
       orderBy: buildOrderBy(query.sortField, query.sortDir),
@@ -203,7 +209,6 @@ export async function aggregateUsersCommandMetrics(
         suspended: sql<number>`count(*) FILTER (WHERE ${statusExpr()} = 'suspended')::int`,
         admins: sql<number>`count(*) FILTER (WHERE lower(${tenantUsers.role}) IN ('admin', 'super_admin', 'super_user', 'owner'))::int`,
         twoFaEnabled: sql<number>`count(*) FILTER (WHERE COALESCE((${tenantUsers.profileJson}->>'twoFactorEnabled')::boolean, false))::int`,
-        activeSessions: sql<number>`COALESCE(sum(COALESCE((${tenantUsers.profileJson}->>'activeSessions')::int, 0)), 0)::int`,
       })
       .from(tenantUsers)
       .where(and(eq(tenantUsers.workspaceSubdomain, subdomain), isNull(tenantUsers.deletedAt)));
@@ -215,7 +220,6 @@ export async function aggregateUsersCommandMetrics(
       suspended: Number(row?.suspended ?? 0),
       admins: Number(row?.admins ?? 0),
       twoFaEnabled: Number(row?.twoFaEnabled ?? 0),
-      activeSessions: Number(row?.activeSessions ?? 0),
     };
   });
 }

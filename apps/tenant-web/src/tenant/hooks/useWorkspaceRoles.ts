@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { cloneDefaultWorkspaceRoles, type WorkspaceRole } from "@mms/contracts";
 import { useUsersConfig } from "@/hooks/useStandardModuleConfig";
 
@@ -5,7 +6,7 @@ import { useUsersConfig } from "@/hooks/useStandardModuleConfig";
 export function useWorkspaceRoles(): WorkspaceRole[] {
   const { settings } = useUsersConfig();
 
-  const roles = (() => {
+  return useMemo(() => {
     if (settings.workspaceRoles?.length) {
       return settings.workspaceRoles.map((r) => ({
         ...r,
@@ -13,7 +14,5 @@ export function useWorkspaceRoles(): WorkspaceRole[] {
       }));
     }
     return cloneDefaultWorkspaceRoles();
-  })();
-
-  return roles;
+  }, [settings.workspaceRoles]);
 }

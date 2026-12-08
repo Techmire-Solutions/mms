@@ -1,6 +1,7 @@
 import { USERS_MODULE_MANIFEST } from "@mms/contracts";
 import { useAuth } from "@mms/fe-core/auth/AuthContext";
 import { tsrClient, apiContract } from "@mms/fe-core/api/tsRest";
+import { assertContractOk } from "@mms/fe-core/api/contractError";
 import {
   sameUsersListFilters,
   usersListQueryKeyParams,
@@ -48,6 +49,7 @@ export async function fetchAllUsersForQuery(
       signal,
       fetchOptions: { signal },
     });
+    assertContractOk(response, "Failed to fetch users");
     const usersPage = response.body as UsersListPageResult;
     all.push(...usersPage.users);
     total = usersPage.total;

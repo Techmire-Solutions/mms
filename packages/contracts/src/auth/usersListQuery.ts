@@ -34,6 +34,7 @@ export interface UsersListPageResult {
   page: number;
   limit: number;
   hasMore: boolean;
+  nextCursor?: string;
 }
 
 export function userMatchesSearch(user: WorkspaceUser, search: string): boolean {

@@ -73,6 +73,9 @@ describe("usersPagePropsBuilders", () => {
       onAddUser: vi.fn(),
       onInviteUser: vi.fn(),
       onMessageUsers: vi.fn(),
+      onRequestDeleteUser: vi.fn(),
+      onRequestBulkDelete: vi.fn(),
+      onRequestBulkRestore: vi.fn(),
     });
 
     expect(workTierProps.tabs).toEqual([{ id: "users", label: "Users" }]);
@@ -97,6 +100,7 @@ describe("usersPagePropsBuilders", () => {
       showAddUser: true,
       showInvite: false,
       canWrite: true,
+      canCreateUsers: true,
       canDelete: true,
       users: [],
       messagingTarget: null,
@@ -112,5 +116,6 @@ describe("usersPagePropsBuilders", () => {
 
     expect(modalLayerProps.showAddUser).toBe(true);
     expect(modalLayerProps.showInvite).toBe(false);
+    expect(modalLayerProps.canCreateUsers).toBe(true);
   });
 });

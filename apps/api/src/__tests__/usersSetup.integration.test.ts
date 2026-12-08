@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { HttpDomainError } from "@mms/be-core/http/errors";
 import { buildApp } from "../app.js";
-import { adminToken, teacherToken, viewerToken } from "./helpers/tokens.js";
+import { adminToken, signTenantToken, teacherToken, viewerToken } from "./helpers/tokens.js";
 
 vi.mock("../db/database.js", () => ({
   initDb: vi.fn().mockResolvedValue(undefined),
@@ -45,6 +46,24 @@ const mockLoadUserFieldConfig = vi.fn();
 const mockSaveUserFieldConfig = vi.fn();
 const mockLoadUserModulePreferences = vi.fn();
 const mockSaveUserModulePreferences = vi.fn();
+const mockGetTenantRoleCatalog = vi.fn();
+const mockGetTenantRoleMatrix = vi.fn();
+
+vi.mock("../lib/tenantRoleCatalog.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/tenantRoleCatalog.js")>();
+  return {
+    ...actual,
+    getTenantRoleCatalog: (...args: unknown[]) => mockGetTenantRoleCatalog(...args),
+  };
+});
+
+vi.mock("../services/rbacService.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../services/rbacService.js")>();
+  return {
+    ...actual,
+    getTenantRoleMatrix: (...args: unknown[]) => mockGetTenantRoleMatrix(...args),
+  };
+});
 
 vi.mock("@mms/mod-iam/backend/tenant/services/userConfigService", () => ({
   loadUserFieldConfig: (...args: unknown[]) => mockLoadUserFieldConfig(...args),
@@ -67,19 +86,34 @@ describe("users Setup routes", () => {
   beforeEach(() => {
     process.env.JWT_SECRET = "test-secret";
     vi.clearAllMocks();
+    mockGetTenantRoleCatalog.mockResolvedValue([
+      {
+        id: "custom_config_viewer",
+        labelKey: "users.role.custom",
+        descriptionKey: "users.role.customDesc",
+        customLabel: "Config Viewer",
+        isSystem: false,
+        badgeVariant: "muted",
+        permissions: { settings: ["read"] },
+      },
+    ]);
+    mockGetTenantRoleMatrix.mockResolvedValue({
+      "u-admin": { role: "admin", deletedAt: null },
+      "u-teacher": { role: "teacher", deletedAt: null },
+      "u-viewer": { role: "viewer", deletedAt: null },
+      "u-custom_config_viewer": { role: "custom_config_viewer", deletedAt: null },
+    });
   });
 
   it("GET/PUT /api/users/field-config and /preferences require manage / setup permissions", async () => {
     mockLoadUserFieldConfig.mockResolvedValue({ version: 1, enabledTabs: ["basic"], fields: {} });
     mockSaveUserFieldConfig.mockResolvedValue({ version: 1, enabledTabs: ["basic"], fields: {} });
     mockLoadUserModulePreferences.mockResolvedValue({
-      allowSelfRegistration: false,
       requireEmailVerification: true,
       defaultViewLayout: "table",
       workspaceRoles: [],
     });
     mockSaveUserModulePreferences.mockResolvedValue({
-      allowSelfRegistration: false,
       requireEmailVerification: true,
       defaultViewLayout: "table",
       workspaceRoles: [],
@@ -220,6 +254,79 @@ describe("users Setup routes", () => {
       },
     });
     expect(composedReadOk.statusCode).toBe(200);
+
+    await app.close();
+  });
+
+  it("allows configuration.view read-only GETs and rejects PUTs with 403", async () => {
+    mockLoadUserFieldConfig.mockResolvedValue({ version: 1, enabledTabs: ["basic"], fields: {} });
+    mockLoadUserModulePreferences.mockResolvedValue({
+      requireEmailVerification: true,
+      defaultViewLayout: "table",
+      workspaceRoles: [],
+    });
+
+    const app = await buildApp();
+    const headers = {
+      host: "demo.localhost",
+      authorization: `Bearer ${signTenantToken(app, { role: "custom_config_viewer" as never })}`,
+    };
+
+    const prefsGet = await app.inject({ method: "GET", url: "/api/users/preferences", headers });
+    expect(prefsGet.statusCode).toBe(200);
+
+    const fieldsGet = await app.inject({ method: "GET", url: "/api/users/field-config", headers });
+    expect(fieldsGet.statusCode).toBe(200);
+
+    const composedGet = await app.inject({
+      method: "GET",
+      url: "/api/users/config/composed",
+      headers,
+    });
+    expect(composedGet.statusCode).toBe(200);
+
+    const prefsPut = await app.inject({
+      method: "PUT",
+      url: "/api/users/preferences",
+      headers,
+      payload: { requireEmailVerification: false },
+    });
+    expect(prefsPut.statusCode).toBe(403);
+
+    const fieldsPut = await app.inject({
+      method: "PUT",
+      url: "/api/users/field-config",
+      headers,
+      payload: { version: 1, enabledTabs: ["basic"], fields: {} },
+    });
+    expect(fieldsPut.statusCode).toBe(403);
+
+    await app.close();
+  });
+
+  it("propagates 409 conflict unmasked on stale PUT /api/users/preferences", async () => {
+    mockSaveUserModulePreferences.mockRejectedValueOnce(
+      new HttpDomainError(409, "conflict", "Preferences were modified by another session."),
+    );
+
+    const app = await buildApp();
+    const conflictRes = await app.inject({
+      method: "PUT",
+      url: "/api/users/preferences",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${adminToken(app)}`,
+      },
+      payload: {
+        requireEmailVerification: true,
+        expectedUpdatedAt: "2020-01-01T00:00:00.000Z",
+      },
+    });
+    expect(conflictRes.statusCode).toBe(409);
+    expect(conflictRes.json()).toMatchObject({
+      type: "conflict",
+      message: "Preferences were modified by another session.",
+    });
 
     await app.close();
   });

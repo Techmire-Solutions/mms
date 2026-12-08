@@ -35,7 +35,6 @@ export const DEFAULT_USER_EXPORT_COLUMNS: readonly UserExportColumn[] = [
   { id: "lastLogin", label: "Last Login" },
   { id: "createdDate", label: "Created" },
   { id: "failedLoginAttempts", label: "Failed Login Attempts" },
-  { id: "activeSessions", label: "Active Sessions" },
   { id: "emailVerifiedAt", label: "Email Verified At" },
   { id: "createdAt", label: "Created At" },
   { id: "updatedAt", label: "Updated At" },
@@ -94,9 +93,6 @@ export function extractUserCell(user: WorkspaceUser, columnId: string): string |
   if (columnId === "mustChangePassword") return user.mustChangePassword ? "yes" : "no";
   if (columnId === "failedLoginAttempts") {
     return user.failedLoginAttempts != null ? String(user.failedLoginAttempts) : "0";
-  }
-  if (columnId === "activeSessions") {
-    return user.activeSessions != null ? String(user.activeSessions) : "0";
   }
   if (columnId === "emailVerifiedAt") return user.emailVerifiedAt || "";
   if (columnId === "createdAt") return (user.createdAt as string) || "";

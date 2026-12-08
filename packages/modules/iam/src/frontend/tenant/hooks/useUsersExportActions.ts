@@ -10,8 +10,6 @@ import { useModuleServerCsvExportActions } from "@mms/fe-core/lib/useModuleServe
 import { useTranslation } from "@mms/fe-core/i18n";
 import { notify } from "@mms/fe-core/notify";
 
-type ExportAuditScope = "all" | "filtered" | "selection";
-
 export interface UseUsersExportActionsOptions {
   tableColumns: UserExportColumn[];
   canExport: boolean;
@@ -20,9 +18,6 @@ export interface UseUsersExportActionsOptions {
   statusFilter: string;
   viewingDeleted: boolean;
   selectedIds: string[];
-  logExportAudit: {
-    mutateAsync: (payload: { count: number; scope: ExportAuditScope }) => Promise<unknown>;
-  };
 }
 
 /** Server CSV export actions for Users Work. */
@@ -34,7 +29,6 @@ export function useUsersExportActions({
   statusFilter,
   viewingDeleted,
   selectedIds,
-  logExportAudit,
 }: UseUsersExportActionsOptions) {
   const { t } = useTranslation();
 
@@ -71,7 +65,8 @@ export function useUsersExportActions({
     selectionErrorScope: "users.server_export_csv_selection",
     buildFilteredQuery,
     startExport: startServerUsersCsvExport,
-    logExportAudit,
+    // The queue path writes the authoritative export audit row; a client-supplied
+    // duplicate would let the caller forge count/scope (C-09).
     onError,
   });
 }
@@ -82,28 +77,18 @@ export function defaultUsersExportColumns(
   customColumns?: UserExportColumn[] | null,
 ): UserExportColumn[] {
   const base: UserExportColumn[] = [
-    { id: "name", label: t("users.colUser" as AppTranslationKey) },
-    { id: "email", label: t("users.fieldContactEmail" as AppTranslationKey) },
-    { id: "loginEmail", label: t("users.fieldLoginEmail" as AppTranslationKey) || "Login Email" },
-    { id: "role", label: t("users.colRole" as AppTranslationKey) },
-    { id: "roleSource", label: t("users.colRoleSource" as AppTranslationKey) || "Role Source" },
-    { id: "status", label: t("users.colStatus" as AppTranslationKey) },
-    { id: "phone", label: t("users.fieldPhone" as AppTranslationKey) },
-    { id: "twoFactorEnabled", label: t("users.col2fa" as AppTranslationKey) },
-    {
-      id: "mustChangePassword",
-      label: t("users.colPasswordReset" as AppTranslationKey) || "Password Reset",
-    },
-    { id: "lastLogin", label: t("users.colLastLogin" as AppTranslationKey) },
-    { id: "createdDate", label: t("users.colCreated" as AppTranslationKey) },
-    {
-      id: "failedLoginAttempts",
-      label: t("users.colFailedLogins" as AppTranslationKey) || "Failed Logins",
-    },
-    {
-      id: "activeSessions",
-      label: t("users.colActiveSessions" as AppTranslationKey) || "Active Sessions",
-    },
+    { id: "name", label: t("users.colUser") },
+    { id: "email", label: t("users.fieldContactEmail") },
+    { id: "loginEmail", label: t("users.fieldLoginEmail") },
+    { id: "role", label: t("users.colRole") },
+    { id: "roleSource", label: t("users.colRoleSource") },
+    { id: "status", label: t("users.colStatus") },
+    { id: "phone", label: t("users.fieldPhone") },
+    { id: "twoFactorEnabled", label: t("users.col2fa") },
+    { id: "mustChangePassword", label: t("users.colPasswordReset") },
+    { id: "lastLogin", label: t("users.colLastLogin") },
+    { id: "createdDate", label: t("users.colCreated") },
+    { id: "failedLoginAttempts", label: t("users.colFailedLogins") },
   ];
   return mergeCustomUserExportColumns(base, customColumns);
 }

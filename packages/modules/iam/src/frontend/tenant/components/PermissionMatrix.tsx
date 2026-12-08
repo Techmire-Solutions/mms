@@ -10,7 +10,7 @@ import { WORK_SURFACE } from "@mms/ui";
 import { Button } from "@mms/ui";
 import { EmptyState } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { useWorkDirectoryViewMode, type WorkDirectoryViewMode } from "@mms/fe-core/tenant";
+import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { PermissionMatrixToolbar } from "./PermissionMatrixToolbar";
 import { PermissionMatrixMobileList } from "./PermissionMatrixMobileList";
 import { PermissionMatrixDesktopTable } from "./PermissionMatrixDesktopTable";
@@ -35,8 +35,6 @@ export function PermissionMatrix({
   viewMode: propViewMode,
 }: PermissionMatrixProps): React.JSX.Element {
   const { t } = useTranslation();
-  const { viewMode: hookViewMode } = useWorkDirectoryViewMode();
-  const viewMode = propViewMode ?? hookViewMode;
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearch = useDeferredValue(searchQuery);
 
@@ -118,9 +116,9 @@ export function PermissionMatrix({
             compact
           />
         </div>
-      ) : viewMode === "cards" ? (
+      ) : propViewMode === "cards" ? (
         <PermissionMatrixMobileList groups={groups} {...matrixActions} />
-      ) : (
+      ) : propViewMode === "table" ? (
         <PermissionMatrixDesktopTable
           groups={groups}
           filteredModules={filteredModules}
@@ -133,6 +131,26 @@ export function PermissionMatrix({
           onClearAll={onClearAll}
           onToggleGlobalAll={handleToggleGlobalAll}
         />
+      ) : (
+        <>
+          <div className="md:hidden">
+            <PermissionMatrixMobileList groups={groups} {...matrixActions} />
+          </div>
+          <div className="hidden md:block">
+            <PermissionMatrixDesktopTable
+              groups={groups}
+              filteredModules={filteredModules}
+              perms={perms}
+              readOnly={readOnly}
+              allModulesChecked={allModulesChecked}
+              colSpan={colSpan}
+              onToggle={onToggle}
+              onSelectAll={onSelectAll}
+              onClearAll={onClearAll}
+              onToggleGlobalAll={handleToggleGlobalAll}
+            />
+          </div>
+        </>
       )}
     </div>
   );

@@ -8,9 +8,9 @@ permissions, organization invites, and platform operator IAM.
 | Subpath                          | Audience         | Contents                                                                                              |
 | -------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------- |
 | `@mms/mod-iam/shared`            | FE + BE          | contracts re-exports, role/permission constants, last-admin/member/impersonation policy, invite state |
-| `@mms/mod-iam/backend/tenant`    | API only         | `tenantIamRoutes`, `createIamService`, `IamPorts` types                                               |
+| `@mms/mod-iam/backend/tenant`    | API only         | `createIamService` (apex IAM) and the `IamPorts` types; tenant user routes live in `./users`          |
 | `@mms/mod-iam/backend/platform`  | API only         | `platformIamRoutes` (cross-tenant search, suspension, audited impersonation)                          |
-| `@mms/mod-iam/frontend/tenant`   | tenant console   | `TeamMembersPage`, `InviteMemberModal`, team/role hooks, RoleBadge/UserAvatar/PermissionMatrixView    |
+| `@mms/mod-iam/frontend/tenant`   | tenant console   | `UsersPage`, `AccountProfilePage`, `RoleBadge`, `UserAvatar`                                          |
 | `@mms/mod-iam/frontend/platform` | platform console | `GlobalUsersTable`, `TenantImpersonationModal`, global search/impersonation hooks                     |
 
 No root export. Backend subpaths are Node ESM `dist/`; frontend subpaths are
@@ -25,23 +25,37 @@ The app mounts the route plugins inside its existing auth scopes:
 - tenant: `authenticateTenant` + `registerModuleAccess(scope, "users")`
 - platform: `authenticatePlatform` + `requirePlatformPermission("admins")`
 
-New endpoints:
+Tenant user API (ts-rest contract `userCoreContract`, mounted with
+`registerModuleAccess(scope, "users")`; `/api/tenant/users` is the canonical alias):
 
 ```text
-GET    /api/iam/members
-GET    /api/iam/roles
-POST   /api/iam/members
-POST   /api/iam/members/invite
-PATCH  /api/iam/members/:id
-DELETE /api/iam/members/:id
-POST   /api/iam/members/:id/restore
-POST   /api/iam/members/:id/reset-password
+GET    /api/users                         list (users.read; trash needs users.manage)
+POST   /api/users                         create (users.manage)
+POST   /api/users/invite                  invite (users.manage)
+PATCH  /api/users/:id                     update (users.manage, OCC via expectedUpdatedAt)
+DELETE /api/users/:id                     soft delete (users.manage)
+POST   /api/users/:id/restore             restore (users.manage)
+POST   /api/users/:id/verify-email        verify email (users.manage)
+POST   /api/users/:id/reset-password      issue temporary password (users.manage)
+PUT    /api/users/bulk                    bulk update (users.manage)
+POST   /api/users/bulk-delete|bulk-restore
+GET    /api/users/count|metrics|activity|field-config|preferences|composed
+POST   /api/users/export/csv|import       queue artifact jobs
+PUT    /api/users/field-config|preferences  setup write (configuration.view / settings.global.write)
+```
 
+Platform IAM (apex console only):
+
+```text
 GET    /api/platform/iam/users?q=
 GET    /api/platform/iam/organizations?q=
 PATCH  /api/platform/iam/users/:tenant/:userId/status
 POST   /api/platform/iam/impersonations
 ```
+
+The former `/api/iam/members|roles` router is retired: it duplicated this surface
+with a second, weaker authorization path (role hierarchy + module grant only) and
+had no client consumer.
 
 Platform suspension and impersonation require `super_user` + `admins` +
 password re-entry and a 10–500 character reason. Cross-tenant reads and
@@ -50,10 +64,10 @@ started/completed audit events and fails closed if a sink fails. Impersonation
 issues a one-time `handoff` artifact (120s) and returns the tenant login URL;
 the platform and tenant audit trails both record the action.
 
-The existing `/api/users` and `/api/platform/users` routes remain the legacy
-surfaces while the module routes embed in the apps; migrating the remaining
-advanced Users tabs and moving repositories into the module are follow-ups in
-the migration plan.
+`apps/api/src/routes/index.ts` mounts the module with
+`mountModuleDescriptor({ moduleKey: "users", restBasePath: "/api/users" })`, which
+adds `authenticateTenant` + `registerModuleAccess` and the per-method action map
+(`delete`/`export`/`setupWrite` overrides live in `lib/moduleRouteActionRules.ts`).
 
 ## Frontend integration
 
@@ -64,10 +78,9 @@ the migration plan.
   surface (`GlobalUsersTable` + `TenantImpersonationModal`) from
   `@mms/mod-iam/frontend/platform` via `PlatformIamPanel` in the Platform Users
   Work tier. Impersonation is offered only to `super_user`.
-- `TeamMembersPage` and `InviteMemberModal` are the canonical tenant views for
-  the upcoming `apps/tenant-web` split (P8); the triple-tier tenant UsersPage
-  stays app-side until then. `InviteMemberModal.resolveContact` converts the
-  typed email into the `contactId` the invite contract requires.
+- `UsersPage` and `AccountProfilePage` are the canonical tenant views mounted in
+  `apps/tenant-web` (legacy `TeamMembersPage` / `InviteMemberModal` /
+  `PermissionMatrixView` duplicates were removed).
 - Advanced Users tabs stay app-side for this slice (P6 relocation).
 
 ## Error mapping
@@ -79,11 +92,6 @@ leaking a 500/database message.
 
 ## Known limitations
 
-- **Last-admin guard is read-then-write.** `updateMember`/`removeMember` load the
-  member list, evaluate policy, then mutate. Two concurrent demotions of
-  _different_ admins can both pass. Closing the race needs a row lock inside the
-  tenant transaction of the app adapter — the module cannot take it across the
-  port. Flagged for the P6 repository move.
 - **Suspension and reactivation share one guard.** `setTenantUserStatus` runs
   `canSuspendTenantUser` for both directions, so reactivating a platform-managed
   user reports "Cannot suspend this tenant user". Behaviour is correct; the copy
@@ -91,6 +99,9 @@ leaking a 500/database message.
 - **Self password reset is refused at the service.** `resetMemberPassword`
   rejects the actor's own id; self-service changes must use the current-password
   flow. Ownership removal is still allowed when another active admin remains.
+- **Workspace user reads are capped.** `listTenantUsersByWorkspace` clamps to
+  5000 rows; a larger workspace must use the paginated list endpoint rather than
+  the whole-table helpers.
 
 ## Verification
 

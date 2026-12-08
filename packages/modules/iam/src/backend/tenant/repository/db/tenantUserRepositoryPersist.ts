@@ -18,6 +18,7 @@ import {
 
 export * from "./tenantUserLifecyclePersist.js";
 export * from "./tenantUserProfileHelpers.js";
+export * from "./tenantUserSinglePersist.js";
 
 export async function replaceTenantUsersForWorkspace(
   workspaceSubdomain: string,
@@ -83,6 +84,7 @@ export async function replaceTenantUsersForWorkspace(
   }
 
   await withTenant(subdomain, async (tx) => {
+    await tx.execute(sql`SET LOCAL app.allow_hard_purge = 'true'`);
     await tx.delete(tenantUsers).where(eq(tenantUsers.workspaceSubdomain, subdomain));
 
     if (values.length === 0) return;

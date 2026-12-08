@@ -1,4 +1,4 @@
-import type { UserTransferEntity } from "@mms/contracts";
+import { buildTenantUrl, type UserTransferEntity } from "@mms/contracts";
 import { registerModuleCsvImportJobRunner } from "../lib/registerModuleCsvImportJobRunner.js";
 import { throwIfBackgroundJobAborted } from "@mms/be-core/jobs/backgroundJobAbort";
 import { usersUseCases } from "@mms/mod-iam/backend/tenant/use-cases/usersUseCases";
@@ -6,18 +6,28 @@ import { resolveCurrentTenantRole } from "../lib/currentTenantRole.js";
 
 /**
  * `users:import` background runner — bulk-provisions workspace users in INVITED status.
- *
- * Rows carry only name/email/role/phone (the `usersTransferSchema` never exports a password,
- * session token, or MFA secret). `setupMethod: "invite"` creates an inactive account with a random
- * password and dispatches the welcome email; `createWorkspaceUser` re-applies the role-assignment
- * guard (`canAssignRole`) so a row cannot grant a role above the importer's own.
  */
 export function registerUsersImportJobRunner(): void {
   registerModuleCsvImportJobRunner<UserTransferEntity>({
     moduleId: "users",
     entityNounPlural: "users",
     importBatch: async (rows, ctx) => {
-      const actorRole = (await resolveCurrentTenantRole(ctx.tenant, ctx.userId)) ?? undefined;
+      const actorRole = (await resolveCurrentTenantRole(ctx.tenant, ctx.userId))?.trim();
+      if (!actorRole) {
+        return {
+          imported: 0,
+          failed: rows.length,
+          total: rows.length,
+          errors: rows.map((_, i) => ({
+            row: i + 1,
+            reason: "Actor role is unavailable for bulk user import",
+          })),
+        };
+      }
+      const tenantOrigin = buildTenantUrl(ctx.tenant, "/", {
+        appDomain: process.env.MMS_APP_DOMAIN || "localhost",
+        protocol: process.env.NODE_ENV === "production" ? "https:" : "http:",
+      }).replace(/\/$/, "");
       let imported = 0;
       const errors: Array<{ row: number; reason: string }> = [];
 
@@ -40,6 +50,8 @@ export function registerUsersImportJobRunner(): void {
             },
             ctx.userId,
             actorRole,
+            "127.0.0.1",
+            tenantOrigin,
           );
           imported += 1;
         } catch (error) {

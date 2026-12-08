@@ -2,13 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerTenantScopeBypassSink, resetTenantScopeBypassSinksForTesting } from "@mms/db";
 import type { IamPorts } from "../ports.js";
 import { createIamService } from "../iam.service.js";
-import type { IamPlatformActor, IamTenantContext } from "../../shared/types.js";
-
-const ctx: IamTenantContext = {
-  tenantId: "acme",
-  actor: { id: "u1", role: "admin" },
-  requestId: "req-1",
-};
+import type { IamPlatformActor } from "../../shared/types.js";
 
 const platformActor: IamPlatformActor = {
   id: "p1",
@@ -34,23 +28,8 @@ const member = {
   status: "active" as const,
 };
 
-function ports(
-  overrides: Partial<IamPorts["platform"]> = {},
-  tenantOverride: Partial<IamPorts["tenant"]> = {},
-): IamPorts {
+function ports(overrides: Partial<IamPorts["platform"]> = {}): IamPorts {
   return {
-    tenant: {
-      listMembers: vi.fn(async () => ({ users: [], total: 0, page: 1, limit: 50, hasMore: false })),
-      inviteMember: vi.fn(async () => ({ user: {} as never })),
-      createMember: vi.fn(async () => ({ user: {} as never })),
-      updateMember: vi.fn(async () => ({}) as never),
-      removeMember: vi.fn(async () => true),
-      restoreMember: vi.fn(async () => true),
-      resetMemberPassword: vi.fn(async () => true),
-      loadMembers: vi.fn(async () => [member]),
-      listRoles: vi.fn(async () => []),
-      ...tenantOverride,
-    },
     platform: {
       verifyActorPassword: vi.fn(async () => true),
       listAdmins: vi.fn(async () => []),
@@ -191,44 +170,5 @@ describe("IamService", () => {
         currentPassword: "pw",
       }),
     ).rejects.toThrow(/active tenant users/);
-  });
-
-  it("enforces tenant last-admin policy on removal", async () => {
-    const p = ports(
-      {},
-      { loadMembers: vi.fn(async () => [{ ...member, id: "u2", role: "admin" }]) },
-    );
-    await expect(createIamService(p).removeMember(ctx, "u2")).rejects.toThrow(/last active/);
-  });
-
-  it("blocks demoting the last active admin by role change", async () => {
-    const p = ports(
-      {},
-      { loadMembers: vi.fn(async () => [{ ...member, id: "u2", role: "admin" }]) },
-    );
-    await expect(createIamService(p).updateMember(ctx, "u2", { role: "teacher" })).rejects.toThrow(
-      /last active/,
-    );
-  });
-
-  it("allows a role demotion when another active admin remains", async () => {
-    const p = ports(
-      {},
-      {
-        loadMembers: vi.fn(async () => [
-          { ...member, id: "u2", role: "admin" },
-          { ...member, id: "u3", role: "admin" },
-        ]),
-      },
-    );
-    await expect(
-      createIamService(p).updateMember(ctx, "u2", { role: "teacher" }),
-    ).resolves.toBeDefined();
-  });
-
-  it("refuses self password reset through the admin endpoint", async () => {
-    await expect(
-      createIamService(ports()).resetMemberPassword(ctx, "u1", "temporary-pass"),
-    ).rejects.toThrow(/own password/);
   });
 });

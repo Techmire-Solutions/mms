@@ -122,6 +122,7 @@ export function Step3({ form, setForm, errors }: AddUserStepProps): React.JSX.El
                   id="add-user-temp-password"
                   name="password"
                   type={showPwd ? "text" : "password"}
+                  aria-invalid={Boolean(errors.password)}
                   placeholder={passwordHint}
                   value={form.password || ""}
                   onChange={(event) =>

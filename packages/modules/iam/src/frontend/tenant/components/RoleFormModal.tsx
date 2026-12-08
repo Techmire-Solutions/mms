@@ -196,6 +196,7 @@ export function RoleFormModal({
             <Input
               id="role-name"
               name="name"
+              aria-invalid={Boolean(duplicateName || fieldErrors.name)}
               value={name}
               onChange={(event) => {
                 setName(event.target.value);
@@ -215,6 +216,7 @@ export function RoleFormModal({
             <Input
               id="role-desc"
               name="description"
+              aria-invalid={Boolean(fieldErrors.description)}
               value={desc}
               onChange={(event) => {
                 setDesc(event.target.value);

@@ -4,10 +4,12 @@ import {
   type filterRbacModulesForSettings,
   type resolveWorkspaceRole,
   workspaceRoleDescription,
+  type ModuleCustomField,
   type PermissionAction,
   type SystemUser,
 } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useUsersConfig } from "../host/useUsersConfig";
 import { UserRoleBadge } from "./UserBadges";
 import { DetailSectionCard } from "@mms/fe-core/components/DetailSectionCard";
 import { DetailAttributeRow } from "@mms/fe-core/components/DetailAttributeRow";
@@ -17,6 +19,7 @@ import { UserDetailPermissionsCard } from "./UserDetailPermissionsCard";
 export interface UserDetailSectionsProps {
   user: SystemUser;
   canMutate: boolean;
+  canMessage?: boolean;
   fmtDate: (ts: string) => string;
   workspaceRole: ReturnType<typeof resolveWorkspaceRole> | null;
   effectivePerms: Record<string, PermissionAction[]>;
@@ -26,10 +29,11 @@ export interface UserDetailSectionsProps {
   verifyEmailPending: boolean;
 }
 
-/** Basic / Role / Permissions / Security cards inside the user detail drawer. */
+/** Basic / Role / Permissions / Security / Custom Fields cards inside the user detail drawer. */
 export function UserDetailSections({
   user,
   canMutate,
+  canMessage = canMutate,
   fmtDate,
   workspaceRole,
   effectivePerms,
@@ -39,12 +43,15 @@ export function UserDetailSections({
   verifyEmailPending,
 }: UserDetailSectionsProps): React.JSX.Element {
   const { t } = useTranslation();
+  const config = useUsersConfig() as { customFields?: ModuleCustomField[] };
+  const customFields = config.customFields ?? [];
 
   return (
     <div className="space-y-4">
       <UserDetailBasicCard
         user={user}
         canMutate={canMutate}
+        canMessage={canMessage}
         fmtDate={fmtDate}
         onCompose={onCompose}
         onVerifyEmail={onVerifyEmail}
@@ -104,6 +111,35 @@ export function UserDetailSections({
           value={user.failedLoginAttempts}
         />
       </DetailSectionCard>
+
+      {customFields.length > 0 ? (
+        <DetailSectionCard
+          title={t("customFields.title")}
+          accentColor="info"
+          className="divide-y divide-border/50 p-0"
+        >
+          {customFields.map((cf) => {
+            const rawVal = user[cf.id];
+            const displayVal =
+              typeof rawVal === "boolean"
+                ? rawVal
+                  ? t("common.yes")
+                  : t("common.no")
+                : rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== ""
+                  ? String(rawVal)
+                  : "—";
+            return (
+              <DetailAttributeRow
+                key={cf.id}
+                variant="inset"
+                icon={Shield}
+                label={cf.label}
+                value={displayVal}
+              />
+            );
+          })}
+        </DetailSectionCard>
+      ) : null}
     </div>
   );
 }

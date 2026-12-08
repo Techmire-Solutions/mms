@@ -27,7 +27,7 @@ vi.mock("@mms/ui/app/SetupReadOnlyMessage", () => ({
 
 vi.mock("../hooks/useUsersSetupPanelState", () => ({
   useUsersSetupPanelState: () => ({
-    settingsDraft: { allowSelfRegistration: false, requireEmailVerification: false },
+    settingsDraft: { requireEmailVerification: false },
     saved: true,
     saving: false,
     isPrefsDirty: false,
@@ -65,7 +65,7 @@ describe("UsersSetupTier Component", () => {
     expect(html).toContain("SubTabBar");
   });
 
-  it("renders read-only message when canEditSetup is false", () => {
+  it("renders read-only message alongside read-only panels when canEditSetup is false", () => {
     const html = renderToStaticMarkup(<UsersSetupTier {...defaultProps} canEditSetup={false} />);
     expect(html).toContain("users.setup.readOnly");
   });

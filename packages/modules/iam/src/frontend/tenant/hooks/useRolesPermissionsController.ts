@@ -7,6 +7,7 @@ import {
   type WorkspaceRole,
 } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useSubmitGuard } from "@mms/fe-core/forms/useSubmitGuard";
 import { useGlobalSettings } from "../host/useGlobalSettings";
 import { usePermissions } from "../host/usePermissions";
 import { useWorkspaceRoles } from "../host/useWorkspaceRoles";
@@ -17,7 +18,7 @@ import { useRolesPermissionDraft } from "./useRolesPermissionDraft";
 type PendingMatrixLeave =
   { type: "select"; role: WorkspaceRole } | { type: "edit"; target: WorkspaceRole | "new" };
 
-export function useRolesPermissionsController() {
+export function useRolesPermissionsController({ readOnly = false }: { readOnly?: boolean } = {}) {
   const { t } = useTranslation();
   const { settings, updateSettingsAsync } = useUsersConfig();
   const globalSettings = useGlobalSettings();
@@ -30,6 +31,8 @@ export function useRolesPermissionsController() {
   const [editing, setEdit] = useState<WorkspaceRole | "new" | null>(null);
   const [selected, setSel] = useState<WorkspaceRole | null>(null);
   const [pendingMatrixLeave, setPendingMatrixLeave] = useState<PendingMatrixLeave | null>(null);
+  const [saving, setSaving] = useState(false);
+  const guardSave = useSubmitGuard();
 
   // Adjust state during render: a server role change (or leaving the role form) refreshes the
   // local list. `settings.workspaceRoles` is the stable source `useWorkspaceRoles` derives from,
@@ -44,6 +47,7 @@ export function useRolesPermissionsController() {
 
   const displayRole = selected ?? roles[0] ?? null;
   const canManageDisplayRole =
+    !readOnly &&
     Boolean(displayRole) &&
     canManageRole(displayRole?.id) &&
     displayRole?.managedBy !== "faculty_designations";
@@ -55,6 +59,7 @@ export function useRolesPermissionsController() {
     role: WorkspaceRole,
     toastKey: "role" | "permissions",
   ): Promise<void> => {
+    if (readOnly) return;
     if (role.managedBy === "faculty_designations") {
       notify.error(t("users.roleLockedByFaculty"));
       return;
@@ -75,32 +80,49 @@ export function useRolesPermissionsController() {
           workspaceRole.id === role.id ? normalizedRole : workspaceRole,
         )
       : [...roles, normalizedRole];
-    try {
-      await updateSettingsAsync({ ...settings, workspaceRoles: updatedRoles });
-      setRoles(excludeFacultyManagedRoles(updatedRoles));
-      setEdit(null);
-      setSel(role);
-      if (toastKey === "permissions") {
-        notify.success(t("users.permissions.permissionsSaved"), {
-          description: t("users.permissions.permissionsSavedDesc", {
-            name: workspaceRoleLabel(role, t),
-          }),
+    await guardSave(async () => {
+      setSaving(true);
+      try {
+        await updateSettingsAsync({
+          ...settings,
+          ...(settings.updatedAt ? { updatedAt: settings.updatedAt } : {}),
+          workspaceRoles: updatedRoles,
         });
-      } else {
-        notify.success(t("users.permissions.roleSaved"), {
-          description: t("users.permissions.roleSavedDesc", {
-            name: workspaceRoleLabel(normalizedRole, t),
-          }),
-        });
+        setRoles(excludeFacultyManagedRoles(updatedRoles));
+        setEdit(null);
+        setSel(role);
+        if (toastKey === "permissions") {
+          notify.success(t("users.permissions.permissionsSaved"), {
+            description: t("users.permissions.permissionsSavedDesc", {
+              name: workspaceRoleLabel(role, t),
+            }),
+          });
+        } else {
+          notify.success(t("users.permissions.roleSaved"), {
+            description: t("users.permissions.roleSavedDesc", {
+              name: workspaceRoleLabel(normalizedRole, t),
+            }),
+          });
+        }
+      } catch (error) {
+        const status =
+          typeof error === "object" && error !== null && "status" in error
+            ? (error as { status?: unknown }).status
+            : undefined;
+        notify.error(
+          status === 409 ? t("users.conflictModified") : t("settings.serverSaveFailed"),
+          {
+            description:
+              status === 409 ? undefined : error instanceof Error ? error.message : String(error),
+          },
+        );
+        // The modal also renders the failure; swallowing it made the form look
+        // successfully saved while the settings update had failed.
+        throw error;
+      } finally {
+        setSaving(false);
       }
-    } catch (error) {
-      notify.error(t("settings.serverSaveFailed"), {
-        description: error instanceof Error ? error.message : String(error),
-      });
-      // The modal also renders the failure; swallowing it made the form look
-      // successfully saved while the settings update had failed.
-      throw error;
-    }
+    });
   };
 
   const handleSave = async (role: WorkspaceRole): Promise<void> => {
@@ -125,6 +147,7 @@ export function useRolesPermissionsController() {
   };
 
   const requestEditRole = (target: WorkspaceRole | "new"): void => {
+    if (readOnly) return;
     if (target !== "new" && !canManageRole(target.id)) {
       return;
     }
@@ -162,6 +185,8 @@ export function useRolesPermissionsController() {
 
   return {
     t,
+    readOnly,
+    saving,
     isAdmin,
     isSuperAdmin,
     canAccessRolesAndPermissions,

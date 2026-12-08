@@ -21,6 +21,7 @@ import {
 /** EntityCard tile (report) — not DirectoryEntityCard. */
 export interface ActivityLogsListProps {
   paginated: ActivityLog[];
+  filteredLogs?: ActivityLog[];
   filteredCount: number;
   page: number;
   pageSize?: number;
@@ -81,6 +82,7 @@ function useActivityLogColumns(
 
 export function ActivityLogsList({
   paginated,
+  filteredLogs,
   filteredCount,
   page,
   pageSize = 15,
@@ -98,6 +100,16 @@ export function ActivityLogsList({
 
   const columns = useActivityLogColumns(t, fmtTs, userNameFor);
 
+  const visibleColumns = React.useMemo(
+    () => (columnLayout ? resolveVisibleColumns(columns, columnLayout.columnRegistry) : columns),
+    [columns, columnLayout],
+  );
+  const visibleColumnIds = React.useMemo(
+    () => new Set(visibleColumns.map((col) => col.id)),
+    [visibleColumns],
+  );
+  const logsToExport = filteredLogs ?? paginated;
+
   const exportColumns = React.useMemo(
     () => [
       { key: "time", header: t("users.activityColTime") },
@@ -111,14 +123,14 @@ export function ActivityLogsList({
 
   const exportRows = React.useMemo(
     () =>
-      paginated.map((log) => ({
+      logsToExport.map((log) => ({
         time: fmtTs(log.ts),
         user: userNameFor(log),
         action: log.action,
         detail: log.detail,
         ip: log.ip,
       })),
-    [paginated, fmtTs, userNameFor],
+    [logsToExport, fmtTs, userNameFor],
   );
 
   if (paginated.length === 0) {
@@ -144,32 +156,42 @@ export function ActivityLogsList({
             <EntityCard key={log.id} className="space-y-3 p-4">
               <div className="flex min-w-0 items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground">{userNameFor(log)}</p>
-                  <p className="text-xs text-muted-foreground">{fmtTs(log.ts)}</p>
+                  {visibleColumnIds.has("user") ? (
+                    <p className="text-sm font-semibold text-foreground">{userNameFor(log)}</p>
+                  ) : null}
+                  {visibleColumnIds.has("time") ? (
+                    <p className="text-xs text-muted-foreground">{fmtTs(log.ts)}</p>
+                  ) : null}
                 </div>
-                <ActivityActionBadge action={log.action} />
+                {visibleColumnIds.has("action") ? (
+                  <ActivityActionBadge action={log.action} />
+                ) : null}
               </div>
-              <StatGrid columns="1">
-                <StatRow
-                  label={t("users.activityColDetail")}
-                  value={log.detail}
-                  ddClassName="text-xs text-muted-foreground"
-                />
-                <StatRow
-                  label={t("users.activityColIp")}
-                  value={log.ip}
-                  ddClassName="font-mono text-xs text-muted-foreground"
-                />
-              </StatGrid>
+              {visibleColumnIds.has("detail") || visibleColumnIds.has("ip") ? (
+                <StatGrid columns="1">
+                  {visibleColumnIds.has("detail") ? (
+                    <StatRow
+                      label={t("users.activityColDetail")}
+                      value={log.detail}
+                      ddClassName="text-xs text-muted-foreground"
+                    />
+                  ) : null}
+                  {visibleColumnIds.has("ip") ? (
+                    <StatRow
+                      label={t("users.activityColIp")}
+                      value={log.ip}
+                      ddClassName="font-mono text-xs text-muted-foreground"
+                    />
+                  ) : null}
+                </StatGrid>
+              ) : null}
             </EntityCard>
           ))}
         </ModuleDirectoryCards>
       ) : (
         <WorkBatchTable<ActivityLog>
           data={paginated}
-          columns={
-            columnLayout ? resolveVisibleColumns(columns, columnLayout.columnRegistry) : columns
-          }
+          columns={visibleColumns}
           columnResize={toColumnResize(columnLayout)}
           bordered={false}
         />

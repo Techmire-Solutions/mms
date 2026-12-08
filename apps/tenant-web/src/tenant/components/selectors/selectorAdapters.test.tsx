@@ -169,14 +169,40 @@ describe("tenant select adapters", () => {
           .dispatchEvent(new KeyboardEvent("keydown", { key: "o", bubbles: true })),
       );
       expect(document.querySelector('input[role="combobox"]')).not.toBeNull();
-      expect(queries.users).toHaveBeenLastCalledWith({ page: 1, limit: 50, search: "" });
+      expect(queries.users).toHaveBeenLastCalledWith({
+        page: 1,
+        limit: 50,
+        search: "",
+        enabled: true,
+      });
       act(() => {
         vi.advanceTimersByTime(SELECT_SEARCH_DEBOUNCE_MS);
       });
-      expect(queries.users).toHaveBeenLastCalledWith({ page: 1, limit: 50, search: "o" });
+      expect(queries.users).toHaveBeenLastCalledWith({
+        page: 1,
+        limit: 50,
+        search: "o",
+        enabled: true,
+      });
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("disables user query when disabled and preserves empty selection when allowEmpty is set", () => {
+    act(() =>
+      root.render(
+        <UserActorSelect value="" label="Actor" allowEmpty disabled onChange={vi.fn()} />,
+      ),
+    );
+    expect(queries.users).toHaveBeenLastCalledWith({
+      page: 1,
+      limit: 50,
+      search: "",
+      enabled: false,
+    });
+    const select = container.querySelector("select") as HTMLSelectElement;
+    expect(select.value).toBe("");
   });
 
   it("keeps the picked person label after the built-in search resets the page", () => {

@@ -17,9 +17,14 @@ vi.mock("@mms/fe-core/notify", () => ({
   },
 }));
 
+let mockCanManageUser = () => true;
+let mockCan: (perm: string) => boolean = () => true;
+let lastSectionsProps: { canMessage?: boolean } | null = null;
+
 vi.mock("../host/usePermissions", () => ({
   usePermissions: () => ({
-    canManageUser: () => true,
+    canManageUser: (...args: unknown[]) => mockCanManageUser(...(args as [])),
+    can: (perm: string) => mockCan(perm),
     role: "admin",
   }),
 }));
@@ -69,20 +74,24 @@ vi.mock("@mms/fe-core/components/DetailDrawerArchiveChrome", () => ({
   ),
   DetailDrawerRestoreOrEditAction: ({
     isArchived,
+    canRestore,
+    canEdit,
     onRestore,
     onEdit,
   }: {
     isArchived?: boolean;
+    canRestore?: boolean;
+    canEdit?: boolean;
     onRestore?: () => void;
     onEdit?: () => void;
   }) => (
     <div data-testid="restore-edit-actions">
-      {isArchived && onRestore && (
+      {isArchived && canRestore !== false && onRestore && (
         <button data-testid="restore-btn" onClick={onRestore}>
           Restore
         </button>
       )}
-      {!isArchived && onEdit && (
+      {!isArchived && canEdit !== false && onEdit && (
         <button data-testid="edit-btn" onClick={onEdit}>
           Edit
         </button>
@@ -101,18 +110,30 @@ vi.mock("./UserBadges", () => ({
 }));
 
 vi.mock("./UserDetailSections", () => ({
-  UserDetailSections: ({ onVerifyEmail }: { onVerifyEmail?: () => void }) => (
-    <div data-testid="user-detail-sections">
-      <button data-testid="verify-email-btn" onClick={onVerifyEmail}>
-        Verify Email
-      </button>
-    </div>
-  ),
+  UserDetailSections: ({
+    onVerifyEmail,
+    canMessage,
+  }: {
+    onVerifyEmail?: () => void;
+    canMessage?: boolean;
+  }) => {
+    lastSectionsProps = { canMessage };
+    return (
+      <div data-testid="user-detail-sections">
+        <button data-testid="verify-email-btn" onClick={onVerifyEmail}>
+          Verify Email
+        </button>
+      </div>
+    );
+  },
 }));
 
 describe("UserDetail", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCanManageUser = () => true;
+    mockCan = () => true;
+    lastSectionsProps = null;
   });
 
   it("renders active user information and edit action", () => {
@@ -189,7 +210,7 @@ describe("UserDetail", () => {
       role: "admin",
       status: "active",
     });
-    mockMutateAsync.mockResolvedValueOnce({});
+    mockMutateAsync.mockResolvedValueOnce({ status: 200, body: { success: true } });
 
     const container = document.createElement("div");
     const root = createRoot(container);
@@ -207,6 +228,70 @@ describe("UserDetail", () => {
       body: {},
     });
     expect(notify.success).toHaveBeenCalled();
+
+    // Non-200 envelope must trigger notify.error, never false-positive notify.success.
+    mockMutateAsync.mockResolvedValueOnce({
+      status: 500,
+      body: { message: "Verify failed" },
+    });
+    await act(async () => {
+      verifyBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(notify.error).toHaveBeenCalledWith("Verify failed");
+
+    act(() => {
+      root.unmount();
+    });
+  });
+
+  it("gates canMessage by messaging.write permission and hides edit/restore for super_admin or missing users.manage", () => {
+    mockCan = (perm) => perm !== "messaging.write" && perm !== "users.manage";
+    const adminUser = normalizeWorkspaceUser({
+      id: "u-admin",
+      name: "Admin User",
+      email: "admin@test.com",
+      role: "admin",
+      status: "active",
+    });
+    const superUser = normalizeWorkspaceUser({
+      id: "u-super",
+      name: "Super User",
+      email: "super@test.com",
+      role: "super_admin",
+      status: "suspended",
+      deletedAt: "2026-09-01T12:00:00Z",
+    });
+
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <UserDetail
+          user={adminUser}
+          onClose={vi.fn()}
+          onEdit={vi.fn()}
+          canDelete
+          onRestore={vi.fn()}
+        />,
+      );
+    });
+    expect(lastSectionsProps?.canMessage).toBe(false);
+    expect(container.querySelector('[data-testid="edit-btn"]')).toBeNull();
+
+    mockCan = () => true;
+    act(() => {
+      root.render(
+        <UserDetail
+          user={superUser}
+          onClose={vi.fn()}
+          onEdit={vi.fn()}
+          canDelete
+          onRestore={vi.fn()}
+        />,
+      );
+    });
+    expect(container.querySelector('[data-testid="edit-btn"]')).toBeNull();
+    expect(container.querySelector('[data-testid="restore-btn"]')).toBeNull();
 
     act(() => {
       root.unmount();

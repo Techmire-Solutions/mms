@@ -37,7 +37,6 @@ import moduleAccessRoutes from "./tenant/moduleAccess.js";
 import tasksTenantRoutes from "@mms/mod-tasks/backend/tenant";
 import platformRoutes from "@mms/mod-platform/backend/platform/router";
 import { documentTemplatesRoutes } from "@mms/mod-documents/backend/tenant";
-import { tenantIamRoutes } from "@mms/mod-iam/backend/tenant";
 import { platformIamRoutes } from "@mms/mod-iam/backend/platform";
 import { platformAccountingRoutes } from "@mms/mod-accounting/backend/platform";
 import { tenantAccountingRoutes } from "@mms/mod-accounting/backend/tenant";
@@ -194,20 +193,10 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
     restBasePath: "/api/question-bank",
     register: questionBankRoutes,
   });
-  await app.register(async (scope) => {
-    scope.addHook("preHandler", authenticateTenant);
-    registerModuleAccess(scope, "users");
-  });
   await mountModuleDescriptor(app, {
     moduleKey: "users",
     restBasePath: "/api/users",
     register: usersRoutes,
-  });
-
-  await app.register(async (scope) => {
-    scope.addHook("preHandler", authenticateTenant);
-    registerModuleAccess(scope, "users");
-    await scope.register(tenantIamRoutes, { service: iamService });
   });
 
   await app.register(async (scope) => {

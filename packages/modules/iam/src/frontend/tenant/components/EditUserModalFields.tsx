@@ -1,8 +1,9 @@
 import React from "react";
-import type { UseFormReturn } from "react-hook-form";
+import { useWatch, type UseFormReturn } from "react-hook-form";
 import {
   USER_STATUS_VALUES,
   type EditWorkspaceUserInput,
+  type FieldDefinition,
   type SystemUser,
   type WorkspaceRole,
   type ModuleCustomField,
@@ -10,10 +11,8 @@ import {
 import { Alert } from "@mms/ui";
 import { Button } from "@mms/ui";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
+import { RegistryCustomFieldsGrid } from "@mms/fe-core/components/RegistryCustomFieldsGrid";
 import { Checkbox } from "@mms/ui";
-import { Input } from "@mms/ui";
-import { Textarea } from "@mms/ui";
-import { Label } from "@mms/ui";
 import ContactPicker from "../host/ContactPicker";
 import { FormControl, FormField, FormItem, FormLabel } from "@mms/ui/form";
 import { TranslatedFormMessage } from "@mms/fe-core/forms/TranslatedFormMessage";
@@ -43,9 +42,38 @@ export function EditUserModalFields({
 }: EditUserModalFieldsProps): React.JSX.Element {
   const { t } = useTranslation();
   const roleDisabled = !canManageThisUser || roleLockedByFaculty;
+  const watchedValues = useWatch({ control: form.control }) as Record<string, unknown>;
+  const registryFields: FieldDefinition[] = customFields
+    .filter((cf) => cf.showInForm !== false)
+    .map((cf, index) => ({
+      key: cf.id,
+      label: cf.label,
+      type: cf.type ?? "text",
+      enabled: true,
+      order: index,
+      options: cf.options,
+      placeholder: cf.placeholder,
+      required: cf.required,
+    }));
+  const customFieldErrors = Object.fromEntries(
+    customFields
+      .map((cf) => {
+        const msg = form.formState.errors[cf.id]?.message;
+        return typeof msg === "string" && msg ? [cf.id, msg] : null;
+      })
+      .filter((entry): entry is [string, string] => Boolean(entry)),
+  );
 
   return (
-    <form id={formId} noValidate className="space-y-4" onSubmit={onSubmit}>
+    <form
+      id={formId}
+      noValidate
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit(event);
+      }}
+    >
       {!canManageThisUser && (
         <Alert
           tone="destructive"
@@ -153,82 +181,22 @@ export function EditUserModalFields({
           </FormItem>
         )}
       />
-      {customFields.length > 0 && (
+      {registryFields.length > 0 && (
         <div className="space-y-3 pt-2 border-t border-border/50">
           <p className="text-xs font-bold text-foreground">{t("customFields.title")}</p>
-          {customFields.map((cf) => (
-            <FormField
-              key={cf.id}
-              control={form.control}
-              name={cf.id}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel htmlFor={`custom-field-${cf.id}`}>
-                    {cf.label}
-                    {cf.required ? <span aria-hidden> *</span> : null}
-                  </FormLabel>
-                  <FormControl>
-                    {cf.type === "textarea" ? (
-                      <Textarea
-                        id={`custom-field-${cf.id}`}
-                        name={field.name}
-                        value={String(field.value ?? "")}
-                        onChange={field.onChange}
-                        placeholder={cf.placeholder || cf.label}
-                        rows={2}
-                      />
-                    ) : cf.type === "select" ? (
-                      <FormSelect
-                        id={`custom-field-${cf.id}`}
-                        name={field.name}
-                        value={String(field.value ?? "")}
-                        onChange={field.onChange}
-                        placeholder={cf.placeholder || cf.label}
-                        options={(cf.options ?? []).map((option) => ({
-                          value: option,
-                          label: option,
-                        }))}
-                      />
-                    ) : cf.type === "boolean" ? (
-                      <div className="flex min-h-11 items-center gap-2">
-                        <Label htmlFor={`custom-field-${cf.id}`} className="sr-only">
-                          {cf.label}
-                        </Label>
-                        <Checkbox
-                          id={`custom-field-${cf.id}`}
-                          checked={Boolean(field.value)}
-                          onCheckedChange={(checked) => field.onChange(Boolean(checked))}
-                        />
-                      </div>
-                    ) : (
-                      <Input
-                        id={`custom-field-${cf.id}`}
-                        name={field.name}
-                        type={
-                          cf.type === "date"
-                            ? "date"
-                            : cf.type === "email"
-                              ? "email"
-                              : cf.type === "url"
-                                ? "url"
-                                : "text"
-                        }
-                        {...(cf.type === "number"
-                          ? { inputMode: "decimal" as const, min: cf.min, max: cf.max }
-                          : {})}
-                        value={String(field.value ?? "")}
-                        onChange={field.onChange}
-                        placeholder={cf.placeholder || cf.label}
-                      />
-                    )}
-                  </FormControl>
-                  <TranslatedFormMessage
-                    messageKey={form.formState.errors[cf.id]?.message as string}
-                  />
-                </FormItem>
-              )}
-            />
-          ))}
+          <RegistryCustomFieldsGrid
+            fields={registryFields}
+            values={watchedValues}
+            errors={customFieldErrors}
+            idPrefix="custom-field"
+            className="grid grid-cols-1 gap-4"
+            onChange={(key, value) =>
+              form.setValue(key as keyof EditWorkspaceUserInput & string, value as never, {
+                shouldDirty: true,
+                shouldValidate: false,
+              })
+            }
+          />
         </div>
       )}
     </form>

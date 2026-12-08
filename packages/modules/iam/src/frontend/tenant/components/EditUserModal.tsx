@@ -138,8 +138,19 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
     const name = contact ? (toTitleCase(contact.name.trim()) as string) : user.name;
     const email = contact ? (getPrimaryEmail(contact) || "").toLowerCase() : user.email;
     const phone = contact ? getPrimaryPhone(contact) || "" : user.phone || "";
+    // Setup custom fields travel as one validated map (`customFields`). A stored
+    // value is always sent so clearing it persists; a never-stored field is only
+    // sent once the admin actually enters something (no invented defaults).
     const customFieldValues = Object.fromEntries(
-      customFields.map((cf: ModuleCustomField) => [cf.id, values[cf.id] ?? user[cf.id] ?? ""]),
+      customFields
+        .map((cf: ModuleCustomField): [string, string] | null => {
+          const raw = values[cf.id] ?? user[cf.id] ?? "";
+          const value = raw === undefined || raw === null ? "" : String(raw);
+          const wasStored = user[cf.id] !== undefined && user[cf.id] !== null;
+          if (!value && !wasStored) return null;
+          return [cf.id, value];
+        })
+        .filter((entry: [string, string] | null): entry is [string, string] => entry !== null),
     );
 
     setServerError(null);
@@ -155,7 +166,8 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
         status: values.status,
         twoFactorEnabled: values.twoFactorEnabled,
         avatarInitials: getInitials(name),
-        ...customFieldValues,
+        ...(Object.keys(customFieldValues).length > 0 ? { customFields: customFieldValues } : {}),
+        ...(user.updatedAt ? { expectedUpdatedAt: user.updatedAt } : {}),
       });
       onClose();
     } catch (error: unknown) {
@@ -170,13 +182,30 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
           });
         }
       }
+      const status =
+        typeof error === "object" && error !== null && "status" in error
+          ? (error as { status?: unknown }).status
+          : undefined;
+      if (status === 409) {
+        const conflictMsg =
+          mapped.message &&
+          mapped.message.trim() &&
+          mapped.message.trim().toLowerCase() !== "conflict"
+            ? mapped.message
+            : t("users.conflictModified");
+        setServerError(conflictMsg);
+        return;
+      }
       setServerError(mapped.message ?? t("errors.module.description"));
     } finally {
       setSubmitting(false);
     }
   });
 
-  const handleSave = (): Promise<void | undefined> => guardSave(() => submitUser());
+  const handleSave = (event?: React.BaseSyntheticEvent): Promise<void> => {
+    event?.preventDefault();
+    return guardSave(() => submitUser(event)).then(() => undefined);
+  };
 
   return (
     <FormModal
@@ -188,6 +217,11 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps): Re
       error={serverError ?? (firstZodFieldError(form.formState.errors, t) || undefined)}
       cancelLabel={t("users.cancel")}
       saveLabel={t("users.saveChanges")}
+      isDirty={form.formState.isDirty}
+      discardUnsavedTitle={t("settings.unsavedChanges")}
+      discardUnsavedDescription={t("common.discardUnsavedDescription")}
+      discardConfirmLabel={t("common.yes")}
+      discardCancelLabel={t("common.cancel")}
       onSave={() => {
         void handleSave();
       }}

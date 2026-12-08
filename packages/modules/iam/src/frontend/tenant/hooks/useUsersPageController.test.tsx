@@ -61,9 +61,7 @@ vi.mock("./useUsersApi", () => ({
     data: [{ id: "u1", name: "User 1", email: "u1@test.com", role: "teacher" }],
     isLoading: false,
   }),
-  useUsersMutations: () => ({
-    logExportAudit: vi.fn(),
-  }),
+  useUsersMutations: () => ({}),
 }));
 
 vi.mock("./useUsersListQueries", () => ({

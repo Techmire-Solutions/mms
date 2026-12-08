@@ -83,10 +83,10 @@ describe("moduleCommandMetrics", () => {
 
   it("computes users metrics breakdown correctly", () => {
     const users = [
-      { status: "active", role: "admin", twoFactorEnabled: true, activeSessions: 2 },
-      { status: "active", role: "staff", twoFactorEnabled: false, activeSessions: 1 },
-      { status: "suspended", role: "admin", twoFactorEnabled: true, activeSessions: 0 },
-      { status: "active", role: "super_admin", twoFactorEnabled: false, activeSessions: 0 },
+      { status: "active", role: "admin", twoFactorEnabled: true },
+      { status: "active", role: "staff", twoFactorEnabled: false },
+      { status: "suspended", role: "admin", twoFactorEnabled: true },
+      { status: "active", role: "super_admin", twoFactorEnabled: false },
     ];
 
     const metrics = computeUsersCommandMetrics(users);
@@ -95,6 +95,7 @@ describe("moduleCommandMetrics", () => {
     expect(metrics.suspended).toBe(1);
     expect(metrics.admins).toBe(3);
     expect(metrics.twoFaEnabled).toBe(2);
-    expect(metrics.activeSessions).toBe(3);
+    // Sessions live in the auth store, so the snapshot deliberately has no such field.
+    expect(metrics).not.toHaveProperty("activeSessions");
   });
 });

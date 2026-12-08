@@ -11,16 +11,19 @@ import { useRolesPermissionsController } from "../hooks/useRolesPermissionsContr
 import { Badge } from "@mms/ui";
 
 export interface RolesPermissionsProps {
+  readOnly?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
   onRegisterDiscard?: (discard: () => void) => void;
 }
 
 export function RolesPermissions({
+  readOnly = false,
   onDirtyChange,
   onRegisterDiscard,
 }: RolesPermissionsProps = {}): React.JSX.Element {
   const {
     t,
+    saving,
     isAdmin,
     isSuperAdmin,
     canManageDisplayRole,
@@ -43,11 +46,11 @@ export function RolesPermissions({
     handleSave,
     savePermissionDraft,
     editTitle,
-  } = useRolesPermissionsController();
+  } = useRolesPermissionsController({ readOnly });
 
   useEffect(() => {
-    onDirtyChange?.(permDirty);
-  }, [permDirty, onDirtyChange]);
+    onDirtyChange?.(readOnly ? false : permDirty);
+  }, [permDirty, readOnly, onDirtyChange]);
 
   useEffect(() => {
     onRegisterDiscard?.(resetPermDraft);
@@ -62,7 +65,7 @@ export function RolesPermissions({
         <RolesListSidebar
           roles={roles}
           displayRole={displayRole}
-          isAdmin={isAdmin}
+          isAdmin={isAdmin && !readOnly}
           requestSelectRole={requestSelectRole}
           requestEditRole={requestEditRole}
           t={t}
@@ -88,7 +91,7 @@ export function RolesPermissions({
                     </Badge>
                   ) : null}
                 </div>
-                {canManageDisplayRole ? (
+                {canManageDisplayRole && !readOnly ? (
                   <div className="flex items-center gap-2">
                     {permDirty ? (
                       <Badge as="span" tone="warning" size="sm">
@@ -99,7 +102,7 @@ export function RolesPermissions({
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={!permDirty}
+                      disabled={!permDirty || saving}
                       onClick={resetPermDraft}
                     >
                       {t("users.permissions.resetPermissions")}
@@ -107,7 +110,8 @@ export function RolesPermissions({
                     <Button
                       type="button"
                       size="sm"
-                      disabled={!permDirty}
+                      disabled={!permDirty || saving}
+                      loading={saving}
                       onClick={savePermissionDraft}
                     >
                       {t("users.permissions.savePermissions")}
@@ -115,7 +119,7 @@ export function RolesPermissions({
                   </div>
                 ) : null}
               </div>
-              {canManageDisplayRole ? (
+              {canManageDisplayRole && !readOnly ? (
                 <p className="text-xs text-muted-foreground">{t("users.permissions.editHint")}</p>
               ) : displayRole.id === "super_admin" ? (
                 <p className="text-xs text-muted-foreground">
@@ -125,7 +129,7 @@ export function RolesPermissions({
               <PermissionMatrix
                 modules={visibleModules}
                 perms={permDraft}
-                readOnly={!canManageDisplayRole}
+                readOnly={readOnly || !canManageDisplayRole}
                 onToggle={togglePermDraft}
                 onSelectAll={selectAllDraft}
                 onClearAll={clearAllDraft}
@@ -135,15 +139,17 @@ export function RolesPermissions({
         </div>
       </div>
 
-      <RoleFormModal
-        open={!!editing}
-        onClose={closeRoleForm}
-        title={editTitle}
-        role={editing === "new" ? null : editing}
-        visibleModules={visibleModules}
-        existingRoles={roles}
-        onSave={handleSave}
-      />
+      {!readOnly ? (
+        <RoleFormModal
+          open={!!editing}
+          onClose={closeRoleForm}
+          title={editTitle}
+          role={editing === "new" ? null : editing}
+          visibleModules={visibleModules}
+          existingRoles={roles}
+          onSave={handleSave}
+        />
+      ) : null}
 
       <ConfirmAlertDialog
         open={pendingMatrixLeave !== null}

@@ -34,6 +34,7 @@ vi.mock("@mms/fe-core/notify", () => ({
     success: vi.fn(),
     error: vi.fn(),
     warning: vi.fn(),
+    archivedWithUndo: vi.fn(),
   },
 }));
 
@@ -74,7 +75,7 @@ describe("useUsersPageActions", () => {
     status: "active",
   });
 
-  it("handles single delete and restore operations", async () => {
+  it("handles single delete with undo toast, restore, and 409 conflict copy", async () => {
     mockDeleteUser.mutateAsync.mockResolvedValueOnce(undefined);
     mockRestoreUser.mutateAsync.mockResolvedValueOnce(undefined);
 
@@ -82,11 +83,25 @@ describe("useUsersPageActions", () => {
 
     await result.current.handleDeleteUser("u1");
     expect(mockDeleteUser.mutateAsync).toHaveBeenCalledWith("u1");
-    expect(notify.success).toHaveBeenCalledWith("users.trash.deleted");
+    expect(notify.archivedWithUndo).toHaveBeenCalledWith(
+      "users.trash.deleted",
+      expect.any(Function),
+      expect.objectContaining({ undoLabel: "common.undo" }),
+    );
 
-    await result.current.handleRestoreUser("u1");
+    const undoFn = vi.mocked(notify.archivedWithUndo).mock.calls[0]?.[1];
+    await undoFn?.();
     expect(mockRestoreUser.mutateAsync).toHaveBeenCalledWith("u1");
     expect(notify.success).toHaveBeenCalledWith("users.trash.restored");
+
+    mockRestoreUser.mutateAsync.mockRejectedValueOnce(
+      Object.assign(new Error("duplicate key"), { status: 409 }),
+    );
+    const ok = await result.current.handleRestoreUser("u2");
+    expect(ok).toBe(false);
+    expect(notify.error).toHaveBeenCalledWith("users.trash.restoreConflictTitle", {
+      description: "users.trash.restoreConflictDesc",
+    });
 
     unmount();
   });
@@ -123,10 +138,14 @@ describe("useUsersPageActions", () => {
     unmount();
   });
 
-  it("handles save edit, invite, and create user mutations", async () => {
+  it("handles save edit, invite, and create user mutations and warns when invite email fails", async () => {
     mockUpdateUser.mutateAsync.mockResolvedValueOnce({});
-    mockInviteUser.mutateAsync.mockResolvedValueOnce({});
-    mockCreateUser.mutateAsync.mockResolvedValueOnce({});
+    mockInviteUser.mutateAsync.mockResolvedValueOnce({ user: sampleUser, inviteEmailSent: true });
+    mockCreateUser.mutateAsync.mockResolvedValueOnce({
+      user: sampleUser,
+      inviteEmailSent: false,
+      inviteEmailError: "SMTP unavailable",
+    });
 
     const { result, unmount } = renderTestHook(() => useUsersPageActions({ t }));
 
@@ -143,7 +162,9 @@ describe("useUsersPageActions", () => {
 
     await result.current.handleAddUser(sampleUser);
     expect(mockCreateUser.mutateAsync).toHaveBeenCalledWith(sampleUser);
-    expect(notify.success).toHaveBeenCalledWith("users.addSuccessTitle");
+    expect(notify.warning).toHaveBeenCalledWith("users.inviteEmailFailedTitle", {
+      description: "SMTP unavailable",
+    });
 
     unmount();
   });

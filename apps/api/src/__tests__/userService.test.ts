@@ -4,8 +4,11 @@ import type { Contact } from "@mms/contracts";
 
 const mockListTenantUsers = vi.fn();
 const mockFindTenantUserById = vi.fn();
+const mockFindTenantUserByLoginEmail = vi.fn();
 const mockReplaceTenantUsers = vi.fn();
 const mockUpsertTenantUserRow = vi.fn();
+const mockInsertTenantUserRow = vi.fn();
+const mockUpdateTenantUserRowById = vi.fn();
 const mockGetCollection = vi.fn();
 const mockSaveCollection = vi.fn();
 const mockHashPassword = vi.fn();
@@ -15,8 +18,11 @@ const mockGetRequestTenant = vi.fn();
 vi.mock("@mms/mod-iam/backend/tenant/repository", () => ({
   listTenantUsersByWorkspace: (...args: unknown[]) => mockListTenantUsers(...args),
   findTenantUserRowById: (...args: unknown[]) => mockFindTenantUserById(...args),
+  findTenantUserByLoginEmail: (...args: unknown[]) => mockFindTenantUserByLoginEmail(...args),
   replaceTenantUsersForWorkspace: (...args: unknown[]) => mockReplaceTenantUsers(...args),
   upsertTenantUserRow: (...args: unknown[]) => mockUpsertTenantUserRow(...args),
+  insertTenantUserRow: (...args: unknown[]) => mockInsertTenantUserRow(...args),
+  updateTenantUserRowById: (...args: unknown[]) => mockUpdateTenantUserRowById(...args),
   // The real signature is (workspaceSubdomain, users); the workspace is
   // authoritative and is asserted via the per-row payload's workspaceSubdomain.
   upsertTenantUsersBatch: vi.fn(async (_workspaceSubdomain: string, users: unknown[]) => {
@@ -64,6 +70,7 @@ vi.mock("../services/globalSettingsService.js", async (importOriginal) => ({
 }));
 
 import { changeTenantUserPassword, validateCredentials } from "../services/auth/userService.js";
+import { asAuthUser } from "../services/auth/userServiceShared.js";
 
 describe("userService", () => {
   beforeEach(() => {
@@ -71,6 +78,8 @@ describe("userService", () => {
     mockHashPassword.mockImplementation(async (password: string) => `hashed:${password}`);
     mockVerifyPassword.mockResolvedValue(true);
     mockGetRequestTenant.mockReturnValue("dar-ul-quran");
+    mockFindTenantUserByLoginEmail.mockResolvedValue(null);
+    mockUpdateTenantUserRowById.mockResolvedValue({ status: "updated", row: {} });
     vi.mocked(loadContactsByIds).mockResolvedValue([]);
   });
 
@@ -135,29 +144,64 @@ describe("userService", () => {
   });
 
   it("clears the forced password change flag after changing the password", async () => {
-    mockListTenantUsers.mockResolvedValue([
-      {
-        id: "teacher-1",
-        name: "Teacher User",
-        email: "teacher@workspace.local",
-        loginEmail: "teacher@workspace.local",
-        role: "teacher",
-        workspaceSubdomain: "dar-ul-quran",
-        passwordHash: "old-hash",
-        mustChangePassword: true,
-        createdAt: "2026-01-01T00:00:00.000Z",
-      },
-    ]);
+    mockFindTenantUserById.mockResolvedValue({
+      id: "teacher-1",
+      name: "Teacher User",
+      email: "teacher@workspace.local",
+      loginEmail: "teacher@workspace.local",
+      role: "teacher",
+      workspaceSubdomain: "dar-ul-quran",
+      passwordHash: "old-hash",
+      mustChangePassword: true,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
 
     await changeTenantUserPassword("teacher-1", "OldTemp123!", "NewTeacher123!");
 
     expect(mockVerifyPassword).toHaveBeenCalledWith("OldTemp123!", "old-hash");
     expect(mockHashPassword).toHaveBeenCalledWith("NewTeacher123!");
-    const savedUsers = mockUpsertTenantUserRow.mock.calls.map((call) => call[0]);
-    expect(savedUsers[0]).toMatchObject({
-      id: "teacher-1",
-      passwordHash: "hashed:NewTeacher123!",
-      mustChangePassword: false,
-    });
+    expect(mockUpdateTenantUserRowById).toHaveBeenCalledWith(
+      "dar-ul-quran",
+      "teacher-1",
+      expect.objectContaining({
+        passwordHash: "hashed:NewTeacher123!",
+        mustChangePassword: false,
+      }),
+    );
+  });
+});
+
+describe("asAuthUser temporary role expiry", () => {
+  const baseRow = {
+    id: "u-expiring",
+    name: "Visiting Registrar",
+    loginEmail: "registrar@workspace.local",
+    email: "registrar@workspace.local",
+    role: "registrar",
+    status: "active",
+    workspaceSubdomain: "dar-ul-quran",
+    passwordHash: "salt:hash",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  };
+
+  it("refuses to authenticate an account whose temporary role has ended", () => {
+    expect(
+      asAuthUser({
+        ...baseRow,
+        temporaryRole: true,
+        roleExpiry: "2020-01-01T23:59:59.999Z",
+      } as never),
+    ).toBeNull();
+  });
+
+  it("accepts an account whose temporary role is still running", () => {
+    const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const user = asAuthUser({ ...baseRow, temporaryRole: true, roleExpiry: future } as never);
+    expect(user).not.toBeNull();
+    expect(user?.role).toBe("registrar");
+  });
+
+  it("ignores a corrupted expiry rather than locking the account out", () => {
+    expect(asAuthUser({ ...baseRow, roleExpiry: "not-a-date" } as never)).not.toBeNull();
   });
 });

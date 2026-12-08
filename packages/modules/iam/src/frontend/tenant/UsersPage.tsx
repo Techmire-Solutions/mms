@@ -1,18 +1,21 @@
 import React, { Suspense } from "react";
-import { UserCog, Download, Mail, Plus, Upload } from "lucide-react";
+import { UserCog } from "lucide-react";
 import { ModulePageShell } from "@mms/fe-core/components/ModulePageShell";
+import { ModuleTrashConfirmDialogs } from "@mms/fe-core/components/ModuleTrashConfirmDialogs";
 import { ResponsiveAccordionTabs } from "@mms/fe-core/components/ResponsiveAccordionTabs";
-import { Button } from "@mms/ui";
 import { UsersModalLayer } from "./components/UsersModalLayer";
+import { UsersPageHeaderActions } from "./components/UsersPageHeaderActions";
 import { UsersCsvImportDialog } from "./components/UsersCsvImportDialog";
 import { UsersWorkTier } from "./components/UsersWorkTier";
 import { UsersCommandMetrics } from "./components/UsersCommandMetrics";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 import { CardSkeleton } from "@mms/ui";
 import { useUsersPageController } from "./hooks/useUsersPageController";
+import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
+import { useUnsavedChangesGuard } from "@mms/fe-core/hooks/useUnsavedChangesGuard";
 
 const UsersReportsTier = React.lazy(() =>
-  import("./host/ReportDataGridContainer").then((m) => ({ default: m.ReportDataGridContainer })),
+  import("./host/ModuleReportsTier").then((m) => ({ default: m.ModuleReportsTier })),
 );
 
 const UsersSetupTier = React.lazy(() =>
@@ -28,6 +31,20 @@ export default function UsersPage(): React.JSX.Element {
   const controller = useUsersPageController();
 
   const [importOpen, setImportOpen] = React.useState(false);
+  // A Setup draft must not disappear because someone clicked Work or Reports:
+  // the tier switch is intercepted with the same discard dialog its sub-tabs use.
+  const [setupDirty, setSetupDirty] = React.useState(false);
+  const [pendingTier, setPendingTier] = React.useState<string | null>(null);
+  const discardSetupDrafts = React.useRef<() => void>(() => {});
+  useUnsavedChangesGuard({ isDirty: setupDirty, message: controller.t("settings.unsavedChanges") });
+
+  const handleTierChange = (next: string): void => {
+    if (controller.effectiveTab === "setup" && next !== "setup" && setupDirty) {
+      setPendingTier(next);
+      return;
+    }
+    controller.setActiveTab(next);
+  };
 
   return (
     <ModulePageShell
@@ -37,34 +54,18 @@ export default function UsersPage(): React.JSX.Element {
       headerTitle={controller.t("page.users.title")}
       headerSubtitle={controller.t("page.users.subtitle")}
       headerActions={
-        controller.effectiveTab === "work" && controller.effectiveSubTab === "users" ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {controller.canExport ? (
-              <Button
-                variant="ghost"
-                icon={Download}
-                onClick={() => {
-                  void controller.handleExportCSV();
-                }}
-              >
-                {controller.t("users.exportCsv")}
-              </Button>
-            ) : null}
-            {controller.canWrite && !controller.showDeleted ? (
-              <>
-                <Button variant="outline" icon={Upload} onClick={() => setImportOpen(true)}>
-                  {controller.t("common.import")}
-                </Button>
-                <Button variant="outline" icon={Mail} onClick={controller.onInviteUser}>
-                  {controller.t("users.invite")}
-                </Button>
-                <Button variant="primary" icon={Plus} onClick={controller.onAddUser}>
-                  {controller.t("users.add")}
-                </Button>
-              </>
-            ) : null}
-          </div>
-        ) : undefined
+        <UsersPageHeaderActions
+          visible={controller.effectiveTab === "work" && controller.effectiveSubTab === "users"}
+          canExport={controller.canExport}
+          canWrite={controller.canWrite}
+          canCreateUsers={controller.canCreateUsers}
+          showDeleted={controller.showDeleted}
+          onExportCSV={controller.handleExportCSV}
+          onOpenImport={() => setImportOpen(true)}
+          onInviteUser={controller.onInviteUser}
+          onAddUser={controller.onAddUser}
+          t={controller.t}
+        />
       }
       metricsStrip={
         <UsersCommandMetrics
@@ -75,7 +76,7 @@ export default function UsersPage(): React.JSX.Element {
       <ResponsiveAccordionTabs
         tabs={controller.visibleTopTabs}
         activeTab={controller.effectiveTab}
-        onTabChange={controller.setActiveTab}
+        onTabChange={handleTierChange}
         hideWhenSingle
         panelIdPrefix="users-tab"
       >
@@ -92,6 +93,8 @@ export default function UsersPage(): React.JSX.Element {
                 activeTab={controller.effectiveConfigTab}
                 canEditSetup={controller.canEditSetup}
                 onTabChange={controller.setConfigSubTab}
+                onSetupDirtyChange={setSetupDirty}
+                registerDiscardAll={discardSetupDrafts}
               />
             </Suspense>
           )}
@@ -104,10 +107,31 @@ export default function UsersPage(): React.JSX.Element {
       </ResponsiveAccordionTabs>
 
       <UsersModalLayer {...controller.modalLayerProps} />
+      {controller.trashDialogProps ? (
+        <ModuleTrashConfirmDialogs {...controller.trashDialogProps} />
+      ) : null}
       <UsersCsvImportDialog
         open={importOpen}
         onClose={() => setImportOpen(false)}
         canWrite={controller.canWrite}
+      />
+      <ConfirmAlertDialog
+        open={pendingTier !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingTier(null);
+        }}
+        title={controller.t("settings.unsavedChanges")}
+        description={controller.t("common.discardUnsavedDescription")}
+        confirmLabel={controller.t("common.yes")}
+        cancelLabel={controller.t("common.cancel")}
+        destructive
+        onConfirm={() => {
+          discardSetupDrafts.current();
+          setSetupDirty(false);
+          const next = pendingTier;
+          setPendingTier(null);
+          if (next) controller.setActiveTab(next);
+        }}
       />
     </ModulePageShell>
   );

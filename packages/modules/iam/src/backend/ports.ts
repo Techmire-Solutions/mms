@@ -1,52 +1,10 @@
-import type {
-  CreateWorkspaceUserInput,
-  EditWorkspaceUserInput,
-  InviteWorkspaceUserInput,
-  PlatformUserProfile,
-  WorkspaceRole,
-  WorkspaceUser,
-} from "@mms/contracts";
+import type { PlatformUserProfile } from "@mms/contracts";
 import type {
   IamMemberSummary,
   IamPlatformActor,
-  IamTenantContext,
   PlatformIamOrgResult,
   PlatformIamUserResult,
 } from "../shared/types.js";
-
-export interface TenantMemberPage {
-  users: WorkspaceUser[];
-  total: number;
-  page: number;
-  limit: number;
-  hasMore: boolean;
-}
-
-export interface TenantIamPort {
-  listMembers(ctx: IamTenantContext, query: Record<string, unknown>): Promise<TenantMemberPage>;
-  inviteMember(
-    ctx: IamTenantContext,
-    input: InviteWorkspaceUserInput,
-  ): Promise<{ user: WorkspaceUser; inviteEmailSent?: boolean; inviteEmailError?: string }>;
-  createMember(
-    ctx: IamTenantContext,
-    input: CreateWorkspaceUserInput,
-  ): Promise<{ user: WorkspaceUser; inviteEmailSent?: boolean; inviteEmailError?: string }>;
-  updateMember(
-    ctx: IamTenantContext,
-    id: string,
-    input: Partial<EditWorkspaceUserInput>,
-  ): Promise<WorkspaceUser>;
-  removeMember(ctx: IamTenantContext, id: string): Promise<boolean>;
-  restoreMember(ctx: IamTenantContext, id: string): Promise<boolean>;
-  resetMemberPassword(
-    ctx: IamTenantContext,
-    id: string,
-    temporaryPassword: string,
-  ): Promise<boolean>;
-  loadMembers(ctx: IamTenantContext): Promise<IamMemberSummary[]>;
-  listRoles(ctx: IamTenantContext): Promise<WorkspaceRole[]>;
-}
 
 export interface PlatformIamPort {
   verifyActorPassword(actorId: string, password: string): Promise<boolean>;
@@ -95,7 +53,6 @@ export interface IamAuditPort {
 }
 
 export interface IamPorts {
-  tenant: TenantIamPort;
   platform: PlatformIamPort;
   audit: IamAuditPort;
 }

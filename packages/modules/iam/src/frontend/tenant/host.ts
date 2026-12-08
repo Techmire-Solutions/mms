@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import type { ComponentType } from "react";
 
-export type IamHostHook = (...args: any[]) => any;
+export type IamHostHook = (...args: never[]) => unknown;
 
 /** App-bound surface for the IAM tenant (users) feature. */
 export interface IamHostValue {
@@ -16,10 +16,11 @@ export interface IamHostValue {
   useContactById: IamHostHook;
   useUsersContractVerifyEmail: IamHostHook;
   useTenantProfile: IamHostHook;
-  reportDateUtils: { calculateReportDateRange: (...args: any[]) => any };
-  ContactPicker: ComponentType<any>;
-  TenantMessageComposerLauncher: ComponentType<any>;
-  ReportDataGridContainer: ComponentType<any>;
+  reportDateUtils: { calculateReportDateRange: (...args: never[]) => unknown };
+  ContactPicker: ComponentType<Record<string, unknown>>;
+  TenantMessageComposerLauncher: ComponentType<Record<string, unknown>>;
+  ReportDataGridContainer: ComponentType<Record<string, unknown>>;
+  ModuleReportsTier: ComponentType<{ category: string }>;
 }
 
 let configured: IamHostValue | null = null;
@@ -39,7 +40,19 @@ export function getIamHost(): IamHostValue {
 const T = () => null;
 const allow = () => true;
 const TEST_HOST: IamHostValue = {
-  usePermissions: () => ({ can: allow, permissions: [] }),
+  usePermissions: () => ({
+    role: "admin",
+    can: allow,
+    canAny: allow,
+    canAll: allow,
+    isSuperAdmin: false,
+    isAdmin: true,
+    canAccessRolesAndPermissions: true,
+    canManageRole: allow,
+    canAssignRole: allow,
+    canManageUser: allow,
+    permissions: [],
+  }),
   useModulePermissions: () => ({ canRead: true, canWrite: true, canManage: true, canDelete: true }),
   useWorkspaceRoles: () => [
     { id: "admin", name: "Admin", description: "" },
@@ -64,4 +77,6 @@ const TEST_HOST: IamHostValue = {
   TenantMessageComposerLauncher: T,
   ReportDataGridContainer: ({ children }: { children?: unknown }) =>
     createElement("div", { "data-testid": "report-grid" }, children as never),
+  ModuleReportsTier: ({ category }: { category: string }) =>
+    createElement("div", { "data-testid": "module-reports-tier", "data-category": category }),
 };

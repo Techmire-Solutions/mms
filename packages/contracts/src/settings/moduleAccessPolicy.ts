@@ -21,7 +21,7 @@ import { USERS_MODULE_MANIFEST } from "../auth/usersModuleManifest.js";
 
 /** Action a request or UI entry point performs inside a module. */
 export type ModulePermissionAction =
-  "read" | "write" | "manage" | "delete" | "export" | "setupWrite" | "post";
+  "read" | "write" | "manage" | "delete" | "export" | "setupView" | "setupWrite" | "post";
 /**
  * `availability` checks grant + enablement only, for routes whose handler owns a
  * finer permission rule (self-service edits, personal preferences).
@@ -65,6 +65,7 @@ interface ModulePermissionSource {
     /** Draft ⇄ posted boundary for modules with an approval step (accounting). */
     readonly post?: Permission;
     readonly export?: Permission;
+    readonly setupView?: Permission;
     readonly setupWrite: Permission;
   };
 }
@@ -133,6 +134,8 @@ export function getModuleActionPermission(
       return p.delete ?? write;
     case "export":
       return p.export ?? read;
+    case "setupView":
+      return p.setupView ?? p.setupWrite;
     case "setupWrite":
       return p.setupWrite;
   }

@@ -35,11 +35,26 @@ export function ActivityLogs({ logs, users, columnLayout }: ActivityLogsProps): 
   );
 
   const baseFilteredLogs = useMemo(() => {
+    const fromTime = dateFrom ? Date.parse(`${dateFrom}T00:00:00.000Z`) : Number.NaN;
+    const toTime = dateTo ? Date.parse(`${dateTo}T23:59:59.999Z`) : Number.NaN;
     return logs.filter((log) => {
       if (userFilter !== "all" && log.userId !== userFilter) return false;
       if (actionFilter !== "all" && log.action !== actionFilter) return false;
-      if (dateFrom && log.ts < dateFrom) return false;
-      if (dateTo && log.ts > `${dateTo}T23:59:59`) return false;
+      const logTime = Date.parse(log.ts);
+      if (dateFrom) {
+        if (Number.isFinite(logTime) && Number.isFinite(fromTime)) {
+          if (logTime < fromTime) return false;
+        } else if (log.ts < dateFrom) {
+          return false;
+        }
+      }
+      if (dateTo) {
+        if (Number.isFinite(logTime) && Number.isFinite(toTime)) {
+          if (logTime > toTime) return false;
+        } else if (log.ts > `${dateTo}T23:59:59.999Z`) {
+          return false;
+        }
+      }
       return true;
     });
   }, [logs, userFilter, actionFilter, dateFrom, dateTo]);
@@ -103,6 +118,7 @@ export function ActivityLogs({ logs, users, columnLayout }: ActivityLogsProps): 
 
       <ActivityLogsList
         paginated={paginated}
+        filteredLogs={filtered}
         filteredCount={filtered.length}
         page={page}
         pageSize={PAGE_SIZE}

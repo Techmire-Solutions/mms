@@ -2,13 +2,9 @@ import { useState } from "react";
 import { type UsersSettings } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { notify } from "@mms/fe-core/notify";
+import { useSubmitGuard } from "@mms/fe-core/forms/useSubmitGuard";
 
-const PREF_KEYS = [
-  "allowSelfRegistration",
-  "requireEmailVerification",
-  "defaultViewLayout",
-  "workspaceRoles",
-] as const;
+const PREF_KEYS = ["requireEmailVerification", "defaultViewLayout"] as const;
 
 /** Users Setup save + dirty detection (§7 await / dirty). */
 export function useUsersSetupSaveActions({
@@ -24,6 +20,7 @@ export function useUsersSetupSaveActions({
 }) {
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
+  const guardSave = useSubmitGuard();
 
   const isPrefsDirty = (() => {
     return PREF_KEYS.some(
@@ -34,19 +31,30 @@ export function useUsersSetupSaveActions({
   })();
 
   const handleSave = async (): Promise<void> => {
-    if (!isPrefsDirty || saving) return;
-    setSaving(true);
-    try {
-      await saveSettingsAsync();
-      notify.success(t("users.settingsSaved"), { description: t("users.settingsSavedDesc") });
-      setSaved(true);
-    } catch (error) {
-      notify.error(t("errors.module.title"), {
-        description: error instanceof Error ? error.message : t("errors.module.description"),
-      });
-    } finally {
-      setSaving(false);
-    }
+    await guardSave(async () => {
+      if (!isPrefsDirty || saving) return;
+      setSaving(true);
+      try {
+        await saveSettingsAsync();
+        notify.success(t("users.settingsSaved"), { description: t("users.settingsSavedDesc") });
+        setSaved(true);
+      } catch (error) {
+        const status =
+          typeof error === "object" && error !== null && "status" in error
+            ? (error as { status?: unknown }).status
+            : undefined;
+        notify.error(status === 409 ? t("users.conflictModified") : t("errors.module.title"), {
+          description:
+            status === 409
+              ? undefined
+              : error instanceof Error
+                ? error.message
+                : t("errors.module.description"),
+        });
+      } finally {
+        setSaving(false);
+      }
+    });
   };
 
   return {

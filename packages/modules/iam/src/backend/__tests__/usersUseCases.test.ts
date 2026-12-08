@@ -32,14 +32,17 @@ function createFakeRepo(): UsersRepository {
       suspended: 0,
       admins: 1,
       twoFaEnabled: 1,
-      activeSessions: 2,
     }),
     listTenantUsersByIds: vi.fn().mockResolvedValue([]),
     findTenantUserRowById: vi.fn().mockResolvedValue(null),
+    findTenantUserByLoginEmail: vi.fn().mockResolvedValue(null),
+    insertTenantUserRow: vi.fn().mockResolvedValue(undefined),
+    updateTenantUserRowById: vi.fn().mockResolvedValue({ status: "updated" }),
     softDeleteTenantUserRow: vi.fn().mockResolvedValue(true),
     restoreTenantUserRow: vi.fn().mockResolvedValue(true),
     verifyTenantUserEmailRow: vi.fn().mockResolvedValue(true),
     resetTenantUserPasswordRow: vi.fn().mockResolvedValue(true),
+    listTenantUsersDueRoleExpiry: vi.fn().mockResolvedValue([]),
     listActivityLogsByWorkspace: vi.fn().mockResolvedValue([]),
     findActivityLogById: vi.fn().mockResolvedValue(null),
     findActivityLogsByIds: vi.fn().mockResolvedValue([]),
@@ -77,7 +80,9 @@ describe("users use-cases (DI with fake repository)", () => {
     expect(await runWithTenant("demo", () => useCases.loadUserById(""))).toBeNull();
     expect(await runWithTenant("demo", () => useCases.loadUserById("   "))).toBeNull();
     expect(await runWithTenant("demo", () => useCases.loadUserById("usr_missing"))).toBeNull();
-    expect(repo.listTenantUsersByIds).toHaveBeenCalledWith("demo", ["usr_missing"]);
+    expect(repo.listTenantUsersByIds).toHaveBeenCalledWith("demo", ["usr_missing"], {
+      includeDeleted: false,
+    });
   });
 
   it("loadUserById filters soft-deleted user unless includeDeleted is true", async () => {
@@ -147,13 +152,18 @@ describe("users use-cases (DI with fake repository)", () => {
     const activeList = await runWithTenant("demo", () =>
       useCases.loadUsersByIds(["usr_1 ", "usr_2", "usr_1"]),
     );
-    expect(repo.listTenantUsersByIds).toHaveBeenCalledWith("demo", ["usr_1", "usr_2"]);
+    expect(repo.listTenantUsersByIds).toHaveBeenCalledWith("demo", ["usr_1", "usr_2"], {
+      includeDeleted: false,
+    });
     expect(activeList).toHaveLength(1);
     expect(activeList[0]?.id).toBe("usr_1");
 
     const allList = await runWithTenant("demo", () =>
       useCases.loadUsersByIds(["usr_1", "usr_2"], true),
     );
+    expect(repo.listTenantUsersByIds).toHaveBeenCalledWith("demo", ["usr_1", "usr_2"], {
+      includeDeleted: true,
+    });
     expect(allList).toHaveLength(2);
   });
 

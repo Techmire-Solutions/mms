@@ -1,6 +1,7 @@
 import type { UsersRepository } from "../repository/usersRepository.js";
 import { usersRepository } from "../repository/usersRepositoryAdapter.js";
 import { getRequestTenant, requireTenant } from "@mms/be-core/http";
+import { logger } from "@mms/be-core/logger";
 import { getHydratedUsers } from "../deps.js";
 import { loadContactsByIds } from "../deps.js";
 import {
@@ -104,17 +105,14 @@ export function createUsersUseCases(repo: UsersRepository = usersRepository) {
         };
       }
       const page = await repo.listTenantUsersPage(tenant, query);
-      const ids = page.rows.map((row) => String(row.id));
-      const rows = ids.length > 0 ? await repo.listTenantUsersByIds(tenant, ids) : [];
-      const byId = new Map(rows.map((row) => [String(row.id), row]));
-      const ordered = ids.map((id) => byId.get(id)).filter(Boolean) as typeof rows;
-      const users = await hydrateUserRows(ordered);
+      const users = await hydrateUserRows(page.rows);
       return {
         users,
         total: page.total,
         page: page.page,
         limit: page.limit,
         hasMore: page.hasMore,
+        ...(page.nextCursor ? { nextCursor: page.nextCursor } : {}),
       };
     },
 
@@ -122,7 +120,7 @@ export function createUsersUseCases(repo: UsersRepository = usersRepository) {
       const uniqueIds = dedupeTrimmedIds(ids);
       if (uniqueIds.length === 0) return [];
       const tenant = requireTenant();
-      const rows = await repo.listTenantUsersByIds(tenant, uniqueIds);
+      const rows = await repo.listTenantUsersByIds(tenant, uniqueIds, { includeDeleted });
       const filtered = includeDeleted ? rows : rows.filter((r) => !r.deletedAt);
       return hydrateUserRows(filtered);
     },
@@ -131,7 +129,7 @@ export function createUsersUseCases(repo: UsersRepository = usersRepository) {
       const cleanId = id?.trim();
       if (!cleanId) return null;
       const tenant = requireTenant();
-      const rows = await repo.listTenantUsersByIds(tenant, [cleanId]);
+      const rows = await repo.listTenantUsersByIds(tenant, [cleanId], { includeDeleted });
       const row = rows[0];
       if (!row) return null;
       if (!includeDeleted && row.deletedAt) return null;
@@ -177,14 +175,7 @@ export function createUsersUseCases(repo: UsersRepository = usersRepository) {
     loadUsersCommandMetrics: async () => {
       const tenant = getRequestTenant();
       if (!tenant) {
-        return {
-          total: 0,
-          active: 0,
-          suspended: 0,
-          admins: 0,
-          twoFaEnabled: 0,
-          activeSessions: 0,
-        };
+        return { total: 0, active: 0, suspended: 0, admins: 0, twoFaEnabled: 0 };
       }
       return repo.aggregateUsersCommandMetrics(tenant);
     },
@@ -192,8 +183,12 @@ export function createUsersUseCases(repo: UsersRepository = usersRepository) {
     // --- Users ---
     loadWorkspaceUsers,
 
-    upsertWorkspaceUsers: (records: WorkspaceUser[], actorRole?: string, actorId?: string) =>
-      upsertWorkspaceUsersHelper(records, actorRole, loadWorkspaceUsers, actorId),
+    upsertWorkspaceUsers: (
+      records: WorkspaceUser[],
+      actorRole?: string,
+      actorId?: string,
+      ip = "127.0.0.1",
+    ) => upsertWorkspaceUsersHelper(records, actorRole, loadWorkspaceUsers, actorId, repo, ip),
 
     createWorkspaceUser,
 
@@ -241,15 +236,17 @@ export function createUsersUseCases(repo: UsersRepository = usersRepository) {
       ids: string[],
       deletedBy: string,
       actorRole?: string,
+      ip = "127.0.0.1",
     ): Promise<{ succeeded: number; failed: number }> => {
       let succeeded = 0;
       let failed = 0;
       for (const id of ids) {
         try {
-          const ok = await deleteUserById(id, deletedBy, actorRole);
+          const ok = await deleteUserById(id, deletedBy, actorRole, ip);
           if (ok) succeeded += 1;
           else failed += 1;
-        } catch {
+        } catch (err: unknown) {
+          logger.warn({ err, userId: id }, "Bulk soft-delete user skipped item");
           failed += 1;
         }
       }
@@ -269,7 +266,8 @@ export function createUsersUseCases(repo: UsersRepository = usersRepository) {
           const ok = await restoreUserById(id, actorRole, actorId, ip);
           if (ok) succeeded += 1;
           else failed += 1;
-        } catch {
+        } catch (err: unknown) {
+          logger.warn({ err, userId: id }, "Bulk restore user skipped item");
           failed += 1;
         }
       }

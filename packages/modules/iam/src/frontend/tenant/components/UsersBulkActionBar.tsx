@@ -31,6 +31,10 @@ export function UsersBulkActionBar({
 }: UsersBulkActionBarProps): ReactElement {
   const { t } = useTranslation();
 
+  const waTargets = selectedUsers.filter((user) => Boolean(user.phone?.trim()));
+  const smsReady = selectedUsers.filter((user) => Boolean(user.phone?.trim()));
+  const emailReady = selectedUsers.filter((user) => Boolean(user.email?.trim()));
+
   return (
     <BulkSelectionBar
       selectedCount={selectedIds.length}
@@ -43,18 +47,16 @@ export function UsersBulkActionBar({
       onClearSelection={onClearSelection}
       onRequestBulkDelete={() => {
         onBulkDelete(selectedIds);
-        onClearSelection();
       }}
       onRequestBulkRestore={() => {
         onBulkRestore(selectedIds);
-        onClearSelection();
       }}
       deleteLabel={t("users.trash.bulkDelete")}
       restoreLabel={t("users.trash.bulkRestore")}
       messagingTargets={{
-        waTargets: selectedUsers,
-        smsReady: selectedUsers,
-        emailReady: selectedUsers,
+        waTargets,
+        smsReady,
+        emailReady,
       }}
       onWhatsApp={() => onMessage?.("whatsapp", selectedUsers)}
       onSms={() => onMessage?.("sms", selectedUsers)}

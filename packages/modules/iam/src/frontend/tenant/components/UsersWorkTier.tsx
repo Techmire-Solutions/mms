@@ -64,7 +64,7 @@ export interface UsersWorkTierProps {
   onResetPassword: (user: SystemUser) => void;
   onAddUser: () => void;
   onInviteUser: () => void;
-  onMessageUsers: (channel: "sms" | "whatsapp" | "email", users: SystemUser[]) => void;
+  onMessageUsers?: (channel: "sms" | "whatsapp" | "email", users: SystemUser[]) => void;
   onToggleDeleted: (next: boolean) => void;
 }
 

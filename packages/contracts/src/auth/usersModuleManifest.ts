@@ -9,13 +9,43 @@ const userFormContactIdSchema = z.union([
   z.number(),
 ]);
 
-/** Shared form contract for editing a workspace user. */
-export const editWorkspaceUserSchema = z.object({
-  contactId: userFormContactIdSchema,
-  role: z.string().min(1, "users.errorRoleRequired"),
-  status: userStatusSchema,
-  twoFactorEnabled: z.boolean(),
-});
+/**
+ * Setup-defined custom field values for a workspace user.
+ *
+ * Keys are `user_field_configs` custom-field ids and values are the scalar the
+ * field stores. This is the only way custom values reach the backend: the server
+ * re-validates every key against the tenant field registry before writing it into
+ * `tenant_users.profile_json`, so an unknown key is a 400 rather than a silent
+ * drop, and a reserved auth column can never be addressed through this map.
+ */
+export const userCustomFieldValuesSchema = z
+  .record(
+    z.string().trim().min(1).max(64),
+    z.union([z.string().max(2000), z.number().finite(), z.boolean(), z.null()]),
+  )
+  .optional();
+
+/** Setup custom field values keyed by custom-field id. */
+export type UserCustomFieldValues = z.infer<typeof userCustomFieldValuesSchema>;
+
+/**
+ * Shared form contract for editing a workspace user.
+ *
+ * Passthrough mirrors the create contract: the edit form validates Setup
+ * custom-field values with the same Zod schema it submits (react-hook-form drops
+ * keys a resolver does not return), while the update helper reads only its
+ * explicit allowlist plus the validated `customFields` map.
+ */
+export const editWorkspaceUserSchema = z
+  .object({
+    contactId: userFormContactIdSchema,
+    role: z.string().min(1, "users.errorRoleRequired"),
+    status: userStatusSchema,
+    twoFactorEnabled: z.boolean(),
+    expectedUpdatedAt: z.string().optional(),
+    customFields: userCustomFieldValuesSchema,
+  })
+  .passthrough();
 
 /** Values accepted by the workspace user edit form. */
 export type EditWorkspaceUserInput = z.infer<typeof editWorkspaceUserSchema>;
@@ -31,12 +61,15 @@ export const resetWorkspaceUserPasswordSchema = z
 export type ResetWorkspaceUserPasswordInput = z.infer<typeof resetWorkspaceUserPasswordSchema>;
 
 /** Shared form contract for inviting a workspace user. */
-export const inviteWorkspaceUserSchema = z.object({
-  contactId: userFormContactIdSchema,
-  role: z.string().min(1, "users.errorRoleRequired"),
-  status: userStatusSchema,
-  sendEmail: z.boolean(),
-});
+export const inviteWorkspaceUserSchema = z
+  .object({
+    contactId: userFormContactIdSchema,
+    role: z.string().min(1, "users.errorRoleRequired"),
+    status: userStatusSchema,
+    sendEmail: z.boolean(),
+    customFields: userCustomFieldValuesSchema,
+  })
+  .strict();
 
 /** Values accepted by the workspace user invite form. */
 export type InviteWorkspaceUserInput = z.infer<typeof inviteWorkspaceUserSchema>;
@@ -77,7 +110,14 @@ export const resetTenantPasswordSchema = z
 
 export type ResetTenantPasswordInput = z.infer<typeof resetTenantPasswordSchema>;
 
-/** Shared form contract for creating a workspace user. Passthrough preserves Setup custom fields. */
+/**
+ * Shared form contract for creating a workspace user.
+ *
+ * `customFields` is the supported channel for Setup-defined field values (see
+ * `userCustomFieldValuesSchema`); passthrough stays for the legacy flat shape that
+ * older client bundles and CSV imports still send, and every extra key is ignored
+ * by the create helper unless it is part of the validated custom-field map.
+ */
 export const createWorkspaceUserSchema = z
   .object({
     contactId: userFormContactIdSchema,
@@ -94,6 +134,7 @@ export const createWorkspaceUserSchema = z
     temporaryPassword: z.string().optional(),
     forceReset: z.boolean().optional(),
     twoFactorEnabled: z.boolean(),
+    customFields: userCustomFieldValuesSchema,
   })
   .passthrough()
   .superRefine((value, ctx) => {
@@ -213,13 +254,13 @@ export const USERS_MODULE_MANIFEST = {
     retentionDays: null,
   },
   permissions: {
-    read: "users.manage",
+    read: "users.read",
     write: "users.manage",
     delete: "users.manage",
     setupView: "configuration.view",
     setupWrite: "settings.global.write",
     export: "users.manage",
-    reports: "users.manage",
+    reports: "users.read",
   } satisfies Record<string, Permission>,
   work: {
     directoryViews: ["table", "cards"] as const,

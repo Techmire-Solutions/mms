@@ -49,8 +49,9 @@ describe("usersExportUtils", () => {
     expect(ids).toContain("lastLogin");
     expect(ids).toContain("createdDate");
     expect(ids).toContain("failedLoginAttempts");
-    expect(ids).toContain("activeSessions");
     expect(ids).toContain("emailVerifiedAt");
+    // The legacy `activeSessions` counter is never written, so it is not exported.
+    expect(ids).not.toContain("activeSessions");
   });
 
   it("merges custom columns into user export column list", () => {
@@ -75,7 +76,6 @@ describe("usersExportUtils", () => {
     expect(extractUserCell(sampleUser, "roleSource")).toBe("manual");
     expect(extractUserCell(sampleUser, "twoFactorEnabled")).toBe("yes");
     expect(extractUserCell(sampleUser, "mustChangePassword")).toBe("no");
-    expect(extractUserCell(sampleUser, "activeSessions")).toBe("2");
     expect(extractUserCell(sampleUser, "department")).toBe("Academics");
     expect(extractUserCell(sampleUser, "notes")).toBe('{"supervisor":"Principal"}');
   });

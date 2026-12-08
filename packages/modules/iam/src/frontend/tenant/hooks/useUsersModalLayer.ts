@@ -9,7 +9,14 @@ import type { useUsersPageActions } from "./useUsersPageActions";
 export interface UseUsersModalLayerOptions {
   authUser: { id?: string; role?: string } | null;
   canWrite: boolean;
+  /**
+   * Creating a user always assigns a role, and only admin/super_admin may assign
+   * one (`filterAssignableRoles`). Without this a `users.manage` holder could open
+   * the add/invite modals and never satisfy the role step.
+   */
+  canCreateUsers: boolean;
   canDelete: boolean;
+  canMessageUsers?: boolean;
   users: SystemUser[];
   actions: ReturnType<typeof useUsersPageActions>;
   t: TranslationFunction;
@@ -18,7 +25,9 @@ export interface UseUsersModalLayerOptions {
 export function useUsersModalLayer({
   authUser,
   canWrite,
+  canCreateUsers,
   canDelete,
+  canMessageUsers = false,
   users,
   actions,
   t,
@@ -64,6 +73,7 @@ export function useUsersModalLayer({
   const { messagingTarget, openComposer, closeComposer } = useMessageComposerState();
 
   const handleMessageUsers = (channel: "sms" | "whatsapp" | "email", targetUsers: SystemUser[]) => {
+    if (!canMessageUsers) return;
     openComposer(
       channel,
       targetUsers.map((u) => ({
@@ -75,16 +85,25 @@ export function useUsersModalLayer({
     );
   };
 
-  const handleOpenAddUser = () => setShowAddUser(true);
-  const handleOpenInviteUser = () => setShowInvite(true);
+  const handleOpenAddUser = () => {
+    if (canCreateUsers) setShowAddUser(true);
+  };
+  const handleOpenInviteUser = () => {
+    if (canCreateUsers) setShowInvite(true);
+  };
+
+  const liveViewing = viewing
+    ? (users.find((candidate) => String(candidate.id) === String(viewing.id)) ?? viewing)
+    : null;
 
   const modalLayerProps = buildUsersModalLayerProps({
-    viewing,
+    viewing: liveViewing,
     editing,
     resettingPasswordFor,
     showAddUser,
     showInvite,
     canWrite,
+    canCreateUsers,
     canDelete,
     users,
     messagingTarget,

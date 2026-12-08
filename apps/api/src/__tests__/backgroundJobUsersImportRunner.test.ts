@@ -59,6 +59,8 @@ describe("users import runner", () => {
       }),
       "u1",
       "admin",
+      "127.0.0.1",
+      "http://demo.localhost",
     );
   });
 });

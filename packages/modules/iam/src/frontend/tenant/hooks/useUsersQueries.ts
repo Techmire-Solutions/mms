@@ -55,7 +55,7 @@ export function useUsersByIds(
           signal,
           fetchOptions: { signal },
         });
-        if (response.status !== 200) continue;
+        assertContractOk(response, "Failed to resolve users");
         const body: unknown = response.body;
         const rows = Array.isArray(body)
           ? body
