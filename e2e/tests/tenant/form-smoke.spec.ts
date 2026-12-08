@@ -126,14 +126,18 @@ test.describe.serial("Form validation smoke", { tag: "@local-only" }, () => {
     await expect(page.getByText(label).first()).toBeVisible({ timeout: 15_000 });
 
     const row = page.getByRole("row", { name: new RegExp(label) }).first();
-    await row.getByRole("button", { name: "Edit" }).click();
+    const openEditDialog = async () => {
+      await row.getByRole("button", { name: `Actions for ${label}` }).click();
+      await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+    };
+    await openEditDialog();
     dialog = page.getByRole("dialog");
     await expect(dialog.locator("#tplLabel")).toHaveValue(label);
     await dialog.locator("#tplBody").fill("Hello {name}, updated.");
     await dialog.getByRole("button", { name: "Update Template" }).click();
     await expect(dialog).toBeHidden({ timeout: 20_000 });
 
-    await row.getByRole("button", { name: "Edit" }).click();
+    await openEditDialog();
     dialog = page.getByRole("dialog");
     await dialog.locator("#tplBody").fill("Discard me");
     await dialog.getByRole("button", { name: "Cancel" }).click();
