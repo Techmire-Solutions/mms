@@ -11,29 +11,12 @@ import type {
 import { chunkContactsForImport } from "@mms/mod-contacts/frontend/tenant/lib/contactsImportBatching";
 import { startServerContactsImport } from "@mms/mod-contacts/frontend/tenant/lib/startServerContactsImport";
 import { useInvalidateContactsQueries } from "../hooks/useContactMutations";
+import { toContactImportRow } from "../lib/contactsCsvImportRow";
 
 export interface ContactsCsvImportDialogProps {
   open: boolean;
   onClose: () => void;
   canWrite: boolean;
-}
-
-/**
- * Keeps the parsed transfer-schema keys and fills the identity fields the import record
- * schema requires (`firstName`), deriving them from the required "Full Name" column.
- */
-function toContactImportRow(row: Contact): Contact {
-  const name = row.name?.trim() || [row.firstName, row.lastName].filter(Boolean).join(" ").trim();
-  const [derivedFirstName = "", ...derivedLastNameParts] = name.split(/\s+/).filter(Boolean);
-  const firstName = row.firstName?.trim() || derivedFirstName;
-  const lastName = row.lastName?.trim() || derivedLastNameParts.join(" ");
-
-  return {
-    ...row,
-    name: name || firstName,
-    firstName,
-    ...(lastName ? { lastName } : {}),
-  };
 }
 
 /**
@@ -52,6 +35,9 @@ async function submitContactRows(
   let failed = 0;
   let lastJob: BackgroundJobRecord | null = null;
   let lastError: unknown;
+  // File-relative row numbers (1 = first data row) across every batch.
+  const errors: Array<{ row: number; reason: string }> = [];
+  let offset = 0;
 
   for (const batch of batches) {
     try {
@@ -67,10 +53,16 @@ async function submitContactRows(
       const batchImported = job.progress?.current ?? batch.length;
       imported += batchImported;
       failed += Math.max(batch.length - batchImported, 0);
+      for (const issue of job.errors ?? []) {
+        errors.push({ row: offset + issue.row, reason: issue.reason });
+      }
     } catch (error) {
       lastError = error;
       failed += batch.length;
+      const reason = error instanceof Error ? error.message : t("contacts.import.failed");
+      batch.forEach((_, index) => errors.push({ row: offset + index + 1, reason }));
     }
+    offset += batch.length;
     onProgress({ current: imported, total });
   }
 
@@ -85,6 +77,7 @@ async function submitContactRows(
         ? t("contacts.import.importedWithFailures", { imported, total, failed })
         : t("contacts.import.imported", { imported, total }),
     progress: { current: imported, total },
+    ...(errors.length > 0 ? { errors: errors.slice(0, 500) } : {}),
   };
 }
 

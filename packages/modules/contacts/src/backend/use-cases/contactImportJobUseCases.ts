@@ -9,6 +9,7 @@ import { loadContactWriteContext } from "./contactWriteContext.js";
 import { invalidateDuplicateScanCache } from "./contactDuplicateScanUseCases.js";
 import { tenantUserHasPermission } from "../deps.js";
 import { broadcastTenantUpdate } from "@mms/be-core/realtime";
+import { invalidateMultiTierCache } from "@mms/be-core/cache";
 import { logger } from "@mms/be-core/logger";
 import type { ContactsRepository } from "../repository/contactsRepository.js";
 import { contactsRepository } from "../repository/contactsRepositoryAdapter.js";
@@ -17,6 +18,8 @@ import { mapActionStringToAuditType, recordModernAuditEvent } from "@mms/be-core
 
 /** Per-item failure detail captured for the job label / logs (bounded). */
 const MAX_RECORDED_FAILURES = 5;
+/** Row-level errors persisted on the job (matches the job DTO cap). */
+const MAX_ROW_ERRORS = 500;
 
 export interface ContactsImportJobRunContext {
   tenant: string;
@@ -30,6 +33,15 @@ export interface ContactsImportJobResult {
   failed: number;
   total: number;
   failures: string[];
+  /** 1-based batch row + human reason for every failed contact (bounded). */
+  errors: Array<{ row: number; reason: string }>;
+}
+
+function describeImportFailure(contact: Contact | undefined, error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const name =
+    contact?.name?.trim() || [contact?.firstName, contact?.lastName].filter(Boolean).join(" ");
+  return (name ? `${name}: ${message}` : message).slice(0, 500);
 }
 
 /**
@@ -63,10 +75,14 @@ export async function runContactsImportJob(
     // whole batch rather than writing with a stale grant (mms-auth-security §3).
     const failures = [`Permission revoked: ${CONTACTS_MODULE_MANIFEST.permissions.write}`];
     await recordContactsImportAudit(context, 0, total, total);
-    return { imported: 0, failed: total, total, failures };
+    const errors = contacts
+      .slice(0, MAX_ROW_ERRORS)
+      .map((_, index) => ({ row: index + 1, reason: failures[0] ?? "" }));
+    return { imported: 0, failed: total, total, failures, errors };
   }
   const language = payload.language || "en";
   const failures: string[] = [];
+  const errors: Array<{ row: number; reason: string }> = [];
   const importedContactIds = new Set<string>();
   let imported = 0;
 
@@ -105,6 +121,12 @@ export async function runContactsImportJob(
       if (failures.length < MAX_RECORDED_FAILURES) {
         failures.push(error instanceof Error ? error.message : String(error));
       }
+      if (errors.length < MAX_ROW_ERRORS) {
+        errors.push({
+          row: index + 1,
+          reason: describeImportFailure(contacts[index] as Contact | undefined, error),
+        });
+      }
     }
     // Every write is a round-trip; report progress often enough to feel live without
     // hammering the job row.
@@ -125,6 +147,9 @@ export async function runContactsImportJob(
       });
     }
     await invalidateDuplicateScanCache();
+    // Batch mode skipped the per-record domain invalidation: drop the cached
+    // list/metric reads once so the post-import refetch sees the new rows.
+    await invalidateMultiTierCache({ tenantId: context.tenant, domain: "contacts" });
     // The import runs in the worker: use the explicit tenant, not the request context.
     broadcastTenantUpdate(context.tenant, "collection", "contacts");
   }
@@ -132,7 +157,7 @@ export async function runContactsImportJob(
   const failed = total - imported;
   await recordContactsImportAudit(context, imported, failed, total);
 
-  return { imported, failed, total, failures };
+  return { imported, failed, total, failures, errors };
 }
 
 async function recordContactsImportAudit(
