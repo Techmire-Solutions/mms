@@ -1,5 +1,5 @@
 import type React from "react";
-import { GitMerge, X } from "lucide-react";
+import { GitMerge, Trash2, X } from "lucide-react";
 import type { ContactPreferences } from "@mms/contracts";
 import { Button } from "@mms/ui";
 import { Card, CardHeader, CardContent } from "@mms/ui";
@@ -12,9 +12,12 @@ export interface DuplicatePairCardProps {
   prefs: Partial<ContactPreferences>;
   selectedKeepIndex: number;
   canWrite: boolean;
+  /** Shows a per-contact archive action (requires `contacts.delete`). */
+  canDelete?: boolean;
   onMerge: () => void;
   onDismiss: () => void;
   onSelectKeep: (contactIndex: number) => void;
+  onDeleteContact?: (contactIndex: number) => void;
   t: TranslationFunction;
 }
 
@@ -23,9 +26,11 @@ export function DuplicatePairCard({
   prefs,
   selectedKeepIndex,
   canWrite,
+  canDelete = false,
   onMerge,
   onDismiss,
   onSelectKeep,
+  onDeleteContact,
   t,
 }: DuplicatePairCardProps): React.JSX.Element {
   return (
@@ -64,19 +69,34 @@ export function DuplicatePairCard({
           {t("contacts.duplicates.selectKeep")}
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">
-          {pair.contacts.map((contact, contactIndex) => (
-            <DuplicateContactCard
-              key={contact.id}
-              contact={contact}
-              label={
-                contactIndex === 0
-                  ? t("contacts.duplicates.contactA")
-                  : t("contacts.duplicates.contactB")
-              }
-              selected={selectedKeepIndex === contactIndex}
-              onSelect={() => onSelectKeep(contactIndex)}
-            />
-          ))}
+          {pair.contacts.map((contact, contactIndex) => {
+            const label =
+              contactIndex === 0
+                ? t("contacts.duplicates.contactA")
+                : t("contacts.duplicates.contactB");
+            return (
+              <div key={contact.id} className="flex min-w-0 flex-col gap-2 sm:flex-1">
+                <DuplicateContactCard
+                  contact={contact}
+                  label={label}
+                  selected={selectedKeepIndex === contactIndex}
+                  onSelect={() => onSelectKeep(contactIndex)}
+                />
+                {canDelete && onDeleteContact ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => onDeleteContact(contactIndex)}
+                    aria-label={`${t("common.delete")} ${label}`}
+                    className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t("common.delete")}</span>
+                  </Button>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
       </CardContent>
     </Card>

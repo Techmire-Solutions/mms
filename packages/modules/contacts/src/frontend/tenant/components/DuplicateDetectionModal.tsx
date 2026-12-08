@@ -34,6 +34,8 @@ export interface DuplicateDetectionModalProps {
   keepIndex: Record<string, number>;
   totalMerged: number;
   canWrite: boolean;
+  canDelete?: boolean;
+  onDeleteContact?: (pair: DuplicatePair, contactIndex: number) => void;
   highConfidenceCount?: number;
   batchMerging?: boolean;
   batchConfirmOpen?: boolean;
@@ -70,6 +72,8 @@ export function DuplicateDetectionModal({
   keepIndex,
   totalMerged,
   canWrite,
+  canDelete = false,
+  onDeleteContact,
   highConfidenceCount = 0,
   batchMerging = false,
   batchConfirmOpen = false,
@@ -110,9 +114,13 @@ export function DuplicateDetectionModal({
         prefs={prefs}
         selectedKeepIndex={keepIndex[pair.id] ?? 0}
         canWrite={canWrite}
+        canDelete={canDelete}
         onMerge={() => onMergePair(pair)}
         onDismiss={() => onDismiss(pair.id)}
         onSelectKeep={(contactIndex) => onSelectKeep(pair.id, contactIndex)}
+        onDeleteContact={
+          onDeleteContact ? (contactIndex) => onDeleteContact(pair, contactIndex) : undefined
+        }
         t={t}
       />
     </div>

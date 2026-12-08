@@ -136,7 +136,12 @@ export function ContactsPageOverlays({
             />
           ) : null}
           {showDuplicates && (
-            <DuplicateDetection onClose={onCloseDuplicates} onMerge={onMerge} canWrite={canWrite} />
+            <DuplicateDetection
+              onClose={onCloseDuplicates}
+              onMerge={onMerge}
+              canWrite={canWrite}
+              canDelete={canDelete}
+            />
           )}
           {messagingTarget && (
             <MessageComposer

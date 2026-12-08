@@ -64,5 +64,25 @@ describe("DuplicatePairCard Component", () => {
     expect(html).toContain("90%");
     expect(html).toContain("Matched phone");
     expect(html).toContain("contacts.duplicates.merge");
+    expect(html).not.toContain("common.delete");
+  });
+
+  it("renders a delete action per contact when canDelete is granted", () => {
+    const html = renderToStaticMarkup(
+      <DuplicatePairCard
+        pair={mockPair}
+        prefs={{}}
+        selectedKeepIndex={0}
+        canWrite={true}
+        canDelete={true}
+        onMerge={vi.fn()}
+        onDismiss={vi.fn()}
+        onSelectKeep={vi.fn()}
+        onDeleteContact={vi.fn()}
+        t={((key: string) => key) as never}
+      />,
+    );
+
+    expect(html.match(/>common\.delete</g)).toHaveLength(2);
   });
 });
