@@ -70,9 +70,18 @@ export function usePermissions(): UsePermissionsResult {
     [role],
   );
 
+  // Creating/inviting a user always assigns a role, so the control needs the
+  // capability the backend requires for that route (`users.manage`) *and* the
+  // authority to assign a role at all. Deriving it from the role slug alone hid
+  // the controls from custom roles the API would accept.
+  const canAssignAnyRole = useMemo(
+    () => can("users.manage") && sharedCanAccessRoles(role),
+    [can, role],
+  );
   const canAssignRole = useCallback(
-    (roleToAssign: string | undefined) => sharedCanAssignRole(role, roleToAssign),
-    [role],
+    (roleToAssign: string | undefined) =>
+      canAssignAnyRole && sharedCanAssignRole(role, roleToAssign),
+    [canAssignAnyRole, role],
   );
 
   const canManageUser = useCallback(

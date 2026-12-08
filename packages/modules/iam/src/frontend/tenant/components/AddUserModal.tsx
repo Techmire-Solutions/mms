@@ -87,9 +87,11 @@ export function AddUserModal({
             <AnimatePresence mode="wait">
               <m.div
                 key={step}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
+                // Physical X would slide backwards in RTL; a vertical fade reads the
+                // same in every direction.
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18 }}
               >
                 {step === 1 && <Step1 form={form} setForm={setForm} errors={errors} />}

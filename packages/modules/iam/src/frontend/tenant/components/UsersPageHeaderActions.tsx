@@ -6,6 +6,8 @@ import { Button } from "@mms/ui";
 export interface UsersPageHeaderActionsProps {
   visible: boolean;
   canExport: boolean;
+  /** True while the server export is queued/starting. */
+  isExporting?: boolean;
   canWrite: boolean;
   /** Admin-level capability required to assign a role on create/invite. */
   canCreateUsers: boolean;
@@ -21,6 +23,7 @@ export interface UsersPageHeaderActionsProps {
 export function UsersPageHeaderActions({
   visible,
   canExport,
+  isExporting = false,
   canWrite,
   canCreateUsers,
   showDeleted,
@@ -38,6 +41,8 @@ export function UsersPageHeaderActions({
         <Button
           variant="ghost"
           icon={Download}
+          disabled={isExporting}
+          loading={isExporting}
           onClick={() => {
             void onExportCSV();
           }}

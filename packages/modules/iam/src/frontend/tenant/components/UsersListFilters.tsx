@@ -16,6 +16,7 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import type { ModuleColumnCustomizerLabels } from "@mms/fe-core/components/ModuleColumnCustomizer";
 import { USERS_WORK_SEARCH_INPUT_ID } from "../hooks/useUsersKeyboardShortcuts";
+import type { UsersSortField } from "../hooks/useUsersDirectoryFilters";
 
 interface UsersListFiltersProps {
   viewMode: WorkDirectoryViewMode;
@@ -23,6 +24,10 @@ interface UsersListFiltersProps {
   search: string;
   roleFilter: string;
   statusFilter: string;
+  sortField: UsersSortField;
+  sortDir: "asc" | "desc";
+  onSort: (field: UsersSortField) => void;
+  onSortDirectionChange: (direction: "asc" | "desc") => void;
   workspaceRoles: WorkspaceRole[];
   canDelete: boolean;
   showDeleted: boolean;
@@ -41,6 +46,10 @@ export function UsersListFilters({
   search,
   roleFilter,
   statusFilter,
+  sortField,
+  sortDir,
+  onSort,
+  onSortDirectionChange,
   workspaceRoles,
   canDelete,
   showDeleted,
@@ -64,6 +73,15 @@ export function UsersListFilters({
     onRoleFilterChange("all");
     onStatusFilterChange("all");
   };
+
+  const sortOptions: Array<{ value: string; label: string }> = [
+    { value: "name", label: t("users.colUser") },
+    { value: "email", label: t("users.fieldContactEmail") },
+    { value: "role", label: t("users.colRole") },
+    { value: "status", label: t("users.colStatus") },
+    { value: "lastLogin", label: t("users.colLastLogin") },
+    { value: "createdAt", label: t("users.colCreated") },
+  ];
 
   const statusLabels: Record<string, string> = {
     active: t("users.status.active"),
@@ -169,6 +187,23 @@ export function UsersListFilters({
               />
             </>
           ) : null}
+          {/* Card view has no sortable headers, so ordering must also be reachable here. */}
+          <ModuleFilterDivider />
+          <ModuleFilterRadioGroup
+            label={t("users.sortBy")}
+            value={sortField}
+            onValueChange={(value) => onSort(value as UsersSortField)}
+            options={sortOptions}
+          />
+          <ModuleFilterRadioGroup
+            label={t("users.sortDirection")}
+            value={sortDir}
+            onValueChange={(value) => onSortDirectionChange(value as "asc" | "desc")}
+            options={[
+              { value: "asc", label: t("users.sortAsc") },
+              { value: "desc", label: t("users.sortDesc") },
+            ]}
+          />
         </ModuleFilterDropdown>
       }
     />

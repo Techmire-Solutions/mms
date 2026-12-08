@@ -3,8 +3,11 @@ import {
   DEFAULT_GLOBAL_SETTINGS,
   formatIsoDateToDisplay,
   formatMoney,
+  translateApp,
+  type AppTranslationKey,
   type DateFormatId,
 } from "@mms/contracts";
+import { getCurrentAppLanguage } from "../i18n/documentLanguage.js";
 import { StatusBadge } from "./StatusBadge.js";
 import { SEMANTIC_BADGE } from "../ui/semanticTone.js";
 import type { FieldDefinition } from "./entityRegistryTypes.js";
@@ -40,7 +43,14 @@ export function formatFieldValueDefault<T>(
     case "badge":
     case "status": {
       const strVal = String(rawValue);
-      return field.badgeVariantMap?.[strVal]?.label ?? strVal;
+      const badge = field.badgeVariantMap?.[strVal];
+      if (badge?.labelKey) {
+        // Descriptors are static, so a literal label would ship one language to
+        // every locale; `labelKey` is resolved through the active dictionary.
+        const language = getCurrentAppLanguage();
+        return translateApp(badge.labelKey as AppTranslationKey, language);
+      }
+      return badge?.label ?? strVal;
     }
     default:
       return String(rawValue);

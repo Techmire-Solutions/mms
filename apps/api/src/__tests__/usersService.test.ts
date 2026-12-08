@@ -167,9 +167,8 @@ describe("usersService activity log upsert", () => {
     expect(broadcastCollection).toHaveBeenCalledWith("users");
   });
 
-  it("does not report a completed password reset as failed when activity logging fails", async () => {
-    const auxiliaryError = new Error("activity log unavailable");
-    const onAuxiliaryError = vi.fn();
+  it("fails the reset when the activity log cannot be written", async () => {
+    const auditError = new Error("activity log unavailable");
 
     await mockUserRowForTenant({
       id: "u-123",
@@ -181,21 +180,15 @@ describe("usersService activity log upsert", () => {
       deletedAt: null,
     });
     vi.mocked(resetTenantUserPasswordRow).mockResolvedValue(true);
-    bulkSaveActivityLogs.mockRejectedValueOnce(auxiliaryError);
+    bulkSaveActivityLogs.mockRejectedValueOnce(auditError);
 
-    const result = await runWithTenant("demo", () =>
-      resetUserPasswordById(
-        "u-123",
-        "TemporaryPass1!",
-        "admin",
-        "u-admin",
-        "127.0.0.1",
-        onAuxiliaryError,
+    // The audit row enlists in the credential transaction, so an audit failure
+    // rolls the reset back instead of committing it unlogged.
+    await expect(
+      runWithTenant("demo", () =>
+        resetUserPasswordById("u-123", "TemporaryPass1!", "admin", "u-admin", "127.0.0.1"),
       ),
-    );
-
-    expect(result).toBe(true);
-    expect(onAuxiliaryError).toHaveBeenCalledWith("activity_log", auxiliaryError);
+    ).rejects.toMatchObject({ passwordResetStage: "activity_log" });
   });
 
   it("labels refresh-token revocation failures separately from credential updates", async () => {

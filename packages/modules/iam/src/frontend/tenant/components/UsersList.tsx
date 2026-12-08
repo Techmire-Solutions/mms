@@ -25,6 +25,10 @@ export function UsersList({
   search,
   roleFilter,
   statusFilter,
+  sortField,
+  sortDir,
+  onSort,
+  onSortDirectionChange,
   selectedIds,
   onSelectedIdsChange,
   onSearchChange,
@@ -119,6 +123,10 @@ export function UsersList({
         search={search}
         roleFilter={roleFilter}
         statusFilter={statusFilter}
+        sortField={sortField}
+        sortDir={sortDir}
+        onSort={onSort}
+        onSortDirectionChange={onSortDirectionChange}
         workspaceRoles={workspaceRoles}
         canDelete={canDelete}
         showDeleted={showDeleted}
@@ -163,6 +171,9 @@ export function UsersList({
         loadingLabel={t("common.loading")}
       >
         <UsersListContent
+          sortField={sortField}
+          sortDir={sortDir}
+          onSort={onSort}
           viewMode={viewMode}
           users={users}
           selectedIds={selectedIds}

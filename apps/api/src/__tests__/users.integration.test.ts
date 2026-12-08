@@ -469,12 +469,12 @@ describe("users REST routes", () => {
     });
 
     expect(res.statusCode).toBe(500);
-    expect(res.json()).toMatchObject({
-      type: "password_reset_failed",
-      stage: "credential_update",
-      dependency: "database",
-    });
+    expect(res.json()).toMatchObject({ type: "password_reset_failed" });
     expect(res.json().message).toContain("Reference:");
+    // Internal diagnostics stay in the server log, never in the response body.
+    expect(res.json()).not.toHaveProperty("stage");
+    expect(res.json()).not.toHaveProperty("dependency");
+    expect(res.json().message).not.toContain("database write failed");
     await app.close();
   });
 
@@ -674,6 +674,34 @@ describe("users REST routes", () => {
 
     expect(res.statusCode).toBe(400);
     expect(res.json()).toMatchObject({ type: "self_delete" });
+    await app.close();
+  });
+
+  it("PATCH /api/users/:id forwards a temporary role grant", async () => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/users/u-1",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${adminToken(app)}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ role: "registrar", temporaryRole: true, roleExpiry: "2999-01-01" }),
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(mockUpdateWorkspaceUser).toHaveBeenCalledWith(
+      "u-1",
+      expect.objectContaining({
+        role: "registrar",
+        temporaryRole: true,
+        roleExpiry: "2999-01-01",
+      }),
+      "u-admin",
+      "admin",
+      expect.any(String),
+    );
     await app.close();
   });
 

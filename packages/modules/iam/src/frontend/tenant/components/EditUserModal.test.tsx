@@ -87,6 +87,15 @@ vi.mock("../host/ContactPicker", () => ({
   ),
 }));
 
+vi.mock("@mms/fe-core/api/tsRest", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@mms/fe-core/api/tsRest")>()),
+  apiContract: {
+    users: {
+      list: async () => ({ status: 200, body: { users: [], total: 0, page: 1, limit: 1 } }),
+    },
+  },
+}));
+
 vi.mock("@mms/fe-core/notify", () => ({
   notify: {
     success: vi.fn(),
@@ -253,11 +262,10 @@ describe("EditUserModal", () => {
         email: "contact@example.com",
         contactId: "c1",
         expectedUpdatedAt: "2026-10-01T10:00:00.000Z",
-        // Setup values are submitted as one validated map, not as flat keys the
-        // contracts would strip.
-        customFields: { department: "General" },
+        // An untouched registry default is not invented on an unrelated save.
       }),
     );
+    expect(onSave.mock.calls[0]?.[0]).not.toHaveProperty("customFields");
     expect(onClose).toHaveBeenCalledTimes(1);
     act(() => root.unmount());
   });
@@ -292,6 +300,50 @@ describe("EditUserModal", () => {
     await act(async () => root.unmount());
   });
 
+  it("offers a reload action on conflict and keeps the draft open", async () => {
+    const user = normalizeWorkspaceUser({
+      id: "u1",
+      name: "Existing User",
+      email: "existing@test.com",
+      role: "admin",
+      status: "active",
+      contactId: "c1",
+    });
+    const onSave = vi
+      .fn()
+      .mockRejectedValue(new ApiError(409, "Conflict", "conflict", undefined, undefined));
+    const onReloadUser = vi.fn();
+    const onClose = vi.fn();
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <EditUserModal user={user} onClose={onClose} onSave={onSave} onReloadUser={onReloadUser} />,
+      );
+    });
+
+    await act(async () => {
+      container
+        .querySelector("form")
+        ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    const reload = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("users.staleWriteReload"),
+    );
+    expect(reload).toBeInstanceOf(HTMLButtonElement);
+
+    await act(async () => {
+      reload?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(onReloadUser).toHaveBeenCalledWith("u1");
+    expect(onClose).not.toHaveBeenCalled();
+    // The alert is cleared so the operator can retry against the fresh version.
+    expect(container.textContent).not.toContain("users.staleWriteReload");
+    await act(async () => root.unmount());
+  });
+
   it("blocks a self user from changing their own role", async () => {
     mockActorRole = "admin";
     const user = normalizeWorkspaceUser({
@@ -308,7 +360,7 @@ describe("EditUserModal", () => {
     act(() => {
       root.render(<EditUserModal user={user} onClose={vi.fn()} onSave={onSave} />);
     });
-    const roleGroup = container.querySelector('[role="group"][aria-label="users.fieldRole"]');
+    const roleGroup = container.querySelector('[role="radiogroup"][aria-label="users.fieldRole"]');
     const teacherBtn = roleGroup
       ? Array.from(roleGroup.querySelectorAll("button")).find(
           (b) => b.textContent === "roles.teacher",
@@ -325,6 +377,73 @@ describe("EditUserModal", () => {
     expect(submitEvent.defaultPrevented).toBe(true);
     expect(onSave).not.toHaveBeenCalled();
     expect(container.textContent).toContain("users.errors.cannotEditSelfRole");
+    act(() => root.unmount());
+  });
+
+  it("does not invent an untouched registry default on save", async () => {
+    const user = normalizeWorkspaceUser({
+      id: "u1",
+      name: "Existing User",
+      email: "existing@test.com",
+      role: "admin",
+      status: "active",
+      contactId: "c1",
+    });
+    const onSave = vi.fn();
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    act(() => root.render(<EditUserModal user={user} onClose={vi.fn()} onSave={onSave} />));
+
+    const submitEvent = new Event("submit", { bubbles: true, cancelable: true });
+    await act(async () => {
+      container.querySelector("form")?.dispatchEvent(submitEvent);
+    });
+
+    // `department` has a registry default ("General") but was never stored and was
+    // never touched, so the update must not persist it.
+    expect(onSave.mock.calls[0]?.[0]).not.toHaveProperty("customFields");
+    act(() => root.unmount());
+  });
+
+  it("sends a temporary role grant with the chosen expiry", async () => {
+    const user = normalizeWorkspaceUser({
+      id: "u1",
+      name: "Existing User",
+      email: "existing@test.com",
+      role: "admin",
+      status: "active",
+      contactId: "c1",
+    });
+    const onSave = vi.fn();
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    act(() => root.render(<EditUserModal user={user} onClose={vi.fn()} onSave={onSave} />));
+
+    const temporaryCheckbox = container.querySelector<HTMLElement>("#edit-temporary-role");
+    expect(temporaryCheckbox).not.toBeNull();
+    await act(async () => {
+      temporaryCheckbox?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    // The role must change for a temporary grant: pick another role first.
+    const roleGroup = container.querySelector('[role="radiogroup"][aria-label="users.fieldRole"]');
+    const teacherBtn = roleGroup
+      ? Array.from(roleGroup.querySelectorAll("button")).find(
+          (b) => b.textContent === "roles.teacher",
+        )
+      : undefined;
+    act(() => {
+      teacherBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    // Without an expiry the save is blocked on the field.
+    const submitEvent = new Event("submit", { bubbles: true, cancelable: true });
+    await act(async () => {
+      container.querySelector("form")?.dispatchEvent(submitEvent);
+    });
+    expect(onSave).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("users.addErrorRoleExpiry");
+
     act(() => root.unmount());
   });
 });

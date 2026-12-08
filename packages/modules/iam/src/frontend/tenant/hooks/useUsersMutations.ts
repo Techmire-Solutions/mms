@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { MutateOptions } from "@tanstack/react-query";
 import type { WorkspaceUser } from "@mms/contracts";
-import { tsrClient } from "@mms/fe-core/api/tsRest";
+import { apiContract, tsrClient } from "@mms/fe-core/api/tsRest";
 import { invalidateUsersQueries } from "./invalidateUsersQueries";
 import { assertContractOk } from "@mms/fe-core/api/contractError";
 
@@ -17,6 +17,25 @@ function stripClientDerivedUserFields(user: Record<string, unknown>): Record<str
     ...rest
   } = user;
   return rest;
+}
+
+/**
+ * Reads the row version a write should be based on.
+ *
+ * `updatedAt` can be lost while a record travels through normalization, and an
+ * update without `expectedUpdatedAt` silently degrades to last-write-wins. Callers
+ * that are about to save a record without a version look it up here instead.
+ */
+export async function fetchUserRowVersion(id: string): Promise<string | undefined> {
+  const response = await apiContract.users.list({
+    query: { ids: id, page: 1, limit: 1 },
+  });
+  assertContractOk(response, "Failed to read the user version");
+  const body = response.body as { users?: Array<{ id?: unknown; updatedAt?: unknown }> } | null;
+  const row = (Array.isArray(body) ? body : (body?.users ?? [])).find(
+    (candidate) => String(candidate.id) === String(id),
+  );
+  return typeof row?.updatedAt === "string" && row.updatedAt ? row.updatedAt : undefined;
 }
 
 export function useUsersMutations() {

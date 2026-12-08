@@ -143,16 +143,38 @@ export async function upsertWorkspaceUsersHelper(
   const revokeIds: string[] = [];
   for (const update of updatesById.values()) {
     const existingUser = existingById.get(String(update.id))!;
-    const mergedRow = { ...existingUser, ...update } as PersistedUser;
+    // Persist ONLY the allowlisted fields plus the auth columns the writer needs.
+    // Spreading the hydrated row would re-send every profile_json key — including
+    // custom fields and markers the caller never touched — and the batch upsert
+    // replaces `profile_json` wholesale, so a stale snapshot would clobber it.
+    const mergedRow = {
+      id: existingUser.id,
+      name: update.name ?? existingUser.name,
+      email: update.email ?? existingUser.email,
+      loginEmail: existingUser.loginEmail,
+      phone: update.phone,
+      contactId: update.contactId ?? existingUser.contactId,
+      role: update.role ?? existingUser.role,
+      // Stored values for omitted fields: an omitted key must mean "leave unchanged",
+      // never "reset to the column default" (BE-C04).
+      ...(update.status !== undefined
+        ? { status: update.status }
+        : existingUser.status !== undefined
+          ? { status: existingUser.status }
+          : {}),
+      ...(update.twoFactorEnabled !== undefined
+        ? { twoFactorEnabled: update.twoFactorEnabled }
+        : existingUser.twoFactorEnabled !== undefined
+          ? { twoFactorEnabled: existingUser.twoFactorEnabled }
+          : {}),
+    } as PersistedUser;
     const roleChanged = update.role !== undefined && update.role !== existingUser.role;
     // Same rule as the single-user path: a manual role change supersedes a
     // pending temporary-role expiry instead of letting the sweep revoke it later.
-    if (roleChanged) {
-      for (const key of TEMPORARY_ROLE_PROFILE_KEYS) {
-        delete (mergedRow as Record<string, unknown>)[key];
-      }
-    }
-    modifiedRows.push(mergedRow);
+    const clearedMarkers = roleChanged
+      ? Object.fromEntries(TEMPORARY_ROLE_PROFILE_KEYS.map((key) => [key, null]))
+      : {};
+    modifiedRows.push({ ...mergedRow, ...clearedMarkers } as PersistedUser);
 
     const statusDeactivated =
       update.status !== undefined &&
@@ -186,6 +208,22 @@ export async function upsertWorkspaceUsersHelper(
       }
     }
     await saveUsers(modifiedRows);
+    if (repo && actorId) {
+      // Same transaction as the rows it describes: no bulk edit without its audit row.
+      await recordUserActivityLog(
+        repo,
+        tenant,
+        actorId,
+        "update",
+        `Bulk updated ${modifiedRows.length} user(s)`,
+        ip,
+        {
+          targetUserId: modifiedRows.length === 1 ? String(modifiedRows[0]?.id) : actorId,
+          changedFields: ["bulkUpdate"],
+        },
+        tx,
+      );
+    }
   });
   for (const id of revokeIds) {
     await revokeAllUserSessions(id);
@@ -194,19 +232,5 @@ export async function upsertWorkspaceUsersHelper(
   }
   await invalidateTenantRbac(tenant);
   await broadcastCollection("users");
-  if (repo && actorId) {
-    await recordUserActivityLog(
-      repo,
-      tenant,
-      actorId,
-      "update",
-      `Bulk updated ${modifiedRows.length} user(s)`,
-      ip,
-      {
-        targetUserId: modifiedRows.length === 1 ? String(modifiedRows[0]?.id) : actorId,
-        changedFields: ["bulkUpdate"],
-      },
-    );
-  }
   return loadWorkspaceUsers ? loadWorkspaceUsers() : [];
 }

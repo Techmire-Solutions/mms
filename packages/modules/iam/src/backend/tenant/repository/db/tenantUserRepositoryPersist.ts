@@ -147,6 +147,7 @@ export async function upsertTenantUserRow(
 export async function upsertTenantUsersBatch(
   workspaceSubdomain: string,
   users: TenantUserRow[],
+  options?: { preserveProfileWhenEmpty?: boolean },
 ): Promise<void> {
   const tenant = workspaceSubdomain.trim().toLowerCase();
   if (!tenant) {
@@ -223,7 +224,9 @@ export async function upsertTenantUsersBatch(
           updatedAt: sql.raw("excluded.updated_at"),
           deletedAt: sql.raw("excluded.deleted_at"),
           deletedBy: sql.raw("excluded.deleted_by"),
-          profileJson: sql.raw("excluded.profile_json"),
+          profileJson: options?.preserveProfileWhenEmpty
+            ? sql.raw("COALESCE(excluded.profile_json, tenant_users.profile_json)")
+            : sql.raw("excluded.profile_json"),
         },
       });
   });

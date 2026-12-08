@@ -34,6 +34,12 @@ export type RegisterModuleSetupConfigRoutesOptions<
   normalizePreferences: (partial?: TPrefsInput, user?: User) => TPrefs;
   savePreferences: (normalized: TPrefs, rawBody?: unknown, user?: User) => Promise<unknown>;
   audit: (user: User, action: string, summary: string, entityId: string) => Promise<void>;
+  /**
+   * Optional preHandler for the two writes (field config + preferences). Workspace
+   * settings are expensive to save and easy to hammer, so a module can attach its
+   * own rate-limit bucket.
+   */
+  writePreHandler?: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   fieldConfigAuditAction: string;
   fieldConfigAuditSummary: string;
   preferencesAuditAction: string;
@@ -132,8 +138,9 @@ export function registerModuleSetupConfigRoutes<
       );
     }
   };
-  fastify.put("/field-config", handlePutFieldConfig);
-  fastify.put("/config/fields", handlePutFieldConfig);
+  const writeRouteOptions = options.writePreHandler ? { preHandler: options.writePreHandler } : {};
+  fastify.put("/field-config", writeRouteOptions, handlePutFieldConfig);
+  fastify.put("/config/fields", writeRouteOptions, handlePutFieldConfig);
 
   const handleGetPreferences = async (request: FastifyRequest, reply: FastifyReply) => {
     const user = request.user as User;
@@ -214,6 +221,6 @@ export function registerModuleSetupConfigRoutes<
       );
     }
   };
-  fastify.put("/preferences", handlePutPreferences);
-  fastify.put("/config/preferences", handlePutPreferences);
+  fastify.put("/preferences", writeRouteOptions, handlePutPreferences);
+  fastify.put("/config/preferences", writeRouteOptions, handlePutPreferences);
 }

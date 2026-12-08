@@ -10,7 +10,7 @@ import { WORK_SURFACE } from "@mms/ui";
 import { Button } from "@mms/ui";
 import { EmptyState } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
-import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
+import { useMediaQuery, type WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { PermissionMatrixToolbar } from "./PermissionMatrixToolbar";
 import { PermissionMatrixMobileList } from "./PermissionMatrixMobileList";
 import { PermissionMatrixDesktopTable } from "./PermissionMatrixDesktopTable";
@@ -35,6 +35,10 @@ export function PermissionMatrix({
   viewMode: propViewMode,
 }: PermissionMatrixProps): React.JSX.Element {
   const { t } = useTranslation();
+  // Automatic view mode must pick ONE tree. Rendering both and hiding one with
+  // display utilities is banned (mms-module-architecture §3) — it doubles the DOM,
+  // duplicates ids/aria and defeats keyboard navigation.
+  const isDesktop = useMediaQuery("(min-width: 768px)");
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearch = useDeferredValue(searchQuery);
 
@@ -131,26 +135,21 @@ export function PermissionMatrix({
           onClearAll={onClearAll}
           onToggleGlobalAll={handleToggleGlobalAll}
         />
+      ) : isDesktop ? (
+        <PermissionMatrixDesktopTable
+          groups={groups}
+          filteredModules={filteredModules}
+          perms={perms}
+          readOnly={readOnly}
+          allModulesChecked={allModulesChecked}
+          colSpan={colSpan}
+          onToggle={onToggle}
+          onSelectAll={onSelectAll}
+          onClearAll={onClearAll}
+          onToggleGlobalAll={handleToggleGlobalAll}
+        />
       ) : (
-        <>
-          <div className="md:hidden">
-            <PermissionMatrixMobileList groups={groups} {...matrixActions} />
-          </div>
-          <div className="hidden md:block">
-            <PermissionMatrixDesktopTable
-              groups={groups}
-              filteredModules={filteredModules}
-              perms={perms}
-              readOnly={readOnly}
-              allModulesChecked={allModulesChecked}
-              colSpan={colSpan}
-              onToggle={onToggle}
-              onSelectAll={onSelectAll}
-              onClearAll={onClearAll}
-              onToggleGlobalAll={handleToggleGlobalAll}
-            />
-          </div>
-        </>
+        <PermissionMatrixMobileList groups={groups} {...matrixActions} />
       )}
     </div>
   );

@@ -93,7 +93,7 @@ export function AccountProfileHeaderCard({
               {name || profile.name}
             </h2>
             <div className="flex flex-wrap items-center gap-2 justify-center md:justify-start">
-              <Badge pill tone="primary" className="capitalize">
+              <Badge pill tone="primary">
                 {roleLabel}
               </Badge>
               <span className="text-xs text-muted-foreground">{profile.loginEmail}</span>

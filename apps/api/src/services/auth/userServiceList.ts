@@ -62,7 +62,11 @@ export async function saveUsers(next: PersistedUser[]): Promise<void> {
     }),
   );
   // Upsert-only: never wipe soft-deleted (or other) rows missing from the payload.
-  await upsertTenantUsersBatch(subdomain, prepared as TenantUserRow[]);
+  // Rows that carry no profile keys keep the stored `profile_json` (custom fields,
+  // temporary-role markers) instead of resetting it to NULL.
+  await upsertTenantUsersBatch(subdomain, prepared as TenantUserRow[], {
+    preserveProfileWhenEmpty: true,
+  });
 }
 
 export async function getWorkspaceUserRow(userId: string): Promise<PersistedUser | undefined> {

@@ -31,20 +31,32 @@ export function useUsersPageController() {
     canReports: canViewReports,
     canViewSetup,
   } = useModulePermissions(USERS_MODULE_MANIFEST);
-  const { can } = usePermissions();
+  const { can, canAssignRole } = usePermissions();
   const canMessageUsers = can("messaging.write");
   const canViewAudit = can("audit.view");
-  // Creating or inviting always assigns a role, which only admin/super_admin can
-  // do; a bare `users.manage` holder would otherwise hit an empty role picker.
-  const canCreateUsers = canWrite && canAccessRolesAndPermissions(authUser?.role);
-  const canAccessRoles =
-    canAccessRolesAndPermissions(authUser?.role) || can("users.manage") || canViewSetup;
+  // ONE authority for "may assign a workspace role". The host evaluates the same
+  // rule the API applies (`users.manage` for the route + authority to assign a
+  // role), so the button, the role picker and the endpoint agree for custom roles
+  // as well as for admin/super_admin.
+  const canAssignWorkspaceRoles = canWrite && canAssignRole("teacher");
+  // Roles & Permissions is an admin surface; `useRolesPermissionsController`
+  // refuses every write for non-admins, so the tab must not be offered to them.
+  const canAccessRoles = canAccessRolesAndPermissions(authUser?.role);
   const [pendingTrashId, setPendingTrashId] = useState<string | null>(null);
   const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
 
   const filters = useUsersDirectoryFilters();
-  const { listPage, showDeleted, search, debouncedSearch, roleFilter, statusFilter, selectedIds } =
-    filters;
+  const {
+    listPage,
+    showDeleted,
+    search,
+    debouncedSearch,
+    roleFilter,
+    statusFilter,
+    sortField,
+    sortDir,
+    selectedIds,
+  } = filters;
 
   const {
     USERS_CONFIG_TABS,
@@ -78,6 +90,8 @@ export function useUsersPageController() {
     search: debouncedSearch,
     role: roleFilter,
     status: statusFilter !== "all" ? statusFilter : undefined,
+    sortField,
+    sortDir,
     includeDeleted: showDeleted,
     enabled: useServerWork,
   });
@@ -89,14 +103,24 @@ export function useUsersPageController() {
       ),
     [workPageQuery.data?.users],
   );
-  const shownCount = workPageQuery.data?.total ?? users.length;
+  // Matching rows for the active filters. The list endpoint's `total` is the
+  // FILTERED count (the /metrics car counts the whole workspace), so this card is
+  // only meaningful — and only rendered — while a filter is active. In trash mode
+  // the metrics describe live accounts, so the two counts are not comparable.
+  const shownCount =
+    filters.hasActiveFilters && !showDeleted
+      ? (workPageQuery.data?.total ?? users.length)
+      : undefined;
+  const refetchUsers = () => {
+    void workPageQuery.refetch();
+  };
   const listLoadFailed = workPageQuery.isError;
 
   const columns = useUserColumnLayout();
   const activityColumns = useUserActivityColumnLayout();
 
   const exportColumns = useMemo(() => defaultUsersExportColumns(t), [t]);
-  const { handleExportCSV } = useUsersExportActions({
+  const { handleExportCSV, isExporting } = useUsersExportActions({
     tableColumns: exportColumns,
     canExport,
     search,
@@ -107,7 +131,13 @@ export function useUsersPageController() {
   });
 
   const actorId = authUser?.id ?? "system";
-  const actions = useUsersPageActions({ actorId, t });
+  const actions = useUsersPageActions({
+    actorId,
+    t,
+    // A stale-write conflict is recoverable: reload the directory so the operator
+    // re-opens the record against the current version.
+    onReloadRequest: () => void workPageQuery.refetch(),
+  });
 
   const {
     setViewing,
@@ -122,12 +152,13 @@ export function useUsersPageController() {
   } = useUsersModalLayer({
     authUser,
     canWrite,
-    canCreateUsers,
+    canCreateUsers: canAssignWorkspaceRoles,
     canDelete,
     canMessageUsers,
     users,
     actions,
     t,
+    onReloadUser: refetchUsers,
   });
 
   useUsersKeyboardShortcuts({
@@ -136,17 +167,13 @@ export function useUsersPageController() {
     hasActiveFilters: filters.hasActiveFilters,
     clearFilters: filters.clearFilters,
     clearSelection: filters.clearSelection,
-    canWrite: canCreateUsers,
+    canWrite: canAssignWorkspaceRoles,
     showDeleted,
     onCreate: () => {
       setShowInvite(false);
       setShowAddUser(true);
     },
   });
-
-  const refetchUsers = () => {
-    void workPageQuery.refetch();
-  };
 
   const workTierProps = buildUsersWorkTierProps({
     tabs: SUB_TABS,
@@ -206,6 +233,17 @@ export function useUsersPageController() {
         : await actions.handleBulkDelete(idsToProcess);
       if (ok) {
         filters.clearSelection();
+      } else {
+        // Partial batch: the rows that succeeded are gone from the dataset, so a
+        // selection still listing them describes rows nobody can see. Re-read the
+        // list and keep only ids that still exist.
+        await workPageQuery.refetch();
+        const remaining = new Set(
+          ((workPageQuery.data?.users ?? []) as Array<{ id?: unknown }>).map((row) =>
+            String(row.id),
+          ),
+        );
+        filters.setSelectedIds((prev) => prev.filter((id) => remaining.has(id)));
       }
     },
   };
@@ -213,7 +251,7 @@ export function useUsersPageController() {
   return {
     t,
     canWrite,
-    canCreateUsers,
+    canCreateUsers: canAssignWorkspaceRoles,
     canExport,
     canEditSetup,
     showDeleted,
@@ -226,6 +264,7 @@ export function useUsersPageController() {
     effectiveConfigTab,
     setConfigSubTab,
     handleExportCSV,
+    isExporting,
     onAddUser: handleOpenAddUser,
     onInviteUser: handleOpenInviteUser,
     refetchUsers,

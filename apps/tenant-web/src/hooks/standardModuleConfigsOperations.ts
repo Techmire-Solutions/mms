@@ -48,7 +48,16 @@ const useUsersConfigImpl = createStandardModuleConfigHook<UsersSettings, Record<
   useUpdateSettingsAsync: () => {
     const mutation = useUserPreferencesMutation();
     return async (draft: UsersSettings) => {
-      await mutation.mutateAsync(normalizeUserModulePreferences(draft));
+      // Send ONLY the preference slice the user can edit here. Echoing the whole
+      // composed document would ship `workspaceRoles` on every Preferences save —
+      // a privilege-bearing field the server only accepts from an admin — so a
+      // non-admin settings holder got a 403 for a change they never made.
+      const normalized = normalizeUserModulePreferences(draft);
+      await mutation.mutateAsync({
+        requireEmailVerification: normalized.requireEmailVerification,
+        defaultViewLayout: normalized.defaultViewLayout,
+        ...(normalized.updatedAt ? { updatedAt: normalized.updatedAt } : {}),
+      } as Parameters<typeof mutation.mutateAsync>[0]);
     };
   },
 });

@@ -4,6 +4,13 @@ import React from "react";
 import { PermissionMatrix } from "./PermissionMatrix";
 import { PERMISSION_ACTIONS, RBAC_MODULE_REGISTRY } from "@mms/contracts";
 
+const mediaState = vi.hoisted(() => ({ desktop: false }));
+
+vi.mock("@mms/fe-core/tenant", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@mms/fe-core/tenant")>()),
+  useMediaQuery: () => mediaState.desktop,
+}));
+
 // Mock useTranslation
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({
@@ -27,7 +34,7 @@ describe("PermissionMatrix", () => {
   };
 
   it("renders all module groups and header cells", () => {
-    const html = renderToStaticMarkup(<PermissionMatrix {...defaultProps} />);
+    const html = renderToStaticMarkup(<PermissionMatrix {...defaultProps} viewMode="table" />);
     expect(html).toContain("users.permissions.colModule");
     expect(html).toContain("users.permission.read");
     expect(html).toContain("users.permission.create");
@@ -68,5 +75,19 @@ describe("PermissionMatrix", () => {
     // visible label was "All", which axe reports as label-content-name-mismatch.
     expect(html).toContain('aria-label="users.permissions.colAll: common.deselect"');
     expect(html).toContain("users.permissions.colAll");
+  });
+
+  it("renders exactly one layout in automatic mode (no dual render)", () => {
+    // Mobile: the desktop table markup must not be present at all.
+    mediaState.desktop = false;
+    const mobileHtml = renderToStaticMarkup(<PermissionMatrix {...defaultProps} />);
+    expect(mobileHtml).not.toContain("<table");
+
+    // Desktop: the table renders instead of the mobile list.
+    mediaState.desktop = true;
+    const desktopHtml = renderToStaticMarkup(<PermissionMatrix {...defaultProps} />);
+    expect(desktopHtml).toContain("<table");
+
+    mediaState.desktop = false;
   });
 });

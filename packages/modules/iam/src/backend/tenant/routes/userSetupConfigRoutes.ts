@@ -8,6 +8,8 @@ import {
   type User,
 } from "@mms/contracts";
 import { registerModuleSetupConfigRoutes } from "../lib/registerModuleSetupConfigRoutes.js";
+import { ARTIFACT_RATE_LIMIT } from "../lib/rateLimitConfig.js";
+import { createStrictRateLimitGuard } from "../deps.js";
 import { canReadCollection, userHasPermission } from "@mms/be-core/rbac";
 import { sendDatabaseError, sendForbidden } from "@mms/be-core/http/errors";
 import { loadUserFieldConfig, saveUserFieldConfig } from "../services/userConfigService.js";
@@ -20,7 +22,14 @@ import { canWriteUserPreferences } from "./userSetupConfigAuthorization.js";
 
 /** Users Setup field-config + preferences (typed FORCE-RLS tables). */
 export const userSetupConfigRoutes: FastifyPluginAsync = async (fastify) => {
+  // Setup writes change workspace-wide policy (roles, verification) — throttle them.
+  const artifactRateLimit = createStrictRateLimitGuard(fastify, ARTIFACT_RATE_LIMIT);
+  const writePreHandler = async (request: FastifyRequest, reply: FastifyReply) => {
+    await artifactRateLimit(request, reply);
+  };
+
   registerModuleSetupConfigRoutes(fastify, {
+    writePreHandler,
     canRead: (user) =>
       canReadCollection(user, "users") ||
       userHasPermission(user, USERS_MODULE_MANIFEST.permissions.setupView),

@@ -1,8 +1,8 @@
 import React, { Suspense, type JSX } from "react";
-import { User } from "lucide-react";
+import { UserCog } from "lucide-react";
 import { ModulePageShell } from "@mms/fe-core/components/ModulePageShell";
 import { ErrorState } from "@mms/fe-core/components/ErrorState";
-import { Skeleton } from "@mms/ui";
+import { CardSkeleton, Skeleton } from "@mms/ui";
 import { AccountProfileHeaderCard } from "./components/AccountProfileHeaderCard";
 import { AccountProfileSettingsTabs } from "./components/AccountProfileSettingsTabs";
 import { useAccountProfilePageController } from "./hooks/useAccountProfilePageController";
@@ -18,33 +18,13 @@ export default function AccountProfile(): JSX.Element {
     <ModulePageShell
       seoTitle={`MMS - ${c.t("account.title")}`}
       seoDescription={c.t("account.subtitle")}
-      headerIcon={User}
+      headerIcon={UserCog}
       headerTitle={c.t("account.title")}
       headerSubtitle={c.t("account.subtitle")}
     >
       {c.isLoading ? (
-        <div className="space-y-6 animate-pulse" role="status" aria-live="polite" aria-busy="true">
-          <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
-            <div className="flex items-center gap-4">
-              <Skeleton className="h-16 w-16 rounded-xl" />
-              <div className="space-y-2 flex-1">
-                <Skeleton className="h-5 w-48 rounded" />
-                <Skeleton className="h-4 w-32 rounded" />
-              </div>
-            </div>
-            <Skeleton className="h-2 w-full rounded-xs" />
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
-            <div className="flex gap-2 border-b border-border pb-3">
-              <Skeleton className="h-9 w-28 rounded-lg" />
-              <Skeleton className="h-9 w-28 rounded-lg" />
-              <Skeleton className="h-9 w-28 rounded-lg" />
-            </div>
-            <div className="space-y-3 pt-2">
-              <Skeleton className="h-10 w-full rounded-xl" />
-              <Skeleton className="h-10 w-full rounded-xl" />
-            </div>
-          </div>
+        <div role="status" aria-live="polite" aria-busy="true">
+          <CardSkeleton count={2} className="grid-cols-1" />
         </div>
       ) : c.isError ? (
         <ErrorState

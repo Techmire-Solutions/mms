@@ -507,6 +507,84 @@ describe("userMutationUseCases", () => {
     });
   });
 
+  describe("temporary role grants (update)", () => {
+    const repo = { findTenantUserRowById: vi.fn(), updateTenantUserRowById: vi.fn() };
+
+    beforeEach(() => {
+      repo.findTenantUserRowById.mockResolvedValue({
+        id: "u-target",
+        workspaceSubdomain: "demo",
+        role: "teacher",
+        status: "active",
+        deletedAt: null,
+        name: "Target",
+        contactId: null,
+      });
+      repo.updateTenantUserRowById.mockResolvedValue({ status: "updated" });
+    });
+
+    it("persists the expiry together with the role to fall back to", async () => {
+      const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+
+      await runWithTenant("demo", () =>
+        updateWorkspaceUserHelper(
+          repo as never,
+          "u-target",
+          { role: "registrar", temporaryRole: true, roleExpiry: tomorrow },
+          "u-admin",
+          "admin",
+        ),
+      );
+
+      const patch = repo.updateTenantUserRowById.mock.calls[0]?.[2] as {
+        role?: string;
+        profilePatch?: Record<string, unknown>;
+      };
+      expect(patch.role).toBe("registrar");
+      expect(patch.profilePatch).toMatchObject({
+        temporaryRole: true,
+        roleExpiry: `${tomorrow}T23:59:59.999Z`,
+        rolePriorRole: "teacher",
+      });
+    });
+
+    it("rejects a temporary grant that does not change the role", async () => {
+      await expect(
+        runWithTenant("demo", () =>
+          updateWorkspaceUserHelper(
+            repo as never,
+            "u-target",
+            { role: "teacher", temporaryRole: true, roleExpiry: "2999-01-01" },
+            "u-admin",
+            "admin",
+          ),
+        ),
+      ).rejects.toMatchObject({ statusCode: 400, type: "temporary_role_requires_change" });
+      expect(repo.updateTenantUserRowById).not.toHaveBeenCalled();
+    });
+
+    it("clears the markers when a role changes permanently", async () => {
+      await runWithTenant("demo", () =>
+        updateWorkspaceUserHelper(
+          repo as never,
+          "u-target",
+          { role: "librarian" },
+          "u-admin",
+          "admin",
+        ),
+      );
+
+      const patch = repo.updateTenantUserRowById.mock.calls[0]?.[2] as {
+        profilePatch?: Record<string, unknown>;
+      };
+      expect(patch.profilePatch).toMatchObject({
+        temporaryRole: null,
+        roleExpiry: null,
+        rolePriorRole: null,
+      });
+    });
+  });
+
   describe("Setup custom fields (profile_json patch)", () => {
     const repo = {
       findTenantUserRowById: vi.fn(),

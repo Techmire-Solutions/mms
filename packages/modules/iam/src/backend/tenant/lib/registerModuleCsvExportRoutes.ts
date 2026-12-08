@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeAny } from "zod";
 import type { User } from "@mms/contracts";
 import { isSystemMetadataKey, moduleExportAuditBodySchema } from "@mms/contracts";
@@ -14,6 +14,11 @@ import {
 } from "@mms/be-core/jobs";
 
 export type RegisterModuleCsvExportRoutesOptions = {
+  /**
+   * Optional preHandler (rate limit). Export/import enqueue heavy background work,
+   * so modules that own a bucket pass one here.
+   */
+  preHandler?: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   canRead: (user: User) => boolean;
   canDeleteTrash: (user: User) => boolean;
   bodySchema: ZodTypeAny;
@@ -56,7 +61,9 @@ export function registerModuleCsvExportRoutes(
 ): void {
   const exportAuditSchema = options.exportAuditSchema ?? moduleExportAuditBodySchema;
 
-  fastify.post("/export/csv", async (request, reply) => {
+  const exportRoutePreHandler = options.preHandler ?? (async () => undefined);
+
+  fastify.post("/export/csv", { preHandler: exportRoutePreHandler }, async (request, reply) => {
     const user = request.user as User;
     if (!options.canRead(user)) return sendForbidden(reply);
 

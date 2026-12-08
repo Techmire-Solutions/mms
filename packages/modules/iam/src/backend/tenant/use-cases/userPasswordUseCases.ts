@@ -17,9 +17,10 @@ export type UserPasswordResetFailureStage =
   | "credential_transaction"
   | "credential_update"
   | "refresh_token_revocation"
+  | "activity_log"
   | "session_revocation";
 
-export type UserPasswordResetAuxiliaryStage = "users_broadcast" | "activity_log";
+export type UserPasswordResetAuxiliaryStage = "users_broadcast";
 
 export type UserPasswordResetAuxiliaryErrorHandler = (
   stage: UserPasswordResetAuxiliaryStage,
@@ -116,14 +117,27 @@ export async function executeUserPasswordReset(
     hashPassword(temporaryPassword),
   );
   const updated = await runPasswordResetStage("credential_transaction", () =>
-    withTenant(tenant, async () => {
+    withTenant(tenant, async (tx) => {
       const passwordUpdated = await runPasswordResetStage("credential_update", () =>
         repo.resetTenantUserPasswordRow(tenant, id, passwordHash),
       );
       if (!passwordUpdated) return false;
 
-      // Keep the credential update and persistent refresh-token revocation atomic.
+      // Keep the credential update, refresh-token revocation and the audit row in
+      // ONE transaction: a reset can never commit without its audit trail.
       await runPasswordResetStage("refresh_token_revocation", () => deleteRefreshTokensForUser(id));
+      await runPasswordResetStage("activity_log", () =>
+        recordUserActivityLog(
+          repo,
+          tenant,
+          actorId,
+          "update",
+          `Reset password for user ${existing.name || id}`,
+          ip,
+          { targetUserId: id, changedFields: ["passwordHash"] },
+          tx,
+        ),
+      );
       return true;
     }),
   );
@@ -133,21 +147,6 @@ export async function executeUserPasswordReset(
   await runPasswordResetAuxiliaryStep(
     "users_broadcast",
     () => broadcastCollection("users"),
-    onAuxiliaryError,
-  );
-
-  await runPasswordResetAuxiliaryStep(
-    "activity_log",
-    () =>
-      recordUserActivityLog(
-        repo,
-        tenant,
-        actorId,
-        "update",
-        `Reset password for user ${existing.name || id}`,
-        ip,
-        { targetUserId: id, changedFields: ["passwordHash"] },
-      ),
     onAuxiliaryError,
   );
   return true;

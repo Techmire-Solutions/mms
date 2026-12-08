@@ -137,6 +137,35 @@ export const DESTRUCTIVE_RATE_LIMIT = {
     buildRateLimitError(RATE_LIMIT_MESSAGE, context),
 };
 
+/**
+ * Admin-issued credential operations (temporary passwords, invite re-sends).
+ *
+ * Deliberately NOT the {@link AUTH_RATE_LIMIT} bucket: that one protects
+ * credential *guessing* endpoints, and reusing its 10/min ceiling throttled
+ * ordinary onboarding. The expensive part (password hashing, session revocation)
+ * still runs, so the ceiling stays far below the write bucket.
+ */
+export const ADMIN_CREDENTIAL_RATE_LIMIT = {
+  max: limitFromEnv("RATE_LIMIT_ADMIN_CREDENTIAL_MAX", 30),
+  timeWindow: "1 minute" as const,
+  keyGenerator: (request: FastifyRequest) => generateCompositeRateLimitKey(request),
+  errorResponseBuilder: (_request: unknown, context: RateLimitErrorContext) =>
+    buildRateLimitError(RATE_LIMIT_MESSAGE, context),
+};
+
+/**
+ * Heavy artifact/setup work: CSV export enqueue, CSV import enqueue, setup saves.
+ * Each request starts background work or writes workspace-wide configuration,
+ * so it is throttled well below the plain write bucket.
+ */
+export const ARTIFACT_RATE_LIMIT = {
+  max: limitFromEnv("RATE_LIMIT_ARTIFACT_MAX", 20),
+  timeWindow: "1 minute" as const,
+  keyGenerator: (request: FastifyRequest) => generateCompositeRateLimitKey(request),
+  errorResponseBuilder: (_request: unknown, context: RateLimitErrorContext) =>
+    buildRateLimitError(RATE_LIMIT_MESSAGE, context),
+};
+
 /** Public registration submissions: per IP + workspace (anti-spam, no auth on this path). */
 export const PUBLIC_REGISTRATION_RATE_LIMIT = {
   max: isProduction() ? 5 : 1000,

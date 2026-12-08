@@ -197,6 +197,8 @@ describe("userPasswordUseCases", () => {
           "Reset password for user Fatima Noor",
           "10.0.0.1",
           { targetUserId: "u-target", changedFields: ["passwordHash"] },
+          // The audit row enlists in the credential transaction.
+          expect.anything(),
         );
       });
     });

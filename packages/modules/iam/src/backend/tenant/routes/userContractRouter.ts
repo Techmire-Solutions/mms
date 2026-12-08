@@ -7,7 +7,7 @@ import type { ContractRouteArgs, ContractRouteResponse } from "@mms/be-core/http
 import { canReadCollection, canWriteCollection, canDeleteCollection } from "@mms/be-core/rbac";
 import { usersUseCases } from "../use-cases/usersUseCases.js";
 import {
-  AUTH_RATE_LIMIT,
+  ADMIN_CREDENTIAL_RATE_LIMIT,
   DESTRUCTIVE_RATE_LIMIT,
   WRITE_RATE_LIMIT,
 } from "../lib/rateLimitConfig.js";
@@ -24,11 +24,13 @@ import {
 const s = initServer();
 
 export const userContractRouter: FastifyPluginAsync = async (fastify) => {
-  // Credential endpoints keep the tight auth bucket; ordinary administration gets
-  // the write bucket and destructive routes a tighter one of their own.
-  const authRateLimit = createStrictRateLimitGuard(fastify, AUTH_RATE_LIMIT);
+  // Three buckets, by cost and blast radius:
+  // - write:      ordinary administration (create/invite/bulk edit)
+  // - destructive: archive/restore/verify — a burst here is far more damaging
+  // - credential: admin-issued temporary passwords (hashing + session revocation)
   const writeRateLimit = createStrictRateLimitGuard(fastify, WRITE_RATE_LIMIT);
   const destructiveRateLimit = createStrictRateLimitGuard(fastify, DESTRUCTIVE_RATE_LIMIT);
+  const credentialRateLimit = createStrictRateLimitGuard(fastify, ADMIN_CREDENTIAL_RATE_LIMIT);
   const rateLimitPreHandler = async (request: FastifyRequest, reply: FastifyReply) => {
     await writeRateLimit(request, reply);
   };
@@ -230,7 +232,7 @@ export const userContractRouter: FastifyPluginAsync = async (fastify) => {
       },
     },
     verifyEmail: {
-      hooks: { preHandler: destructivePreHandler },
+      hooks: { preHandler: rateLimitPreHandler },
       handler: async ({
         params: { id },
         request,
@@ -259,7 +261,7 @@ export const userContractRouter: FastifyPluginAsync = async (fastify) => {
         }
       },
     },
-    resetPassword: buildUserResetPasswordRoute(authRateLimit),
+    resetPassword: buildUserResetPasswordRoute(credentialRateLimit),
   } satisfies Record<keyof typeof userCoreContract, unknown>;
   const router = s.router(
     userCoreContract,

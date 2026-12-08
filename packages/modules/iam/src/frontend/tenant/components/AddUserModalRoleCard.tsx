@@ -21,9 +21,21 @@ interface RoleCardProps {
   role: WorkspaceRole;
   selected: boolean;
   onSelect: (id: string) => void;
+  /**
+   * Roving tab stop: only the checked radio (or the first when none is checked)
+   * belongs to the Tab order, and arrow keys move between options.
+   */
+  tabbable?: boolean;
+  onArrowNavigate?: (direction: "next" | "prev") => void;
 }
 
-export function RoleCard({ role, selected, onSelect }: RoleCardProps): React.JSX.Element {
+export function RoleCard({
+  role,
+  selected,
+  onSelect,
+  tabbable = true,
+  onArrowNavigate,
+}: RoleCardProps): React.JSX.Element {
   const { t } = useTranslation();
   const globalSettings = useGlobalSettings();
   const reducedMotion = useReducedMotion();
@@ -54,8 +66,18 @@ export function RoleCard({ role, selected, onSelect }: RoleCardProps): React.JSX
           variant="ghost"
           role="radio"
           aria-checked={selected}
-          tabIndex={0}
+          data-role-id={role.id}
+          tabIndex={tabbable ? 0 : -1}
           onClick={() => onSelect(role.id)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+              event.preventDefault();
+              onArrowNavigate?.("next");
+            } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+              event.preventDefault();
+              onArrowNavigate?.("prev");
+            }
+          }}
           className="h-auto min-w-0 flex-1 cursor-pointer select-none justify-start gap-3 whitespace-normal rounded-lg p-0 text-start font-normal shadow-none hover:bg-transparent active:scale-100 active:bg-transparent focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-0"
         >
           <span

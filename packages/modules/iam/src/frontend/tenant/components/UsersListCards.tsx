@@ -157,6 +157,9 @@ export function UsersListCards({
   return (
     <ModuleDirectoryCards
       items={users}
+      // Three-up from `lg` like the other person directories; the default (2) left
+      // large screens with a wide empty gutter.
+      cols={3}
       selectedIds={selectedIds}
       onSelectAll={canDelete ? onToggleAll : undefined}
       allSelected={allSelected}

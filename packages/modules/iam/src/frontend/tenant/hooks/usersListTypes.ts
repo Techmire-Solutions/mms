@@ -1,5 +1,6 @@
 import type { ModuleColumnRegistryEntry, SystemUser, UsersListPageResult } from "@mms/contracts";
 import type { ModuleColumnCustomizerLabels } from "@mms/fe-core/components/ModuleColumnCustomizer";
+import type { UsersSortField } from "./useUsersDirectoryFilters";
 
 export interface UsersListProps {
   users: SystemUser[];
@@ -9,6 +10,11 @@ export interface UsersListProps {
   search: string;
   roleFilter: string;
   statusFilter: string;
+  /** Server sort, mirrored by the table headers. */
+  sortField: UsersSortField;
+  sortDir: "asc" | "desc";
+  onSort: (field: UsersSortField) => void;
+  onSortDirectionChange: (direction: "asc" | "desc") => void;
   selectedIds: string[];
   onSelectedIdsChange: (ids: string[]) => void;
   onSearchChange: (value: string) => void;

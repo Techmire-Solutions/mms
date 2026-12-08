@@ -1,5 +1,5 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { withGlobalTenant, withTenantRead } from "@mms/db/context";
+import { withGlobalTenant, withTenant, withTenantRead } from "@mms/db/context";
 import { tenantUsers } from "@mms/db/schema";
 
 /** A user whose temporary-role expiry is due, with the stored role metadata. */
@@ -76,5 +76,52 @@ export async function listWorkspacesWithDueRoleExpiry(now: Date = new Date()): P
       .from(tenantUsers)
       .where(and(isNull(tenantUsers.deletedAt), isDue));
     return rows.map((row) => row.tenant);
+  });
+}
+
+/**
+ * Withdraws one due temporary role exactly once.
+ *
+ * The UPDATE itself is the claim: the `roleExpiry` predicate is re-checked in the
+ * statement, so two instances sweeping at the same time cannot both apply (and
+ * both audit) the same expiry — the loser updates zero rows. Returns the applied
+ * decision, or `null` when another worker already claimed it (or the expiry moved).
+ */
+export async function claimExpiredTemporaryRole(
+  workspaceSubdomain: string,
+  id: string,
+  options: { now?: Date; priorRole: string | null },
+): Promise<{ applied: "reverted" | "suspended" } | null> {
+  const tenant = workspaceSubdomain.trim().toLowerCase();
+  const nowIso = (options.now ?? new Date()).toISOString();
+  const expiry = sql<string | null>`${tenantUsers.profileJson}->>'roleExpiry'`;
+  const priorRole = options.priorRole;
+
+  return withTenant(tenant, async (tx) => {
+    const rows = await tx
+      .update(tenantUsers)
+      .set({
+        ...(priorRole ? { role: priorRole } : {}),
+        profileJson: sql`(coalesce(${tenantUsers.profileJson}, '{}'::jsonb)
+          - 'temporaryRole' - 'roleExpiry' - 'rolePriorRole')
+          || ${JSON.stringify({ status: priorRole ? "active" : "suspended" })}::jsonb`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(tenantUsers.workspaceSubdomain, tenant),
+          eq(tenantUsers.id, id),
+          isNull(tenantUsers.deletedAt),
+          sql`CASE
+            WHEN ${expiry} ~ ${STORED_ROLE_EXPIRY_PATTERN}
+            THEN (${expiry})::timestamptz <= ${nowIso}::timestamptz
+            ELSE false
+          END`,
+        ),
+      )
+      .returning({ id: tenantUsers.id });
+    if (rows.length === 0) return null;
+    if (priorRole) return { applied: "reverted" as const };
+    return { applied: "suspended" as const };
   });
 }

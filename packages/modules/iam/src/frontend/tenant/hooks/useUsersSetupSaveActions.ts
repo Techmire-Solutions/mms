@@ -4,7 +4,11 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { notify } from "@mms/fe-core/notify";
 import { useSubmitGuard } from "@mms/fe-core/forms/useSubmitGuard";
 
-const PREF_KEYS = ["requireEmailVerification", "defaultViewLayout"] as const;
+/**
+ * Every preference the Setup panel can edit. Missing a key here silently disabled
+ * Save for a draft that really differed.
+ */
+const PREF_KEYS = ["requireEmailVerification", "defaultViewLayout", "workspaceRoles"] as const;
 
 /** Users Setup save + dirty detection (§7 await / dirty). */
 export function useUsersSetupSaveActions({

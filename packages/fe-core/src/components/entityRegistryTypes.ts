@@ -27,6 +27,8 @@ export type BadgeTone =
 
 export interface FieldBadgeConfig {
   label?: string;
+  /** Translation key resolved by the renderer; preferred over the literal `label`. */
+  labelKey?: string;
   tone?: BadgeTone;
   className?: string;
 }

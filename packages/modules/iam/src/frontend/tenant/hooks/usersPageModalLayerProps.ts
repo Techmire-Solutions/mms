@@ -22,6 +22,8 @@ export interface BuildUsersModalLayerSource {
   setShowInvite: (open: boolean) => void;
   handleOpenEdit: (user: SystemUser) => void;
   closeComposer: () => void;
+  /** Reloads the directory after a stale-write conflict. */
+  onReloadUser?: (id: string) => void;
 }
 
 /**
@@ -49,6 +51,7 @@ export function buildUsersModalLayerProps(
     onCloseAddUser: () => source.setShowAddUser(false),
     onCloseInvite: () => source.setShowInvite(false),
     onSaveEdit: actions.handleSaveEdit,
+    onReloadUser: source.onReloadUser,
     onResetPassword: actions.handleResetPassword,
     onAddUser: actions.handleAddUser,
     onInvite: actions.handleInvite,

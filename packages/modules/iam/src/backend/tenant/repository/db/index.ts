@@ -4,6 +4,7 @@ export * from "./tenantUserRepository.js";
 export * from "./tenantUserRepositoryHydrate.js";
 export * from "./tenantUserRepositoryList.js";
 export * from "./tenantUserRoleExpiryRepository.js";
+export * from "./tenantUserRoleMatrix.js";
 export * from "./tenantUserRepositoryPersist.js";
 export * from "./tenantUserWorkspaceList.js";
 export * from "./userFieldConfigRepository.js";

@@ -49,6 +49,9 @@ const guard: TenantAuthGuard = createTenantAuthGuard({
     return entry
       ? {
           role: entry.role,
+          // The matrix already applies a due temporary-role expiry, so an expired
+          // session is rejected on the next request instead of the next sweep.
+          status: entry.status,
           deletedAt: entry.deletedAt,
           mustChangePassword: entry.mustChangePassword,
         }

@@ -55,6 +55,7 @@ export function useAddUserModalForm({ onAdd, existingEmails }: UseAddUserModalFo
 
   const isDirty = useMemo(() => isAddUserFormDirty(form, customFields), [form, customFields]);
 
+  /** Validates the step the user is looking at (per-step UX gate). */
   const computeStepErrors = (): Record<string, string> => {
     const validationErrors: Record<string, string> = {};
     if (step === 1) {
@@ -91,7 +92,7 @@ export function useAddUserModalForm({ onAdd, existingEmails }: UseAddUserModalFo
         ),
       );
     }
-    if (step === 3 && form.setupMethod === "password") {
+    if (form.setupMethod === "password") {
       if (!form.password) {
         validationErrors.password = t("users.addErrorPassword");
       } else {
@@ -158,6 +159,7 @@ export function useAddUserModalForm({ onAdd, existingEmails }: UseAddUserModalFo
         password: form.setupMethod === "password" ? form.password : undefined,
         forceReset: form.forceReset,
         twoFactorEnabled: form.twoFactorEnabled,
+        customFields: buildCustomFieldValues(form, customFields),
       });
       if (!parsed.success) {
         const mappedErrors = mapZodFormErrors(parsed.error, (message) =>
@@ -267,4 +269,26 @@ export function useAddUserModalForm({ onAdd, existingEmails }: UseAddUserModalFo
     handleBack,
     handleSubmit,
   };
+}
+
+/** Custom-field map for the create payload (same rules as the edit form). */
+function buildCustomFieldValues(
+  form: Record<string, unknown>,
+  customFields: readonly ModuleCustomField[],
+): Record<string, string | number | boolean | null> {
+  // A brand-new account has nothing stored, so only values the admin entered are
+  // sent — never an untouched registry default.
+  const values: Record<string, string | number | boolean | null> = {};
+  for (const field of customFields) {
+    if (field.showInForm === false) continue;
+    const raw = form[field.id];
+    if (raw === undefined || raw === null) continue;
+    if (typeof raw === "boolean" || typeof raw === "number") {
+      values[field.id] = raw;
+      continue;
+    }
+    const text = String(raw).trim();
+    if (text) values[field.id] = text;
+  }
+  return values;
 }

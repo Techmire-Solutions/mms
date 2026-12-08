@@ -19,6 +19,7 @@ import { useWorkspaceToday } from "../host/useWorkspaceToday";
 import { RegistryCustomFieldsGrid } from "@mms/fe-core/components/RegistryCustomFieldsGrid";
 import { useUsersConfig } from "../host/useUsersConfig";
 import { RoleCard } from "./AddUserModalRoleCard";
+import { useRoleRadioNav } from "../lib/useRoleRadioNav";
 import type { AddUserStepProps } from "../lib/addUserModalTypes";
 
 export function Step2({ form, setForm, errors }: AddUserStepProps): React.JSX.Element {
@@ -33,6 +34,7 @@ export function Step2({ form, setForm, errors }: AddUserStepProps): React.JSX.El
   );
   const selectRole = (id: string): void =>
     setForm((previousForm) => ({ ...previousForm, role: id }));
+  const roleNav = useRoleRadioNav(assignableRoles, form.role, selectRole, "add-user");
 
   return (
     <div className="space-y-4">
@@ -46,13 +48,23 @@ export function Step2({ form, setForm, errors }: AddUserStepProps): React.JSX.El
           description={t("users.noAssignableRoles")}
         />
       ) : (
-        <div className="space-y-2" role="radiogroup" aria-label={t("users.fieldRole")}>
-          {assignableRoles.map((role) => (
+        <div
+          className="space-y-2"
+          role="radiogroup"
+          aria-label={t("users.fieldRole")}
+          aria-invalid={Boolean(errors.role) || undefined}
+          tabIndex={errors.role ? 0 : undefined}
+          data-field="role"
+          data-role-scope="add-user"
+        >
+          {assignableRoles.map((role, index) => (
             <RoleCard
               key={role.id}
               role={role}
               selected={form.role === role.id}
               onSelect={selectRole}
+              tabbable={roleNav.isTabbable(role.id, index)}
+              onArrowNavigate={(direction) => roleNav.onArrowNavigate(index, direction)}
             />
           ))}
         </div>

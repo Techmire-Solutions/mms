@@ -31,15 +31,34 @@ export default function UsersPage(): React.JSX.Element {
   const controller = useUsersPageController();
 
   const [importOpen, setImportOpen] = React.useState(false);
+  // A permission change while the dialog is open must close it: leaving it mounted
+  // showed a form whose submit the API would reject.
+  if (importOpen && !controller.canWrite) setImportOpen(false);
   // A Setup draft must not disappear because someone clicked Work or Reports:
   // the tier switch is intercepted with the same discard dialog its sub-tabs use.
   const [setupDirty, setSetupDirty] = React.useState(false);
   const [pendingTier, setPendingTier] = React.useState<string | null>(null);
   const discardSetupDrafts = React.useRef<() => void>(() => {});
-  useUnsavedChangesGuard({ isDirty: setupDirty, message: controller.t("settings.unsavedChanges") });
+  // Only a *rendered* Setup tier can hold a draft. When the tab resolves away from
+  // Setup (permissions refetch, persisted tab, permission change) the tier unmounts
+  // and its dirty flag must not linger as a phantom unload prompt.
+  const setupMounted = controller.effectiveTab === "setup";
+  // Derive rather than reset in an effect: a dirty flag reported by a tier that is
+  // no longer rendered can never raise a phantom prompt.
+  const [dirtyMount, setDirtyMount] = React.useState(false);
+  if (setupMounted !== dirtyMount) {
+    setDirtyMount(setupMounted);
+    if (!setupMounted && setupDirty) setSetupDirty(false);
+  }
+  useUnsavedChangesGuard({
+    isDirty: setupMounted && setupDirty,
+    message: controller.t("settings.unsavedChanges"),
+  });
 
   const handleTierChange = (next: string): void => {
-    if (controller.effectiveTab === "setup" && next !== "setup" && setupDirty) {
+    // Compare the *rendered* tier, not the persisted one: a stale `activeTab` of
+    // "setup" that already resolved to Work must not trigger a discard prompt.
+    if (setupMounted && next !== "setup" && setupDirty) {
       setPendingTier(next);
       return;
     }
@@ -61,6 +80,7 @@ export default function UsersPage(): React.JSX.Element {
           canCreateUsers={controller.canCreateUsers}
           showDeleted={controller.showDeleted}
           onExportCSV={controller.handleExportCSV}
+          isExporting={controller.isExporting}
           onOpenImport={() => setImportOpen(true)}
           onInviteUser={controller.onInviteUser}
           onAddUser={controller.onAddUser}
@@ -121,8 +141,8 @@ export default function UsersPage(): React.JSX.Element {
           if (!open) setPendingTier(null);
         }}
         title={controller.t("settings.unsavedChanges")}
-        description={controller.t("common.discardUnsavedDescription")}
-        confirmLabel={controller.t("common.yes")}
+        description={controller.t("users.setup.discardUnsavedPreferencesConfirm")}
+        confirmLabel={controller.t("users.discardAndLeave")}
         cancelLabel={controller.t("common.cancel")}
         destructive
         onConfirm={() => {

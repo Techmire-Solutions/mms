@@ -61,3 +61,51 @@ export const TEMPORARY_ROLE_PROFILE_KEYS = [
   "roleExpiry",
   "rolePriorRole",
 ] as const;
+
+/**
+ * Profile patch for a create/update that changes a role, according to whether it
+ * is a temporary grant.
+ *
+ * - Permanent change: every temporary-role marker is cleared, so a pending expiry
+ *   can never withdraw the role the administrator just chose.
+ * - Temporary grant: the expiry is persisted together with the *current* role as
+ *   the fallback, which is what lets the sweep demote instead of suspend.
+ */
+export function resolveTemporaryGrantPatch(input: {
+  temporaryRole?: unknown;
+  roleExpiry?: unknown;
+  nextRole: string | undefined;
+  currentRole: string | undefined;
+  roleLocked: boolean;
+}): Record<string, unknown> {
+  const temporaryGrant = resolveTemporaryRoleAssignment({
+    temporaryRole: input.temporaryRole,
+    roleExpiry: input.roleExpiry,
+  });
+  if (temporaryGrant) {
+    if (input.roleLocked) {
+      throw new HttpDomainError(
+        400,
+        "temporary_role_locked",
+        "This role is managed by faculty designations and cannot be time-limited",
+      );
+    }
+    if (input.nextRole === undefined || input.nextRole === input.currentRole) {
+      throw new HttpDomainError(
+        400,
+        "temporary_role_requires_change",
+        "Choose the higher role this account may hold temporarily",
+      );
+    }
+    return {
+      temporaryRole: true,
+      roleExpiry: temporaryGrant.roleExpiry,
+      rolePriorRole: input.currentRole ?? null,
+    };
+  }
+  const roleChanged =
+    input.nextRole !== undefined && !input.roleLocked && input.nextRole !== input.currentRole;
+  return roleChanged
+    ? Object.fromEntries(TEMPORARY_ROLE_PROFILE_KEYS.map((key) => [key, null]))
+    : {};
+}

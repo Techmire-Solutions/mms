@@ -67,7 +67,9 @@ export function UserDetail({
   const isArchived = Boolean(user.deletedAt);
   const canManageThisUser = canManageUser(user.role) && !isPlatformManagedRole(user.role);
   const canEditUsers = can ? can("users.manage") : true;
+  const canDeleteUsers = can ? can("users.manage") : true;
   const canMessage = (can ? can("messaging.write") : true) && !isArchived;
+  // One flag per action: the drawer must not offer an edit that the API refuses.
   const canMutate = !isArchived && canManageThisUser && canEditUsers;
 
   const workspaceRole = resolveWorkspaceRole(user.role, workspaceRoles);
@@ -96,7 +98,7 @@ export function UserDetail({
         headerActions={
           <DetailDrawerRestoreOrEditAction
             isArchived={isArchived}
-            canRestore={canDelete && canManageThisUser}
+            canRestore={Boolean(canDelete && canDeleteUsers && canManageThisUser)}
             canEdit={Boolean(onEdit && canManageThisUser && canEditUsers)}
             restoreLabel={t("users.trash.restore")}
             editLabel={t("users.edit")}
