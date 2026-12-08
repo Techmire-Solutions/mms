@@ -1,11 +1,13 @@
 import {
   applyTitleCaseToContact,
+  computeContactDuplicateTierCounts,
   getDuplicateConfidenceBadgeStyle,
   mergeContacts,
   sanitizeMergedContactForWrite,
   type AppTranslationKey,
   type Contact,
   type ContactPreferences,
+  type ContactsDuplicateTierCounts,
 } from "@mms/contracts";
 import { DUPLICATE_REASON_I18N } from "@mms/fe-core/lib/contactI18n";
 import type { DuplicatePair } from "./duplicateDetectionTypes.js";
@@ -33,17 +35,25 @@ export function mapDuplicatePairToViewModel(
 export function computeDuplicateTierCounts(
   pairs: readonly DuplicatePair[],
   prefs: Partial<ContactPreferences>,
-): { all: number; high: number; medium: number; low: number } {
-  let high = 0;
-  let medium = 0;
-  let low = 0;
-  for (const pair of pairs) {
-    const { labelTier } = getDuplicateConfidenceBadgeStyle(pair.confidence, prefs);
-    if (labelTier === "high") high += 1;
-    else if (labelTier === "medium") medium += 1;
-    else low += 1;
+): ContactsDuplicateTierCounts {
+  return computeContactDuplicateTierCounts(pairs, prefs);
+}
+
+export function adjustDuplicateTierCounts(
+  current: ContactsDuplicateTierCounts,
+  removedPairs: ReadonlyArray<{ confidence?: number }>,
+  prefs: Partial<ContactPreferences>,
+): ContactsDuplicateTierCounts {
+  if (removedPairs.length === 0) return current;
+  let { all, high, medium, low } = current;
+  for (const pair of removedPairs) {
+    all = Math.max(0, all - 1);
+    const { labelTier } = getDuplicateConfidenceBadgeStyle(pair.confidence ?? 0, prefs);
+    if (labelTier === "high") high = Math.max(0, high - 1);
+    else if (labelTier === "medium") medium = Math.max(0, medium - 1);
+    else low = Math.max(0, low - 1);
   }
-  return { all: pairs.length, high, medium, low };
+  return { all, high, medium, low };
 }
 
 export function filterDuplicatePairs(

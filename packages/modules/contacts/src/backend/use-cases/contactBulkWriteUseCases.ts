@@ -76,13 +76,23 @@ export async function mergeContactsById(
       throw new ConflictError(CONTACT_VERSION_CONFLICT);
     }
 
-    // `merged` is a patch, not a replacement: omitted/unreadable fields keep the survivor's value.
+    // `merged` is a patch onto `keep`, carrying over only summary-unhydrated child unions from `other`.
     const viewerSafeInput = mergedInput
       ? stripUnreadableContactWriteKeys(mergedInput, options.viewerRole, context.fieldConfig)
       : undefined;
+    const baseUnion = mergeContactRecords(keep, other);
+    const patchTarget: Contact = {
+      ...keep,
+      ...(baseUnion.education ? { education: baseUnion.education } : {}),
+      ...(baseUnion.experience ? { experience: baseUnion.experience } : {}),
+      ...(baseUnion.skills ? { skills: baseUnion.skills } : {}),
+      ...(baseUnion.bankDetails ? { bankDetails: baseUnion.bankDetails } : {}),
+      ...(baseUnion.activities ? { activities: baseUnion.activities } : {}),
+      ...(baseUnion.attachments ? { attachments: baseUnion.attachments } : {}),
+    };
     const rawMergedSource = viewerSafeInput
-      ? mergeContactPatch(keep, { ...viewerSafeInput, id: keepId })
-      : mergeContactRecords(keep, other);
+      ? mergeContactPatch(patchTarget, { ...viewerSafeInput, id: keepId })
+      : baseUnion;
     const mergedSource = {
       ...sanitizeMergedContactForWrite(rawMergedSource as Record<string, unknown>),
       id: keepId,
@@ -285,6 +295,7 @@ export async function bulkTagContacts(
           removedTags: previousTags.filter((tag) => !nextLower.has(tag.toLowerCase())),
         });
       }
+      await invalidateDuplicateScanCache();
     }
     return { updatedCount: toSave.length };
   });

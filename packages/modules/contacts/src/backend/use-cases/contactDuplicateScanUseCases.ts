@@ -10,6 +10,7 @@ import {
   type ContactsDuplicatePairsPageResult,
 } from "@mms/contracts";
 import { getRequestTenant } from "@mms/be-core/http";
+import { broadcastCollection } from "@mms/be-core/realtime";
 import { isReadOnlyTransaction } from "@mms/db/context";
 import { logger } from "@mms/be-core/logger";
 import { deleteObject, getObject, saveObject } from "../deps.js";
@@ -240,8 +241,11 @@ export async function loadDuplicatePairsPage(
   },
   repo: ContactsRepository = contactsRepository,
 ): Promise<ContactsDuplicatePairsPageResult> {
-  const pairs = await loadDuplicatePairs(repo);
-  return paginateContactDuplicatePairs(pairs, query.page ?? 1, query.limit ?? 50);
+  const [pairs, preferences] = await Promise.all([
+    loadDuplicatePairs(repo),
+    loadContactPreferences(),
+  ]);
+  return paginateContactDuplicatePairs(pairs, query.page ?? 1, query.limit ?? 50, preferences);
 }
 
 /** Count duplicate matches for a draft contact — SQL candidate pre-filter, no tenant walk. */
@@ -289,5 +293,6 @@ export async function dismissContactDuplicatePair(pairId: string): Promise<{ pai
     });
   }
   await invalidateDuplicateScanCache();
+  await broadcastCollection("contacts");
   return { pairId: trimmed };
 }

@@ -214,4 +214,36 @@ describe("mergeContacts — existing collection behaviour stays intact", () => {
     });
     expect(legacyOnly.success).toBe(true);
   });
+
+  it("omits empty optional child arrays when neither contact carries them and drops self/merged-pair relationship links", () => {
+    const keep = contact({
+      id: "c-keep",
+      education: [],
+      experience: [],
+      skills: [],
+      bankDetails: [],
+      relationshipContacts: [
+        { name: "SelfDup", relationship: "Brother", contactId: "c-other" },
+        { name: "Parent", relationship: "Father", contactId: "c-father" },
+      ],
+    });
+    const other = contact({
+      id: "c-other",
+      education: [],
+      experience: [],
+      skills: [],
+      bankDetails: [],
+      relationshipContacts: [{ name: "KeepDup", relationship: "Brother", contactId: "c-keep" }],
+    });
+
+    const merged = mergeContacts(keep, other);
+
+    expect(merged.education).toBeUndefined();
+    expect(merged.experience).toBeUndefined();
+    expect(merged.skills).toBeUndefined();
+    expect(merged.bankDetails).toBeUndefined();
+    expect(merged.relationshipContacts).toEqual([
+      { name: "Parent", relationship: "Father", contactId: "c-father" },
+    ]);
+  });
 });

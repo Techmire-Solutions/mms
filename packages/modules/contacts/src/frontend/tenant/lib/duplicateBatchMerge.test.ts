@@ -232,4 +232,64 @@ describe("runBatchMergeRounds", () => {
     expect(result.merged).toBe(1);
     expect(result.failed).toBe(0);
   });
+
+  it("recovers when a pair hits 429 rate-limit and then 409 version conflict by refreshing both keep and other, and fires onPairMerged live", async () => {
+    const rateLimitError = Object.assign(new Error("Too many requests"), {
+      status: 429,
+      retryAfterSeconds: 1,
+    });
+    const conflictError = {
+      status: 409,
+      body: {
+        type: "conflict",
+        message: "This contact was changed by someone else. Reload it and try again.",
+      },
+    };
+    const sleep = vi.fn(async () => undefined);
+    const refreshContact = vi.fn(async (id: string) =>
+      id === "a"
+        ? contact("a", "2026-01-05T00:00:00.000Z")
+        : contact("b", "2026-01-04T00:00:00.000Z"),
+    );
+    const onPairMerged = vi.fn();
+    const onMerge = vi
+      .fn()
+      .mockRejectedValueOnce(rateLimitError)
+      .mockRejectedValueOnce(conflictError)
+      .mockResolvedValueOnce(contact("a", "2026-01-06T00:00:00.000Z"));
+
+    const result = await runBatchMerge([pair("p1", "a", "b")], {}, onMerge, undefined, {
+      sleep,
+      refreshContact,
+      onPairMerged,
+    });
+
+    expect(result.merged).toBe(1);
+    expect(result.failed).toBe(0);
+    expect(refreshContact).toHaveBeenCalledWith("a");
+    expect(refreshContact).toHaveBeenCalledWith("b");
+    expect(onMerge.mock.calls[2]?.[0]).toMatchObject({
+      id: "a",
+      updatedAt: "2026-01-05T00:00:00.000Z",
+    });
+    expect(onMerge.mock.calls[2]?.[1]).toMatchObject({
+      id: "b",
+      updatedAt: "2026-01-04T00:00:00.000Z",
+    });
+    expect(onPairMerged).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a 404 Delete contact not found error as already resolved instead of failing the batch", async () => {
+    const notFoundError = {
+      status: 404,
+      body: { type: "not_found", message: "Delete contact not found" },
+    };
+    const onMerge = vi.fn().mockRejectedValueOnce(notFoundError);
+
+    const result = await runBatchMerge([pair("p1", "a", "b")], {}, onMerge);
+
+    expect(result.failed).toBe(0);
+    expect(result.skippedAlreadyMerged).toBe(1);
+    expect(result.mergedPairIds).toEqual(["p1"]);
+  });
 });

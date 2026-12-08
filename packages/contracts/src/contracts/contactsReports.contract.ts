@@ -62,6 +62,14 @@ const contactDuplicatePairsPageResponseSchema = z.object({
   page: z.number(),
   limit: z.number(),
   hasMore: z.boolean(),
+  tierCounts: z
+    .object({
+      all: z.number(),
+      high: z.number(),
+      medium: z.number(),
+      low: z.number(),
+    })
+    .optional(),
 });
 
 /** Reports, analytics, duplicates, and saved-report routes. */

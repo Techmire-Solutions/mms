@@ -1,17 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Contact } from "@mms/contracts";
 
-const { mockLoadContactPreferences, mockSaveObject, mockGetObject, mockDeleteObject } = vi.hoisted(
-  () => ({
-    mockLoadContactPreferences: vi.fn<(tenantId?: string) => Promise<unknown>>(),
-    mockSaveObject: vi.fn<(key: string, data: unknown) => Promise<unknown>>(async () => undefined),
-    mockGetObject: vi.fn<(key: string) => Promise<unknown>>(async () => null),
-    mockDeleteObject: vi.fn<(key: string) => Promise<void>>(async () => undefined),
-  }),
-);
+const {
+  mockLoadContactPreferences,
+  mockSaveContactPreferences,
+  mockBroadcastCollection,
+  mockSaveObject,
+  mockGetObject,
+  mockDeleteObject,
+} = vi.hoisted(() => ({
+  mockLoadContactPreferences: vi.fn<(tenantId?: string) => Promise<unknown>>(),
+  mockSaveContactPreferences: vi.fn<(prefs: unknown) => Promise<unknown>>(async () => undefined),
+  mockBroadcastCollection: vi.fn<(key: string) => Promise<void>>(async () => undefined),
+  mockSaveObject: vi.fn<(key: string, data: unknown) => Promise<unknown>>(async () => undefined),
+  mockGetObject: vi.fn<(key: string) => Promise<unknown>>(async () => null),
+  mockDeleteObject: vi.fn<(key: string) => Promise<void>>(async () => undefined),
+}));
 
 vi.mock("@mms/be-core/http", () => ({
   getRequestTenant: () => "demo",
+}));
+
+vi.mock("@mms/be-core/realtime", () => ({
+  broadcastCollection: (key: string) => mockBroadcastCollection(key),
 }));
 
 vi.mock("@mms/be-core/logger", () => ({
@@ -27,10 +38,12 @@ vi.mock("../deps.js", async (importOriginal) => ({
 
 vi.mock("../use-cases/contactPreferencesService.js", () => ({
   loadContactPreferences: (tenantId?: string) => mockLoadContactPreferences(tenantId),
+  saveContactPreferences: (prefs: unknown) => mockSaveContactPreferences(prefs),
 }));
 
 import {
   countContactDuplicateMatches,
+  dismissContactDuplicatePair,
   getDuplicateScanCache,
   invalidateDuplicateScanCache,
   loadDuplicatePairs,
@@ -226,6 +239,47 @@ describe("contactDuplicateScanUseCases", () => {
       expect(result.contactCount).toBe(2);
       expect(mockSaveObject).toHaveBeenCalledTimes(1);
       expect(progressCalls.length).toBeGreaterThan(0);
+    });
+
+    it("computes server-wide tierCounts across all duplicate pairs even when paginated", async () => {
+      const store = new Map<string, Contact>();
+      store.set("a", {
+        ...contact("a", "Ali Khan"),
+        phones: [{ label: "Mobile", number: "+923001234567" }],
+      });
+      store.set("b", {
+        ...contact("b", "Ali Khan"),
+        phones: [{ label: "Mobile", number: "+923001234567" }],
+      });
+      store.set("c", contact("c", "Yad Abbas"));
+      store.set("d", contact("d", "Yad Abbas"));
+      const repo = createFakeRepo(store);
+
+      const page = await loadDuplicatePairsPage({ page: 1, limit: 1 }, repo);
+
+      expect(page.pairs).toHaveLength(1);
+      expect(page.total).toBe(2);
+      expect(page.tierCounts).toEqual({
+        all: 2,
+        high: 1,
+        medium: 1,
+        low: 0,
+      });
+    });
+
+    it("invalidates duplicate scan cache and broadcasts contacts collection metrics update on dismiss", async () => {
+      mockDeleteObject.mockClear();
+      mockBroadcastCollection.mockClear();
+      mockSaveContactPreferences.mockClear();
+
+      const res = await dismissContactDuplicatePair("  pair-1  ");
+
+      expect(res).toEqual({ pairId: "pair-1" });
+      expect(mockSaveContactPreferences).toHaveBeenCalledWith(
+        expect.objectContaining({ dismissedDuplicatePairs: ["pair-1"] }),
+      );
+      expect(mockDeleteObject).toHaveBeenCalledWith("contacts_duplicate_scan_cache");
+      expect(mockBroadcastCollection).toHaveBeenCalledWith("contacts");
     });
   });
 });

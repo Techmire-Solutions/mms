@@ -164,41 +164,42 @@ export function broadcastLocalTenantUpdate(
   }
 }
 
-/**
- * Broadcasts a real-time data update notification to all active client sockets of a tenant subdomain,
- * publishing to Redis Pub/Sub if configured for multi-node cluster scale out.
- */
-export function broadcastTenantUpdate(
+async function invalidateTenantUpdateCaches(
+  cleanTenant: string,
+  type: "collection" | "object",
+  key: string,
+): Promise<void> {
+  if (!cleanTenant) return;
+  if (type === "collection") {
+    await Promise.all([
+      redisDel(redisKeys.metrics(cleanTenant, key)),
+      redisDelPattern(redisKeys.metricsPattern(cleanTenant, key)),
+      redisDelPattern(redisKeys.widgetAggregatesPattern(cleanTenant, key)),
+      redisDelPattern(redisKeys.dashboardSummaryPattern(cleanTenant)),
+      redisDelPattern(redisKeys.setupPattern(cleanTenant, key)),
+    ]);
+  } else if (
+    key === "workspace" ||
+    key === "branding" ||
+    key === "settings" ||
+    key === "global_settings" ||
+    key === "fields" ||
+    key === "schema"
+  ) {
+    await Promise.all([
+      redisDel(redisKeys.workspace(cleanTenant)),
+      redisDel(redisKeys.globalSettings(cleanTenant)),
+      redisDelPattern(redisKeys.setupPattern(cleanTenant, "*")),
+    ]);
+  }
+}
+
+function publishTenantUpdateNotification(
   subdomain: string,
   type: "collection" | "object",
   key: string,
 ): void {
   broadcastLocalTenantUpdate(subdomain, type, key);
-
-  const cleanTenant = subdomain?.trim().toLowerCase();
-  if (cleanTenant) {
-    if (type === "collection") {
-      void redisDel(redisKeys.metrics(cleanTenant, key));
-      void redisDelPattern(redisKeys.metricsPattern(cleanTenant, key));
-      void redisDelPattern(redisKeys.widgetAggregatesPattern(cleanTenant, key));
-      void redisDelPattern(redisKeys.dashboardSummaryPattern(cleanTenant));
-      void redisDelPattern(redisKeys.setupPattern(cleanTenant, key));
-    } else if (type === "object") {
-      if (
-        key === "workspace" ||
-        key === "branding" ||
-        key === "settings" ||
-        key === "global_settings" ||
-        key === "fields" ||
-        key === "schema"
-      ) {
-        void redisDel(redisKeys.workspace(cleanTenant));
-        void redisDel(redisKeys.globalSettings(cleanTenant));
-        void redisDelPattern(redisKeys.setupPattern(cleanTenant, "*"));
-      }
-    }
-  }
-
   if (redisPublisher) {
     const payload = JSON.stringify({ subdomain, type, key });
     redisPublisher.publish(WS_INVALIDATION_CHANNEL, payload).catch((err) => {
@@ -208,10 +209,31 @@ export function broadcastTenantUpdate(
 }
 
 /**
- * Convenience helper: broadcasts a collection update for the current request tenant.
- * No-ops if there is no active tenant context.
+ * Broadcasts a real-time data update notification to all active client sockets of a tenant subdomain,
+ * publishing to Redis Pub/Sub if configured for multi-node cluster scale out.
+ */
+export function broadcastTenantUpdate(
+  subdomain: string,
+  type: "collection" | "object",
+  key: string,
+): void {
+  const cleanTenant = subdomain?.trim().toLowerCase();
+  if (cleanTenant) {
+    void invalidateTenantUpdateCaches(cleanTenant, type, key);
+  }
+  publishTenantUpdateNotification(subdomain, type, key);
+}
+
+/**
+ * Convenience helper: awaits Redis metrics/aggregate cache deletion first, then broadcasts
+ * a collection update for the current request tenant so immediate client refetches never hit stale cache.
  */
 export async function broadcastCollection(key: string): Promise<void> {
   const tenant = getRequestTenant();
-  if (tenant) broadcastTenantUpdate(tenant, "collection", key);
+  if (!tenant) return;
+  const cleanTenant = tenant.trim().toLowerCase();
+  if (cleanTenant) {
+    await invalidateTenantUpdateCaches(cleanTenant, "collection", key);
+  }
+  publishTenantUpdateNotification(tenant, "collection", key);
 }

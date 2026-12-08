@@ -127,10 +127,10 @@ export function DuplicateDetectionModal({
   );
 
   useEffect(() => {
-    if (searchQuery.trim().length > 0 && hasMore && !pairsFetching) {
+    if ((searchQuery.trim().length > 0 || tierFilter !== "all") && hasMore && !pairsFetching) {
       onLoadMore();
     }
-  }, [searchQuery, hasMore, pairsFetching, onLoadMore]);
+  }, [searchQuery, tierFilter, hasMore, pairsFetching, onLoadMore]);
 
   const filterTabs: Array<{ id: DuplicateTierFilter; label: string; count: number }> = [
     { id: "all", label: t("contacts.duplicates.filterAll"), count: tierCounts.all },
