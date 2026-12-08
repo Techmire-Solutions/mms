@@ -124,6 +124,9 @@ overrides:
   # Security: cross-spawn GHSA-ghv9-86vm-4v8m command injection on Windows when spawning batch files.
   # Transitive path: eslint -> cross-spawn.
   cross-spawn: ">=7.1.0"
+  # Security: unzipper GHSA-2756-j7rr-9464 Zip Slip arbitrary file write via sibling-prefix path validation bypass.
+  # Transitive path: apps/api & packages/be-core -> exceljs -> unzipper.
+  unzipper: ">=0.12.4"
 
 # REVIEWED EXCEPTION — picomatch <=4.0.7 (GHSA-fc5q-39xc-vjpf): ReDoS through
 # single-branch repeated extglobs. Dev-tooling only (vitest → vite → picomatch;
