@@ -24,7 +24,17 @@ function healthy() {
       // compares against a concrete module name (the gate matches the literal
       // `mpm_event`, so a fixture echoing the alternation would not be honest).
       "ACTIVE_MPM=\"$(run_priv apache2ctl -M 2>/dev/null | grep -oE 'mpm_event|mpm_worker|mpm_prefork' | head -1 || true)\"",
-      'if [[ "$ACTIVE_MPM" == "mpm_prefork" ]]; then echo "HTTP/2 will NOT be negotiated"; fi',
+      'if [[ "$ACTIVE_MPM" == "mpm_prefork" ]]; then',
+      // Guard: refuse to switch when mod_php is present (other vhosts need prefork).
+      "  PHP_LOADED=\"$(run_priv apache2ctl -M 2>/dev/null | grep -cE 'php[0-9]*_module|php_module' || true)\"",
+      '  if [[ "${PHP_LOADED:-0}" != "0" ]]; then echo "refusing: mod_php present"; exit 1; fi',
+      '  if [[ "${MMS_APACHE_SWITCH_MPM:-}" == "1" ]]; then',
+      "    run_priv a2dismod mpm_prefork && run_priv a2enmod mpm_event",
+      "    run_priv systemctl restart apache2",
+      "  fi",
+      "fi",
+      // Outcome check: only ALPN proves h2 is actually negotiable.
+      "H2_NEGOTIATED=\"$(echo | openssl s_client -connect 127.0.0.1:443 -alpn h2 2>/dev/null | grep -i 'ALPN protocol' || true)\"",
       'LOADED_MODULES="$(run_priv apache2ctl -M 2>/dev/null || true)"',
       "MISSING_MODULES=()",
       "if (( ${#MISSING_MODULES[@]} > 0 )); then exit 1; fi",
@@ -39,6 +49,16 @@ function soleFailure(sources, needle) {
   assert.equal(failures.length, 1, `expected exactly 1 failure, got ${JSON.stringify(failures)}`);
   assert.match(failures[0], needle);
   return failures[0];
+}
+
+/** Assert at least one failure matches `needle` (for fixtures that trip >1 rule). */
+function someFailure(sources, needle) {
+  const failures = evaluateProductionServingParity(sources);
+  assert.ok(
+    failures.some((f) => needle.test(f)),
+    `expected a failure matching ${needle}, got ${JSON.stringify(failures)}`,
+  );
+  return failures;
 }
 
 test("passes on a healthy source set", () => {
@@ -89,6 +109,9 @@ test("flags an installer that reads the module list but never fails on a missing
   // a degraded vhost would still ship.
   sources.installer = [
     "ACTIVE_MPM=\"$(apache2ctl -M | grep -oE 'mpm_event' | head -1)\"",
+    "PHP_LOADED=\"$(apache2ctl -M | grep -cE 'php_module' || true)\"",
+    'if [[ "${MMS_APACHE_SWITCH_MPM:-}" == "1" ]]; then a2enmod mpm_event; fi',
+    "openssl s_client -alpn h2",
     'LOADED_MODULES="$(apache2ctl -M)"',
     "MISSING_MODULES=()",
     'if (( ${#MISSING_MODULES[@]} > 0 )); then echo "WARNING: modules missing"; fi',
@@ -98,9 +121,12 @@ test("flags an installer that reads the module list but never fails on a missing
 
 test("flags an installer that never inspects the loaded modules", () => {
   const sources = healthy();
-  // Has the MPM check but reads no module list at all.
+  // Has the MPM check, the mod_php guard and an ALPN probe, but reads no module list.
   sources.installer = [
     "ACTIVE_MPM=\"$(apache2ctl -M | grep -oE 'mpm_event' | head -1)\"",
+    "PHP_LOADED=\"$(apache2ctl -M | grep -cE 'php_module' || true)\"",
+    'if [[ "${MMS_APACHE_SWITCH_MPM:-}" == "1" ]]; then a2enmod mpm_event; fi',
+    "openssl s_client -alpn h2",
     "run_priv apache2ctl configtest",
   ].join("\n");
   soleFailure(sources, /does not verify loaded modules/);
@@ -114,6 +140,50 @@ test("flags an installer that ignores the active MPM (http2 inert under prefork)
     "if (( ${#MISSING_MODULES[@]} > 0 )); then exit 1; fi",
   ].join("\n");
   soleFailure(sources, /does not check the active MPM/);
+});
+
+test("flags an installer that only WARNS about mpm_prefork (the drift that shipped)", () => {
+  // This is the real regression: the first version detected prefork and merely
+  // warned, so the deploy passed while production still negotiated http/1.1.
+  const sources = healthy();
+  sources.installer = [
+    "ACTIVE_MPM=\"$(apache2ctl -M | grep -oE 'mpm_event|mpm_worker|mpm_prefork' | head -1)\"",
+    'if [[ "$ACTIVE_MPM" == "mpm_prefork" ]]; then echo "WARNING: HTTP/2 will NOT be negotiated"; fi',
+    'LOADED_MODULES="$(apache2ctl -M || true)"',
+    "MISSING_MODULES=()",
+    "if (( ${#MISSING_MODULES[@]} > 0 )); then exit 1; fi",
+    "openssl s_client -alpn h2",
+  ].join("\n");
+  // Trips two rules by design: no switch path, and therefore no mod_php guard.
+  someFailure(sources, /offers no way to switch/);
+});
+
+test("flags an unguarded MPM switch (would break a mod_php vhost)", () => {
+  const sources = healthy();
+  sources.installer = [
+    "ACTIVE_MPM=\"$(apache2ctl -M | grep -oE 'mpm_event|mpm_worker|mpm_prefork' | head -1)\"",
+    'if [[ "$ACTIVE_MPM" == "mpm_prefork" && "${MMS_APACHE_SWITCH_MPM:-}" == "1" ]]; then',
+    "  a2dismod mpm_prefork && a2enmod mpm_event && systemctl restart apache2",
+    "fi",
+    'LOADED_MODULES="$(apache2ctl -M || true)"',
+    "MISSING_MODULES=()",
+    "if (( ${#MISSING_MODULES[@]} > 0 )); then exit 1; fi",
+    "openssl s_client -alpn h2",
+  ].join("\n");
+  soleFailure(sources, /without a mod_php guard/);
+});
+
+test("flags HTTP/2 verified only by module presence, not by ALPN", () => {
+  const sources = healthy();
+  sources.installer = [
+    "ACTIVE_MPM=\"$(apache2ctl -M | grep -oE 'mpm_event|mpm_worker|mpm_prefork' | head -1)\"",
+    "PHP_LOADED=\"$(apache2ctl -M | grep -cE 'php_module' || true)\"",
+    'if [[ "${MMS_APACHE_SWITCH_MPM:-}" == "1" ]]; then a2enmod mpm_event; fi',
+    'LOADED_MODULES="$(apache2ctl -M || true)"',
+    "MISSING_MODULES=()",
+    "if (( ${#MISSING_MODULES[@]} > 0 )); then exit 1; fi",
+  ].join("\n");
+  soleFailure(sources, /assert the negotiated protocol \(ALPN\)/);
 });
 
 test("flags a render-blocking third-party stylesheet on the entry document", () => {

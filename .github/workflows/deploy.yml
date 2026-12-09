@@ -22,6 +22,10 @@ on: # zizmor: ignore[dangerous-triggers]
         description: "Force Apache vhost re-installation"
         type: boolean
         default: false
+      switch_mpm:
+        description: "HTTP/2: switch Apache to a threaded MPM (mpm_event). REFUSES if mod_php is present, because other vhosts on this host (Moodle) need prefork."
+        type: boolean
+        default: false
       allow_unverified:
         description: "Incident escape hatch — deploy a SHA that is not on main or has no green CI run"
         type: boolean
@@ -52,6 +56,7 @@ jobs:
       DEPLOY_SHA: ${{ (github.event_name == 'workflow_dispatch' && inputs.target_sha != '') && inputs.target_sha || (github.event.workflow_run.head_sha || github.sha) }}
       MMS_FORCE_PNPM_INSTALL: ${{ inputs.force_pnpm_install == true && '1' || '0' }}
       MMS_FORCE_APACHE: ${{ inputs.force_apache == true && '1' || '0' }}
+      MMS_APACHE_SWITCH_MPM: ${{ inputs.switch_mpm == true && '1' || '0' }}
       MMS_APP_DOMAIN: ${{ secrets.MMS_APP_DOMAIN }}
       SERVER_USER: ${{ secrets.SERVER_USER }}
       SERVER_IP: ${{ secrets.SERVER_IP }}
@@ -196,7 +201,7 @@ jobs:
             PLATFORM_APP_URL PLATFORM_ALLOW_ENV_BOOTSTRAP PLATFORM_ALLOW_REMOTE_MIGRATE_RESTART \
             PLATFORM_ADMIN_EMAIL PLATFORM_ADMIN_PASSWORD PLATFORM_ADMIN_NAME MMS_APP_DOMAIN \
             DEPLOY_SHA MMS_DEPLOY_SKIP_PUBLIC_VERIFY MMS_REQUIRE_WILDCARD_TLS \
-            MMS_FORCE_PNPM_INSTALL MMS_FORCE_APACHE MMS_DB_ROLE_ENFORCEMENT \
+            MMS_FORCE_PNPM_INSTALL MMS_FORCE_APACHE MMS_APACHE_SWITCH_MPM MMS_DB_ROLE_ENFORCEMENT \
             MMS_ALLOW_RLS_WARN MMS_ALLOW_RLS_OFF
 
       - name: Verify production site
@@ -262,6 +267,7 @@ jobs:
           | **Build Source** | ${SOURCE} |
           | **Force pnpm Install** | \`${MMS_FORCE_PNPM_INSTALL}\` |
           | **Force Apache Re-install** | \`${MMS_FORCE_APACHE}\` |
+          | **Switch Apache MPM (HTTP/2)** | \`${MMS_APACHE_SWITCH_MPM}\` |
           | **Status** | ${RESULT} |
           EOF
 
