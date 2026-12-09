@@ -12,6 +12,8 @@ const metricsState = vi.hoisted(() => ({
       duplicatePairCount: 2,
     },
     isLoading: false,
+    isError: false,
+    refetch: () => undefined,
   },
 }));
 
@@ -108,5 +110,32 @@ describe("ContactsCommandMetrics duplicates + loading", () => {
 
     expect(html).toContain("—");
     metricsState.value = { ...metricsState.value, isLoading: false };
+  });
+
+  it("keeps server counts unknown and offers a retry when the metrics query fails", () => {
+    const refetch = vi.fn();
+    metricsState.value = {
+      ...metricsState.value,
+      isLoading: false,
+      isError: true,
+      refetch,
+    };
+
+    const html = renderToStaticMarkup(
+      <ContactsCommandMetrics
+        shown={undefined}
+        pendingCount={0}
+        conflictCount={0}
+        flushing={false}
+      />,
+    );
+
+    // A failed query must not render a believable "0 contacts".
+    expect(html).toContain("—");
+    expect(html).toContain('role="status"');
+    expect(html).toContain("contacts.metrics.unavailable");
+    expect(html).toContain("common.retry");
+
+    metricsState.value = { ...metricsState.value, isError: false, refetch: () => undefined };
   });
 });

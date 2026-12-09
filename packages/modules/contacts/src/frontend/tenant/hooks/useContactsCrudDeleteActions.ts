@@ -13,6 +13,16 @@ type NotifyBulkResult = (
   conflictDetail?: string,
 ) => void;
 
+/**
+ * Per-row outcome of a bulk archive. `undefined` means the request itself failed
+ * (transport/5xx), so no contact can be assumed archived.
+ */
+export type BulkDeleteOutcome = {
+  succeeded: number;
+  failed: number;
+  blocked?: Array<{ id: string; message: string }>;
+};
+
 export function useContactsCrudDeleteActions({
   t,
   notifyBulkResult,
@@ -68,8 +78,8 @@ export function useContactsCrudDeleteActions({
   const bulkDeleteContactsAction = async (
     ids: (string | number)[],
     deletionReason?: string,
-  ): Promise<void> => {
-    if (ids.length === 0) return;
+  ): Promise<BulkDeleteOutcome | undefined> => {
+    if (ids.length === 0) return { succeeded: 0, failed: 0 };
     try {
       const result = await bulkDeleteMutation.mutateAsync({
         ids: ids.map(String),
@@ -82,8 +92,10 @@ export function useContactsCrudDeleteActions({
         "contacts.bulkDeleteSuccess",
         result.blocked?.[0]?.message,
       );
+      return result;
     } catch (err) {
       notifyDeleteFailed(err, "contacts.bulk_delete");
+      return undefined;
     }
   };
 

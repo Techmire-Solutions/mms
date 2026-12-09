@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo } from "react";
 import { Users, Filter, Clock, AlertTriangle, Copy } from "lucide-react";
+import { Button } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useContactsMetrics } from "../hooks/useContacts";
 import { ModuleCommandMetricsGrid } from "@mms/fe-core/components/ModuleCommandMetricsGrid";
@@ -25,7 +26,12 @@ export const ContactsCommandMetrics = React.memo(function ContactsCommandMetrics
   onReviewDuplicates,
 }: ContactsCommandMetricsProps): React.JSX.Element {
   const { t } = useTranslation();
-  const { data: serverMetrics, isLoading: metricsLoading } = useContactsMetrics();
+  const {
+    data: serverMetrics,
+    isLoading: metricsLoading,
+    isError: metricsError,
+    refetch: refetchMetrics,
+  } = useContactsMetrics();
 
   const metrics = useMemo(
     () => ({
@@ -38,11 +44,12 @@ export const ContactsCommandMetrics = React.memo(function ContactsCommandMetrics
     [serverMetrics],
   );
 
-  // Server-backed counts render as "—" until the metrics query settles, so the
-  // command centre never flashes a false 0.
+  // Server-backed counts render as "—" until the metrics query settles, and stay
+  // unknown if it failed — a false "0" would read as a real, empty directory. The
+  // inline retry below is the only affordance that can turn the failure around.
   const serverValue = useCallback(
-    (value: number): number | string => (metricsLoading ? "—" : value),
-    [metricsLoading],
+    (value: number): number | string => (metricsLoading || metricsError ? "—" : value),
+    [metricsLoading, metricsError],
   );
 
   const items = useMemo(
@@ -101,5 +108,27 @@ export const ContactsCommandMetrics = React.memo(function ContactsCommandMetrics
     ],
   );
 
-  return <ModuleCommandMetricsGrid items={items} />;
+  return (
+    <div className="space-y-2">
+      <ModuleCommandMetricsGrid items={items} />
+      {metricsError ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
+        >
+          <span>{t("contacts.metrics.unavailable")}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void refetchMetrics();
+            }}
+          >
+            {t("common.retry")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
 });

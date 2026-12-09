@@ -2748,6 +2748,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "contacts.metrics.pendingSync": "در انتظار همگام‌سازی",
   "contacts.metrics.syncConflicts": "تداخل‌های همگام‌سازی",
   "contacts.metrics.total": "کل مخاطبین",
+  "contacts.metrics.unavailable": "معیارهای مخاطبین در دسترس نیست",
   "contacts.metrics.whatsapp": "آماده واتساپ",
   "contacts.noContactsMatchFilters": "هیچ مخاطبی با فیلترهای شما مطابقت ندارد",
   "contacts.noContactsYet": "هنوز مخاطبی ثبت نشده است",

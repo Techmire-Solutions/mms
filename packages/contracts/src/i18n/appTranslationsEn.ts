@@ -2759,6 +2759,7 @@ export const APP_TRANSLATIONS_EN = {
   "contacts.metrics.pendingSync": "Pending sync",
   "contacts.metrics.syncConflicts": "Sync conflicts",
   "contacts.metrics.total": "Total contacts",
+  "contacts.metrics.unavailable": "Contact metrics unavailable",
   "contacts.metrics.whatsapp": "WhatsApp ready",
   "contacts.noContactsMatchFilters": "No contacts match your filters",
   "contacts.noContactsYet": "No contacts yet",

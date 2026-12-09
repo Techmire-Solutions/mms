@@ -150,6 +150,13 @@ export function DashedFileDropZone({
   const copy = (
     <div className="text-center pointer-events-none">
       <p className="text-sm font-semibold text-foreground text-balance">{title}</p>
+      {/*
+        The explicit space is load-bearing: the zone's accessible name is
+        `${title} ${description}`, and axe compares it against `textContent`.
+        Adjacent block elements concatenate with no whitespace, so without this
+        node the visible text read as "Drop filesPDF or images" and every VCF/CSV
+        import dialog failed `label-content-name-mismatch` (WCAG 2.5.3, serious).
+      */}{" "}
       <p className="mt-1 text-xs text-muted-foreground text-pretty">{description}</p>
     </div>
   );

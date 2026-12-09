@@ -864,6 +864,394 @@ async function captureLocales(browser, state) {
   await context.close();
 }
 
+/**
+ * Contacts-only rendered review (2026-12-09).
+ *
+ * Walks every Contacts UI surface — Work directory (table/cards/filters/columns/
+ * trash/bulk), the detail drawer and each of its tabs, the form and each of its
+ * tabs, duplicates, both import dialogs, Setup/Reports tiers, the KPI failure
+ * state — at 1440/375, light/dark and ar/ur RTL, with axe and DOM measurements
+ * (overflow, clipped text, sub-24px targets) recorded per shot.
+ *
+ * Every interactive step is best-effort: a moved selector is recorded in
+ * `contacts-review-skipped` instead of aborting the corpus.
+ */
+async function captureContacts(browser, state) {
+  // Contacts mode is self-contained: it does not need the platform console session
+  // that `--session` prepares. Always sign in once so a stale/expired stored
+  // session cannot turn the whole corpus into skeleton screenshots.
+  const bootstrap = await newContext(browser, { viewport: { width: 1440, height: 900 } });
+  const bootstrapPage = await bootstrap.newPage();
+  try {
+    await loginTenantPage(bootstrapPage, state);
+    await settle(bootstrapPage);
+    await bootstrap.storageState({ path: tenantStoragePath });
+  } finally {
+    await bootstrap.close();
+  }
+
+  const skipped = [];
+  const step = async (name, action) => {
+    try {
+      return await action();
+    } catch (error) {
+      skipped.push({ name, error: String(error).slice(0, 220) });
+      console.warn(`[skip] ${name}: ${String(error).slice(0, 140)}`);
+      return null;
+    }
+  };
+  const shot = async (page, name, label, options = {}) => {
+    // A cold Vite transform can leave the shell on its skeleton past `settle()`;
+    // a screenshot of placeholders is not a review of the surface.
+    await page
+      .waitForFunction(
+        () =>
+          !document.querySelector('[aria-busy="true"]') &&
+          !document.querySelector("#main-content .animate-pulse"),
+        null,
+        { timeout: 20_000 },
+      )
+      .catch(() => undefined);
+    await page.waitForTimeout(350);
+    await capture(page, { name, path: new URL(page.url()).pathname, fullPage: false }, label, {
+      axe: options.axe ?? true,
+    });
+  };
+  const firstDialog = (page) => page.locator('[role="dialog"], [role="alertdialog"]').first();
+  const waitDialog = (page) => firstDialog(page).waitFor({ state: "visible", timeout: 8_000 });
+  const escapeAll = async (page) => {
+    for (let index = 0; index < 3; index += 1) {
+      await page.keyboard.press("Escape").catch(() => undefined);
+      await page.waitForTimeout(200);
+    }
+  };
+  const openWork = async (page) => {
+    const tab = page.getByRole("tab", { name: /^Contacts$/ });
+    if (
+      await tab
+        .first()
+        .isVisible()
+        .catch(() => false)
+    ) {
+      await tab
+        .first()
+        .click({ timeout: 6_000 })
+        .catch(() => undefined);
+      await page.waitForTimeout(600);
+    }
+    // The Work toolbar is the surface's readiness signal: it only renders once the
+    // directory shell and its filter model are mounted (cold Vite starts late).
+    await page
+      .locator('#main-content input[type="search"]')
+      .first()
+      .waitFor({ state: "visible", timeout: 25_000 })
+      .catch(() => undefined);
+    await page.waitForTimeout(300);
+  };
+  const openFirstContact = async (page) => {
+    const row = page.locator("table:visible tbody tr").first();
+    await row.waitFor({ state: "visible", timeout: 8_000 });
+    // Click the row itself: its first <button> is the row's selection checkbox.
+    await row.click({ timeout: 8_000 });
+    await waitDialog(page);
+  };
+  const persistLocale = async (page, locale) => {
+    await postJson(
+      page,
+      state.tenantOrigin,
+      "/api/db/objects/global_settings",
+      localeSettings(locale),
+    );
+    await page.waitForTimeout(800);
+  };
+
+  const desktop = await newContext(browser, {
+    viewport: { width: 1440, height: 900 },
+    storageState: tenantStoragePath,
+  });
+  const page = await desktop.newPage();
+
+  await page.goto(`${state.tenantOrigin}/contacts`, { waitUntil: "domcontentloaded" });
+  await settle(page);
+  await openWork(page);
+  await shot(page, "contacts-work-table", "1440-light-en");
+
+  await step("contacts-work-cards", async () => {
+    await page.getByRole("button", { name: "Cards view" }).first().click({ timeout: 6_000 });
+    await page.waitForTimeout(700);
+    await shot(page, "contacts-work-cards", "1440-light-en");
+    await page.getByRole("button", { name: "Table view" }).first().click({ timeout: 6_000 });
+    await page.waitForTimeout(500);
+  });
+
+  await step("contacts-filters-menu", async () => {
+    await page
+      .getByRole("button", { name: /^Filters$/ })
+      .first()
+      .click({ timeout: 6_000 });
+    await page.waitForTimeout(500);
+    await shot(page, "contacts-filters-menu", "1440-light-en");
+    await escapeAll(page);
+  });
+
+  await step("contacts-columns-dialog", async () => {
+    await page
+      .getByRole("button", { name: /Columns/ })
+      .first()
+      .click({ timeout: 6_000 });
+    await waitDialog(page);
+    await shot(page, "contacts-columns-dialog", "1440-light-en");
+    await escapeAll(page);
+  });
+
+  await step("contacts-trash", async () => {
+    await page
+      .getByRole("button", { name: /Show Deleted/i })
+      .first()
+      .click({ timeout: 6_000 });
+    await page.waitForTimeout(900);
+    await shot(page, "contacts-trash", "1440-light-en");
+  });
+
+  await step("contacts-bulk-bar", async () => {
+    await page.goto(`${state.tenantOrigin}/contacts`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await openWork(page);
+    const selectAll = page
+      .getByRole("checkbox", { name: /Select All/i })
+      .or(page.getByRole("button", { name: /Select All/i }))
+      .first();
+    await selectAll.click({ timeout: 8_000 });
+    await page.waitForTimeout(500);
+    await shot(page, "contacts-bulk-bar", "1440-light-en");
+    await escapeAll(page);
+  });
+
+  await step("contacts-detail-drawer", async () => {
+    await page.goto(`${state.tenantOrigin}/contacts`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await openWork(page);
+    await openFirstContact(page);
+    await shot(page, "contacts-detail-overview", "1440-light-en");
+    const tabs = page.locator('[role="dialog"] [role="tab"]');
+    const tabCount = await tabs.count();
+    for (let index = 0; index < tabCount; index += 1) {
+      const tab = tabs.nth(index);
+      const label = ((await tab.textContent()) ?? "").trim().replace(/\s+/g, " ");
+      if (!label) continue;
+      await tab.click({ timeout: 6_000 });
+      await page.waitForTimeout(350);
+      await shot(page, `contacts-detail-tab-${index}`, "1440-light-en", { axe: false });
+    }
+    await escapeAll(page);
+  });
+
+  await step("contacts-form", async () => {
+    await page
+      .getByRole("button", { name: /^Add Contact$/ })
+      .first()
+      .click({ timeout: 8_000 });
+    await waitDialog(page);
+    await shot(page, "contacts-form-basic", "1440-light-en");
+    const tabs = page.locator('[role="dialog"] [role="tab"]');
+    const tabCount = await tabs.count();
+    for (let index = 0; index < tabCount; index += 1) {
+      const tab = tabs.nth(index);
+      const label = ((await tab.textContent()) ?? "").trim().replace(/\s+/g, " ");
+      if (!label) continue;
+      await tab.click({ timeout: 6_000 });
+      await page.waitForTimeout(300);
+      await shot(page, `contacts-form-tab-${index}`, "1440-light-en", { axe: false });
+    }
+    await escapeAll(page);
+  });
+
+  await step("contacts-duplicates", async () => {
+    await page
+      .getByRole("button", { name: /^Duplicates$/ })
+      .first()
+      .click({ timeout: 8_000 });
+    await page.waitForTimeout(1_200);
+    await shot(page, "contacts-duplicates", "1440-light-en");
+    await escapeAll(page);
+  });
+
+  await step("contacts-import-menu", async () => {
+    await page
+      .getByRole("button", { name: /^Import$/ })
+      .first()
+      .click({ timeout: 8_000 });
+    await page.waitForTimeout(500);
+    await shot(page, "contacts-import-menu", "1440-light-en");
+  });
+
+  await step("contacts-import-vcf", async () => {
+    await page.getByRole("menuitem", { name: /vCard/i }).first().click({ timeout: 6_000 });
+    await waitDialog(page);
+    await shot(page, "contacts-import-vcf", "1440-light-en");
+    await escapeAll(page);
+  });
+
+  await step("contacts-import-csv", async () => {
+    await page
+      .getByRole("button", { name: /^Import$/ })
+      .first()
+      .click({ timeout: 8_000 });
+    await page.getByRole("menuitem", { name: /CSV/i }).first().click({ timeout: 6_000 });
+    await waitDialog(page);
+    await shot(page, "contacts-import-csv", "1440-light-en");
+    await escapeAll(page);
+  });
+
+  await step("contacts-setup-tier", async () => {
+    await page
+      .getByRole("tab", { name: /^Setup$/ })
+      .first()
+      .click({ timeout: 6_000 });
+    await page.waitForTimeout(1_000);
+    await shot(page, "contacts-setup-preferences", "1440-light-en");
+    const syncTab = page.getByRole("tab", { name: /^Sync/i }).first();
+    if (await syncTab.isVisible().catch(() => false)) {
+      await syncTab.click({ timeout: 6_000 });
+      await page.waitForTimeout(1_000);
+      await shot(page, "contacts-setup-sync", "1440-light-en");
+    }
+  });
+
+  await step("contacts-reports-tier", async () => {
+    await page
+      .getByRole("tab", { name: /^Reports$/ })
+      .first()
+      .click({ timeout: 6_000 });
+    await page.waitForTimeout(1_200);
+    await shot(page, "contacts-reports", "1440-light-en");
+  });
+
+  // F2 evidence: a failed metrics query must show unknown counts + retry, not a
+  // believable "0 contacts".
+  await step("contacts-metrics-error", async () => {
+    await page.route("**/api/contacts/metrics**", (route) =>
+      route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ type: "server_error", message: "Review-injected failure" }),
+      }),
+    );
+    await page.goto(`${state.tenantOrigin}/contacts`, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(1_800);
+    await shot(page, "contacts-metrics-error", "1440-light-en");
+    await page.unroute("**/api/contacts/metrics**");
+  });
+
+  await step("contacts-dark", async () => {
+    const dark = await newContext(browser, {
+      viewport: { width: 1440, height: 900 },
+      theme: "dark",
+      storageState: tenantStoragePath,
+    });
+    const darkPage = await dark.newPage();
+    try {
+      await darkPage.goto(`${state.tenantOrigin}/contacts`, { waitUntil: "domcontentloaded" });
+      await settle(darkPage);
+      await openWork(darkPage);
+      await shot(darkPage, "contacts-work-dark", "1440-dark-en");
+      await openFirstContact(darkPage);
+      await shot(darkPage, "contacts-drawer-dark", "1440-dark-en");
+      await escapeAll(darkPage);
+    } finally {
+      await dark.close();
+    }
+  });
+
+  await step("contacts-mobile", async () => {
+    const mobile = await newContext(browser, {
+      viewport: { width: 375, height: 812 },
+      storageState: tenantStoragePath,
+    });
+    const mobilePage = await mobile.newPage();
+    try {
+      await mobilePage.goto(`${state.tenantOrigin}/contacts`, { waitUntil: "domcontentloaded" });
+      await settle(mobilePage);
+      await openWork(mobilePage);
+      await shot(mobilePage, "contacts-work-mobile-cards", "375-light-en");
+      await mobilePage
+        .getByRole("button", { name: /^Filters$/ })
+        .first()
+        .click({ timeout: 6_000 });
+      await mobilePage.waitForTimeout(500);
+      await shot(mobilePage, "contacts-filters-mobile", "375-light-en");
+      await escapeAll(mobilePage);
+      // Card directories open the drawer from the card's "view profile" control.
+      const viewButton = mobilePage.getByRole("button", { name: /View profile/i }).first();
+      if (await viewButton.isVisible().catch(() => false)) {
+        await viewButton.click({ timeout: 6_000 });
+        await mobilePage.waitForTimeout(800);
+        await shot(mobilePage, "contacts-drawer-mobile", "375-light-en");
+        await escapeAll(mobilePage);
+      }
+    } finally {
+      await mobile.close();
+    }
+  });
+
+  // RTL: language is persisted server-side (same path the Settings UI uses), so
+  // the captures are real ar/ur sessions, not an attribute flip.
+  await step("contacts-rtl", async () => {
+    await persistLocale(page, "ar");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${state.tenantOrigin}/contacts`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await page
+      .waitForFunction(() => document.documentElement.lang === "ar", null, { timeout: 15_000 })
+      .catch(() => undefined);
+    await page.waitForTimeout(1_200);
+    await openWork(page);
+    await shot(page, "contacts-work-rtl-ar", "1440-light-ar");
+    await openFirstContact(page);
+    await shot(page, "contacts-drawer-rtl-ar", "1440-light-ar");
+    await escapeAll(page);
+
+    await persistLocale(page, "ur");
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`${state.tenantOrigin}/contacts`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await page.waitForTimeout(1_500);
+    await openWork(page);
+    await shot(page, "contacts-work-rtl-ur", "375-light-ur");
+  });
+
+  await step("contacts-reset-locale", async () => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await persistLocale(page, "en");
+  });
+
+  // Tablet / compact desktop: the directory must stay usable between 768 and 1024.
+  for (const vp of [
+    { label: "1024", width: 1024, height: 768 },
+    { label: "768", width: 768, height: 1024 },
+  ]) {
+    await step(`contacts-viewport-${vp.label}`, async () => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto(`${state.tenantOrigin}/contacts`, { waitUntil: "domcontentloaded" });
+      await settle(page);
+      await openWork(page);
+      await shot(page, `contacts-work-${vp.label}`, `${vp.label}-light-en`);
+    });
+  }
+
+  await desktop.close();
+
+  record({
+    name: "contacts-review-captures",
+    label: "contacts",
+    type: "summary",
+    skipped,
+  });
+  console.log(
+    `[contacts] ${skipped.length === 0 ? "all steps captured" : `${skipped.length} step(s) skipped`}`,
+  );
+}
+
 async function captureStates(browser, state) {
   const desktop = await newContext(browser, {
     viewport: { width: 1440, height: 900 },
@@ -1704,6 +2092,10 @@ async function runCapture(mode) {
       await captureStates(browser, state);
       return;
     }
+    if (mode === "--capture-contacts") {
+      await captureContacts(browser, state);
+      return;
+    }
     if (mode === "--capture-five-modules") {
       await captureFiveModules(browser, state);
       return;
@@ -1990,6 +2382,7 @@ async function main() {
     mode === "--capture-locales" ||
     mode === "--capture-breadth" ||
     mode === "--capture-states" ||
+    mode === "--capture-contacts" ||
     mode === "--capture-five-modules" ||
     mode === "--capture-five-module-locales" ||
     mode === "--capture-five-module-states"
@@ -1999,7 +2392,7 @@ async function main() {
   }
   if (mode === "--help" || !mode) {
     console.log(
-      "Usage: --provision | --session | --capture-core | --capture-locales | --capture-breadth | --capture-states | --capture-five-modules | --capture-five-module-locales | --capture-five-module-states | --verify",
+      "Usage: --provision | --session | --capture-core | --capture-locales | --capture-breadth | --capture-states | --capture-contacts | --capture-five-modules | --capture-five-module-locales | --capture-five-module-states | --verify",
     );
     console.log(`Corpus: ${outDir} (override with UIUX_REVIEW_RUN=<date>)`);
     return;
