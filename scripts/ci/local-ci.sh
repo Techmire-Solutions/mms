@@ -344,6 +344,7 @@ if [[ "$PARITY" -eq 1 ]]; then
   run_required "check:bundle" pnpm run check:bundle
   run_required "check:pwa" pnpm run check:pwa
   run_required "check:deploy-artifact" pnpm run check:deploy-artifact
+  run_required "check:production-serving-parity" pnpm run check:production-serving-parity
   note_skip "package-dist(main-only: scripts/ci/package-dist.sh)"
   note_skip "attest-release-provenance(cloud-only)"
 else

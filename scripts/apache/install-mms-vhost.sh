@@ -87,7 +87,41 @@ run_priv a2dissite mmsv2.conf z-mmsv2.conf 2>/dev/null || true
 run_priv rm -f /etc/apache2/sites-enabled/mmsv2.conf /etc/apache2/sites-enabled/z-mmsv2.conf 2>/dev/null || true
 run_priv rm -f /etc/apache2/sites-enabled/000-mmsv2.conf 2>/dev/null || true
 run_priv a2ensite 000-mmsv2.conf 2>/dev/null || true
-run_priv a2enmod proxy proxy_http proxy_wstunnel headers ssl rewrite http2 brotli deflate 2>/dev/null || true
+
+# Enable the modules the vhost template depends on, then VERIFY. This used to be
+# `… 2>/dev/null || true` with no check, so a failed enable was invisible: the
+# template advertised `Protocols h2 http/1.1` and Brotli while the server had
+# neither, and every response was re-compressed by Apache over HTTP/1.1. The
+# vhost is only correct if the modules behind it actually loaded.
+REQUIRED_MODULES=(proxy proxy_http proxy_wstunnel headers ssl rewrite http2 brotli deflate)
+run_priv a2enmod "${REQUIRED_MODULES[@]}" 2>&1 | grep -vE "already enabled|^Enabling module" || true
+
+# HTTP/2 requires a threaded MPM. Under mpm_prefork `a2enmod http2` succeeds but
+# the protocol is never negotiated, which is how this drifted unnoticed.
+ACTIVE_MPM="$(run_priv apache2ctl -M 2>/dev/null | grep -oE 'mpm_(event|worker|prefork)' | head -1 || true)"
+if [[ "$ACTIVE_MPM" == "mpm_prefork" ]]; then
+  echo -e "${YELLOW}WARNING: ${ACTIVE_MPM} is active — HTTP/2 will NOT be negotiated.${NC}"
+  echo "         Switching affects every vhost on this host; do it deliberately:"
+  echo "           a2dismod mpm_prefork && a2enmod mpm_event && systemctl restart apache2"
+  echo "         Skip if any site here needs mod_php/prefork."
+fi
+
+LOADED_MODULES="$(run_priv apache2ctl -M 2>/dev/null || true)"
+MISSING_MODULES=()
+for mod in "${REQUIRED_MODULES[@]}"; do
+  if ! grep -qE "[_ ]${mod}_module" <<<"$LOADED_MODULES"; then
+    MISSING_MODULES+=("$mod")
+  fi
+done
+if (( ${#MISSING_MODULES[@]} > 0 )); then
+  echo -e "${RED}ERROR: Apache modules failed to load: ${MISSING_MODULES[*]}${NC}"
+  echo "       The vhost references them, so the site is serving degraded (no HTTP/2 and/or no Brotli)."
+  echo "       Install the matching packages, e.g. on Debian/Ubuntu:"
+  echo "         apt-get install -y apache2 libapache2-mod-brotli"
+  echo "       Then re-run this script."
+  exit 1
+fi
+
 run_priv apache2ctl configtest
 
 if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet apache2 2>/dev/null; then

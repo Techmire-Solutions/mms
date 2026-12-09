@@ -168,7 +168,12 @@ export async function registerWebApps(
     // Disable the automatic wildcard route; we route per host in the handler.
     serve: false,
     decorateReply: true,
-    preCompressed: false,
+    // The Vite build emits a Brotli + gzip sibling for every compressible asset
+    // (vite-plugin-compression2), so serve those bytes instead of making the
+    // edge re-compress the same file on every request. Negotiator order is
+    // br → gzip → deflate, and a missing sibling falls back to the remaining
+    // encodings and finally the raw file, so a partial artifact set is safe.
+    preCompressed: true,
     // Never serve dotfiles from dist/ (e.g. a stray .env copied at build time).
     dotfiles: "deny",
     setHeaders(res, path) {

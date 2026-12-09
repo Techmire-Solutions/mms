@@ -1,3 +1,16 @@
+/* Self-hosted typography.
+ *
+ * Geist + Inter used to load from fonts.googleapis.com as a render-blocking
+ * `<link rel="stylesheet">`. That cost ~2s before first paint plus ~1.2s per
+ * font file from a third-party origin. Bundling the variable fonts here makes
+ * them same-origin (so the CSP `font-src 'self'` already covers them), lets the
+ * hashed `/assets/*.woff2` files take the immutable cache header, and removes
+ * the third-party round trip entirely. One variable file per family covers the
+ * whole 100–900 weight range, replacing four static weights per family.
+ */
+@import "@fontsource-variable/geist/wght.css";
+@import "@fontsource-variable/inter/wght.css";
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@mms/tailwind-config/theme.css";
