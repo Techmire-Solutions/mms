@@ -213,6 +213,7 @@ Project-wide entry points live at the repo root:
 
 - [engineering/](./engineering/) — frontend refactor plan/backlog + reuse audit, data-transfer.
 - [timestamp-migration.md](./timestamp-migration.md) — naive timestamp inventory + per-table migration playbook.
+- [perf/](./perf/) — production edge remediation runbook (HTTP/2, Brotli, precompressed assets).
 
 ## Plans
 
