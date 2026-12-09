@@ -74,6 +74,15 @@ production still served HTTP/1.1. That gap is now closed in the repo:
 
 ## CONFIRMED BLOCKER — HTTP/2 needs a PHP migration first
 
+> **DECISION (2026-12-10): accepted, not scheduled.** The repository owner reviewed this blocker
+> and chose to leave HTTP/2 unfixed rather than change MPM on a shared host. Nothing below is
+> pending work; the section is retained as the evidence that justifies the decision and as the
+> starting point if it is ever revisited. Re-measured live on 2026-12-10 and still `http/1.1`.
+>
+> **This is the only known-unfixed performance finding.** Lighthouse's `modern-http-insight` puts
+> it at **est. 18,680 ms**, roughly 25× the next-largest item — so if production performance is
+> ever revisited, start here rather than with JS payload work.
+
 The read-only diagnostic (`diagnose_apache=true`, run `48397453908`) settled this. Server state:
 
 ```
