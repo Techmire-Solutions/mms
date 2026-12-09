@@ -112,15 +112,21 @@ if [[ "$ACTIVE_MPM" == "mpm_prefork" ]]; then
   H2_EFFECTIVE=0
   if [[ "${MMS_APACHE_SWITCH_MPM:-}" == "1" ]]; then
     # Refuse when anything on this host needs prefork. `php_module` (mod_php) is
-    # the common case; php-fpm/proxy_fcgi is MPM-agnostic and therefore safe.
+    # the common case. A `SetHandler "proxy:unix:...|fcgi://..."` handler is
+    # php-fpm and is MPM-AGNOSTIC, so it must NOT count — production hit exactly
+    # this: mod_php was loaded but unused (every PHP vhost already ran through
+    # conf-enabled/php8.3-fpm.conf), and counting the fpm handler blocked the
+    # switch that would have fixed the score.
     PHP_LOADED="$(run_priv apache2ctl -M 2>/dev/null | grep -cE 'php[0-9]*_module|php_module' || true)"
-    PREFORK_DEPENDENTS="$(run_priv grep -rlE '^\s*(SetHandler|AddHandler)\s+.*php|mod_php' /etc/apache2/sites-enabled /etc/apache2/mods-enabled 2>/dev/null | head -5 || true)"
+    PREFORK_DEPENDENTS="$(run_priv grep -rhE '^[[:space:]]*(SetHandler|AddHandler)[[:space:]].*php' \
+      /etc/apache2/sites-enabled /etc/apache2/mods-enabled 2>/dev/null \
+      | grep -vE 'proxy:(unix:|fcgi:)' | head -5 || true)"
     if [[ "${PHP_LOADED:-0}" != "0" || -n "$PREFORK_DEPENDENTS" ]]; then
-      echo -e "${RED}ERROR: refusing to switch MPM — mod_php / a PHP handler is present.${NC}"
-      echo "       This host also serves non-MMS vhosts (e.g. Moodle at edu.aabtaab.com),"
-      echo "       and mod_php REQUIRES mpm_prefork. Switching to mpm_event would break them."
+      echo -e "${RED}ERROR: refusing to switch MPM — an in-process PHP handler is present.${NC}"
+      echo "       mod_php REQUIRES mpm_prefork; switching to mpm_event would break every vhost"
+      echo "       still served by it (this host also serves Moodle at edu.aabtaab.com)."
       [[ -n "$PREFORK_DEPENDENTS" ]] && echo "       Evidence: $(tr '\n' ' ' <<<"$PREFORK_DEPENDENTS")"
-      echo "       HTTP/2 stays unavailable for MMS; move Moodle to php-fpm first if it must be enabled."
+      echo "       Disable mod_php (a2dismod phpX.Y) once every PHP vhost runs on php-fpm, then re-run."
       exit 1
     fi
     echo -e "${YELLOW}Switching ${ACTIVE_MPM} → mpm_event (MMS_APACHE_SWITCH_MPM=1)${NC}"
