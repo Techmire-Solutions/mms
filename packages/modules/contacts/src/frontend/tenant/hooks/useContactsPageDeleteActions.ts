@@ -5,6 +5,7 @@ import { apiContract } from "@mms/fe-core/api/tsRest";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { notify } from "@mms/fe-core/notify";
 import { invalidateContactsQueries } from "./invalidateContactsQueries.js";
+import { retainSelectionOnFailure } from "../lib/bulkSelectionRetention.js";
 import type { useContactsCrudActions } from "./useContactsCrudActions.js";
 
 type CrudActions = ReturnType<typeof useContactsCrudActions>;
@@ -80,7 +81,17 @@ export function useContactsPageDeleteActions({
     (deletionReason?: string) => {
       if (!checkBulkAllowed()) return;
       setBulkDeleteOpen(false);
-      void bulkDeleteContactsAction(selected, deletionReason).then(() => setSelected([]));
+      void bulkDeleteContactsAction(selected, deletionReason).then((result) => {
+        setSelected(
+          retainSelectionOnFailure(selected, {
+            failed: result?.failed ?? 0,
+            failedIds: result?.blocked?.map((row) => row.id) ?? [],
+            // A rejected request archived nothing we can vouch for — keep the
+            // selection so the operator can retry instead of re-finding rows.
+            unknown: result === undefined,
+          }),
+        );
+      });
     },
     [checkBulkAllowed, setBulkDeleteOpen, bulkDeleteContactsAction, selected, setSelected],
   );
@@ -102,7 +113,12 @@ export function useContactsPageDeleteActions({
           "contacts.bulkRestoreSuccess",
           conflictDetail,
         );
-        setSelected([]);
+        setSelected(
+          retainSelectionOnFailure(selected, {
+            failed: result.failed,
+            failedIds: result.conflicts?.map((conflict) => conflict.id) ?? [],
+          }),
+        );
       })
       .catch((err) => {
         handleError(err, "contacts.bulk_restore", "contacts.restoreFailed");

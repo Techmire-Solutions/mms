@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { Contact } from "@mms/contracts";
 import { CONTACTS_MODULE_MANIFEST } from "@mms/contracts";
 import { useContactsContractList } from "./useContactsQueries.js";
@@ -6,6 +6,7 @@ import { useContactsDirectoryFilters } from "./useContactsDirectoryFilters.js";
 import { useContactsDirectoryLinks } from "./useContactsDirectoryLinks.js";
 import { contractBody, isContractQueryError } from "@mms/fe-core/api/contractQuery";
 import { addRangeToSelection } from "@mms/fe-core/lib/directorySelection";
+import { resolveDirectoryPageClamp } from "../lib/directoryPageClamp.js";
 
 interface UseContactsDirectoryOptions {
   effectiveTab: string;
@@ -26,6 +27,9 @@ export function useContactsDirectory({
     setActiveTab,
     initialViewingDeleted,
   });
+  // Destructured for the clamp effect below: `filters` is a fresh object every
+  // render, so depending on it would re-run the effect on every render.
+  const { listPage: directoryPage, setListPage: setDirectoryPage } = filters;
 
   const useServerWork = effectiveTab === "work";
   const workLimit = CONTACTS_MODULE_MANIFEST.defaultPageSize;
@@ -64,6 +68,30 @@ export function useContactsDirectory({
         ? never
         : NonNullable<typeof workPageDataResponse>["body"]
     >(workPageDataResponse);
+
+  // Deleting the last row(s) of a page leaves the pager past the end: the refetch
+  // returns `contacts: []` with a valid `total`, so the directory would render its
+  // empty state with no way back. Once the page settles empty (never while the
+  // previous page's rows are still kept), fall back to the last page that has rows —
+  // or page 1 when the whole directory is empty.
+  useEffect(() => {
+    if (!useServerWork || isWorkLoading || isWorkError || !workPageData) return;
+    const clampedPage = resolveDirectoryPageClamp({
+      page: directoryPage,
+      rowCount: workContacts.length,
+      total: workPageData.total,
+      limit: workPageData.limit,
+    });
+    if (clampedPage !== null) setDirectoryPage(clampedPage);
+  }, [
+    useServerWork,
+    isWorkLoading,
+    isWorkError,
+    workPageData,
+    workContacts.length,
+    directoryPage,
+    setDirectoryPage,
+  ]);
 
   const allContactsForLinks = useContactsDirectoryLinks({
     workContacts,

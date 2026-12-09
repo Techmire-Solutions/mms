@@ -2738,6 +2738,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "contacts.metrics.pendingSync": "زیر التواء ہم آہنگی",
   "contacts.metrics.syncConflicts": "ہم آہنگی تنازعات",
   "contacts.metrics.total": "کل رابطے",
+  "contacts.metrics.unavailable": "رابطوں کے میٹرکس دستیاب نہیں",
   "contacts.metrics.whatsapp": "WhatsApp تیار",
   "contacts.noContactsMatchFilters": "آپ کے فلٹرز سے کوئی رابطہ نہیں ملا",
   "contacts.noContactsYet": "ابھی کوئی رابطہ نہیں",

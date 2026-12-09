@@ -78,7 +78,10 @@ export const ContactsList = React.memo(function ContactsList({
       pageData={workPageData}
       onPageChange={onPageChange}
       i18nNamespace="contacts"
-      showPagination={workContacts.length > 0}
+      // Gate on the server total, not the page slice: deleting the last row of a
+      // page must keep the pager so the operator can step back instead of being
+      // stranded on an out-of-range page.
+      showPagination={Boolean(workPageData && workPageData.total > 0)}
       loadingLabel={t("common.loading")}
     >
       {workContacts.length === 0 ? (

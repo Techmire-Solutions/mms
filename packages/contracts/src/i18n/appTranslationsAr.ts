@@ -2715,6 +2715,7 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "contacts.metrics.pendingSync": "بانتظار المزامنة",
   "contacts.metrics.syncConflicts": "تعارضات المزامنة",
   "contacts.metrics.total": "إجمالي جهات الاتصال",
+  "contacts.metrics.unavailable": "مقاييس جهات الاتصال غير متوفرة",
   "contacts.metrics.whatsapp": "جاهز لواتساب",
   "contacts.noContactsMatchFilters": "لا توجد جهات اتصال تطابق عوامل التصفية",
   "contacts.noContactsYet": "لا توجد جهات اتصال بعد",

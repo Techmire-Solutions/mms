@@ -30,4 +30,15 @@ describe("DashedFileDropZone (shadcn styling)", () => {
     expect(idle).toContain("rounded-lg");
     if (browseLabel === undefined) expect(idle).toContain("whitespace-normal");
   });
+
+  it("names the zone from its visible copy so label-content-name-mismatch cannot fire", () => {
+    const html = renderToStaticMarkup(<DashedFileDropZone {...base} isDragging={false} />);
+
+    // WCAG 2.5.3: the accessible name is `${title} ${description}` …
+    expect(html).toContain('aria-label="Drop files PDF or images"');
+    // … and the visible lines must concatenate with that same space. Adjacent
+    // block elements have no implicit whitespace in textContent, which is what
+    // axe compares against (2026-12-09 contacts review, import dialogs).
+    expect(html).toContain("Drop files</p> <p");
+  });
 });
