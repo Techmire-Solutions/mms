@@ -85,7 +85,9 @@ risk assessment and is deliberately not bundled with this page-speed work.
 
 - render-blocking requests (est. 750 ms) — further reduction still possible;
 - unused JavaScript (est. 301 KiB);
-- **"Forced reflow"** — a new diagnostic in report 2 whose cause has **not** been investigated.
+- **"Forced reflow"** — a new diagnostic in report 2. Investigated locally and **not reproducible**:
+  Lighthouse reports `score 1` with an empty source list. It carries no score weight. The login
+  page's `autoFocus` (`Login.tsx:94`) is an untested candidate for it, not a confirmed cause.
 
 | Measure           |         Measured (prod) | Notes                                                  |
 | ----------------- | ----------------------: | ------------------------------------------------------ |

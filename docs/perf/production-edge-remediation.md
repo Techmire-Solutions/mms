@@ -102,6 +102,23 @@ cli php: PHP 8.5.10
 So `mod_http2` **is** loaded and `Protocols h2` **is** set — the only blocker is `mpm_prefork`,
 which is forced by **`mod_php`**. The guarded switch correctly **refused to run**.
 
+### The dependency is real, not theoretical
+
+Verified from outside on 2026-12-09 — a loaded `php_module` is only a *risk*, so the question was
+whether anything actually *executes* PHP through Apache:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://edu.aabtaab.com/login/index.php
+# => 200 text/html        <-- executed, not served as a static file
+curl -sS https://edu.aabtaab.com/login/index.php | grep -o '<title>[^<]*</title>'
+# => <title>Log in to the site | Aabtaab</title>   (Moodle)
+```
+
+Moodle is genuinely running through `mod_php`. **Apache's MPM is a server-wide directive — there
+is no per-vhost MPM** — so enabling `mpm_event` would take Moodle down. The refusal was correct,
+and `diagnose_apache=true` now also records the PHP handler directives, php-fpm availability and
+`proxy_fcgi` availability so a future migration starts from evidence.
+
 **This is not an MMS-only host.** `apache2ctl -S` shows it serving, among others:
 
 | vhost | site |
@@ -116,15 +133,25 @@ them all down.** That is why the guard exists, and why it must stay.
 
 ### The actual prerequisite
 
-HTTP/2 for MMS requires moving the PHP sites to **php-fpm** (`proxy_fcgi`), which is MPM-agnostic,
-and only then switching to `mpm_event`. That is a separate, larger piece of work with its own
-risk assessment — it is **not** part of the page-speed change and should not be bundled with it.
+Apache's MPM is server-wide, so HTTP/2 for MMS cannot be enabled selectively. Two viable paths,
+both of which change production topology and need their own risk assessment:
 
-Until then, the remaining page-speed wins are the ones that do not need HTTP/2:
+1. **Migrate the PHP vhosts to php-fpm** (`proxy_fcgi`, MPM-agnostic), then switch to `mpm_event`.
+   Affects Moodle plus the other PHP sites on this box.
+2. **Put a front proxy** (nginx/HAProxy) in front of the MMS vhost to terminate HTTP/2, leaving
+   Apache on prefork for Moodle.
 
-- render-blocking requests (est. 750 ms) — improved by the self-hosted fonts, more available;
-- unused JavaScript (est. 301 KiB);
-- the "Forced reflow" diagnostic — **cause not yet investigated**.
+Neither belongs inside a page-speed change.
+
+Until then, the remaining page-speed work that does **not** need HTTP/2:
+
+- render-blocking requests — the deploy took this from est. 2,530 ms to 750 ms, and only the app's
+  own stylesheet remains (locally 456 ms, 37 KiB gzipped, of which 3.4 KiB is `@font-face`);
+- unused JavaScript — reduced 145 → 57 KiB locally by dropping the eager Sentry chunk; the
+  remainder is React core (35.9 KiB) and validation (21.4 KiB), largely irreducible;
+- **"Forced reflow"** — measured locally at **score 1 with zero sources**, so it is not currently
+  reproducible here. It carries no score weight. If it reappears, the login page's `autoFocus`
+  (`Login.tsx:94`) is an untested candidate, not a confirmed cause.
 
 ## Applying the MPM switch (DO NOT run until the PHP migration is done)
 
