@@ -448,8 +448,14 @@ if [ "$RUN_APACHE" = true ]; then
   fi
 
   if [ -f scripts/apache/install-mms-vhost.sh ]; then
+    # A non-zero exit here means the vhost references Apache modules that are not
+    # loaded (http2/brotli/...). Downgrading that to a warning is how the site
+    # ended up serving HTTP/1.1 with edge re-compression while every gate stayed
+    # green, so it fails the deploy like the upstream patch below does.
     bash scripts/apache/install-mms-vhost.sh "$ENV_FILE" || {
-      echo "WARNING: MMS vhost install failed — ensure 000-mmsv2.conf exists for ${APP_DOMAIN_FOR_FP:-MMS_APP_DOMAIN}"
+      echo "ERROR: MMS vhost install failed — missing Apache modules or bad config for ${APP_DOMAIN_FOR_FP:-MMS_APP_DOMAIN}"
+      echo "       Fix the reported modules on the host, then re-deploy."
+      DEPLOY_OK=false
     }
   fi
 
