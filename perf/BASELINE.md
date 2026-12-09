@@ -49,6 +49,44 @@ That blind spot is tracked separately: a Lighthouse run against production
 (`https://dq.mmsv2.aabtaab.com/`) scored **Performance 50 / LCP 29.0 s / Speed Index 15.2 s**
 while this gate was green. See `docs/perf/production-edge-remediation.md`.
 
+### Progress across the two production reports
+
+| Measure         | Report 1 (18:33) | Report 2 (23:26) |
+| --------------- | ---------------: | ---------------: |
+| Performance     |               50 |               45 |
+| FCP             |            4.9 s |        **4.0 s** |
+| Render-blocking |         2,530 ms |       **750 ms** |
+| Modern HTTP     |   est. 15,770 ms |   est. 18,680 ms |
+| Speed Index     |           15.2 s |           22.6 s |
+| LCP             |           29.0 s |           29.8 s |
+| TBT             |           300 ms |           500 ms |
+
+Brotli is live (`content-encoding: br`; the entry CSS fell 36.6 KB → 27.6 KB) and the self-hosted
+fonts cut FCP by ~0.9 s and render-blocking by ~1.8 s. **The dominant item is unchanged and still
+HTTP/2**, which is why the score did not move.
+
+### HTTP/2 is blocked by a PHP migration, not by our config
+
+Confirmed by the read-only diagnostic (`diagnose_apache=true`, run `48397453908`):
+
+- `mpm_prefork_module` is active;
+- `http2_module` **is** loaded and the vhost **does** set `Protocols h2 http/1.1`;
+- **`php_module` (mod_php) is loaded**, and mod_php requires prefork.
+
+`mod_php` is there because this host serves many other sites on it (Moodle at `edu.aabtaab.com`,
+plus `aabtaab.com`, `darulquran.pk`, `mujahidhussaindamani.com`, `bookfair.aabtaab.com`,
+`mail.aabtaab.com`, `questionbank.aabtaab.com`). Switching to `mpm_event` without migrating them
+to php-fpm would take them all down — the guarded switch correctly refuses.
+
+**So HTTP/2 for MMS is gated on a PHP-fpm migration**, which is a separate change with its own
+risk assessment and is deliberately not bundled with this page-speed work.
+
+### What remains available without HTTP/2
+
+- render-blocking requests (est. 750 ms) — further reduction still possible;
+- unused JavaScript (est. 301 KiB);
+- **"Forced reflow"** — a new diagnostic in report 2 whose cause has **not** been investigated.
+
 | Measure           |         Measured (prod) | Notes                                                  |
 | ----------------- | ----------------------: | ------------------------------------------------------ |
 | Performance score |                      50 | mobile emulation, Moto G Power                         |
