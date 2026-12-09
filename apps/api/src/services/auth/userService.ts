@@ -11,6 +11,7 @@ export {
   createUser,
   validateCredentials,
   findUserByLoginEmailAndWorkspace,
+  findPasswordResetAccount,
 } from "./userServiceAuth.js";
 export {
   verifyUserPassword,

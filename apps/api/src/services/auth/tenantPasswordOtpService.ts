@@ -14,11 +14,7 @@ import { revokeAllUserSessions } from "@mms/be-core/auth/sessionRevocation";
 import { hashPassword } from "./passwordService.js";
 import { assertPasswordMeetsPolicy } from "../globalSettingsService.js";
 import { activateInvitedTenantUserRow } from "@mms/mod-iam/backend/tenant/repository";
-import {
-  findUserByLoginEmailAndWorkspace,
-  getPublicUserById,
-  type StoredUser,
-} from "./userService.js";
+import { findPasswordResetAccount, getPublicUserById, type StoredUser } from "./userService.js";
 import { establishSession, type AuthResult } from "./authService.js";
 import { broadcastCollection } from "../../lib/livePush.js";
 import { usersRepository } from "@mms/mod-iam/backend/tenant/repository";
@@ -144,7 +140,10 @@ export async function requestTenantPasswordReset(input: {
   const email = input.email.trim().toLowerCase();
   const lookupKey = otpLookupKey(input.workspaceSubdomain, email);
 
-  const user = await findUserByLoginEmailAndWorkspace(email, input.workspaceSubdomain);
+  // Activation path: a brand-new invitee is `inactive` until this flow sets the
+  // first password, so the strict sign-in lookup would silently find nothing and
+  // never dispatch the 6-digit code.
+  const user = await findPasswordResetAccount(email, input.workspaceSubdomain);
   if (!user) {
     return { accepted: true };
   }

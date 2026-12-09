@@ -14,6 +14,8 @@ import {
   hydratedEmail,
   requireTenantSubdomain,
   toPublicUser,
+  toStoredUser,
+  type InactiveAccountReason,
   type PersistedUser,
   type PublicUser,
   type StoredUser,
@@ -32,10 +34,43 @@ export interface LoginAccount {
   blocked: boolean;
 }
 
+export interface ResolveLoginAccountOptions {
+  /**
+   * Reach an invited account that has not activated yet (status `inactive`).
+   *
+   * Only the password activation flow sets this. Invited accounts are persisted
+   * `inactive` until they set a password, so the strict sign-in lookup never finds
+   * them — which silently swallowed the activation code request: the welcome email
+   * arrived, the UI advanced to the code step, and no code was ever sent.
+   * Suspended/deleted accounts and expired temporary roles stay unreachable.
+   */
+  allowInvited?: boolean;
+}
+
+/**
+ * The status/expiry gate for one row, widened only for an invited account when the
+ * caller explicitly allows it. An expired temporary role stays blocked: the reset
+ * flow signs the user in, so it must not bypass that guard.
+ */
+function blockingReasonFor(
+  user: PersistedUser,
+  allowInvited: boolean,
+): InactiveAccountReason | null {
+  const reason = inactiveAccountReason(user);
+  // Widen only the plain non-active status, and only when that status is the
+  // invite placeholder: a deleted row or an expired temporary role keeps its own
+  // reason and stays blocked.
+  if (reason !== "status" || !allowInvited) return reason;
+  const status = typeof user.status === "string" ? user.status.trim().toLowerCase() : "";
+  return status === "inactive" ? null : reason;
+}
+
 export async function resolveLoginAccount(
   email: string,
   workspaceSubdomain: string,
+  options: ResolveLoginAccountOptions = {},
 ): Promise<LoginAccount> {
+  const allowInvited = options.allowInvited === true;
   const normalizedIdentifier = email.trim().toLowerCase();
   const normalizedSubdomain = workspaceSubdomain.trim().toLowerCase();
   if (!normalizedIdentifier || !normalizedSubdomain) return { blocked: false };
@@ -44,8 +79,10 @@ export async function resolveLoginAccount(
     normalizedIdentifier,
   );
   if (existingByEmail) {
-    if (inactiveAccountReason(existingByEmail)) return { blocked: true };
-    const authUser = asAuthUser(existingByEmail);
+    if (blockingReasonFor(existingByEmail, allowInvited)) return { blocked: true };
+    // `toStoredUser` (not `asAuthUser`) so an allowed invited row survives the
+    // status gate the helper exists to bypass for this flow only.
+    const authUser = toStoredUser(existingByEmail);
     if (authUser) return { user: authUser, blocked: false };
   }
   const users = await getHydratedUsers();
@@ -64,11 +101,11 @@ export async function resolveLoginAccount(
     const matchesEmail = loginEmail === normalizedIdentifier;
     const matchesUsername = Boolean(username && username === normalizedIdentifier);
     if (!matchesEmail && !matchesUsername) continue;
-    if (inactiveAccountReason(scopeUser)) {
+    if (blockingReasonFor(scopeUser, allowInvited)) {
       blocked = true;
       continue;
     }
-    const authUser = asAuthUser(scopeUser);
+    const authUser = toStoredUser(scopeUser);
     if (!authUser) continue;
     if (matchesEmail) return { user: authUser, blocked: false };
     if (!usernameFallback) usernameFallback = authUser;
@@ -81,6 +118,21 @@ export async function findUserByLoginEmailAndWorkspace(
   workspaceSubdomain: string,
 ): Promise<StoredUser | undefined> {
   return (await resolveLoginAccount(email, workspaceSubdomain)).user;
+}
+
+/**
+ * Account resolution for the password-reset/activation *request*.
+ *
+ * Unlike sign-in it must reach an invited (`inactive`) row, otherwise the
+ * activation link can never deliver a 6-digit code to a brand-new user. Suspended,
+ * deleted, and expired-temporary-role accounts remain unreachable, and the reset
+ * itself re-activates the row through `activateInvitedTenantUserRow`.
+ */
+export async function findPasswordResetAccount(
+  email: string,
+  workspaceSubdomain: string,
+): Promise<StoredUser | undefined> {
+  return (await resolveLoginAccount(email, workspaceSubdomain, { allowInvited: true })).user;
 }
 
 async function findUserById(id: string): Promise<StoredUser | undefined> {
