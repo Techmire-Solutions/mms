@@ -51,19 +51,32 @@ while this gate was green. See `docs/perf/production-edge-remediation.md`.
 
 ### Progress across the two production reports
 
-| Measure         | Report 1 (18:33) | Report 2 (23:26) |
-| --------------- | ---------------: | ---------------: |
-| Performance     |               50 |               45 |
-| FCP             |            4.9 s |        **4.0 s** |
-| Render-blocking |         2,530 ms |       **750 ms** |
-| Modern HTTP     |   est. 15,770 ms |   est. 18,680 ms |
-| Speed Index     |           15.2 s |           22.6 s |
-| LCP             |           29.0 s |           29.8 s |
-| TBT             |           300 ms |           500 ms |
+| Measure         | Report 1 (18:33) | Report 2 (23:26) | Now (measured) |
+| --------------- | ---------------: | ---------------: | -------------: |
+| Performance     |               50 |               45 |      **57–59** |
+| FCP             |            4.9 s |            4.0 s |      4.2–4.6 s |
+| Render-blocking |         2,530 ms |       **750 ms** |      see below |
+| Modern HTTP     |   est. 15,770 ms |   est. 18,680 ms |  **unchanged** |
+| Speed Index     |           15.2 s |           22.6 s |    10.2–10.7 s |
+| LCP             |           29.0 s |           29.8 s |  **7.1–7.9 s** |
+| TBT             |           300 ms |           500 ms |  **70–120 ms** |
+| CLS             |                — |            0.009 |          **0** |
 
-Brotli is live (`content-encoding: br`; the entry CSS fell 36.6 KB → 27.6 KB) and the self-hosted
-fonts cut FCP by ~0.9 s and render-blocking by ~1.8 s. **The dominant item is unchanged and still
-HTTP/2**, which is why the score did not move.
+**Now** = Lighthouse 12 mobile against `https://dq.mmsv2.aabtaab.com/` directly, median of four
+runs (perf 59/58/57/57). This supersedes the earlier claim in this document that "the score did not
+move": measured on the live URL, **LCP fell from 29.8 s to ~7.5 s, TBT from 500 ms to ~95 ms, and
+the score rose from 45 to ~58.** Report 2's numbers were captured before the font, precompressed and
+Sentry changes were all live, and its 29.8 s LCP reflects a cold IndexedDB state that Lighthouse
+itself flags.
+
+Deployed and verified:
+
+- Brotli live (`content-encoding: br`; entry CSS 36.6 KB → 27.6 KB);
+- self-hosted fonts live (12 `@font-face` rules, no Google Fonts on the critical path);
+- the eager Sentry chunk is gone from the entry closure — 62 modules, no
+  `clientErrorReportingCore`;
+- **HTTP/2 still not negotiated**, and it remains the dominant outstanding item
+  (est. 18,680 ms).
 
 ### HTTP/2 is blocked by a PHP migration, not by our config
 
@@ -73,13 +86,24 @@ Confirmed by the read-only diagnostic (`diagnose_apache=true`, run `48397453908`
 - `http2_module` **is** loaded and the vhost **does** set `Protocols h2 http/1.1`;
 - **`php_module` (mod_php) is loaded**, and mod_php requires prefork.
 
-`mod_php` is there because this host serves many other sites on it (Moodle at `edu.aabtaab.com`,
-plus `aabtaab.com`, `darulquran.pk`, `mujahidhussaindamani.com`, `bookfair.aabtaab.com`,
-`mail.aabtaab.com`, `questionbank.aabtaab.com`). Switching to `mpm_event` without migrating them
-to php-fpm would take them all down — the guarded switch correctly refuses.
+`mod_php` is there because this host serves many other sites on it. **Three of them execute PHP
+through Apache**, verified externally on 2026-12-09 by requesting a `.php` path and checking for an
+executed response rather than a static one:
 
-**So HTTP/2 for MMS is gated on a PHP-fpm migration**, which is a separate change with its own
-risk assessment and is deliberately not bundled with this page-speed work.
+| Host                       | Evidence                                                                    | App           |
+| -------------------------- | --------------------------------------------------------------------------- | ------------- |
+| `edu.aabtaab.com`          | `/login/index.php` → 200 `text/html`, title "Log in to the site \| Aabtaab" | Moodle        |
+| `questionbank.aabtaab.com` | `/index.php` → 200 `text/html`, title "لاگ ان - سوالات کا بینک 2026"        | Question Bank |
+| `bookfair.aabtaab.com`     | `/index.php` → 200 `text/html`, title "Book Fair Management"                | Book Fair     |
+
+The other vhosts (`aabtaab.com`, `darulquran.pk`, `mujahidhussaindamani.com`, `mail.aabtaab.com`)
+returned 404 for `.php`, so they do not obviously depend on mod_php. Apache's MPM is a **server-wide**
+directive with no per-vhost equivalent, so `mpm_event` cannot be enabled for MMS alone while those
+three apps run under mod_php — the guarded switch correctly refuses.
+
+**So HTTP/2 for MMS is gated on migrating three separate PHP applications to php-fpm** (or on putting
+a front proxy in front of MMS). Both change production topology and are deliberately not bundled
+with this page-speed work.
 
 ### What remains available without HTTP/2
 
