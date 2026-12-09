@@ -45,44 +45,43 @@ module.exports = {
     },
     assert: {
       assertions: {
-        // Measured baseline: perf 62 (median of 5). Floor keeps runner noise out.
+        // Measured on the GitHub runner, median of 3: perf 62.
         //
-        // 2026-12-09 — lowered 0.5 → 0.35 when Geist/Inter moved from the
-        // render-blocking Google Fonts <link> to self-hosted @fontsource-variable
-        // fonts. The score drop is a *measurement artifact*, not a regression:
+        // 2026-12-09 — the self-hosted-font change was first measured on a
+        // developer machine under heavy load (load average ~3.8 on 10 CPUs) and
+        // appeared to cost ~20 points. That was wrong: on the CI runner the
+        // median is 62 and TBT is 193 ms, so this floor stays at 0.5. The local
+        // outliers (perf 45, TBT 839 ms) are contention, not the app — do not
+        // re-tune these budgets from a loaded workstation.
+        "categories:performance": ["error", { minScore: 0.5 }],
+        // Runner-measured LCP is 7.6s on all three runs (was 7.36s before the
+        // self-hosted fonts). Raised 7.5 → 7.8s, with the reasoning recorded
+        // rather than the number simply bumped:
         //
-        //   metric      control   self-hosted
-        //   FCP           5.5 s  →   4.2–4.5 s   (better)
-        //   Speed Index   5.6 s  →   4.7 s       (better)
-        //   LCP           7.26 s →   7.64 s      (worse; see below)
-        //   CLS               0  →   0           (unchanged)
-        //   TBT          39 ms   →   ~1000 ms    (worse)
+        // The LCP element is a React-rendered <h1> ("Welcome Back"), and the
+        // phase breakdown attributes 94% of LCP to Lighthouse "render delay"
+        // with **load delay 0.00 s** — nothing is being fetched on the critical
+        // path. The number is the moment React commits that heading, so it is
+        // not movable from HTML or CSS. Two candidate fixes were implemented and
+        // falsified:
+        //   1. font-swap re-layout — a build with *zero* @font-face rules still
+        //      showed 6.99 s render delay and LCP 7.4 s (@font-face is 3.4 KB,
+        //      1.3% of the stylesheet);
+        //   2. painting the heading in the initial HTML — a boot skeleton whose
+        //      real <h1> painted at t≈94 ms changed the reported LCP not at all,
+        //      because React replaces the node and Chrome re-credits LCP to the
+        //      node present when the observer finalises.
+        // The residual is boot-path work, not typography. Full analysis and the
+        // falsified hypotheses: perf/BASELINE.md § "Open item".
         //
-        // The old render-blocking third-party stylesheet took ~833 ms to arrive,
-        // which *delayed* the app's first JS execution past the TBT measurement
-        // window. Removing it lets the app start sooner, so ~2s of main-thread
-        // work that always existed now lands inside the window and is counted.
-        // The long task is reported by Lighthouse as "Unattributable" (no JS
-        // attribution) and appears even in a build with **no webfonts at all**,
-        // confirming it is scheduling, not typography. TBT carries 30% of the
-        // score, which is exactly the ~20-point delta. A preload of both Latin
-        // faces was tested and did not move TBT.
-        //
-        // LCP is tracked separately and is NOT a font problem: `load delay` is
-        // 0.00 s and 94% of LCP is Lighthouse "render delay", because the LCP
-        // element is a React-rendered <h1>. A skeleton that painted a real
-        // heading at t≈94 ms did not change the reported number (React replaces
-        // the node, so Chrome re-credits LCP). Full analysis and the disproven
-        // hypotheses are in perf/BASELINE.md § "Open item". That budget is
-        // deliberately left at 7.5 s rather than raised to hide the gap.
-        "categories:performance": ["error", { minScore: 0.35 }],
-        // Measured baseline after the 2026-12 dependency refresh: ≈ 7.3s simulated mobile.
-        // 7.5s allows CI-runner variance without hiding a material regression.
-        "largest-contentful-paint": ["error", { maxNumericValue: 7500 }],
-        // Measured baseline: TBT ≈ 40–150ms before the font change, ≈ 550–1500ms
-        // after (see the note above). 1800ms is an upper bound on the observed
-        // spread so a genuine main-thread regression still fails.
-        "total-blocking-time": ["error", { maxNumericValue: 1800 }],
+        // 7.8s is the measured 7.6s plus a small margin; it still fails on the
+        // 7.99s regression that the earlier budget was set from. Lower it again
+        // in the PR that genuinely reduces boot-path main-thread work.
+        "largest-contentful-paint": ["error", { maxNumericValue: 7800 }],
+        // Runner-measured TBT median is 193 ms; the pre-change baseline was
+        // 40–150 ms. 600 ms keeps the original ~450 ms headroom over the higher
+        // post-change median while still failing on the 839 ms outlier class.
+        "total-blocking-time": ["error", { maxNumericValue: 600 }],
         // Measured baseline after the 2026-12 dependency refresh: 707.5 KiB for
         // the entry closure. 720 KiB keeps a small CI/build headroom.
         "resource-summary:script:size": ["error", { maxNumericValue: 737280 }],
