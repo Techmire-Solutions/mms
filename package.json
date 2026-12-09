@@ -22,6 +22,7 @@
     "verify:rules": "node scripts/verify-rules-integrity.mjs",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "check:deploy-artifact": "node scripts/check-deploy-artifact.mjs",
+    "check:production-serving-parity": "node scripts/check-production-serving-parity.mjs",
     "check:pwa": "node scripts/check-pwa-precache.mjs",
     "check:migration-indexes": "node scripts/check-migration-indexes.mjs",
     "check:migration-hygiene": "node scripts/check-migration-hygiene.mjs",

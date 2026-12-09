@@ -523,6 +523,13 @@ jobs:
       - name: Deploy artifact
         run: pnpm run check:deploy-artifact
 
+      # Production serving parity: precompressed assets, HTTP/2 + Brotli vhost,
+      # verified module enablement, no render-blocking third-party font CSS.
+      # These are invisible to the localhost LHCI lab run, which is how a
+      # production LCP of 29s shipped with every gate green.
+      - name: Production serving parity
+        run: pnpm run check:production-serving-parity
+
       # Service-worker precache budget: keeps optional vendors/locale packs lazy
       - name: PWA precache budget
         run: pnpm run check:pwa
