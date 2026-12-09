@@ -173,6 +173,109 @@ describe("registerWebApps static asset vs SPA fallback routing", () => {
     }
   });
 
+  /**
+   * The Vite build emits `.br` + `.gz` siblings for every compressible asset.
+   * Serving them (instead of making the edge re-compress per request) must not
+   * change the cache contract: a hashed asset stays `immutable`, and the SPA
+   * document stays `no-cache` even though it is read from `index.html.br`.
+   */
+  it("serves the precompressed sibling when the client accepts br, keeping the cache contract", async () => {
+    const assetBody = 'console.log("apex-precompressed");'.repeat(40);
+    const { brotliCompressSync, gunzipSync, gzipSync } = await import("node:zlib");
+    await writeFile(join(roots.platformDist, "assets", "index-BR.js"), assetBody);
+    await writeFile(
+      join(roots.platformDist, "assets", "index-BR.js.br"),
+      brotliCompressSync(Buffer.from(assetBody)),
+    );
+    await writeFile(join(roots.platformDist, "assets", "index-GZ.js"), assetBody);
+    await writeFile(
+      join(roots.platformDist, "assets", "index-GZ.js.gz"),
+      gzipSync(Buffer.from(assetBody)),
+    );
+    // Document is also precompressed on disk.
+    await writeFile(
+      join(roots.platformDist, "index.html.gz"),
+      gzipSync(Buffer.from("<!doctype html><title>Platform Shell</title>")),
+    );
+
+    const app = fastify();
+    await registerWebApps(app, makeProdConfig(), roots);
+    await app.ready();
+
+    try {
+      const brRes = await app.inject({
+        method: "GET",
+        url: "/assets/index-BR.js",
+        headers: { host: "mmsv2.aabtaab.com", "accept-encoding": "br, gzip" },
+      });
+      expect(brRes.statusCode).toBe(200);
+      expect(brRes.headers["content-encoding"]).toBe("br");
+      // Hashed assets keep the immutable contract regardless of negotiated encoding.
+      expect(brRes.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+      expect(String(brRes.headers["vary"]).toLowerCase()).toContain("accept-encoding");
+
+      const gzRes = await app.inject({
+        method: "GET",
+        url: "/assets/index-GZ.js",
+        headers: { host: "mmsv2.aabtaab.com", "accept-encoding": "gzip" },
+      });
+      expect(gzRes.statusCode).toBe(200);
+      expect(gzRes.headers["content-encoding"]).toBe("gzip");
+      expect(gunzipSync(gzRes.rawPayload).toString("utf8")).toBe(assetBody);
+      expect(gzRes.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+
+      // A client that accepts neither must still receive the raw bytes.
+      const identityRes = await app.inject({
+        method: "GET",
+        url: "/assets/index-BR.js",
+        headers: { host: "mmsv2.aabtaab.com", "accept-encoding": "identity" },
+      });
+      expect(identityRes.statusCode).toBe(200);
+      expect(identityRes.headers["content-encoding"]).toBeUndefined();
+      expect(identityRes.body).toBe(assetBody);
+
+      // SPA document: the `.br`/`.gz` suffix must not leak into the cache rule.
+      const spaRes = await app.inject({
+        method: "GET",
+        url: "/platform/workspaces",
+        headers: { host: "mmsv2.aabtaab.com", "accept-encoding": "gzip" },
+      });
+      expect(spaRes.statusCode).toBe(200);
+      expect(spaRes.headers["content-type"]).toContain("text/html");
+      expect(spaRes.headers["cache-control"]).toBe("no-cache, must-revalidate");
+      expect(gunzipSync(spaRes.rawPayload).toString("utf8")).toContain("Platform Shell");
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("falls back to the raw file when the precompressed sibling is absent", async () => {
+    // `index-NOBR.js` exists but has no `.br`/`.gz` sibling: negotiation must
+    // degrade to the uncompressed bytes rather than 404.
+    await writeFile(
+      join(roots.platformDist, "assets", "index-NOBR.js"),
+      'console.log("raw-only");',
+    );
+
+    const app = fastify();
+    await registerWebApps(app, makeProdConfig(), roots);
+    await app.ready();
+
+    try {
+      const res = await app.inject({
+        method: "GET",
+        url: "/assets/index-NOBR.js",
+        headers: { host: "mmsv2.aabtaab.com", "accept-encoding": "br, gzip" },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.headers["content-encoding"]).toBeUndefined();
+      expect(res.body).toBe('console.log("raw-only");');
+      expect(res.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+    } finally {
+      await app.close();
+    }
+  });
+
   it("rejects URL-encoded path traversal attempts without falling back to index.html", async () => {
     const app = fastify();
     await registerWebApps(app, makeProdConfig(), roots);
