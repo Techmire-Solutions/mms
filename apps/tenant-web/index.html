@@ -13,12 +13,13 @@
 
     <!-- Web App Manifest for Android/PWA -->
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
-    />
+    <!--
+      Geist + Inter are self-hosted variable fonts bundled from
+      `src/index.css` (@fontsource-variable/*), so there is no third-party
+      stylesheet or preconnect on the critical path. RTL locale families
+      (Amiri, Noto Nastaliq Urdu, Readex Pro, Vazirmatn) stay on-demand in
+      `@mms/fe-core` `ensureLocaleFontsLoaded`.
+    -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Modern Web Guidance: respect-os-text-scale (opt into OS-level dynamic type and accessibility text scaling) -->
     <meta name="text-scale" content="scale" />
