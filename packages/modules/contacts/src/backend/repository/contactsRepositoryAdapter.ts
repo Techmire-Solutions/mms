@@ -28,6 +28,8 @@ import {
 import { withTenant } from "@mms/db/context";
 import {
   findContactDeleteBlockers,
+  findContactHardPurgeBlockers,
+  guardContactHardPurgeDependents,
   guardContactSoftDeleteDependents,
 } from "./contactDeleteGuards.js";
 import type { ContactsRepository } from "./contactsRepository.js";
@@ -88,6 +90,8 @@ function createContactsRepository(): ContactsRepository {
     aggregateWidgetQueries: (tenant, queries) => aggregateContactsWidgetQueries(tenant, queries),
     guardDeleteDependents: (tenant, ids) => guardContactSoftDeleteDependents(tenant, ids),
     findDeleteBlockers: (tenant, ids) => findContactDeleteBlockers(tenant, ids),
+    guardHardPurgeDependents: (tenant, ids) => guardContactHardPurgeDependents(tenant, ids),
+    findHardPurgeBlockers: (tenant, ids) => findContactHardPurgeBlockers(tenant, ids),
     isAttachmentReferenced: (tenant, url, alternateUrl) =>
       isContactAttachmentReferenced(tenant, url, alternateUrl),
   };

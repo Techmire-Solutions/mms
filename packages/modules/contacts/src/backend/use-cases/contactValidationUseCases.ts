@@ -1,6 +1,7 @@
 import {
   applyTitleCaseToContact,
   cleanContactDraft,
+  dedupeContactPhones,
   filterManualContactTags,
   normalizeToE164,
   parsePhoneNumber,
@@ -91,26 +92,28 @@ async function normalizeContactPhones(
     )
     .filter(Boolean);
 
+  const normalizedPhones = phones.map((phone) => {
+    const fallbackCode = phone.countryCode || dialDefault;
+    const trimmedNumber = (phone.number || "").trim();
+    if (trimmedNumber && !options?.allowLegacyPhones) {
+      const validation = validatePhoneNumberByCountry(trimmedNumber, fallbackCode);
+      if (!validation.isValid) {
+        throw new ValidationError(validation.error || `Invalid phone number for ${fallbackCode}`);
+      }
+    }
+    const parsedRaw = parsePhoneNumber(trimmedNumber, fallbackCode, knownCodes);
+    const e164 = normalizeToE164(parsedRaw.countryCode, parsedRaw.number);
+    const parsed = parsePhoneNumber(e164, parsedRaw.countryCode, knownCodes);
+    return {
+      ...phone,
+      countryCode: parsed.countryCode,
+      number: parsed.number,
+    };
+  });
+
   return {
     ...contact,
-    phones: phones.map((phone) => {
-      const fallbackCode = phone.countryCode || dialDefault;
-      const trimmedNumber = (phone.number || "").trim();
-      if (trimmedNumber && !options?.allowLegacyPhones) {
-        const validation = validatePhoneNumberByCountry(trimmedNumber, fallbackCode);
-        if (!validation.isValid) {
-          throw new ValidationError(validation.error || `Invalid phone number for ${fallbackCode}`);
-        }
-      }
-      const parsedRaw = parsePhoneNumber(trimmedNumber, fallbackCode, knownCodes);
-      const e164 = normalizeToE164(parsedRaw.countryCode, parsedRaw.number);
-      const parsed = parsePhoneNumber(e164, parsedRaw.countryCode, knownCodes);
-      return {
-        ...phone,
-        countryCode: parsed.countryCode,
-        number: parsed.number,
-      };
-    }),
+    phones: dedupeContactPhones(normalizedPhones, dialDefault),
   };
 }
 

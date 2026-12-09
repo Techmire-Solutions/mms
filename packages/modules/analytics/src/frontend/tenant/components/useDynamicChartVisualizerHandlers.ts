@@ -11,6 +11,7 @@ import {
   exportVisualizerExcel,
   exportVisualizerPdf,
   exportVisualizerPng,
+  printVisualizerReport,
 } from "./dynamicChartVisualizerExports";
 import type { AggregatedItem, ChartOperation, ChartType } from "./dynamicChartVisualizerTypes";
 import type { CollectionMeta } from "./dynamicChartVisualizerTypes";
@@ -86,9 +87,30 @@ export function buildDynamicChartVisualizerHandlers({
     setFilters(deleteFilterRule(filters, id));
   };
 
+  const handlePrint = () => {
+    const chartElement = getChartElement();
+    if (!chartElement) {
+      window.print();
+      return;
+    }
+    void printVisualizerReport({
+      chartElement,
+      title,
+      processedData,
+      operation,
+      xAxisField,
+      collectionLabel: activeMeta.name,
+    }).catch(() => {
+      onExportFailed();
+    });
+  };
+
   const handleExportPNG = () => {
     const chartElement = getChartElement();
-    if (!chartElement) return;
+    if (!chartElement) {
+      onExportFailed();
+      return;
+    }
     void exportVisualizerPng({ chartElement, title }).catch(() => {
       onExportFailed();
     });
@@ -102,7 +124,10 @@ export function buildDynamicChartVisualizerHandlers({
 
   const handleExportPDF = () => {
     const chartElement = getChartElement();
-    if (!chartElement) return;
+    if (!chartElement) {
+      onExportFailed();
+      return;
+    }
     void exportVisualizerPdf({
       chartElement,
       title,
@@ -137,6 +162,7 @@ export function buildDynamicChartVisualizerHandlers({
     handleAddFilter,
     handleUpdateFilter,
     handleDeleteFilter,
+    handlePrint,
     handleExportPNG,
     handleExportExcel,
     handleExportPDF,

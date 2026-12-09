@@ -1,5 +1,11 @@
 import React, { Component, type ErrorInfo, type ReactNode } from "react";
 import { WORK_SURFACE } from "@mms/ui/theme/formStyles";
+import {
+  CHUNK_RELOAD_STORAGE_KEY,
+  CHUNK_RELOAD_THROTTLE_MS,
+  forceRecoverFromStaleChunk,
+  isStaleChunkLoadError,
+} from "../lib/chunkLoadRecovery.js";
 import { reportClientError } from "../reporting/clientErrorReporting.js";
 import { useTranslation } from "../i18n/index.js";
 
@@ -58,9 +64,26 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   public override componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     reportClientError(error, { componentStack: errorInfo.componentStack });
+    if (typeof window !== "undefined" && isStaleChunkLoadError(error)) {
+      try {
+        const raw = window.sessionStorage?.getItem(CHUNK_RELOAD_STORAGE_KEY);
+        const last = raw ? Number(raw) : null;
+        const now = Date.now();
+        if (!last || !Number.isFinite(last) || now - last >= CHUNK_RELOAD_THROTTLE_MS) {
+          window.sessionStorage?.setItem(CHUNK_RELOAD_STORAGE_KEY, String(now));
+          void forceRecoverFromStaleChunk();
+        }
+      } catch {
+        // Storage unavailable; manual retry still purges SW + caches below.
+      }
+    }
   }
 
   private handleRetry = (): void => {
+    if (isStaleChunkLoadError(this.state.error)) {
+      void forceRecoverFromStaleChunk();
+      return;
+    }
     this.setState({ hasError: false, error: null });
   };
 

@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { ensureDashboardEnglishModulePack } from "@mms/fe-core/i18n";
 import { AnalyticsHostBridge } from "@/providers/AnalyticsHostProvider";
 
 /**
@@ -11,6 +12,9 @@ import { AnalyticsHostBridge } from "@/providers/AnalyticsHostProvider";
  * binding is idempotent, so Home and a Reports tab can both mount this scope.
  */
 export function AnalyticsHostScope({ children }: { children: React.ReactNode }): React.JSX.Element {
+  useEffect(() => {
+    void ensureDashboardEnglishModulePack().catch(() => undefined);
+  }, []);
   return <AnalyticsHostBridge>{children}</AnalyticsHostBridge>;
 }
 

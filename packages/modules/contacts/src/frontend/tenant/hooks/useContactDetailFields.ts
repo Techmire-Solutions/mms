@@ -25,6 +25,7 @@ export type DetailFieldView = {
 };
 
 const HERO_FIELD_SET = new Set<string>(CONTACTS_MODULE_MANIFEST.heroFieldKeys);
+const SCALAR_PROFILE_TABS = new Set<string>(["basic"]);
 
 function filterVisibleCollection(
   tabFields: FieldDefinition[] | undefined,
@@ -49,8 +50,9 @@ export function useContactDetailFields({
   t: TranslationFunction;
 }) {
   const allFields = useMemo((): DetailFieldView[] => {
-    return Object.entries(fields).flatMap(([tabId, tabFields]) =>
-      (tabFields || [])
+    return Object.entries(fields).flatMap(([tabId, tabFields]) => {
+      if (!SCALAR_PROFILE_TABS.has(tabId.toLowerCase())) return [];
+      return (tabFields || [])
         .filter((field) => canViewContactField(viewerRole, field))
         .map((field) => ({
           key: field.key,
@@ -59,8 +61,8 @@ export function useContactDetailFields({
           tab: tabId,
           group: field.group || t("contacts.detail.extendedProfiles"),
           description: resolveRegistryDescription(field, t),
-        })),
-    );
+        }));
+    });
   }, [fields, viewerRole, t]);
 
   const visibleCollectionFields = useMemo(() => {

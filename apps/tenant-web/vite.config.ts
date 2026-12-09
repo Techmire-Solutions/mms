@@ -209,6 +209,8 @@ export default defineConfig({
         // the `/assets/` CacheFirst runtime rule once a user visits them.
         manifestTransforms: [createEntryClosureTransform({ readManifest: readBuildManifest })],
         cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/health/],
         runtimeCaching: [

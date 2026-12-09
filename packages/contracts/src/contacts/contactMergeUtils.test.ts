@@ -246,4 +246,27 @@ describe("mergeContacts — existing collection behaviour stays intact", () => {
       { name: "Parent", relationship: "Father", contactId: "c-father" },
     ]);
   });
+
+  it("collapses +91 and +92 duplicate subscriber numbers (including embedded dial prefixes and doubled strings) to one +92 row", () => {
+    const keep = contact({
+      id: "c-keep",
+      phones: [{ label: "Mobile", countryCode: "+91", number: "+91 3333934543", isPrimary: true }],
+    });
+    const other = contact({
+      id: "c-other",
+      phones: [
+        { label: "Mobile", countryCode: "+92", number: "+92 3333934543" },
+        { label: "Mobile", countryCode: "+91", number: "33339345433333934543" },
+      ],
+    });
+
+    const merged = mergeContacts(keep, other);
+
+    expect(merged.phones).toHaveLength(1);
+    expect(merged.phones?.[0]).toMatchObject({
+      countryCode: "+92",
+      number: "3333934543",
+      isPrimary: true,
+    });
+  });
 });

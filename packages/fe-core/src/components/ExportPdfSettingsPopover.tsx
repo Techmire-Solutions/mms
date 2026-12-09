@@ -1,10 +1,8 @@
-import React, { useEffect } from "react";
-import { X } from "lucide-react";
-import { Button, CompactSegmentedControl } from "@mms/ui";
+import React, { useEffect, useRef } from "react";
+import { Check, X } from "lucide-react";
+import { Button, CompactSegmentedControl, SectionLabel, cn } from "@mms/ui";
 import { FormSelect } from "./FormSelect";
-import { SectionLabel } from "@mms/ui";
 import { useTranslation } from "../i18n/index.js";
-import { cn } from "@mms/ui";
 import type { TranslationFunction } from "../i18n/index.js";
 
 export interface PageSizeOption {
@@ -37,7 +35,8 @@ export interface ExportPdfSettingsPopoverProps {
 
 /**
  * Shared PDF export settings popover primitive.
- * Enforces SSOT for orientation selection, page sizes, and popover styling across export tools.
+ * Enforces SSOT for orientation selection, page sizes, explicit close/save affordances,
+ * Escape + outside-pointer dismissal, and auto-apply confirmation across export tools.
  */
 export function ExportPdfSettingsPopover({
   open,
@@ -51,15 +50,29 @@ export function ExportPdfSettingsPopover({
   className,
 }: ExportPdfSettingsPopoverProps): React.JSX.Element | null {
   const { t } = useTranslation();
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const panelId = `${idPrefix}-pdf-settings`;
 
   useEffect(() => {
     if (!open || !onClose) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target || popoverRef.current?.contains(target)) return;
+      if (target instanceof Element && target.closest(`[aria-controls="${panelId}"]`)) {
+        return;
+      }
+      onClose();
+    };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+    window.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [open, onClose, panelId]);
 
   if (!open) return null;
 
@@ -68,7 +81,8 @@ export function ExportPdfSettingsPopover({
 
   return (
     <div
-      id={`${idPrefix}-pdf-settings`}
+      ref={popoverRef}
+      id={panelId}
       role="group"
       aria-label={t("reports.export.settings")}
       className={cn(
@@ -77,21 +91,21 @@ export function ExportPdfSettingsPopover({
         className,
       )}
     >
-      {onClose && (
-        <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
-          <SectionLabel weight="bold">{t("reports.export.settings")}</SectionLabel>
+      <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
+        <SectionLabel weight="bold">{t("reports.export.settings")}</SectionLabel>
+        {onClose && (
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={onClose}
             aria-label={t("common.close")}
-            className="h-6 w-6 rounded-lg text-muted-foreground hover:text-foreground"
+            className="h-11 w-11 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </Button>
-        </div>
-      )}
+        )}
+      </div>
       <div className="space-y-1.5">
         <SectionLabel as="label" htmlFor={`${idPrefix}-orientation`} weight="bold">
           {t("reports.export.orientation")}
@@ -117,15 +131,19 @@ export function ExportPdfSettingsPopover({
           options={pageSizeOptions}
         />
       </div>
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Check className="w-3.5 h-3.5 text-success shrink-0" aria-hidden="true" />
+        <span>{t("reports.export.autoSavedHint")}</span>
+      </p>
       {onClose && (
         <Button
           type="button"
-          variant="outline"
+          variant="default"
           size="sm"
           onClick={onClose}
-          className="w-full rounded-lg text-xs"
+          className="min-h-11 w-full rounded-lg text-xs cursor-pointer"
         >
-          {t("common.close")}
+          {t("common.save")}
         </Button>
       )}
     </div>

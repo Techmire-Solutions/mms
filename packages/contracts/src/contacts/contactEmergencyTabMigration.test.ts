@@ -82,4 +82,61 @@ describe("migrateEmergencyTabToRelationship", () => {
     });
     expect(migrateEmergencyTabToRelationship(once)).toEqual(once);
   });
+
+  it("remaps legacy passingYear/graduationYear -> year and years/experienceYears -> yearsOfExperience and backfills missing system fields", () => {
+    const legacy = {
+      version: 2,
+      enabledTabs: ["basic", "education", "skills", "bankDetails"],
+      requiredTabs: ["basic"],
+      fields: {
+        education: [
+          {
+            key: "institution",
+            label: "Institution",
+            type: "text" as const,
+            enabled: true,
+            required: true,
+            order: 0,
+            permissions: [],
+          },
+          {
+            key: "passingYear",
+            label: "Passing Year",
+            type: "text" as const,
+            enabled: true,
+            required: false,
+            order: 1,
+            permissions: [],
+          },
+        ],
+        skills: [
+          {
+            key: "name",
+            label: "Skill",
+            type: "text" as const,
+            enabled: true,
+            required: true,
+            order: 0,
+            permissions: [],
+          },
+          {
+            key: "experienceYears",
+            label: "Experience (Years)",
+            type: "text" as const,
+            enabled: true,
+            required: false,
+            order: 1,
+            permissions: [],
+          },
+        ],
+      },
+    };
+
+    const migrated = migrateEmergencyTabToRelationship(legacy);
+
+    expect(migrated.fields.education?.map((f) => f.key)).toContain("year");
+    expect(migrated.fields.education?.map((f) => f.key)).not.toContain("passingYear");
+    expect(migrated.fields.skills?.map((f) => f.key)).toContain("yearsOfExperience");
+    expect(migrated.fields.skills?.map((f) => f.key)).not.toContain("experienceYears");
+  });
 });

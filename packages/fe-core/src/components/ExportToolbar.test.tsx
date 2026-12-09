@@ -77,6 +77,34 @@ describe("ExportToolbar", () => {
       expect(panel).not.toBeNull();
       expect(panel?.getAttribute("role")).toBe("group");
       expect(panel?.getAttribute("aria-label")).toBe("PDF Export Settings");
+      expect(panel?.textContent).toContain("Changes apply automatically");
+
+      const closeIconBtn = panel?.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
+      expect(closeIconBtn).not.toBeNull();
+
+      const saveBtn = [...(panel?.querySelectorAll("button") ?? [])].find((btn) =>
+        btn.textContent?.includes("Save"),
+      );
+      expect(saveBtn).toBeDefined();
+
+      await act(async () => {
+        closeIconBtn?.click();
+      });
+      expect(settings?.getAttribute("aria-expanded")).toBe("false");
+
+      // Re-open and verify Save button also closes the settings popover
+      await act(async () => {
+        settings?.click();
+      });
+      expect(settings?.getAttribute("aria-expanded")).toBe("true");
+      const reopenedPanel = container.querySelector(`#${controls}`);
+      const reopenedSaveBtn = [...(reopenedPanel?.querySelectorAll("button") ?? [])].find((btn) =>
+        btn.textContent?.includes("Save"),
+      );
+      await act(async () => {
+        reopenedSaveBtn?.click();
+      });
+      expect(settings?.getAttribute("aria-expanded")).toBe("false");
     });
   });
 });

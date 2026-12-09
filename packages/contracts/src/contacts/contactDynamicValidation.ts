@@ -25,6 +25,7 @@ const LIST_TABS_PROP_MAP: Record<string, string> = {
   education: "education",
   experience: "experience",
   skills: "skills",
+  bankDetails: "bankDetails",
   relationship: "relationshipContacts",
 };
 

@@ -1,15 +1,16 @@
-import type {
-  PhoneNumber,
-  EmailAddress,
-  Address,
-  SocialLink,
-  ContactEducation,
-  ContactExperience,
-  ContactSkill,
-  ContactBankDetail,
-  RelationshipContact,
-  ContactActivity,
-  ContactAttachment,
+import {
+  dedupeContactPhones,
+  type PhoneNumber,
+  type EmailAddress,
+  type Address,
+  type SocialLink,
+  type ContactEducation,
+  type ContactExperience,
+  type ContactSkill,
+  type ContactBankDetail,
+  type RelationshipContact,
+  type ContactActivity,
+  type ContactAttachment,
 } from "@mms/contracts";
 import type {
   contactPhones,
@@ -38,7 +39,7 @@ type AttachmentRow = typeof contactAttachments.$inferSelect;
 type BankDetailRow = typeof contactBankDetails.$inferSelect;
 
 export function mapChildPhones(phones: PhoneRow[] = []): PhoneNumber[] {
-  return phones.map((p) => {
+  const mapped = phones.map((p) => {
     const phone: PhoneNumber = {
       label: p.label || "Main",
       number: p.number,
@@ -48,6 +49,7 @@ export function mapChildPhones(phones: PhoneRow[] = []): PhoneNumber[] {
     if (p.whatsappStatus) phone.whatsappStatus = p.whatsappStatus as PhoneNumber["whatsappStatus"];
     return phone;
   });
+  return dedupeContactPhones(mapped);
 }
 
 export function mapChildEmails(emails: EmailRow[] = []): EmailAddress[] {

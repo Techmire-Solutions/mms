@@ -1,4 +1,5 @@
-import type { Contact } from "./contactEntityTypes.js";
+import type { Contact, PhoneNumber as ContactPhone } from "./contactEntityTypes.js";
+import { dedupeContactPhones } from "./contactPhoneDedup.js";
 import { isValidDobIsoDate } from "../core/ageUtils.js";
 import { validatePhoneNumberByCountry } from "../core/phoneCountryRules.js";
 
@@ -111,14 +112,16 @@ export function sanitizeMergedContactForWrite<T extends Record<string, unknown>>
       .map((entry) => String(entry.number).replace(/\D/g, ""))
       .filter((digits) => digits.length >= 7);
 
-    cleaned.phones = cleanedPhones.filter((entry) => {
-      if (validPhoneDigits.length === 0) return true;
-      const num = typeof entry.number === "string" ? entry.number : "";
-      const cc = typeof entry.countryCode === "string" ? entry.countryCode : undefined;
-      if (validatePhoneNumberByCountry(num, cc).isValid) return true;
-      const digits = num.replace(/\D/g, "");
-      return !validPhoneDigits.some((validDigits) => digits.includes(validDigits));
-    });
+    cleaned.phones = dedupeContactPhones(
+      cleanedPhones.filter((entry) => {
+        if (validPhoneDigits.length === 0) return true;
+        const num = typeof entry.number === "string" ? entry.number : "";
+        const cc = typeof entry.countryCode === "string" ? entry.countryCode : undefined;
+        if (validatePhoneNumberByCountry(num, cc).isValid) return true;
+        const digits = num.replace(/\D/g, "");
+        return !validPhoneDigits.some((validDigits) => digits.includes(validDigits));
+      }) as unknown as ContactPhone[],
+    );
   }
 
   if (Array.isArray(cleaned.emails)) {

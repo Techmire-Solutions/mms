@@ -11,8 +11,13 @@ export function registerServiceWorkerDeferred(): void {
   }
 
   runAfterFirstPaint(() => {
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
-      // Non-fatal catch in unsupported/dev environments
-    });
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .then((registration) => {
+        void registration.update?.();
+      })
+      .catch(() => {
+        // Non-fatal catch in unsupported/dev environments
+      });
   });
 }

@@ -37,6 +37,7 @@ export interface DynamicChartVisualizerPreviewProps {
   onSaveVisual?: () => void;
   onClose?: () => void;
   onTogglePin: () => void;
+  onPrint?: () => void;
   onExportPng: () => void;
   onExportExcel: () => void;
   onExportPdf: () => void;
@@ -73,6 +74,7 @@ export function DynamicChartVisualizerPreview({
   onSaveVisual,
   onClose,
   onTogglePin,
+  onPrint,
   onExportPng,
   onExportExcel,
   onExportPdf,
@@ -98,6 +100,7 @@ export function DynamicChartVisualizerPreview({
           onSaveVisual={onSaveVisual}
           onClose={onClose}
           onTogglePin={onTogglePin}
+          onPrint={onPrint}
           onExportPng={onExportPng}
           onExportExcel={onExportExcel}
           onExportPdf={onExportPdf}

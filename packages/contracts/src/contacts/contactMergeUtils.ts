@@ -1,6 +1,8 @@
 import { buildMergedContactName } from "./contactMergeSanitizer.js";
-import { type Contact, type PhoneNumber as ContactPhone, getContactTags } from "./contactTypes.js";
-import { normalizeToE164 } from "../core/phoneUtils.js";
+import { dedupeContactPhones } from "./contactPhoneDedup.js";
+import { type Contact, getContactTags } from "./contactTypes.js";
+
+export { dedupeContactPhones } from "./contactPhoneDedup.js";
 
 const EXCLUDED_MERGE_KEYS = new Set([
   "id",
@@ -101,28 +103,7 @@ export const mergeContacts = (keep: Contact, other: Contact): Contact => {
     merged.notes = `${keep.notes}\n\n${other.notes}`;
   }
 
-  const seenNumbers = new Set<string>();
-  const seenLocalNumbers = new Set<string>();
-  const mergedPhones: ContactPhone[] = [];
-  for (const list of [keep.phones, other.phones]) {
-    for (const phone of list ?? []) {
-      if (!phone?.number) continue;
-      const rawNumber = String(phone.number).trim();
-      if (!rawNumber) continue;
-      const normalizedNumber = rawNumber.startsWith("+")
-        ? rawNumber.replace(/\D/g, "")
-        : normalizeToE164(phone.countryCode || "", rawNumber).replace(/\D/g, "");
-      if (!normalizedNumber) continue;
-      const localDigits = rawNumber.replace(/\D/g, "").replace(/^0+/, "");
-      const isLocalDuplicate = localDigits.length >= 7 && seenLocalNumbers.has(localDigits);
-      if (!seenNumbers.has(normalizedNumber) && !isLocalDuplicate) {
-        seenNumbers.add(normalizedNumber);
-        if (localDigits.length >= 7) seenLocalNumbers.add(localDigits);
-        mergedPhones.push({ ...phone });
-      }
-    }
-  }
-  merged.phones = mergedPhones;
+  merged.phones = dedupeContactPhones([...(keep.phones ?? []), ...(other.phones ?? [])]);
 
   merged.emails = mergeUniqueEntries(keep.emails, other.emails, (email) =>
     email.address ? email.address.trim().toLowerCase() : null,

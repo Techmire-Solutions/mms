@@ -5,6 +5,7 @@ import { FormModal } from "@mms/fe-core/components/FormModal";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { Contact } from "@mms/contracts";
 import { getScopedBrandingSettings } from "@mms/fe-core/lib/settingsPreviewStore";
+import { useContactById } from "../hooks/useContacts.js";
 import { useContactFormDraft } from "../hooks/useContactFormDraft";
 import { useContactConfig } from "@mms/mod-contacts/frontend/tenant/components/ContactConfigContext";
 import { ContactFormTabContent } from "./ContactFormTabContent.js";
@@ -77,9 +78,19 @@ export function ContactForm({
     });
   }, []);
 
+  const activeContactId = open && contact?.id != null ? String(contact.id) : undefined;
+  const { data: hydratedContact, isLoading: fullContactLoading } = useContactById(
+    activeContactId,
+    Boolean(activeContactId),
+  );
+  const resolvedContact =
+    hydratedContact && contact && String(hydratedContact.id) === String(contact.id)
+      ? hydratedContact
+      : contact;
+
   const draft = useContactFormDraft({
     open,
-    contact,
+    contact: resolvedContact,
     initialDraft,
     defaultCountry: effectiveCountry,
     defaultCity: effectiveCity,
@@ -123,11 +134,13 @@ export function ContactForm({
     [validationErrorItems],
   );
 
+  const awaitingFullContact = Boolean(activeContactId && fullContactLoading && !hydratedContact);
   const saveDisabled =
     draft.lookupsLoading ||
+    awaitingFullContact ||
     (firstNameRequired && !draft.contactDraft.firstName?.trim()) ||
     (genderRequired && !draft.contactDraft.gender?.trim()) ||
-    (Boolean(contact) && !draft.isDirty);
+    (Boolean(resolvedContact) && !draft.isDirty);
 
   return (
     <FormModal

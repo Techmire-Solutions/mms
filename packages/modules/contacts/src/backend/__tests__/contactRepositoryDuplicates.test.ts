@@ -185,7 +185,8 @@ describe("contactRepositoryDuplicates (SQL)", () => {
     // 13. update tenant_users
     // 14. update message_logs
     // 15. re-point orphan_profiles.sponsor_contact_id (ON DELETE SET NULL FK)
-    expect(statements).toHaveLength(15);
+    // 16. re-point obligation_collections.sender_id (ON DELETE RESTRICT FK)
+    expect(statements).toHaveLength(16);
     expect(statements.some((statement) => statement.includes("inferred_from_contact_id"))).toBe(
       true,
     );
@@ -196,6 +197,7 @@ describe("contactRepositoryDuplicates (SQL)", () => {
     expect(tables.has("faculty_employments")).toBe(true);
     expect(tables.has("workshop_participants")).toBe(true);
     expect(tables.has("finance_invoices")).toBe(true);
+    expect(tables.has("obligation_collections")).toBe(true);
     expect(tables.has("students")).toBe(true);
     expect(tables.has("tenant_users")).toBe(true);
     expect(tables.has("message_logs")).toBe(true);

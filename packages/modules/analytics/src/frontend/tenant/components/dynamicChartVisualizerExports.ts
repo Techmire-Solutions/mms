@@ -1,10 +1,76 @@
 import { formatDateTime, formatNumber } from "@mms/contracts";
+import { triggerFileDownload } from "@mms/fe-core/api/download";
+import { escapeHtml } from "@mms/fe-core/print/escapeHtml";
+import { printHtmlDocument } from "@mms/fe-core/print/printHtmlDocument";
 import type { AggregatedItem, ChartOperation } from "./dynamicChartVisualizerTypes";
 import { getPdfPageDimensions } from "./dynamicChartVisualizerHelpers";
 import { exportReportExcel, sanitizeExportValue } from "@mms/fe-core/reporting/reportExportCore";
 
 function slugifyTitle(title: string): string {
-  return title.toLowerCase().replace(/\s+/g, "-");
+  return (
+    title
+      .trim()
+      .toLowerCase()
+      .replace(/[^\w\s-]/g, "")
+      .replace(/\s+/g, "-") || "chart"
+  );
+}
+
+const SVG_STYLE_PROPS = [
+  "fill",
+  "stroke",
+  "color",
+  "opacity",
+  "fill-opacity",
+  "stroke-opacity",
+  "stroke-width",
+  "stroke-dasharray",
+  "font-family",
+  "font-size",
+  "font-weight",
+] as const;
+
+function inlineComputedSvgStyles(source: Element, target: Element): void {
+  if (typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
+    const computed = window.getComputedStyle(source);
+    const targetEl = target as SVGElement | HTMLElement;
+    for (const prop of SVG_STYLE_PROPS) {
+      const val = computed.getPropertyValue(prop);
+      if (val && !val.includes("var(")) {
+        targetEl.style?.setProperty?.(prop, val);
+      }
+    }
+  }
+  const sourceChildren = Array.from(source.children);
+  const targetChildren = Array.from(target.children);
+  for (let i = 0; i < sourceChildren.length && i < targetChildren.length; i += 1) {
+    inlineComputedSvgStyles(sourceChildren[i]!, targetChildren[i]!);
+  }
+}
+
+function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) => {
+    if (typeof canvas.toBlob === "function") {
+      canvas.toBlob((blob) => {
+        if (blob) {
+          resolve(blob);
+          return;
+        }
+        reject(new Error("Canvas PNG encoding returned empty blob"));
+      }, "image/png");
+      return;
+    }
+    try {
+      const dataUrl = canvas.toDataURL("image/png");
+      const base64 = dataUrl.split(",")[1] ?? "";
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+      resolve(new Blob([bytes], { type: "image/png" }));
+    } catch (err) {
+      reject(err instanceof Error ? err : new Error(String(err)));
+    }
+  });
 }
 
 async function renderSvgFallbackCanvas(chartElement: HTMLElement): Promise<HTMLCanvasElement> {
@@ -16,6 +82,7 @@ async function renderSvgFallbackCanvas(chartElement: HTMLElement): Promise<HTMLC
   const width = Math.max(Math.round(rect.width || 800), 400);
   const height = Math.max(Math.round(rect.height || 400), 250);
   const clonedSvg = svg.cloneNode(true) as SVGSVGElement;
+  inlineComputedSvgStyles(svg, clonedSvg);
   clonedSvg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clonedSvg.setAttribute("width", String(width));
   clonedSvg.setAttribute("height", String(height));
@@ -65,11 +132,53 @@ export async function exportVisualizerPng(options: {
   title: string;
 }): Promise<void> {
   const canvas = await renderChartToCanvas(options.chartElement);
+  const blob = await canvasToPngBlob(canvas);
+  triggerFileDownload(blob, `${slugifyTitle(options.title)}-chart.png`);
+}
+
+export async function printVisualizerReport(options: {
+  chartElement: HTMLElement;
+  title: string;
+  processedData: AggregatedItem[];
+  operation: ChartOperation;
+  xAxisField: string;
+  collectionLabel: string;
+}): Promise<void> {
+  const canvas = await renderChartToCanvas(options.chartElement);
   const dataUrl = canvas.toDataURL("image/png");
-  const link = document.createElement("a");
-  link.download = `${slugifyTitle(options.title)}-chart.png`;
-  link.href = dataUrl;
-  link.click();
+  const rowsHtml = options.processedData
+    .map(
+      (row) => `
+      <tr>
+        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${escapeHtml(String(row.name ?? "—"))}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:end;font-weight:600;">${escapeHtml(String(formatNumber(row.value)))}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:end;">${escapeHtml(String(row.count ?? 0))}</td>
+      </tr>`,
+    )
+    .join("");
+
+  const html = `
+    <div style="padding:32px;color:#0f172a;">
+      <h1 style="font-size:20px;font-weight:700;margin-bottom:4px;">${escapeHtml(options.title)}</h1>
+      <p style="font-size:12px;color:#64748b;margin-bottom:16px;">
+        ${escapeHtml(options.collectionLabel)} • ${escapeHtml(options.operation.toUpperCase())} (${escapeHtml(options.xAxisField)}) • ${escapeHtml(formatDateTime(new Date()))}
+      </p>
+      <div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:20px;text-align:center;">
+        <img src="${dataUrl}" alt="${escapeHtml(options.title)}" style="max-width:100%;height:auto;" />
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead>
+          <tr style="background:#f8fafc;text-align:start;">
+            <th style="padding:10px 12px;border-bottom:2px solid #cbd5e1;text-align:start;">Group (${escapeHtml(options.xAxisField)})</th>
+            <th style="padding:10px 12px;border-bottom:2px solid #cbd5e1;text-align:end;">Value (${escapeHtml(options.operation.toUpperCase())})</th>
+            <th style="padding:10px 12px;border-bottom:2px solid #cbd5e1;text-align:end;">Records</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+  printHtmlDocument(options.title, html);
 }
 
 export async function exportVisualizerExcel(options: {
@@ -77,7 +186,7 @@ export async function exportVisualizerExcel(options: {
   processedData: AggregatedItem[];
 }): Promise<void> {
   if (options.processedData.length === 0) return;
-  const sheetData = options.processedData.map((aggregatedItem: any) => ({
+  const sheetData = options.processedData.map((aggregatedItem) => ({
     "Grouping Key": sanitizeExportValue(aggregatedItem.name),
     "Aggregated Value": sanitizeExportValue(aggregatedItem.value),
     Count: sanitizeExportValue(aggregatedItem.count),
@@ -146,7 +255,7 @@ export async function exportVisualizerPdf(options: {
         "Record Count",
       ],
     ],
-    body: options.processedData.map((row: any) => [
+    body: options.processedData.map((row) => [
       sanitizeExportValue(row.name),
       sanitizeExportValue(formatNumber(row.value)),
       sanitizeExportValue(row.count),

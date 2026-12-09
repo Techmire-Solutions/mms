@@ -33,6 +33,10 @@ vi.mock(
   }),
 );
 
+vi.mock("../hooks/useContacts.js", () => ({
+  useContactById: () => ({ data: undefined, isLoading: false }),
+}));
+
 vi.mock("../hooks/useContactFormDraft", () => ({
   useContactFormDraft: () => ({
     contactDraft: { firstName: "Zayd", lastName: "Harith" },

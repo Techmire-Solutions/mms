@@ -61,4 +61,25 @@ describe("customReportBuilderPreview", () => {
     expect(grade1?.Name).toBe(2);
     expect(grade2?.Name).toBe(1);
   });
+
+  it("retains all rows beyond 20 so report builder count and exports reflect full directory totals", () => {
+    const sixtyFourContacts = Array.from({ length: 64 }, (_, index) => ({
+      id: `cnt-${index + 1}`,
+      name: `Contact ${index + 1}`,
+    }));
+    const rows = buildCustomReportPreviewRows({
+      source: "contacts",
+      selectedFields: ["fullName"],
+      aggregate: "None",
+      groupBy: "",
+      collections: { ...mockCollections, contacts: sixtyFourContacts },
+      currencyCode: "PKR",
+      translate: (key: any) => key,
+      resolveFieldLabel: (f: any) => f,
+    });
+
+    expect(rows).toHaveLength(64);
+    expect(rows[0]).toEqual({ fullName: "Contact 1" });
+    expect(rows[63]).toEqual({ fullName: "Contact 64" });
+  });
 });

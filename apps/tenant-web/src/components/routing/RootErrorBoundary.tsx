@@ -1,6 +1,7 @@
 import React from "react";
 import { translateAppParams } from "@mms/contracts";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
+import { forceRecoverFromStaleChunk } from "@mms/fe-core/lib/chunkLoadRecovery";
 
 import { Button } from "@mms/ui/button/Button";
 
@@ -20,7 +21,7 @@ export default function RootErrorBoundary({
             <p className="text-sm text-muted-foreground">
               {translateAppParams("errors.boundary.description", "en")}
             </p>
-            <Button onClick={() => window.location.reload()}>
+            <Button onClick={() => void forceRecoverFromStaleChunk()}>
               {translateAppParams("common.retry", "en")}
             </Button>
           </div>

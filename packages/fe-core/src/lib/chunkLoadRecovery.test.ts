@@ -5,6 +5,7 @@ import {
   CHUNK_RELOAD_THROTTLE_MS,
   cleanupLegacyServiceWorkers,
   installChunkLoadRecovery,
+  isStaleChunkLoadError,
   type ChunkLoadRecoveryDeps,
 } from "./chunkLoadRecovery";
 
@@ -22,7 +23,7 @@ describe("chunkLoadRecovery (fe-core)", () => {
   it("purges stale static asset cache and updates SW registrations before reloading on preloadError", async () => {
     const target = new EventTarget();
     const reload = vi.fn();
-    const update = vi.fn().mockResolvedValue(undefined);
+    const unregister = vi.fn().mockResolvedValue(true);
     const deleteCache = vi.fn().mockResolvedValue(true);
     const storage = createStorage();
 
@@ -32,10 +33,17 @@ describe("chunkLoadRecovery (fe-core)", () => {
       now: () => 50_000,
       storage,
       serviceWorker: {
-        getRegistrations: vi.fn().mockResolvedValue([{ update }]),
+        getRegistrations: vi.fn().mockResolvedValue([{ unregister }]),
       },
       caches: {
-        keys: vi.fn().mockResolvedValue(["mms-static-assets", "mms-html-manifest", "unrelated"]),
+        keys: vi
+          .fn()
+          .mockResolvedValue([
+            "workbox-precache-v2-https://dq.mmsv2.aabtaab.com/",
+            "mms-static-assets",
+            "mms-html-manifest",
+            "unrelated",
+          ]),
         delete: deleteCache,
       },
     };
@@ -50,10 +58,59 @@ describe("chunkLoadRecovery (fe-core)", () => {
     await vi.waitFor(() => {
       expect(reload).toHaveBeenCalledTimes(1);
     });
-    expect(update).toHaveBeenCalledTimes(1);
+    expect(unregister).toHaveBeenCalledTimes(1);
+    expect(deleteCache).toHaveBeenCalledWith("workbox-precache-v2-https://dq.mmsv2.aabtaab.com/");
     expect(deleteCache).toHaveBeenCalledWith("mms-static-assets");
     expect(deleteCache).toHaveBeenCalledWith("mms-html-manifest");
     expect(deleteCache).not.toHaveBeenCalledWith("unrelated");
+  });
+
+  it("recovers automatically on dynamic import unhandledrejection (when modulePreload is false)", async () => {
+    const target = new EventTarget();
+    const reload = vi.fn();
+    const unregister = vi.fn().mockResolvedValue(true);
+    const deleteCache = vi.fn().mockResolvedValue(true);
+    const storage = createStorage();
+
+    installChunkLoadRecovery({
+      target,
+      reload,
+      now: () => 75_000,
+      storage,
+      serviceWorker: {
+        getRegistrations: vi.fn().mockResolvedValue([{ unregister }]),
+      },
+      caches: {
+        keys: vi.fn().mockResolvedValue(["workbox-precache-v2-origin"]),
+        delete: deleteCache,
+      },
+    });
+
+    const rejectionEvent = Object.assign(new Event("unhandledrejection", { cancelable: true }), {
+      reason: new TypeError(
+        "Failed to fetch dynamically imported module: https://dq.mmsv2.aabtaab.com/assets/ContactsPage-abc123.js",
+      ),
+    });
+    target.dispatchEvent(rejectionEvent);
+
+    await vi.waitFor(() => {
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+    expect(unregister).toHaveBeenCalledTimes(1);
+    expect(deleteCache).toHaveBeenCalledWith("workbox-precache-v2-origin");
+  });
+
+  it("identifies browser-specific dynamic import chunk errors without matching unrelated runtime errors", () => {
+    expect(
+      isStaleChunkLoadError(
+        new TypeError("Failed to fetch dynamically imported module: /assets/Foo-123.js"),
+      ),
+    ).toBe(true);
+    expect(isStaleChunkLoadError(new TypeError("error loading dynamically imported module"))).toBe(
+      true,
+    );
+    expect(isStaleChunkLoadError(new TypeError("Importing a module script failed."))).toBe(true);
+    expect(isStaleChunkLoadError(new Error("Cannot read properties of undefined"))).toBe(false);
   });
 
   it("throttles repeated preloadError reloads within CHUNK_RELOAD_THROTTLE_MS", async () => {
