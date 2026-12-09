@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { FileSpreadsheet, FileText, Printer, Settings as SettingsIcon } from "lucide-react";
 import { useTranslation } from "../i18n/index.js";
 import { Button } from "@mms/ui";
@@ -45,6 +45,7 @@ export function ExportToolbar({
 }: ExportToolbarProps): React.JSX.Element {
   const { t } = useTranslation();
   const toolbarRef = useRovingToolbar<HTMLDivElement>();
+  const settingsButtonRef = useRef<HTMLButtonElement | null>(null);
   const settingsIdPrefix = `export-${React.useId().replace(/:/g, "")}`;
   const [orientation, setOrientation] = useState<"p" | "l">("p");
   const [formatSize, setFormatSize] = useState<string>("a4");
@@ -150,6 +151,10 @@ export function ExportToolbar({
           pageSize={formatSize}
           onPageSizeChange={setFormatSize}
           placement="top"
+          onClose={() => {
+            setShowPdfSettings(false);
+            settingsButtonRef.current?.focus();
+          }}
           idPrefix={settingsIdPrefix}
         />
 
@@ -195,6 +200,7 @@ export function ExportToolbar({
               {t("reports.export.pdf")}
             </Button>
             <Button
+              ref={settingsButtonRef}
               onClick={() => setShowPdfSettings(!showPdfSettings)}
               variant="ghost"
               data-toolbar-item

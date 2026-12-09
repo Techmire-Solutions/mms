@@ -62,10 +62,11 @@ export function mergeContactEditSavePayload(
     emails: draft.emails ?? [],
     addresses: draft.addresses ?? [],
     socials: draft.socials ?? [],
-    education: draft.education ?? [],
-    experience: draft.experience ?? [],
-    skills: draft.skills ?? [],
-    relationshipContacts: draft.relationshipContacts ?? [],
+    education: draft.education ?? existing?.education ?? [],
+    experience: draft.experience ?? existing?.experience ?? [],
+    skills: draft.skills ?? existing?.skills ?? [],
+    bankDetails: draft.bankDetails ?? existing?.bankDetails ?? [],
+    relationshipContacts: draft.relationshipContacts ?? existing?.relationshipContacts ?? [],
   };
   const synced = syncContactScalarFields(withCollections);
   const clearLegacyRelationships =

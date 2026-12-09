@@ -150,6 +150,59 @@ describe("contactValidationUseCases", () => {
       expect(prepared.name).toBe("Ali Khan");
     });
 
+    it("deduplicates same-subscriber +92 and +91 phone rows on prepareContactRecord and mapChildPhones", async () => {
+      const { mapChildPhones } = await import("../repository/contactChildRowMappers.js");
+      const contact = fakeContact("c1", {
+        phones: [
+          { label: "Mobile", number: "3333934543", countryCode: "+91", isPrimary: true },
+          { label: "Mobile", number: "3333934543", countryCode: "+92", isPrimary: false },
+        ],
+      });
+      const prepared = await prepareContactRecord(contact, "c1", undefined, {
+        allowLegacyPhones: true,
+      });
+      expect(prepared.phones).toHaveLength(1);
+      expect(prepared.phones?.[0]).toMatchObject({
+        countryCode: "+92",
+        number: "3333934543",
+        isPrimary: true,
+      });
+
+      const hydrated = mapChildPhones([
+        {
+          id: "p1",
+          workspaceSubdomain: "demo",
+          contactId: "c1",
+          label: "Mobile",
+          countryCode: "+91",
+          number: "3333934543",
+          isPrimary: true,
+          whatsappStatus: null,
+          sortOrder: 0,
+          createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        },
+        {
+          id: "p2",
+          workspaceSubdomain: "demo",
+          contactId: "c1",
+          label: "Mobile",
+          countryCode: "+92",
+          number: "3333934543",
+          isPrimary: false,
+          whatsappStatus: "REGISTERED",
+          sortOrder: 1,
+          createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        },
+      ]);
+      expect(hydrated).toHaveLength(1);
+      expect(hydrated[0]).toMatchObject({
+        countryCode: "+92",
+        number: "3333934543",
+        isPrimary: true,
+        whatsappStatus: "REGISTERED",
+      });
+    });
+
     it("strips retired classification fields", async () => {
       const contact = fakeContact("c1", {
         persona: "student",
@@ -159,7 +212,7 @@ describe("contactValidationUseCases", () => {
       const prepared = await prepareContactRecord(contact, "c1");
       expect(prepared.persona).toBeUndefined();
       expect(prepared.lifecycleStage).toBeUndefined();
-      expect((prepared as any).tag).toBeUndefined();
+      expect((prepared as Record<string, unknown>).tag).toBeUndefined();
       expect(prepared.tags).toEqual(["VIP"]);
     });
 

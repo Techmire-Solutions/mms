@@ -28,6 +28,7 @@ interface VisualizerPreviewHeaderProps {
   onSaveVisual?: () => void;
   onClose?: () => void;
   onTogglePin: () => void;
+  onPrint?: () => void;
   onExportPng: () => void;
   onExportExcel: () => void;
   onExportPdf: () => void;
@@ -50,6 +51,7 @@ export function VisualizerPreviewHeader({
   onSaveVisual,
   onClose,
   onTogglePin,
+  onPrint,
   onExportPng,
   onExportExcel,
   onExportPdf,
@@ -58,7 +60,7 @@ export function VisualizerPreviewHeader({
   onPdfFormatChange,
   t,
 }: VisualizerPreviewHeaderProps): React.JSX.Element {
-  const activeField = activeMeta.fields.find((field: any) => field.value === xAxisField);
+  const activeField = activeMeta.fields.find((field) => field.value === xAxisField);
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/50 pb-4">
@@ -125,11 +127,12 @@ export function VisualizerPreviewHeader({
             type="button"
             variant="outline"
             size="icon"
-            onClick={() => window.print()}
-            className="bg-card/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground rounded-xl shadow-none"
+            onClick={() => (onPrint ? onPrint() : window.print())}
+            className="min-h-11 min-w-11 bg-card/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground rounded-xl shadow-none cursor-pointer"
             title={t("reports.visualizer.printReport")}
+            aria-label={t("reports.visualizer.printReport")}
           >
-            <Printer className="w-3.5 h-3.5" />
+            <Printer className="w-3.5 h-3.5" aria-hidden="true" />
           </Button>
 
           <Button
@@ -137,10 +140,11 @@ export function VisualizerPreviewHeader({
             variant="outline"
             size="icon"
             onClick={onExportExcel}
-            className="bg-card/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground rounded-xl shadow-none"
+            className="min-h-11 min-w-11 bg-card/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground rounded-xl shadow-none cursor-pointer"
             title={t("reports.visualizer.exportExcel")}
+            aria-label={t("reports.visualizer.exportExcel")}
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-success" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-success" aria-hidden="true" />
           </Button>
 
           <div className="flex bg-card/60 border border-border/50 rounded-xl overflow-x-auto p-0.5 items-center">
@@ -149,30 +153,35 @@ export function VisualizerPreviewHeader({
               variant="ghost"
               size="icon"
               onClick={onExportPng}
-              className="hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg shadow-none"
+              className="min-h-11 min-w-11 hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg shadow-none cursor-pointer"
               title={t("reports.visualizer.exportPng")}
+              aria-label={t("reports.visualizer.exportPng")}
             >
-              <Image className="w-3.5 h-3.5" />
+              <Image className="w-3.5 h-3.5" aria-hidden="true" />
             </Button>
             <Button
               type="button"
               variant="ghost"
               size="icon"
               onClick={onExportPdf}
-              className="hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg shadow-none"
+              className="min-h-11 min-w-11 hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg shadow-none cursor-pointer"
               title={t("reports.visualizer.exportPdf")}
+              aria-label={t("reports.visualizer.exportPdf")}
             >
-              <FileText className="w-3.5 h-3.5 text-destructive" />
+              <FileText className="w-3.5 h-3.5 text-destructive" aria-hidden="true" />
             </Button>
             <Button
               type="button"
               variant="ghost"
               size="icon"
               onClick={onTogglePdfSettings}
-              className={`hover:bg-muted rounded-lg shadow-none ${showPdfSettings ? "text-primary bg-primary/10" : "text-muted-foreground"}`}
+              aria-expanded={showPdfSettings}
+              aria-controls={showPdfSettings ? "preview-pdf-pdf-settings" : undefined}
+              className={`min-h-11 min-w-11 hover:bg-muted rounded-lg shadow-none cursor-pointer ${showPdfSettings ? "text-primary bg-primary/10" : "text-muted-foreground"}`}
               title={t("reports.visualizer.pdfSettings")}
+              aria-label={t("reports.visualizer.pdfSettings")}
             >
-              <Settings className="w-3.5 h-3.5" />
+              <Settings className="w-3.5 h-3.5" aria-hidden="true" />
             </Button>
           </div>
         </div>

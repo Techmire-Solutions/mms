@@ -23,7 +23,7 @@ export default function DynamicChartVisualizer({
         title={visualizer.title}
         setTitle={visualizer.setTitle}
         collectionKey={visualizer.collectionKey}
-        setCollectionKey={(value: any) =>
+        setCollectionKey={(value) =>
           visualizer.setCollectionKey(value as typeof visualizer.collectionKey)
         }
         xAxisField={visualizer.xAxisField}
@@ -77,6 +77,7 @@ export default function DynamicChartVisualizer({
         onSaveVisual={visualizer.handleSaveVisual}
         onClose={onClose}
         onTogglePin={visualizer.handleTogglePin}
+        onPrint={visualizer.handlePrint}
         onExportPng={visualizer.handleExportPNG}
         onExportExcel={visualizer.handleExportExcel}
         onExportPdf={visualizer.handleExportPDF}

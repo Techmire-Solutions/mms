@@ -5,6 +5,7 @@ import {
   facultyEmployments,
   workshopParticipants,
   financeInvoices,
+  obligationCollections,
   tenantUsers,
   messageLogs,
   orphanProfiles,
@@ -184,6 +185,14 @@ export async function reparentContactReferences(
       SET sponsor_contact_id = ${keepId}
       WHERE workspace_subdomain = ${subdomain}
         AND sponsor_contact_id = ${deleteId}
+    `);
+    // Obligation receipts (`obligation_collections.sender_id`) carry ON DELETE RESTRICT
+    // to contacts (migration 0258); re-point donor history to the surviving contact.
+    await tx.execute(sql`
+      UPDATE ${obligationCollections}
+      SET sender_id = ${keepId}
+      WHERE workspace_subdomain = ${subdomain}
+        AND sender_id = ${deleteId}
     `);
   });
 }

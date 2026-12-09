@@ -97,7 +97,7 @@ export function CustomReportBuilderPreviewPanel({
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto pe-1 custom-scrollbar text-start">
               <AnimatePresence>
-                {selectedFields.map((selectedField: any, index: any) => (
+                {selectedFields.map((selectedField: string, index: number) => (
                   <DraggableField
                     key={selectedField}
                     field={resolveFieldLabel(selectedField)}
@@ -193,7 +193,7 @@ export function CustomReportBuilderPreviewPanel({
             tracking="wider"
             className="flex items-center justify-between px-1"
           >
-            <span>{t("reports.builder.autoFetched")}</span>
+            <span>{t("reports.builder.autoFetched", { count: previewData.length })}</span>
             <span>
               {groupBy
                 ? t("reports.builder.groupedBy", { field: resolveFieldLabel(groupBy) })

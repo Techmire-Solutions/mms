@@ -23,8 +23,9 @@ describe("registerServiceWorkerDeferred", () => {
     });
   });
 
-  it("registers service worker after first paint when serviceWorker is in navigator", async () => {
-    const registerMock = vi.fn().mockResolvedValue({});
+  it("registers service worker after first paint with updateViaCache: none and checks for updates", async () => {
+    const updateMock = vi.fn().mockResolvedValue(undefined);
+    const registerMock = vi.fn().mockResolvedValue({ update: updateMock });
     Object.defineProperty(globalThis, "navigator", {
       value: {
         ...originalNavigator,
@@ -41,7 +42,11 @@ describe("registerServiceWorkerDeferred", () => {
     // Allow promise microtasks to resolve
     await new Promise((resolve) => setTimeout(resolve, 10));
 
-    expect(registerMock).toHaveBeenCalledWith("/sw.js", { scope: "/" });
+    expect(registerMock).toHaveBeenCalledWith("/sw.js", {
+      scope: "/",
+      updateViaCache: "none",
+    });
+    expect(updateMock).toHaveBeenCalledTimes(1);
   });
 
   it("safely no-ops when serviceWorker is not supported", () => {

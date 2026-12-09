@@ -42,7 +42,7 @@ export function getSourceRows(
     string,
     { classes: Set<string>; sessions: Set<string>; students: number; specializations: Set<string> }
   > = {};
-  collections.sessions.forEach((session: any) => {
+  collections.sessions.forEach((session) => {
     const classes = session.classes as
       | {
           id: string;
@@ -53,7 +53,7 @@ export function getSourceRows(
         }[]
       | undefined;
     if (classes) {
-      classes.forEach((sessionClass: any) => {
+      classes.forEach((sessionClass) => {
         const facultyName = sessionClass.facultyName || translate("reports.builder.unassigned");
         const entry = (workloadByFacultyName[facultyName] ??= {
           classes: new Set(),
@@ -96,7 +96,7 @@ export function buildFlatPreviewRows({
 }: BuildPreviewRowsParams): PreviewRow[] {
   const sourceRows = getSourceRows(source, collections, translate);
   const cellLabels = { yes: translate("common.yes"), no: translate("common.no") };
-  const extractors = selectedFields.map((field: any) =>
+  const extractors = selectedFields.map((field) =>
     compilePreviewFieldExtractor(field, source, cellLabels, currencyCode, resolveFieldLabel),
   );
   const extractorCount = extractors.length;
@@ -138,8 +138,8 @@ export function applyPreviewAggregates(
   }
 
   const nonGroupFields = selectedFields
-    .filter((selectedField: any) => selectedField !== groupBy)
-    .map((selectedField: any) => resolveFieldLabel(selectedField));
+    .filter((selectedField) => selectedField !== groupBy)
+    .map((selectedField) => resolveFieldLabel(selectedField));
 
   const result: PreviewRow[] = [];
   for (const [groupName, groupRows] of groups) {
@@ -162,11 +162,11 @@ export function applyPreviewAggregates(
       } else {
         switch (aggregate) {
           case "Sum":
-            summaryRow[fieldLabel] = values.reduce((sum: any, value: any) => sum + value, 0);
+            summaryRow[fieldLabel] = values.reduce((sum, value) => sum + value, 0);
             break;
           case "Average":
             summaryRow[fieldLabel] = Math.round(
-              values.reduce((sum: any, value: any) => sum + value, 0) / values.length,
+              values.reduce((sum, value) => sum + value, 0) / values.length,
             );
             break;
           case "Max":
@@ -194,5 +194,5 @@ export function buildCustomReportPreviewRows(params: BuildPreviewRowsParams): Pr
     params.aggregate,
     params.groupBy,
     params.resolveFieldLabel,
-  ).slice(0, 20);
+  );
 }

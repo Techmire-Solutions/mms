@@ -8,7 +8,7 @@ import {
 import { useTranslation } from "@mms/fe-core/i18n";
 import { notify } from "@mms/fe-core/notify";
 import { startContactsDuplicateScan } from "@mms/mod-contacts/frontend/tenant/lib/startServerContactsBackgroundJobs";
-import { CONTACTS_DUPLICATES_QUERY_KEY } from "./useContacts.js";
+import { CONTACTS_DUPLICATES_QUERY_KEY, contactDetailQueryKey } from "./useContacts.js";
 import type { useContactsCrudActions } from "./useContactsCrudActions.js";
 
 type CrudActions = ReturnType<typeof useContactsCrudActions>;
@@ -57,6 +57,8 @@ export function useContactsPageWriteActions({
     bulkTagContacts,
   } = crud;
 
+  const activeEditId = editContact?.id != null ? String(editContact.id) : undefined;
+
   const handleOpenDuplicates = useCallback(async () => {
     if (openingDuplicates) return;
     const needsAsyncScan = shownCount >= CONTACTS_MODULE_MANIFEST.duplicateScanAsyncMinContacts;
@@ -95,14 +97,21 @@ export function useContactsPageWriteActions({
         throw new Error(t("contacts.form.writeDenied"));
       }
       const isCreatingContact = !editContact;
-      const payload = mergeContactEditSavePayload(editContact, contactDraft);
+      const cachedDetail = activeEditId
+        ? queryClient.getQueryData<Contact>(contactDetailQueryKey(activeEditId))
+        : undefined;
+      const authoritativeExisting =
+        cachedDetail && editContact && String(cachedDetail.id) === String(editContact.id)
+          ? cachedDetail
+          : editContact;
+      const payload = mergeContactEditSavePayload(authoritativeExisting, contactDraft);
 
       const saved = await saveContact(payload, isCreatingContact);
       if (isCreatingContact && saved) {
         setEditContact(saved);
       }
     },
-    [canWrite, t, editContact, saveContact, setEditContact],
+    [canWrite, t, editContact, activeEditId, queryClient, saveContact, setEditContact],
   );
 
   const handleUpdateContact = useCallback(

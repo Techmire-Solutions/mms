@@ -120,17 +120,65 @@ function migrateTabs(tabs: TabDefinition[] | undefined): TabDefinition[] | undef
   });
 }
 
+const LEGACY_TAB_FIELD_KEY_MAP: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  education: {
+    passingYear: "year",
+    graduationYear: "year",
+  },
+  skills: {
+    years: "yearsOfExperience",
+    experienceYears: "yearsOfExperience",
+  },
+};
+
+function normalizeTabFieldList(
+  tabId: string,
+  fieldList: FieldDefinition[] | undefined,
+): FieldDefinition[] | undefined {
+  if (!Array.isArray(fieldList)) return fieldList;
+  const keyMap = LEGACY_TAB_FIELD_KEY_MAP[tabId];
+  if (!keyMap) return fieldList;
+
+  const seenKeys = new Set<string>();
+  const normalized: FieldDefinition[] = [];
+  for (const field of fieldList) {
+    if (!field || typeof field !== "object") {
+      normalized.push(field);
+      continue;
+    }
+    const mappedKey = keyMap[field.key] ?? field.key;
+    if (seenKeys.has(mappedKey)) continue;
+    seenKeys.add(mappedKey);
+    normalized.push(mappedKey === field.key ? field : { ...field, key: mappedKey });
+  }
+  return normalized;
+}
+
 function migrateFields(
   fields: Record<string, FieldDefinition[]> | undefined,
 ): Record<string, FieldDefinition[]> | undefined {
   if (!fields || typeof fields !== "object") return fields;
-  if (!fields[LEGACY_EMERGENCY_FORM_TAB]) return fields;
-  const next = { ...fields };
-  if (!next[CONTACT_RELATIONSHIP_FORM_TAB]) {
-    next[CONTACT_RELATIONSHIP_FORM_TAB] = next[LEGACY_EMERGENCY_FORM_TAB];
+  let changed = Boolean(fields[LEGACY_EMERGENCY_FORM_TAB]);
+  const next: Record<string, FieldDefinition[]> = { ...fields };
+  if (next[LEGACY_EMERGENCY_FORM_TAB]) {
+    if (!next[CONTACT_RELATIONSHIP_FORM_TAB]) {
+      next[CONTACT_RELATIONSHIP_FORM_TAB] = next[LEGACY_EMERGENCY_FORM_TAB];
+    }
+    delete next[LEGACY_EMERGENCY_FORM_TAB];
   }
-  delete next[LEGACY_EMERGENCY_FORM_TAB];
-  return next;
+  for (const tabId of Object.keys(LEGACY_TAB_FIELD_KEY_MAP)) {
+    const current = next[tabId];
+    if (!Array.isArray(current)) continue;
+    const remapped = normalizeTabFieldList(tabId, current);
+    if (
+      remapped &&
+      remapped.some((f, idx) => f !== current[idx] || remapped.length !== current.length)
+    ) {
+      next[tabId] = remapped;
+      changed = true;
+    }
+  }
+  return changed ? next : fields;
 }
 
 function migrateStringList(list: string[] | undefined): string[] | undefined {

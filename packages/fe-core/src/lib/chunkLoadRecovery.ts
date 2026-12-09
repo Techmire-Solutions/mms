@@ -1,16 +1,7 @@
 /**
- * Recovers from a stale-chunk load failure after a deploy and provides
- * legacy Service Worker / CacheStorage eviction helpers.
- *
- * Vite emits a cancelable `vite:preloadError` event when a dynamic import (or a
- * modulepreload dependency of one) fails. In a hashed-chunk SPA, a tab that
- * stays open across a deploy — or a browser with a stale Service Worker cache —
- * can ask for a chunk revision that no longer exists.
- *
- * Handling the event purges stale runtime asset/HTML caches, nudges active SW
- * registrations to update, and reloads once to fetch the current `index.html`
- * and chunk graph. A sessionStorage timestamp throttles reloads so a genuinely
- * broken build cannot trap the user in a reload loop.
+ * Recovers from post-deploy stale-chunk failures and evicts stale Service Workers /
+ * CacheStorage buckets (`vite:preloadError`, `unhandledrejection`, `error`),
+ * throttled via sessionStorage so broken builds cannot loop-reload.
  */
 
 /** Vite's preload-error event name (cancelable). */
@@ -26,6 +17,28 @@ export const CHUNK_RELOAD_THROTTLE_MS = 10_000;
 const RECOVERY_CLEANUP_TIMEOUT_MS = 1_500;
 
 const RUNTIME_CACHE_NAMES = new Set(["mms-static-assets", "mms-html-manifest"]);
+
+const STALE_CHUNK_ERROR_RE =
+  /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk [\w-]+ failed|Unable to preload CSS for/i;
+
+/** True when `error` is a stale hashed JS/CSS chunk load failure after a deploy. */
+export function isStaleChunkLoadError(error: unknown): boolean {
+  if (!error) return false;
+  if (typeof error === "string") return STALE_CHUNK_ERROR_RE.test(error);
+  if (typeof error === "object") {
+    const name =
+      typeof (error as { name?: unknown }).name === "string"
+        ? (error as { name: string }).name
+        : "";
+    const message =
+      typeof (error as { message?: unknown }).message === "string"
+        ? (error as { message: string }).message
+        : "";
+    if (name === "ChunkLoadError") return true;
+    return STALE_CHUNK_ERROR_RE.test(message);
+  }
+  return false;
+}
 
 export interface SwRegistrationLike {
   update?: () => Promise<unknown>;
@@ -118,7 +131,12 @@ async function refreshRuntimeCachesAndWorkers(
         .then((keys) =>
           Promise.allSettled(
             keys
-              .filter((key) => RUNTIME_CACHE_NAMES.has(key))
+              .filter(
+                (key) =>
+                  RUNTIME_CACHE_NAMES.has(key) ||
+                  key.startsWith("workbox-") ||
+                  key.startsWith("mms-"),
+              )
               .map((key) => cacheStorage.delete(key)),
           ),
         ),
@@ -127,7 +145,13 @@ async function refreshRuntimeCachesAndWorkers(
 
   if (sw) {
     tasks.push(
-      sw.getRegistrations().then((regs) => Promise.allSettled(regs.map((reg) => reg.update?.()))),
+      sw
+        .getRegistrations()
+        .then((regs) =>
+          Promise.allSettled(
+            regs.map((reg) => (reg.unregister ? reg.unregister() : reg.update?.())),
+          ),
+        ),
     );
   }
 
@@ -187,6 +211,26 @@ export async function cleanupLegacyServiceWorkers(
 }
 
 /**
+ * Unregisters active Service Workers, purges Workbox/MMS caches, and reloads the page.
+ * Safe to wire onto ErrorBoundary Retry buttons so users never get deadlocked on an old SW.
+ */
+export async function forceRecoverFromStaleChunk(
+  options: {
+    reload?: () => void;
+    serviceWorker?: ServiceWorkerContainerLike | null;
+    caches?: CacheStorageLike | null;
+  } = {},
+): Promise<void> {
+  await cleanupLegacyServiceWorkers({
+    serviceWorker: options.serviceWorker,
+    caches: options.caches,
+  });
+  const reload =
+    options.reload ?? (typeof window !== "undefined" ? () => window.location.reload() : undefined);
+  reload?.();
+}
+
+/**
  * Installs the recovery listener and returns an uninstall function.
  * No-op outside a browser (SSR/test environments without `window`).
  */
@@ -200,13 +244,13 @@ export function installChunkLoadRecovery(deps: ChunkLoadRecoveryDeps = {}): () =
   const sw = resolveDefaultServiceWorker(deps);
   const cacheStorage = resolveDefaultCaches(deps);
 
-  const handler = (event: Event): void => {
+  const triggerRecovery = (event?: Event): void => {
     const at = now();
     const last = readTimestamp(storage);
     if (last !== null && at - last < CHUNK_RELOAD_THROTTLE_MS) {
       return;
     }
-    event.preventDefault();
+    event?.preventDefault();
     writeTimestamp(storage, at);
 
     if (!sw && !cacheStorage) {
@@ -219,6 +263,32 @@ export function installChunkLoadRecovery(deps: ChunkLoadRecoveryDeps = {}): () =
     });
   };
 
-  target.addEventListener(CHUNK_LOAD_ERROR_EVENT, handler);
-  return () => target.removeEventListener(CHUNK_LOAD_ERROR_EVENT, handler);
+  const preloadHandler = (event: Event): void => {
+    triggerRecovery(event);
+  };
+
+  const rejectionHandler = (event: Event): void => {
+    const reason = (event as { reason?: unknown }).reason;
+    if (isStaleChunkLoadError(reason)) {
+      triggerRecovery(event);
+    }
+  };
+
+  const errorHandler = (event: Event): void => {
+    const err =
+      (event as { error?: unknown; message?: unknown }).error ??
+      (event as { message?: unknown }).message;
+    if (isStaleChunkLoadError(err)) {
+      triggerRecovery(event);
+    }
+  };
+
+  target.addEventListener(CHUNK_LOAD_ERROR_EVENT, preloadHandler);
+  target.addEventListener("unhandledrejection", rejectionHandler);
+  target.addEventListener("error", errorHandler);
+  return () => {
+    target.removeEventListener(CHUNK_LOAD_ERROR_EVENT, preloadHandler);
+    target.removeEventListener("unhandledrejection", rejectionHandler);
+    target.removeEventListener("error", errorHandler);
+  };
 }

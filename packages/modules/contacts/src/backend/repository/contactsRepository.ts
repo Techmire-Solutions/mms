@@ -158,6 +158,12 @@ export interface ContactsRepository {
     tenant: string,
     ids: string[],
   ): Promise<Array<{ contactId: string; message: string }>>;
+  /** Pre-purge FK restrict guard (includes soft-deleted students/faculty/obligations). */
+  guardHardPurgeDependents?(tenant: string, ids: string[]): Promise<void>;
+  findHardPurgeBlockers?(
+    tenant: string,
+    ids: string[],
+  ): Promise<Array<{ contactId: string; message: string }>>;
   isAttachmentReferenced(
     tenant: string,
     url: string,
