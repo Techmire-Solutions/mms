@@ -124,6 +124,31 @@ export function evaluateProductionServingParity({ webApps, vhost, installer, ten
         "scripts/apache/install-mms-vhost.sh: does not check the active MPM — `a2enmod http2` succeeds " +
           "under mpm_prefork but HTTP/2 is never negotiated",
       );
+    } else {
+      // Detecting prefork is not enough: the first version of this check only
+      // WARNED, so a deploy passed while production still negotiated http/1.1
+      // (verified by ALPN: offering only `h2` fails outright). There must be a
+      // switch path AND, because the switch is host-wide, a guard that refuses
+      // when mod_php is present.
+      if (!/MMS_APACHE_SWITCH_MPM/.test(installer)) {
+        failures.push(
+          "scripts/apache/install-mms-vhost.sh: detects mpm_prefork but offers no way to switch — a " +
+            "warning-only MPM check lets a deploy pass with HTTP/2 inert (this already happened)",
+        );
+      }
+      if (!/php[^_]*_module|mod_php/.test(installer)) {
+        failures.push(
+          "scripts/apache/install-mms-vhost.sh: switches the MPM without a mod_php guard — other vhosts " +
+            "on this host (Moodle) need mpm_prefork, so an unguarded switch can take them down",
+        );
+      }
+      // Outcome check: module lists cannot prove h2 is negotiable; only ALPN can.
+      if (!/s_client|alpn/i.test(installer)) {
+        failures.push(
+          "scripts/apache/install-mms-vhost.sh: verifies HTTP/2 only by module presence — assert the " +
+            "negotiated protocol (ALPN) instead, because http2_module loads happily under prefork",
+        );
+      }
     }
   }
 

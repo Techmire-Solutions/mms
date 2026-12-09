@@ -96,14 +96,54 @@ run_priv a2ensite 000-mmsv2.conf 2>/dev/null || true
 REQUIRED_MODULES=(proxy proxy_http proxy_wstunnel headers ssl rewrite http2 brotli deflate)
 run_priv a2enmod "${REQUIRED_MODULES[@]}" 2>&1 | grep -vE "already enabled|^Enabling module" || true
 
-# HTTP/2 requires a threaded MPM. Under mpm_prefork `a2enmod http2` succeeds but
-# the protocol is never negotiated, which is how this drifted unnoticed.
+# HTTP/2 requires a THREADED MPM. Loading `mod_http2` under `mpm_prefork` is
+# inert: `apache2ctl -M` lists `http2_module`, the vhost keeps `Protocols h2`,
+# and the server still never negotiates h2 — confirmed in production by ALPN,
+# where offering only `h2` fails outright and offering `h2,http/1.1` yields
+# `http/1.1`. Checking module presence alone therefore cannot catch this.
+#
+# The switch is OPT-IN and guarded, because it is host-wide and this box also
+# serves a Moodle vhost (`edu.aabtaab.com`). `mod_php` requires prefork, so
+# switching would take that site down.
+#   MMS_APACHE_SWITCH_MPM=1 bash scripts/apache/install-mms-vhost.sh
 ACTIVE_MPM="$(run_priv apache2ctl -M 2>/dev/null | grep -oE 'mpm_(event|worker|prefork)' | head -1 || true)"
+H2_EFFECTIVE=1
 if [[ "$ACTIVE_MPM" == "mpm_prefork" ]]; then
-  echo -e "${YELLOW}WARNING: ${ACTIVE_MPM} is active — HTTP/2 will NOT be negotiated.${NC}"
-  echo "         Switching affects every vhost on this host; do it deliberately:"
-  echo "           a2dismod mpm_prefork && a2enmod mpm_event && systemctl restart apache2"
-  echo "         Skip if any site here needs mod_php/prefork."
+  H2_EFFECTIVE=0
+  if [[ "${MMS_APACHE_SWITCH_MPM:-}" == "1" ]]; then
+    # Refuse when anything on this host needs prefork. `php_module` (mod_php) is
+    # the common case; php-fpm/proxy_fcgi is MPM-agnostic and therefore safe.
+    PHP_LOADED="$(run_priv apache2ctl -M 2>/dev/null | grep -cE 'php[0-9]*_module|php_module' || true)"
+    PREFORK_DEPENDENTS="$(run_priv grep -rlE '^\s*(SetHandler|AddHandler)\s+.*php|mod_php' /etc/apache2/sites-enabled /etc/apache2/mods-enabled 2>/dev/null | head -5 || true)"
+    if [[ "${PHP_LOADED:-0}" != "0" || -n "$PREFORK_DEPENDENTS" ]]; then
+      echo -e "${RED}ERROR: refusing to switch MPM — mod_php / a PHP handler is present.${NC}"
+      echo "       This host also serves non-MMS vhosts (e.g. Moodle at edu.aabtaab.com),"
+      echo "       and mod_php REQUIRES mpm_prefork. Switching to mpm_event would break them."
+      [[ -n "$PREFORK_DEPENDENTS" ]] && echo "       Evidence: $(tr '\n' ' ' <<<"$PREFORK_DEPENDENTS")"
+      echo "       HTTP/2 stays unavailable for MMS; move Moodle to php-fpm first if it must be enabled."
+      exit 1
+    fi
+    echo -e "${YELLOW}Switching ${ACTIVE_MPM} → mpm_event (MMS_APACHE_SWITCH_MPM=1)${NC}"
+    run_priv a2dismod mpm_prefork
+    run_priv a2enmod mpm_event
+    # MPM is chosen at startup: reload is not enough.
+    if command -v systemctl >/dev/null 2>&1; then
+      run_priv systemctl restart apache2
+    else
+      run_priv service apache2 restart
+    fi
+    ACTIVE_MPM="$(run_priv apache2ctl -M 2>/dev/null | grep -oE 'mpm_(event|worker|prefork)' | head -1 || true)"
+    if [[ "$ACTIVE_MPM" == "mpm_prefork" || -z "$ACTIVE_MPM" ]]; then
+      echo -e "${RED}ERROR: MPM switch did not take effect (still ${ACTIVE_MPM:-unknown}).${NC}"
+      exit 1
+    fi
+    H2_EFFECTIVE=1
+    echo -e "${GREEN}MPM is now ${ACTIVE_MPM} — HTTP/2 can be negotiated.${NC}"
+  else
+    echo -e "${YELLOW}WARNING: ${ACTIVE_MPM} is active — HTTP/2 will NOT be negotiated.${NC}"
+    echo "         Enable the guarded switch (refuses if mod_php is present):"
+    echo "           MMS_APACHE_SWITCH_MPM=1 bash scripts/apache/install-mms-vhost.sh"
+  fi
 fi
 
 LOADED_MODULES="$(run_priv apache2ctl -M 2>/dev/null || true)"
@@ -137,4 +177,19 @@ if [[ -f /etc/apache2/sites-enabled/000-mmsv2.conf ]] \
   echo -e "${GREEN}MMS vhost enabled — ${APP_DOMAIN} and *.${APP_DOMAIN} → :${BACKEND_PORT}${NC}"
 else
   echo -e "${YELLOW}WARNING: 000-mmsv2.conf missing ServerAlias *.${APP_DOMAIN} on :443${NC}"
+fi
+
+# Outcome check, not a presence check. Module lists and config text cannot prove
+# h2 is negotiable; only the TLS handshake can. Offering ONLY `h2` in ALPN is the
+# decisive probe: a working server negotiates h2, a prefork/inert one fails the
+# handshake or falls back.
+if (( H2_EFFECTIVE == 1 )) && command -v openssl >/dev/null 2>&1; then
+  H2_NEGOTIATED="$(echo | openssl s_client -connect "127.0.0.1:443" -servername "$APP_DOMAIN" \
+    -alpn h2 2>/dev/null | grep -i 'ALPN protocol' || true)"
+  if grep -qi 'h2' <<<"$H2_NEGOTIATED"; then
+    echo -e "${GREEN}HTTP/2 verified on the wire (ALPN negotiated h2).${NC}"
+  else
+    echo -e "${YELLOW}WARNING: h2 was expected but ALPN did not negotiate it (${H2_NEGOTIATED:-no ALPN}).${NC}"
+    echo "         MPM is ${ACTIVE_MPM:-unknown}; check mod_http2 and the vhost's 'Protocols' line."
+  fi
 fi

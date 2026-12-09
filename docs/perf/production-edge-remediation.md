@@ -44,6 +44,60 @@ identified this and handed it off as a manual VPS task; it was never completed.
 under which `a2enmod http2` *succeeds* but HTTP/2 is never negotiated — the most likely reason
 the enable silently did nothing here.
 
+## Post-deploy status (2026-12-09, after PR #559 shipped)
+
+Deploy `48372785190` succeeded and **Brotli is live** (`content-encoding: br`, CSS 36.6 KB → 27.6 KB).
+**HTTP/2 is still not negotiated**, so the dominant "Modern HTTP — est. 18,680 ms" finding remains.
+
+Verified from outside:
+
+```bash
+# Offers BOTH: server picks http/1.1
+echo | openssl s_client -connect dq.mmsv2.aabtaab.com:443 -alpn h2,http/1.1 2>/dev/null | grep 'ALPN protocol'
+# => ALPN protocol: http/1.1
+
+# Offers ONLY h2: the handshake FAILS outright — h2 is not available at all
+echo | openssl s_client -connect dq.mmsv2.aabtaab.com:443 -alpn h2 2>/dev/null | grep -i 'ALPN'
+# => No ALPN negotiated  (bad extension)
+```
+
+**Why the earlier fix did not work.** `mod_http2` loads fine under `mpm_prefork`; it simply never
+negotiates. The installer's first version *detected* prefork but only **warned**, and the module
+presence check passed because `http2_module` genuinely is loaded — so the deploy was green while
+production still served HTTP/1.1. That gap is now closed in the repo:
+
+- the installer has an opt-in, guarded switch: `MMS_APACHE_SWITCH_MPM=1`;
+- it **refuses** to switch when `mod_php` / a PHP handler is present, because this host also serves
+  Moodle (`edu.aabtaab.com`) and mod_php *requires* prefork;
+- it verifies the **outcome** via an ALPN probe, not module presence;
+- `check:production-serving-parity` fails if any of those three properties regress (16 tests).
+
+## Applying the MPM switch
+
+Run the **Deploy MMSv2 to Hetzner** workflow via `workflow_dispatch` with **switch_mpm = true**
+(and `force_apache = true` so the vhost is re-installed in the same run). The job refuses and exits
+non-zero if PHP is detected, so it is safe to trigger on a shared host.
+
+Manual equivalent, if you prefer SSH:
+
+```bash
+sudo cp -a /etc/apache2 /root/apache2-backup-$(date +%F-%H%M)
+
+# REFUSE TO CONTINUE if this is non-empty — mod_php needs prefork.
+apache2ctl -M | grep -E 'php[0-9]*_module|php_module'
+
+sudo a2dismod mpm_prefork
+sudo a2enmod mpm_event
+sudo systemctl restart apache2        # restart, not reload: the MPM loads at startup
+
+# Verify the OUTCOME, not the module list:
+echo | openssl s_client -connect 127.0.0.1:443 -servername "$MMS_APP_DOMAIN" \
+  -alpn h2 2>/dev/null | grep -i 'ALPN protocol'   # expect: h2
+```
+
+> **Risk.** The MPM is host-wide. If anything on this box uses `mod_php`, HTTP/2 cannot be enabled
+> without first moving it to php-fpm. The guarded workflow step enforces that precondition.
+
 ## Remediation (run on the production host over SSH)
 
 Take a config backup first — this host also serves other vhosts (`Moodle`/`edu.aabtaab.com` is
