@@ -72,7 +72,64 @@ production still served HTTP/1.1. That gap is now closed in the repo:
 - it verifies the **outcome** via an ALPN probe, not module presence;
 - `check:production-serving-parity` fails if any of those three properties regress (16 tests).
 
-## Applying the MPM switch
+## CONFIRMED BLOCKER — HTTP/2 needs a PHP migration first
+
+The read-only diagnostic (`diagnose_apache=true`, run `48397453908`) settled this. Server state:
+
+```
+===== MPM in effect =====
+ mpm_prefork_module (shared)
+
+===== HTTP/2 + compression modules =====
+ brotli_module (shared)
+ deflate_module (shared)
+ http2_module (shared)          <-- loaded
+
+===== PHP modules (prefork dependency) =====
+ php_module (shared)            <-- mod_php, REQUIRES prefork
+cli php: PHP 8.5.10
+
+===== mods-enabled on disk =====
+ http2.load, mpm_prefork.load, php8.4.load, brotli.load, deflate.load
+
+===== Protocols directive =====
+ 18:    Protocols h2 http/1.1      <-- correct
+
+===== ALPN from the host itself =====
+ 127.0.0.1:443 -alpn h2 : ALPN protocol: http/1.1
+```
+
+So `mod_http2` **is** loaded and `Protocols h2` **is** set — the only blocker is `mpm_prefork`,
+which is forced by **`mod_php`**. The guarded switch correctly **refused to run**.
+
+**This is not an MMS-only host.** `apache2ctl -S` shows it serving, among others:
+
+| vhost | site |
+| --- | --- |
+| `edu.aabtaab.com` | Moodle (`edu_moodle.conf`) |
+| `aabtaab.com`, `darulquran.pk`, `mujahidhussaindamani.com`, `bookfair.aabtaab.com` | other sites |
+| `mail.aabtaab.com` | postfixadmin |
+| `questionbank.aabtaab.com` | question bank |
+
+Every one of those runs on `mod_php` via `prefork`. **Switching the MPM unilaterally would take
+them all down.** That is why the guard exists, and why it must stay.
+
+### The actual prerequisite
+
+HTTP/2 for MMS requires moving the PHP sites to **php-fpm** (`proxy_fcgi`), which is MPM-agnostic,
+and only then switching to `mpm_event`. That is a separate, larger piece of work with its own
+risk assessment — it is **not** part of the page-speed change and should not be bundled with it.
+
+Until then, the remaining page-speed wins are the ones that do not need HTTP/2:
+
+- render-blocking requests (est. 750 ms) — improved by the self-hosted fonts, more available;
+- unused JavaScript (est. 301 KiB);
+- the "Forced reflow" diagnostic — **cause not yet investigated**.
+
+## Applying the MPM switch (DO NOT run until the PHP migration is done)
+
+> **Blocked.** Per the section above, this will refuse on the current host, and correctly so. Keep
+> this procedure for after the vhosts are migrated to php-fpm.
 
 Run the **Deploy MMSv2 to Hetzner** workflow via `workflow_dispatch` with **switch_mpm = true**
 (and `force_apache = true` so the vhost is re-installed in the same run). The job refuses and exits
