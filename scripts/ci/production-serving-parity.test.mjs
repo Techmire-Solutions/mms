@@ -51,6 +51,24 @@ function soleFailure(sources, needle) {
   return failures[0];
 }
 
+test("flags a prefork guard that counts a php-fpm proxy handler as a dependency", () => {
+  const sources = healthy();
+  sources.installer +=
+    "\nPREFORK_DEPENDENTS=\"$(run_priv grep -rlE 'SetHandler.*php' /etc/apache2/sites-enabled || true)\"" +
+    '\nif [[ -n "$PREFORK_DEPENDENTS" ]]; then exit 1; fi';
+  // Exactly one failure: the guard cannot tell php-fpm from mod_php, so a host
+  // already serving every PHP vhost through fpm can never be switched.
+  soleFailure(sources, /proxy:.*_?handler as a prefork dependent/);
+});
+
+test("accepts a prefork guard that excludes php-fpm handlers", () => {
+  const sources = healthy();
+  sources.installer +=
+    "\nPREFORK_DEPENDENTS=\"$(run_priv grep -rhE 'SetHandler.*php' /etc/apache2/sites-enabled 2>/dev/null" +
+    " | grep -vE 'proxy:(unix:|fcgi:)' || true)\"";
+  assert.deepEqual(evaluateProductionServingParity(sources), []);
+});
+
 /** Assert at least one failure matches `needle` (for fixtures that trip >1 rule). */
 function someFailure(sources, needle) {
   const failures = evaluateProductionServingParity(sources);

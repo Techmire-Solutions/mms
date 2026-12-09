@@ -74,6 +74,24 @@ production still served HTTP/1.1. That gap is now closed in the repo:
 
 ## CONFIRMED BLOCKER — HTTP/2 needs a PHP migration first
 
+> **RESOLVED (2026-12-10): HTTP/2 enabled; verified `ALPN protocol: h2`.**
+> The blocker rested on a false premise. `mod_php` (`php8.4`) was **loaded but had no consumer**:
+> `conf-enabled/php8.3-fpm.conf` is included *after* `mods-enabled`, and its
+> `<IfModule !mod_php8.c>` guard always passes — Apache knows no module compiled from
+> `mod_php8.c` — so a global `SetHandler "proxy:unix:/run/php/php8.3-fpm.sock|fcgi://localhost"`
+> already owned every PHP request. Proven on the host with a one-line probe returning
+> `SAPI=fpm-fcgi VER=8.3.33`, which **kept returning that after the switch** — no vhost changed
+> SAPI, and no PHP migration was needed. The change was `a2dismod php8.4` + `a2dismod mpm_prefork`
+> + `a2enmod mpm_event` + restart, followed by all eight vhosts verified (Moodle included) and
+> `modern-http-insight` falling from **est. 21,380 ms to est. 0 ms**.
+>
+> Two defects this exposed, both fixed here: the guard counted php-fpm's `SetHandler "proxy:…"`
+> as a prefork dependency (so `switch_mpm=true` would still have refused on a migrated host), and
+> this document's conclusion was inferred from "PHP executes" rather than "which SAPI executes it".
+>
+> The section below is retained as the evidence trail, including the diagnostic that ultimately
+> disproved its own conclusion.
+
 The read-only diagnostic (`diagnose_apache=true`, run `48397453908`) settled this. Server state:
 
 ```
@@ -153,10 +171,11 @@ Until then, the remaining page-speed work that does **not** need HTTP/2:
   reproducible here. It carries no score weight. If it reappears, the login page's `autoFocus`
   (`Login.tsx:94`) is an untested candidate, not a confirmed cause.
 
-## Applying the MPM switch (DO NOT run until the PHP migration is done)
+## Applying the MPM switch (applied manually on 2026-12-10)
 
-> **Blocked.** Per the section above, this will refuse on the current host, and correctly so. Keep
-> this procedure for after the vhosts are migrated to php-fpm.
+> **No longer blocked.** The prerequisite was believed to be a php-fpm migration for the PHP
+> vhosts; in fact they were already on php-fpm and only an unused `mod_php` had to be disabled.
+> Use this when re-provisioning, or when a fresh host still loads `php_module`.
 
 Run the **Deploy MMSv2 to Hetzner** workflow via `workflow_dispatch` with **switch_mpm = true**
 (and `force_apache = true` so the vhost is re-installed in the same run). The job refuses and exits

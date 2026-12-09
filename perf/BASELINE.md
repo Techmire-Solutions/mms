@@ -56,7 +56,7 @@ while this gate was green. See `docs/perf/production-edge-remediation.md`.
 | Performance     |               50 |               45 |      **57–59** |
 | FCP             |            4.9 s |            4.0 s |      4.2–4.6 s |
 | Render-blocking |         2,530 ms |       **750 ms** |      see below |
-| Modern HTTP     |   est. 15,770 ms |   est. 18,680 ms |  **unchanged** |
+| Modern HTTP     |   est. 15,770 ms |   est. 18,680 ms |  **est. 0 ms** |
 | Speed Index     |           15.2 s |           22.6 s |    10.2–10.7 s |
 | LCP             |           29.0 s |           29.8 s |  **7.1–7.9 s** |
 | TBT             |           300 ms |           500 ms |  **70–120 ms** |
@@ -75,8 +75,27 @@ Deployed and verified:
 - self-hosted fonts live (12 `@font-face` rules, no Google Fonts on the critical path);
 - the eager Sentry chunk is gone from the entry closure — 62 modules, no
   `clientErrorReportingCore`;
-- **HTTP/2 still not negotiated**, and it remains the dominant outstanding item
-  (est. 18,680 ms).
+- **HTTP/2 is now negotiated** — `ALPN protocol: h2` on every vhost (2026-12-10),
+  after `mod_php` (loaded but unused) was disabled and `mpm_event` enabled.
+
+### After HTTP/2 (2026-12-10)
+
+Every PHP vhost was already served by `php8.3-fpm`; `mod_php` only forced
+`mpm_prefork`. Disabling it and switching to `mpm_event` made h2 negotiable with
+**no application change**. Three runs against `https://dq.mmsv2.aabtaab.com/`,
+same preset as the reports above (mobile, `simulate`, 4× CPU, 150 ms RTT),
+Lighthouse 13.8.0:
+
+| Run | Performance |  FCP |  LCP |   TBT |   SI | CLS |
+| --: | ----------: | ---: | ---: | ----: | ---: | --: |
+|   1 |          94 | 0.9s | 0.9s | 220ms | 4.3s |   0 |
+|   2 |          93 | 0.9s | 0.9s | 230ms | 4.8s |   0 |
+|   3 |          92 | 1.2s | 1.2s | 200ms | 5.7s |   0 |
+
+Median **93**, **LCP 0.9 s** (from 57–59 / 7.1–7.9 s). All 154 requests on the
+entry path negotiated `h2`, and `modern-http-insight` now reports **est. savings
+0 ms** — previously 21,380 ms, the single largest item. TBT stayed ~200 ms: it is
+CPU-bound in React, which HTTP/2 cannot help.
 
 ### HTTP/2 is blocked by a PHP migration, not by our config
 

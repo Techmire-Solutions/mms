@@ -142,6 +142,18 @@ export function evaluateProductionServingParity({ webApps, vhost, installer, ten
             "on this host (Moodle) need mpm_prefork, so an unguarded switch can take them down",
         );
       }
+      // The guard must separate an in-process handler from php-fpm. A
+      // `proxy:unix:…|fcgi://` SetHandler is MPM-agnostic; counting it as a
+      // prefork dependency blocked the switch on a host that had ALREADY
+      // migrated (production 2026-12-10: php8.4 loaded but unused, every PHP
+      // vhost on php8.3-fpm — the refusal cost HTTP/2 for a whole release).
+      if (/PREFORK_DEPENDENTS/.test(installer) && !/-vE\s+['"]?proxy:/.test(installer)) {
+        failures.push(
+          "scripts/apache/install-mms-vhost.sh: counts a php-fpm `proxy:…` handler as a prefork " +
+            "dependent — exclude `proxy:unix:`/`proxy:fcgi:` from that grep, or the switch can never " +
+            "run on a host that has already migrated to php-fpm",
+        );
+      }
       // Outcome check: module lists cannot prove h2 is negotiable; only ALPN can.
       if (!/s_client|alpn/i.test(installer)) {
         failures.push(
