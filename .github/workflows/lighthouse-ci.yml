@@ -7,6 +7,12 @@ on:
       - "apps/platform-web/**"
       - "packages/contracts/**"
       - "packages/ui/**"
+      # `@mms/fe-core` owns the entry path — the shell, contexts, query client and
+      # reporting code that Lighthouse actually measures. It was missing from this
+      # filter, so a change that removed ~106 KiB from the login boot path
+      # (dropping an eager Sentry re-export) merged without the budget gate ever
+      # running. Keep it here: page weight is decided in this package.
+      - "packages/fe-core/**"
       - "perf/**"
       - "lighthouserc.cjs"
       - "lighthouserc.desktop.cjs"
