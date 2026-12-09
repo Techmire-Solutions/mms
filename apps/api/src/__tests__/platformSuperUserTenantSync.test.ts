@@ -286,19 +286,10 @@ vi.mock("@mms/mod-iam/backend/tenant/repository", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("../services/auth/userServiceShared.js", () => ({
-  requireTenantSubdomain: vi.fn().mockImplementation(() => {
-    const { getRequestTenant } = vi.importActual("../lib/tenantContext.js") as unknown as {
-      getRequestTenant: () => string;
-    };
-    return (getRequestTenant() || "test").toLowerCase();
-  }),
-  getRawUsers: vi.fn().mockImplementation(async () => [...mockTenantUsers]),
-  getContactsForUsers: vi.fn().mockResolvedValue([]),
-  hydratedEmail: (u: { email?: string; loginEmail?: string }) => u.loginEmail || u.email || "",
-  /** Mirrors the real guard: the sync test only ever exercises active accounts. */
-  inactiveAccountReason: (u: { deletedAt?: unknown }) => (u.deletedAt ? "deleted" : null),
-  asAuthUser: (u: TenantUserRow) => ({
+vi.mock("../services/auth/userServiceShared.js", () => {
+  // `asAuthUser` gates on status; `toStoredUser` is the ungated builder the reset
+  // flow uses. The sync suite only exercises active accounts, so both map the row.
+  const toStoredUser = (u: TenantUserRow) => ({
     id: u.id,
     email: u.loginEmail,
     loginEmail: u.loginEmail,
@@ -309,26 +300,41 @@ vi.mock("../services/auth/userServiceShared.js", () => ({
     createdAt: u.createdAt,
     emailVerifiedAt: u.emailVerifiedAt,
     mustChangePassword: u.mustChangePassword,
-  }),
-  toPublicUser: (u: {
-    id: string;
-    loginEmail: string;
-    name: string;
-    role: string;
-    workspaceSubdomain: string;
-    emailVerifiedAt?: string;
-    mustChangePassword?: boolean;
-  }) => ({
-    id: u.id,
-    email: u.loginEmail,
-    loginEmail: u.loginEmail,
-    name: u.name,
-    role: u.role,
-    workspaceSubdomain: u.workspaceSubdomain,
-    emailVerifiedAt: u.emailVerifiedAt,
-    mustChangePassword: u.mustChangePassword,
-  }),
-}));
+  });
+  return {
+    requireTenantSubdomain: vi.fn().mockImplementation(() => {
+      const { getRequestTenant } = vi.importActual("../lib/tenantContext.js") as unknown as {
+        getRequestTenant: () => string;
+      };
+      return (getRequestTenant() || "test").toLowerCase();
+    }),
+    getRawUsers: vi.fn().mockImplementation(async () => [...mockTenantUsers]),
+    getContactsForUsers: vi.fn().mockResolvedValue([]),
+    hydratedEmail: (u: { email?: string; loginEmail?: string }) => u.loginEmail || u.email || "",
+    /** Mirrors the real guard: the sync test only ever exercises active accounts. */
+    inactiveAccountReason: (u: { deletedAt?: unknown }) => (u.deletedAt ? "deleted" : null),
+    asAuthUser: toStoredUser,
+    toStoredUser,
+    toPublicUser: (u: {
+      id: string;
+      loginEmail: string;
+      name: string;
+      role: string;
+      workspaceSubdomain: string;
+      emailVerifiedAt?: string;
+      mustChangePassword?: boolean;
+    }) => ({
+      id: u.id,
+      email: u.loginEmail,
+      loginEmail: u.loginEmail,
+      name: u.name,
+      role: u.role,
+      workspaceSubdomain: u.workspaceSubdomain,
+      emailVerifiedAt: u.emailVerifiedAt,
+      mustChangePassword: u.mustChangePassword,
+    }),
+  };
+});
 
 vi.mock("../services/auth/userServiceList.js", () => ({
   getHydratedUsers: vi.fn().mockImplementation(async () => [...mockTenantUsers]),

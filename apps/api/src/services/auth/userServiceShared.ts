@@ -101,8 +101,13 @@ export function inactiveAccountReason(
   return null;
 }
 
-export function asAuthUser(user: PersistedUser): StoredUser | null {
-  if (inactiveAccountReason(user)) return null;
+/**
+ * Builds the auth-shaped user without judging whether it may sign in.
+ *
+ * Invite activation must reach an `inactive` row to send its first password code;
+ * sign-in goes through {@link asAuthUser}, which applies the status/expiry gate.
+ */
+export function toStoredUser(user: PersistedUser): StoredUser | null {
   const loginEmail = resolveTenantLoginEmail(user, hydratedEmail(user));
   const workspaceSubdomain =
     typeof user.workspaceSubdomain === "string" ? user.workspaceSubdomain.trim() : "";
@@ -122,6 +127,11 @@ export function asAuthUser(user: PersistedUser): StoredUser | null {
     emailVerifiedAt: typeof user.emailVerifiedAt === "string" ? user.emailVerifiedAt : undefined,
     mustChangePassword: user.mustChangePassword === true,
   };
+}
+
+export function asAuthUser(user: PersistedUser): StoredUser | null {
+  if (inactiveAccountReason(user)) return null;
+  return toStoredUser(user);
 }
 
 export function toPublicUser(authUser: StoredUser): PublicUser {
