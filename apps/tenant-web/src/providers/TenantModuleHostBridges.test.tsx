@@ -40,6 +40,7 @@ vi.mock("@mms/fe-core/tenant", async (importOriginal) => {
 
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({ t: (key: string) => key, dir: "ltr", language: "en" }),
+  ensureDashboardEnglishModulePack: () => Promise.resolve(),
 }));
 
 vi.mock("@mms/fe-core/auth/AuthContext", () => ({
