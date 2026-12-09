@@ -26,6 +26,10 @@ on: # zizmor: ignore[dangerous-triggers]
         description: "HTTP/2: switch Apache to a threaded MPM (mpm_event). REFUSES if mod_php is present, because other vhosts on this host (Moodle) need prefork."
         type: boolean
         default: false
+      diagnose_apache:
+        description: "Read-only: print the server's Apache MPM/module/vhost state and exit. Makes NO changes."
+        type: boolean
+        default: false
       allow_unverified:
         description: "Incident escape hatch — deploy a SHA that is not on main or has no green CI run"
         type: boolean
@@ -166,7 +170,18 @@ jobs:
           known-hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
           host: ${{ secrets.SERVER_IP }}
 
+      - name: Apache diagnostic (read-only)
+        if: ${{ inputs.diagnose_apache == true }}
+        env:
+          MMS_APP_DOMAIN: ${{ secrets.MMS_APP_DOMAIN }}
+          MMS_APACHE_SWITCH_MPM: ${{ inputs.switch_mpm == true && '1' || '0' }}
+          MMS_FORCE_APACHE: ${{ inputs.force_apache == true && '1' || '0' }}
+        run: |
+          bash scripts/ci/ssh-exec.sh scripts/ci/remote/diagnose-apache.sh \
+            MMS_APP_DOMAIN MMS_APACHE_SWITCH_MPM MMS_FORCE_APACHE
+
       - name: Copy build tarball to server via SCP
+        if: ${{ inputs.diagnose_apache != true }}
         run: |
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
             mms-dist.tar.gz mms-dist.tar.gz.sha256 \
@@ -174,6 +189,7 @@ jobs:
 
       - name: Deploy via SSH
         id: deploy
+        if: ${{ inputs.diagnose_apache != true }}
         env:
           PLATFORM_RESEND_API_KEY: ${{ secrets.PLATFORM_RESEND_API_KEY }}
           PLATFORM_SMTP_HOST: ${{ secrets.PLATFORM_SMTP_HOST }}
@@ -205,6 +221,7 @@ jobs:
             MMS_ALLOW_RLS_WARN MMS_ALLOW_RLS_OFF
 
       - name: Verify production site
+        if: ${{ inputs.diagnose_apache != true }}
         run: |
           set -euo pipefail
           if [ -z "${MMS_APP_DOMAIN}" ]; then
@@ -268,6 +285,7 @@ jobs:
           | **Force pnpm Install** | \`${MMS_FORCE_PNPM_INSTALL}\` |
           | **Force Apache Re-install** | \`${MMS_FORCE_APACHE}\` |
           | **Switch Apache MPM (HTTP/2)** | \`${MMS_APACHE_SWITCH_MPM}\` |
+          | **Diagnostic Only (no deploy)** | \`${{ inputs.diagnose_apache == true && '1' || '0' }}\` |
           | **Status** | ${RESULT} |
           EOF
 
