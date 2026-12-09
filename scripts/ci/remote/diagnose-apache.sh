@@ -31,6 +31,33 @@ section "PHP modules (prefork dependency)"
 (apache2ctl -M 2>/dev/null || true) | grep -iE 'php' || echo "(no php module loaded)"
 if php -v >/dev/null 2>&1; then echo "cli php: $(php -v 2>/dev/null | head -1)"; fi
 
+section "Which vhosts actually USE a PHP handler"
+# The decisive question for the MPM switch. A loaded `php_module` is only a
+# *risk*; a vhost with a PHP handler is a *hard* dependency on prefork. Verified
+# from outside on 2026-12-09 that edu.aabtaab.com (Moodle) executes PHP via
+# Apache — `/login/index.php` returns 200 text/html — so a bare switch would
+# take Moodle down. This section records the on-disk evidence for that.
+if command -v grep >/dev/null 2>&1; then
+  HANDLER_HITS="$(grep -rlE 'SetHandler|AddHandler|AddType' /etc/apache2/sites-enabled 2>/dev/null \
+    | xargs -r grep -lE 'php' 2>/dev/null || true)"
+  if [[ -n "$HANDLER_HITS" ]]; then
+    while IFS= read -r f; do
+      [[ -z "$f" ]] && continue
+      echo "--- $f"
+      grep -nE 'SetHandler|AddHandler|AddType' "$f" 2>/dev/null | head -5 || true
+    done <<<"$HANDLER_HITS"
+  else
+    echo "(no PHP handler directives found in sites-enabled)"
+  fi
+fi
+echo "-- php-fpm availability (a prerequisite for dropping mod_php):"
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl list-units --type=service --all 2>/dev/null | grep -i 'php.*fpm' || echo "   (no php-fpm service)"
+fi
+ls -1 /etc/php/*/fpm 2>/dev/null | head -3 || echo "   (no /etc/php/*/fpm)"
+echo "-- mods-available php-fpm/proxy_fcgi:"
+ls -1 /etc/apache2/mods-available/ 2>/dev/null | grep -E 'proxy_fcgi|php' || echo "   (none)"
+
 section "mods-enabled on disk"
 ls -1 /etc/apache2/mods-enabled/ 2>/dev/null | grep -E 'http2|mpm|brotli|deflate|php' || echo "(none)"
 
