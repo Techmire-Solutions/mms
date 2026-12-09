@@ -53,6 +53,11 @@ describe("contactPermanentDeleteUseCases", () => {
     mocks.deleteReturning.mockResolvedValue([{ id: "c-trashed" }]);
     mocks.txObj = {
       execute: mocks.txExecute,
+      update: () => ({
+        set: () => ({
+          where: vi.fn().mockResolvedValue(undefined),
+        }),
+      }),
       delete: () => ({
         where: () => ({
           returning: mocks.deleteReturning,

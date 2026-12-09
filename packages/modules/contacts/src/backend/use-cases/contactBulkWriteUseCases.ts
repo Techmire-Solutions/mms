@@ -91,7 +91,37 @@ export async function mergeContactsById(
       ...(baseUnion.attachments ? { attachments: baseUnion.attachments } : {}),
     };
     const rawMergedSource = viewerSafeInput
-      ? mergeContactPatch(patchTarget, { ...viewerSafeInput, id: keepId })
+      ? (() => {
+          const patched = mergeContactPatch(patchTarget, { ...viewerSafeInput, id: keepId });
+          // Summary-list merges send `[]` for unhydrated heavy collections; preserve `baseUnion`.
+          return {
+            ...patched,
+            education:
+              patched.education?.length || !baseUnion.education?.length
+                ? patched.education
+                : baseUnion.education,
+            experience:
+              patched.experience?.length || !baseUnion.experience?.length
+                ? patched.experience
+                : baseUnion.experience,
+            skills:
+              patched.skills?.length || !baseUnion.skills?.length
+                ? patched.skills
+                : baseUnion.skills,
+            bankDetails:
+              patched.bankDetails?.length || !baseUnion.bankDetails?.length
+                ? patched.bankDetails
+                : baseUnion.bankDetails,
+            activities:
+              patched.activities?.length || !baseUnion.activities?.length
+                ? patched.activities
+                : baseUnion.activities,
+            attachments:
+              patched.attachments?.length || !baseUnion.attachments?.length
+                ? patched.attachments
+                : baseUnion.attachments,
+          };
+        })()
       : baseUnion;
     const mergedSource = {
       ...sanitizeMergedContactForWrite(rawMergedSource as Record<string, unknown>),

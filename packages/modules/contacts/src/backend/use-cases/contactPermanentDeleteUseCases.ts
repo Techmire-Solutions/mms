@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { dedupeTrimmedIds } from "@mms/contracts";
 import { withTenant } from "@mms/db/context";
-import { contacts } from "@mms/db/schema";
+import { contacts, contactRelationships } from "@mms/db/schema";
 import { getRequestTenant } from "@mms/be-core/http";
 import { ConflictError, isForeignKeyViolation } from "@mms/be-core/http/errors";
 import { broadcastCollection } from "@mms/be-core/realtime";
@@ -60,6 +60,16 @@ export async function bulkPermanentDeleteContacts(
         set_config('app.current_tenant_id', ${subdomain}, true),
         set_config('app.include_deleted', 'true', true),
         set_config('app.allow_hard_purge', 'true', true)`);
+
+      await tx
+        .update(contactRelationships)
+        .set({ relatedContactId: null })
+        .where(
+          and(
+            eq(contactRelationships.workspaceSubdomain, subdomain),
+            inArray(contactRelationships.relatedContactId, candidateIds),
+          ),
+        );
 
       const deleted = await tx
         .delete(contacts)

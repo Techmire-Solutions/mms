@@ -37,8 +37,35 @@ export interface ContactsImportJobResult {
   errors: Array<{ row: number; reason: string }>;
 }
 
+function toFriendlyImportReason(error: unknown): string {
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? String((error as { code?: unknown }).code ?? "")
+      : "";
+  const raw = error instanceof Error ? error.message : String(error);
+  const lower = raw.toLowerCase();
+
+  if (code === "23505" || lower.includes("duplicate key") || lower.includes("unique constraint")) {
+    return "A contact with this phone number, email, or ID already exists.";
+  }
+  if (code === "23503" || lower.includes("foreign key constraint")) {
+    return "A referenced record for this contact could not be found.";
+  }
+  if (code === "22P02" || lower.includes("invalid input syntax")) {
+    return "One or more fields have an invalid format.";
+  }
+  if (
+    lower.startsWith("failed query:") ||
+    lower.includes("insert into ") ||
+    lower.includes("update ")
+  ) {
+    return "Could not save contact due to a database constraint.";
+  }
+  return raw;
+}
+
 function describeImportFailure(contact: Contact | undefined, error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = toFriendlyImportReason(error);
   const name =
     contact?.name?.trim() || [contact?.firstName, contact?.lastName].filter(Boolean).join(" ");
   return (name ? `${name}: ${message}` : message).slice(0, 500);
