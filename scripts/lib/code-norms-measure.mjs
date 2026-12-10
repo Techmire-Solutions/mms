@@ -33,6 +33,18 @@ const GENERATED_TRANSLATION_PACK =
 export function isGeneratedTranslationPack(rel) {
   return GENERATED_TRANSLATION_PACK.test(rel);
 }
+/**
+ * Generated contract data: the runtime route table emitted by
+ * `scripts/generate-runtime-contract.mjs` from `rootContract`. One line per route
+ * is the point (it makes the diff reviewable), so the pair (generator + drift test)
+ * constrains the file, not the hand-authored line ceiling.
+ */
+const GENERATED_CONTRACT_DATA = /\/contracts\/runtimeContract\.generated\.ts$/;
+
+/** True when `rel` is generated contract data rather than hand-authored source. */
+export function isGeneratedContractData(rel) {
+  return GENERATED_CONTRACT_DATA.test(rel);
+}
 /** 6-digit hex literals; design tokens live in index.css `@theme`. */
 const HEX_COLOUR = /#[0-9a-fA-F]{6}\b/;
 /**

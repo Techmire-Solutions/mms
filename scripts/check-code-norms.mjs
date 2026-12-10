@@ -34,6 +34,7 @@ import {
   IGNORED,
   SCAN_DIRS,
   SOURCE_EXT,
+  isGeneratedContractData,
   isGeneratedTranslationPack,
   measureCss,
   measureSource,
@@ -134,11 +135,13 @@ for (const rel of files) {
   anySites.push(...measured.anySites);
   arbitraryColourSites.push(...measured.arbitrarySites);
   const generatedSplitPack = isGeneratedTranslationPack(rel);
+  const generatedData = isGeneratedContractData(rel);
   if (measured.hasHex && !generatedSplitPack) hexFiles.push(rel);
   if (
     measured.lineCount > HARD_LIMIT &&
     !/\.(test|spec)\.(ts|tsx)$/.test(rel) &&
-    !generatedSplitPack
+    !generatedSplitPack &&
+    !generatedData
   ) {
     oversized.push(`${measured.lineCount}  ${rel}`);
   }

@@ -37,3 +37,30 @@ deleted. **Result: NO-GO — keep the escape hatch.** Evidence:
   for the widening. Re-open only when one of these lands: (a) a ts-rest release that resolves under tsgo (watch
   the 3.53.x line), (b) the repo moves off the TS 7 preview, or (c) `@ts-rest/*@3.53.0-rc.1` is re-tested before
   its stable release.
+
+---
+
+## Revisited 2026-12-10 — runtime-only router (boot payload)
+
+Goal: stop the contract barrel from entering the first-visit payload. Not a typing change — the two `any`
+aliases above are untouched.
+
+- **Finding.** `initClient` / `initTsrReactQuery` read only `route.method`, `route.path`,
+  `Object.keys(route.responses)` and `route.contentType` at runtime (`@ts-rest/core@3.52.1`
+  `isAppRoute`/`getRouteQuery`/`getCompleteUrl`). Passing `rootContract` therefore made the boot chunk carry all
+  48 domains' Zod schemas and every response schema: `tsRest-*.js` was **60 KiB brotli**.
+- **Decision.** The clients now receive `runtimeRouter`
+  (`packages/fe-core/src/api/runtimeContract.ts`), a projection of the generated route table
+  `packages/contracts/src/contracts/runtimeContract.generated.ts` — one
+  `"<METHOD> <path> <statuses>[ <contentType>]"` string per route, **6.6 KiB brotli**, no schemas. Types are
+  unchanged: the router is cast to `RootContract` (the same generic argument as before), so the documented
+  widening and every call site stay as-is.
+- **Enforcement.** `scripts/generate-runtime-contract.mjs` emits the table from the built `rootContract`
+  (`pnpm --filter @mms/contracts generate:runtime-contract`); `runtimeContract.test.ts` in `packages/contracts`
+  re-derives the same projection from the contract source and fails on any drift, so a contract edit without
+  regeneration cannot reach the browser. `packages/fe-core` has its own test for the flatten/expand adapter.
+- **Verified effect** (isolated harness, 3 runs per build, medians): transfer 692 → 650 KiB, LCP 4625 → 4478 ms,
+  performance 0.71 → 0.73, `tsRest-*.js` 60 → 6.8 KiB brotli, authenticated-shell closure 538 → 498 KB.
+- **Not removed:** Zod still reaches the dashboard closure via
+  `AnalyticsHostScope → AnalyticsHostProvider → useDashboardConfig → dashboardPreferencesTypes` (26 KiB brotli),
+  which is a validation-path question, not a client-shape one.

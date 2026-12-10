@@ -5,9 +5,10 @@
  */
 import { initTsrReactQuery } from "@ts-rest/react-query/v5";
 import { initClient } from "@ts-rest/core";
-import { rootContract } from "@mms/contracts";
+import type { RootContract } from "@mms/contracts";
 import { apiFetch, resolveApiUrl } from "./client";
 import { apiContractError } from "./contractError";
+import { runtimeRouter } from "./runtimeContract";
 
 type TsrFetcherArgs = {
   path: string;
@@ -106,7 +107,20 @@ type TsrHookGroup = TsrHookGroupNamespace & {
 };
 type TsrHooksContainer = Record<string, Record<string, TsrHookGroup>>;
 
-export const tsrClient = initTsrReactQuery(rootContract, {
+/**
+ * The router the ts-rest clients recurse over.
+ *
+ * WHY not `rootContract`: importing the contract barrel drags all ~48 domains'
+ * Zod schemas into the initial payload (`tsRest-*.js`, ~60 KiB brotli). The
+ * clients only read `method`, `path`, `Object.keys(responses)` and
+ * `contentType`, so `runtimeRouter` supplies exactly those, generated from the
+ * contract (`scripts/generate-runtime-contract.mjs`) and drift-guarded by
+ * `packages/contracts/src/contracts/runtimeContract.test.ts`. The cast keeps the
+ * generic argument identical to `rootContract`, so hook typing is unchanged.
+ */
+const clientRouter = runtimeRouter as unknown as RootContract;
+
+export const tsrClient = initTsrReactQuery(clientRouter, {
   baseUrl: typeof window !== "undefined" ? window.location.origin : "",
   api: tsrApiFetcher,
 }) as unknown as TsrHooksContainer;
@@ -133,7 +147,7 @@ type ApiCallArgs = {
 type ApiCallResponse = { status: number; body: unknown; headers: Headers };
 type ApiContract = Record<string, Record<string, (args?: ApiCallArgs) => Promise<ApiCallResponse>>>;
 
-export const apiContract = initClient(rootContract, {
+export const apiContract = initClient(clientRouter, {
   baseUrl: typeof window !== "undefined" ? window.location.origin : "",
   api: tsrApiFetcher,
 }) as unknown as ApiContract;

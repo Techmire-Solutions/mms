@@ -119,3 +119,36 @@ be paired with a main-thread reduction for TBT.
 - **Requests and bytes are the cheap early signal.** `totalByteWeight` from the
   `diagnostics` audit tracks the closure reporter closely enough to predict LCP
   to ±150 ms — use it to reject a build before spending runs on it.
+
+## 5. Round 9: the runtime-only ts-rest router (measured)
+
+The `tsRest` ceiling in §3 is now collected without moving any hook: the contracts
+barrel leaves the boot path because the clients only ever read a route's `method`,
+`path`, `response keys` and `contentType`. `packages/contracts` carries a generated
+projection (6.6 KiB brotli, 570 routes) and `@mms/fe-core/api/runtimeContract.ts`
+expands it back into the nested router; types still come from `RootContract`.
+See ADR-010 "Revisited 2026-12-10".
+
+Same harness, two builds, three runs each, medians:
+
+| Metric                | Before (692 KiB) | After (650 KiB) | Delta   |
+| --------------------- | ---------------- | --------------- | ------- |
+| performance           | 0.71             | 0.73            | +0.02   |
+| FCP                   | 3415 ms          | 3076 ms         | −339 ms |
+| LCP                   | 4625 ms          | 4478 ms         | −147 ms |
+| TBT                   | 241 ms           | 271 ms          | noise   |
+| SI                    | 3415 ms          | 3076 ms         | −339 ms |
+| transfer              | 692 KiB          | 650 KiB         | −42 KiB |
+| `tsRest-*.js`         | 60.0 KiB br      | 6.8 KiB br      | −53 KiB |
+| authenticated closure | 538 KB           | 498 KB          | −40 KB  |
+
+Two things this round establishes:
+
+1. **The byte→LCP slope is steeper per unit above the fold than §2's fit implied
+   for this range**: −42 KiB bought −147 ms here (≈3.5 ms/KiB), not 5.9. Using the
+   conservative slope, 0.80 still needs the budget down to ~455 KiB, i.e. another
+   **−195 KiB** — nothing left in §3 totals that.
+2. **Zod survives the fix** (26 KiB brotli) by a different route:
+   `AnalyticsHostScope → AnalyticsHostProvider → useDashboardConfig →
+dashboardPreferencesTypes`. Removing it means changing how persisted dashboard
+   preferences are validated, not how the client is built.

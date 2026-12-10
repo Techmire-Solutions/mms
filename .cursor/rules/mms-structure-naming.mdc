@@ -44,7 +44,7 @@ alwaysApply: false
 
 ## 3. Code Organization & Splitting Thresholds
 
-- **Hard Cap 300 Lines:** No source file (`.ts`, `.tsx`, `.js`) may exceed **300 lines** (ratcheted by `pnpm run check:code-norms`; prefer ≤220 for new FE shells). Exceptions: translation dictionaries, `schema.ts`, test suites. Proactively split into dedicated sub-components, custom hooks, or utility modules before adding new features.
+- **Hard Cap 300 Lines:** No source file (`.ts`, `.tsx`, `.js`) may exceed **300 lines** (ratcheted by `pnpm run check:code-norms`; prefer ≤220 for new FE shells). Exceptions: translation dictionaries, `schema.ts`, test suites, generated contract data (`*/runtimeContract.generated.ts`, emitted from `rootContract` by `scripts/generate-runtime-contract.mjs` and drift-checked by `packages/contracts/src/contracts/runtimeContract.test.ts`). Proactively split into dedicated sub-components, custom hooks, or utility modules before adding new features.
 - **Preferred Decompositions:**
   - Page/panel logic: `use*PageController` / `use*Controller` (mutations, state, effects).
   - Action clusters: `use*Actions` / `*ActionHandlers` (save, bulk, restore handlers).
