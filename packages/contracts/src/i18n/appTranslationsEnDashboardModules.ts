@@ -698,5 +698,9 @@ export const APP_TRANSLATIONS_EN_DASHBOARD_MODULES = {
   "dashboard.showFewerMetrics": "Show fewer metrics",
   "dashboard.showInsights": "Show {count} analytics & charts",
   "dashboard.hideInsights": "Hide analytics & charts",
-  "dashboard.insightsMoreCount": "+{count} more"
+  "dashboard.insightsMoreCount": "+{count} more",
+  "session.staySignedIn": "Stay signed in",
+  "session.timeoutDesc": "You've been inactive. Sign out automatically, or stay signed in.",
+  "session.timeoutTitle": "Session about to expire",
+  "session.signOutNow": "Sign out now"
 } as const;

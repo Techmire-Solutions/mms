@@ -9,18 +9,20 @@ import RouteStatusFallback from "@/components/routing/RouteStatusFallback";
 import { AppProviders } from "@/providers/AppProviders";
 import RouterBridge from "@mms/fe-core/routing/RouterBridge";
 import { preloadLoginOnEntryBoot } from "@/tenant/routes/preloadLogin";
+import { runAfterFirstPaint } from "@/lib/runAfterFirstPaint";
 import { prefetchRouteForPath } from "@/lib/routing/routePrefetch";
 import { useLocation } from "react-router-dom";
 
 const tenantRoutesPromise =
   import.meta.env.MODE === "test" ? null : import("@/tenant/routes/TenantRoutes");
-preloadLoginOnEntryBoot();
 const TenantRoutes = React.lazy(
   () => tenantRoutesPromise ?? import("@/tenant/routes/TenantRoutes"),
 );
 const UserNotRegisteredError = React.lazy(
   () => import("@/components/routing/UserNotRegisteredError"),
 );
+
+runAfterFirstPaint(preloadLoginOnEntryBoot);
 
 const LazyNetworkStatusIndicator = React.lazy(() =>
   import("@mms/fe-core/components/NetworkStatusIndicator").then((m) => ({
