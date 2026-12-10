@@ -303,7 +303,6 @@
     "./frontend/tenant/features/dashboard/hooks/dashboardApi": "./src/frontend/tenant/features/dashboard/hooks/dashboardApi.ts",
     "./frontend/tenant/features/dashboard/hooks/dashboardApi.test": "./src/frontend/tenant/features/dashboard/hooks/dashboardApi.test.ts",
     "./frontend/tenant/features/dashboard/hooks/useDashboardPrintSnapshot.test": "./src/frontend/tenant/features/dashboard/hooks/useDashboardPrintSnapshot.test.tsx",
-    "./frontend/tenant/features/dashboard/hooks/dashboardMetricSources": "./src/frontend/tenant/features/dashboard/hooks/dashboardMetricSources.ts",
     "./frontend/tenant/features/dashboard/hooks/useDashboardSummaryQuery.test": "./src/frontend/tenant/features/dashboard/hooks/useDashboardSummaryQuery.test.tsx",
     "./frontend/tenant/features/dashboard/hooks/useDashboardPrintSnapshot": "./src/frontend/tenant/features/dashboard/hooks/useDashboardPrintSnapshot.ts",
     "./frontend/tenant/features/dashboard/hooks/useDashboardSetupConfig.test": "./src/frontend/tenant/features/dashboard/hooks/useDashboardSetupConfig.test.tsx",
