@@ -5,6 +5,7 @@ import { Outlet } from "react-router-dom";
 // shell closure for a placeholder that never animates.
 import { AppPageShellSkeleton } from "@mms/ui";
 import { AppShell } from "@mms/fe-core/components/AppShell";
+import { DeferredAfterPaint } from "@mms/ui/app/DeferredAfterPaint";
 import { Menu } from "lucide-react";
 import { Button } from "@mms/ui";
 import { AppFooter } from "@mms/fe-core/components/AppFooter";
@@ -73,7 +74,19 @@ export default function AppLayout(): React.JSX.Element {
       <ContactConfigProvider>
         <MotionPreferences>
           <AppShell
-            sidebar={<Sidebar collapsed={sidebarCollapsed} onToggle={toggleCollapsed} />}
+            // The desktop rail is `hidden lg:block`: on a phone it would render
+            // ~25 nav items, the rail branding and a second `TopBarActions` (with
+            // its sync/notifications/background-job queries) for pixels that never
+            // paint. Mounting it from an effect keeps that work out of the commit
+            // that paints the dashboard, and it cannot shift layout when it arrives
+            // because the shell reserves the rail width (`lg:ps-sidebar`) in CSS.
+            // The header bar is deliberately NOT deferred: it is first-paint
+            // content, and deferring it moved FCP 2,331 → 3,004 ms.
+            sidebar={
+              <DeferredAfterPaint>
+                <Sidebar collapsed={sidebarCollapsed} onToggle={toggleCollapsed} />
+              </DeferredAfterPaint>
+            }
             mobileSidebar={<MobileSidebar open={mobileOpen} onClose={closeMobileSidebar} />}
             topBar={<TopBar onOpenCommandPalette={openCommandPalette} />}
             mobileHeader={

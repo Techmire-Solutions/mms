@@ -1,5 +1,6 @@
-import React from "react";
+import React, { act } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import AppLayout from "./AppLayout";
@@ -115,7 +116,40 @@ describe("AppLayout", () => {
     expect(html).toContain("Test Madrasa");
     expect(html).toContain("Footer Text");
     expect(html).toContain('data-testid="top-bar"');
-    expect(html).toContain('data-testid="sidebar"');
+    // The desktop rail's landing zone is reserved by the shell on the first
+    // commit; its contents mount from a post-paint effect (see the deferred-mount
+    // test below), so static markup intentionally carries the landmark only.
+    expect(html).toContain('aria-label="nav.desktopNavigation"');
+  });
+
+  it("mounts the desktop rail after the first paint, not in the boot commit", async () => {
+    mockBranding = { logoUrl: "", madrasaName: "Test Madrasa", footerText: "Footer Text" };
+    vi.useFakeTimers();
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <AppLayout />
+          </MemoryRouter>,
+        );
+      });
+      expect(container.innerHTML).toContain('aria-label="nav.desktopNavigation"');
+      expect(container.innerHTML).not.toContain('data-testid="sidebar"');
+
+      await act(async () => {
+        vi.runAllTimers();
+      });
+      expect(container.innerHTML).toContain('data-testid="sidebar"');
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+      vi.useRealTimers();
+    }
   });
 
   it("renders mobile header image when logoUrl is provided", () => {
