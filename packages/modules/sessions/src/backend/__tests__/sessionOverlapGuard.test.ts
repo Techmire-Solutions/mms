@@ -31,9 +31,12 @@ describe("assertSessionOverlapFree", () => {
         false,
       );
 
-    // Assert
+    // Assert — the copy must stay actionable for a user who cannot change the preference
+    // (enabling it needs `setupWrite`, which a sessions.write user may not hold).
     await expect(act()).rejects.toThrow(ConflictError);
     await expect(act()).rejects.toThrow("Hifz 2026");
+    await expect(act()).rejects.toThrow(/ask a workspace admin to enable/);
+    await expect(act()).rejects.toThrow(/Sessions → Setup → Preferences/);
     expect(repo.findOverlappingSessions).toHaveBeenCalledWith("demo", {
       startDate: "2026-03-01",
       endDate: "2026-09-30",

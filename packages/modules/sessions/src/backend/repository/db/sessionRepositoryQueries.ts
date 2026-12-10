@@ -168,6 +168,11 @@ export interface OverlappingSessionSummary {
  * Live sessions of the tenant whose inclusive range intersects `[startDate, endDate]`.
  * Backs the friendly 409 in the use-cases; the authoritative guarantee is the
  * `sessions_no_overlap_excl` exclusion constraint (migration 0206).
+ *
+ * Reads the PRIMARY, like `findSessionByIdPrimary`: the constraint it mirrors lives on the
+ * primary, so a lagging replica would 409 against a session that was just archived, and
+ * miss a session written a moment ago — leaving the constraint to reject the write with
+ * the generic copy after the guard said "no conflict".
  */
 export async function findOverlappingSessions(
   tenant: string,
@@ -177,7 +182,7 @@ export async function findOverlappingSessions(
   const start = toDbDate(input.startDate);
   const end = toDbDate(input.endDate);
   if (!start || !end) return [];
-  return withTenantRead(subdomain, async (tx) => {
+  return withTenant(subdomain, async (tx) => {
     const conditions = [
       eq(sessions.workspaceSubdomain, subdomain),
       isNull(sessions.deletedAt),

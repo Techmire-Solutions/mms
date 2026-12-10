@@ -674,3 +674,20 @@ reports under `docs/*-module-review-2026-11-04*.md` hold the evidence and the pe
   product decision), plus the minors in the dashboard report.
 - **Product decisions still needed:** dashboard prefs scope, tasks delegation model, tasks task
   ownership/visibility, and tasks notification delivery.
+
+## 2026-12-10 report-tier hosts + sessions conflict copy
+
+- **Domain 409 copy is English-only in ar/ur/fa.** The sessions no-overlap messages (`This session
+  overlaps "…"` from the use-case guard, `These dates overlap another live session` from the
+  `sessions_no_overlap_excl` translation) now reach the form verbatim
+  (`useZodDraftForm.resolveServerMessage` → `translateApiMessage`, which preserves unknown text). That
+  is correct for en but leaks English for the other three locales, like every other domain message
+  returned by the API. Localizing them needs a contract-level message key + params (session name,
+  range) and four catalog entries, plus the form's resolver translating the key — a cross-package
+  change, not a copy tweak.
+- **Report-tier host bindings must stay in the analytics scope.** The analytics report tier binds
+  hasanat's cross-module query hooks, which resolve the hasanat permission host on every page. That
+  host is mounted by `AnalyticsHostBridge` (`HasanatDataHostBridge`), not by `ModuleHostScope`, and
+  `ReportTierHosts.production.test.tsx` pins it in production mode. If another module's report-bound
+  hooks start reading its own host, split the permission half the same way and add it to that bridge —
+  re-adding the module to `GLOBAL_HOST_ENTRY_IDS` costs the full bridge on every route.

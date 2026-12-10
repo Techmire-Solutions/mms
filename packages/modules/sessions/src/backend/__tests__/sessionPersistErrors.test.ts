@@ -11,6 +11,9 @@ describe("throwOverlapConflict", () => {
     } catch (error) {
       expect(error).toBeInstanceOf(ConflictError);
       expect((error as { statusCode?: number }).statusCode).toBe(409);
+      // Same actionable copy as the use-case guard: the user may not hold setup rights.
+      expect((error as Error).message).toMatch(/ask a workspace admin to enable/);
+      expect((error as Error).message).toMatch(/Sessions → Setup → Preferences/);
     }
   });
 

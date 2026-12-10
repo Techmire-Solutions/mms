@@ -72,6 +72,6 @@ export async function assertSessionOverlapFree(
   const [first] = conflicts;
   const range = [first.startDate ?? "?", first.endDate ?? "?"].join(" – ");
   throw new ConflictError(
-    `This session overlaps "${first.name}" (${range}). Close or archive that session first, or enable "Allow overlapping sessions" in Sessions → Setup → Preferences.`,
+    `This session overlaps "${first.name}" (${range}). Close or archive that session first, or ask a workspace admin to enable "Allow overlapping sessions" in Sessions → Setup → Preferences.`,
   );
 }
