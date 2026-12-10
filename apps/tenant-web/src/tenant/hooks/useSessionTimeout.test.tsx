@@ -42,15 +42,18 @@ vi.mock("@mms/fe-core/notify", () => ({
   notify: { info: mocks.notifyInfo, error: vi.fn() },
 }));
 
-function renderHook() {
+async function renderHook() {
   function Harness() {
     // The hook returns the modal element itself — render it so the mock receives props.
     return useSessionTimeout();
   }
   const div = document.createElement("div");
   const root = createRoot(div);
-  act(() => {
+  // The warning dialog is `React.lazy`-loaded so the modal primitives stay out of
+  // the boot closure; flush the dynamic import before asserting on its props.
+  await act(async () => {
     root.render(<Harness />);
+    await Promise.resolve();
   });
   return () => act(() => root.unmount());
 }
@@ -66,8 +69,8 @@ describe("useSessionTimeout", () => {
     mocks.modalProps = null;
   });
 
-  it("drives the idle timer from the workspace session policy and the session state", () => {
-    const unmount = renderHook();
+  it("drives the idle timer from the workspace session policy and the session state", async () => {
+    const unmount = await renderHook();
 
     expect(mocks.idleOptions).toMatchObject({
       enabled: true,
@@ -78,8 +81,8 @@ describe("useSessionTimeout", () => {
     unmount();
   });
 
-  it("notifies and signs out when the idle deadline expires", () => {
-    const unmount = renderHook();
+  it("notifies and signs out when the idle deadline expires", async () => {
+    const unmount = await renderHook();
 
     act(() => {
       (mocks.idleOptions?.onTimeout as () => void)();
@@ -91,7 +94,7 @@ describe("useSessionTimeout", () => {
   });
 
   it("resets the client timer after a session extension, even when the extend call fails", async () => {
-    const unmount = renderHook();
+    const unmount = await renderHook();
     const onExtend = mocks.modalProps?.onExtend as () => void;
     expect(typeof onExtend).toBe("function");
 
@@ -110,9 +113,9 @@ describe("useSessionTimeout", () => {
     unmount();
   });
 
-  it("wires the warning modal to the idle state and the session extend busy flag", () => {
+  it("wires the warning modal to the idle state and the session extend busy flag", async () => {
     mocks.isExtendingSession = true;
-    const unmount = renderHook();
+    const unmount = await renderHook();
 
     expect(mocks.modalProps).toMatchObject({
       open: true,

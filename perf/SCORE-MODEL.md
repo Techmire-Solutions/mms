@@ -222,3 +222,71 @@ single run 0.83). Two things the model got right and one it did not:
 CLS stayed at 0 with the skeleton placeholder, so the swap does not shift layout:
 the placeholder reuses `StatisticsGrid`'s own loading state plus the same 44 px
 `min-h-11` row the real "show all metrics" button occupies.
+
+## 8. Round 13: the Home dashboard was fetching the full 91 KiB i18n pack
+
+`TranslationContext` treats a miss as a hint to load the **full** English module
+pack:
+
+```ts
+if (text === key && !hasTranslationKey(key)) void ensureEnglishModulePack();
+```
+
+`hasTranslationKey` reads the merged cache, so the trigger is "this key is not in
+the core pack **and** not in the pack the current route preloaded". On `/` that
+pack is `appTranslationsEnDashboardModules` (703 keys). Five keys referenced by
+the **Home pinned-widget surface** were absent from it, so the first dashboard
+render that painted one of them pulled `mms-i18n-en-modules` — measured in the
+archived production payload as **91,394 B / 481,122 B raw, requested at
+3,256 ms**, i.e. right after the widgets mounted (`network-requests`,
+`total-byte-weight`, `network-dependency-tree-insight`).
+
+At the fitted 5.86 ms/KiB that is **~530 ms of simulated LCP** on the one route
+the goal is scored on. It is invisible in the local harness — the protected
+build never paints those strings, so `ensureEnglishModulePack()` never fires
+there (local boot 296 requests / 632 KiB vs the archived production 506 / 1,472).
+That asymmetry is why "reduce the boot closure" work had stopped paying: the
+biggest remaining production-only request was not in the closure at all.
+
+Fixed by adding the five keys to the dashboard pack and pinning the contract with
+`packages/modules/analytics/src/frontend/tenant/components/pinnedWidgets/homeSurfaceI18n.test.ts`,
+which scans the Home widget surface for literal `t("…")` keys and fails when one
+is missing from core ∪ dashboard:
+
+| Key                                       | Surface                                         |
+| ----------------------------------------- | ----------------------------------------------- |
+| `sessions.report.dashboardWidgetTitle`    | `SessionReportDashboardWidgets.tsx`             |
+| `sessions.report.dashboardWidgetSubtitle` | `SessionReportDashboardWidgets.tsx`             |
+| `contacts.gender.unspecified`             | `pinnedWidgets/widgetRecordDisplay.ts`          |
+| `hasanat.trash.deleteTitle`               | `pinnedWidgets/WidgetDrilldownModalRecords.tsx` |
+| `hasanat.trash.deleteConfirm`             | `pinnedWidgets/WidgetDrilldownModalRecords.tsx` |
+
+Cost: +1 KiB of dashboard pack (measured locally: 646,529 → 647,564 B) against
+91 KiB not fetched in production.
+
+Also landed in the same round, both measured as byte-neutral locally but
+required for the next byte push: the session-timeout dialog is now `React.lazy`
+(it was mounted with `open={false}` on every shell render, dragging the
+`@mms/ui` Modal stack into the boot chunk), and `vendor-ui` was split so
+`@radix-ui/react-dialog` + `alert-dialog` live in their own `vendor-ui-dialog`
+chunk instead of sharing one indivisible 31 KiB file with the always-on overlay
+primitives.
+
+### What 0.80 still costs on the protected harness
+
+Round-13 medians (`:4187`, 2 runs): score **0.78 / 0.79**, FCP 2,851 ms, LCP
+4,230 ms, TBT 166 ms, CLS 0, SI 2,851 ms — identical to r12 within noise, as
+expected for a production-only fix. Working the model backwards:
+
+- `LCP ≤ 4,135 ms` ⇒ score ≥ 0.795 ⇒ **−17 KiB**
+- `LCP ≤ 4,000 ms` ⇒ score ≈ 0.806 ⇒ **−40 KiB**
+- `LCP ≤ 3,900 ms` ⇒ score ≈ 0.812 ⇒ **−56 KiB**
+
+The only concentrated block of that size left in the shell closure is the
+overlay/forms vendor stack: `vendor-ui` 23 KiB + `vendor-ui-dialog` 9 KiB +
+`vendor-ui-form` 10 KiB, currently reachable from `ModuleHostScope` →
+`hooks/collections/users` → `RoleFormModal` → `FormModal` and from
+`TopBarActions` (popover / dropdown / avatar triggers). Removing it needs
+`ModuleHostScope` + `analyticsHostBindings`, which another session is editing;
+`TopBarActions` needs layout-stable placeholders to keep CLS at 0 (its widgets
+are what the mobile header paints). That is the next round's work, not a tweak.
