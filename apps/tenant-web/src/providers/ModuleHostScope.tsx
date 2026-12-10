@@ -2,8 +2,6 @@ import React, { lazy, type ComponentType, type LazyExoticComponent } from "react
 import { useLocation } from "react-router-dom";
 import "@/lib/print/registerPrintBranding";
 import { ContactsHostBridge } from "@/providers/ContactsHostProvider";
-import { FacultyHostBridge } from "@/providers/FacultyHostProvider";
-import { HasanatHostBridge } from "@/providers/HasanatHostProvider";
 import { MessagingHostBridge } from "@/providers/MessagingHostProvider";
 import { findTenantAppEntry } from "@/lib/routing/appEntry";
 import {
@@ -26,26 +24,22 @@ import {
  * mounts exactly one bridge: the one belonging to the active route, looked up by
  * entry id in `MODULE_HOST_BRIDGE_LOADERS`.
  *
- * Four hosts cannot be route-scoped because other modules' pages consume them
+ * Two hosts cannot be route-scoped because other modules' pages consume them
  * during render, so `GlobalHostScope` mounts them once for the whole shell:
  *
  * - `contacts` — `ContactConfigProvider` sits above the router outlet (cross-module
  *   pickers need contact fields/preferences on every page) and reads the host.
- * - `messaging` — entity action rows and the message composer launcher are shared
- *   UI that every module page can render.
- * - `faculty` / `hasanat` — staff pickers and hasanat permission/points shims are
- *   used by ~30 module surfaces outside their own modules.
+ * - `messaging` — `EntityMessagingActions` (inside `@mms/ui`) is rendered by the
+ *   student, contact, obligation, faculty and hasanat tables and by a dashboard
+ *   widget, so any route can reach it.
  *
- * Every other host is resolved from the active route alone.
+ * Every other host — including `faculty` and `hasanatCards` — is resolved from
+ * the active route alone: no module outside those packages renders their host
+ * consumers, so the Home route never pays for their bridges.
  */
 
 /** Routes whose bridge is mounted globally rather than per route. */
-export const GLOBAL_HOST_ENTRY_IDS: ReadonlySet<string> = new Set([
-  "contacts",
-  "messaging",
-  "faculty",
-  "hasanatCards",
-]);
+export const GLOBAL_HOST_ENTRY_IDS: ReadonlySet<string> = new Set(["contacts", "messaging"]);
 
 /**
  * One lazy component per entry id. The cache is module-level so React sees a
@@ -72,11 +66,7 @@ function lazyBridgeFor(entryId: string, loader: ModuleHostBridgeLoader) {
 export function GlobalHostScope({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
     <ContactsHostBridge>
-      <MessagingHostBridge>
-        <FacultyHostBridge>
-          <HasanatHostBridge>{children}</HasanatHostBridge>
-        </FacultyHostBridge>
-      </MessagingHostBridge>
+      <MessagingHostBridge>{children}</MessagingHostBridge>
     </ContactsHostBridge>
   );
 }

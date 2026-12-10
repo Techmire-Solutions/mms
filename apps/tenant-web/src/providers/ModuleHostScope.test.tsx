@@ -98,12 +98,7 @@ describe("module host routing catalog", () => {
   });
 
   it("keeps the cross-module hosts global, and leaves Home/Settings bridge-free", () => {
-    expect([...GLOBAL_HOST_ENTRY_IDS].sort()).toEqual([
-      "contacts",
-      "faculty",
-      "hasanatCards",
-      "messaging",
-    ]);
+    expect([...GLOBAL_HOST_ENTRY_IDS].sort()).toEqual(["contacts", "messaging"]);
     expect(MODULE_HOST_BRIDGE_LOADERS.home).toBeUndefined();
     expect(MODULE_HOST_BRIDGE_LOADERS.settings).toBeUndefined();
   });

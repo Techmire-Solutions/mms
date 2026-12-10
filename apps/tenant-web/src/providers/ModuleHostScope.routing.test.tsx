@@ -64,8 +64,14 @@ describe("ModuleHostScope route selection", () => {
     expect(text).not.toContain("bridge-faculty");
   });
 
+  it("mounts the faculty bridge on the faculty route, which is no longer global", async () => {
+    const text = await renderAt("/faculty/teacher/42");
+    expect(text).toContain("bridge-faculty");
+    expect(text).not.toContain("bridge-students");
+  });
+
   it("mounts no bridge on Home, Settings, or a globally-scoped route", async () => {
-    for (const pathname of ["/", "/settings", "/contacts", "/faculty", "/messaging"]) {
+    for (const pathname of ["/", "/settings", "/contacts", "/messaging"]) {
       const text = await renderAt(pathname);
       expect(text, pathname).toContain("page-body");
       expect(text, pathname).not.toContain("bridge-faculty");
