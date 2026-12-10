@@ -436,3 +436,22 @@ node scripts/perf/format-lhci-comment.cjs
 `scripts/perf/format-lhci-comment.cjs` derives its pass/fail budgets from `lighthouserc.cjs` (mobile) and `lighthouserc.desktop.cjs` (desktop), so the PR comment's verdict always matches the CI gate (median of each run set). There is no `upload` target: results stay local to the run and the PR comment is the durable artifact.
 
 `scripts/perf/run-lighthouse.mjs` is the local Windows/macOS helper for one-off mobile + desktop reports; CI uses the LHCI config above. The helper invokes the unpinned `npx lighthouse` CLI (not `@lhci/cli`), so its local numbers can drift slightly from CI.
+
+## 2026-12-10, round 7 — defer `ModuleTierPage` out of the shell closure
+
+`ContactsHostProvider` (mounted by `GlobalHostScope`, i.e. on every authenticated route) statically
+imported `ModuleTierPage`, and `AppLayout` reached `ModuleScaffoldSkeleton` through
+`fe-core/components/ModuleScaffold`, which also builds the animated scaffold. Neither is rendered by
+the shell before the user navigates, so both imports were pure boot weight. The tier page is a
+`React.lazy` handle now (the shell's content `Suspense` owns its fallback) and the skeleton comes from
+the `@mms/ui` primitive (`AppPageShellSkeleton`).
+
+| closure             | before              | after                   |
+| ------------------- | ------------------- | ----------------------- |
+| authenticated shell | 227 chunks / 499 KB | **223 chunks / 496 KB** |
+| Home dashboard      | 197 chunks / 418 KB | **194 chunks / 417 KB** |
+
+`vendor-motion` stays in the shell closure: `Modal`, `ModuleScaffold` (the dashboard's
+`ModulePageShell`) and the shell's `LazyMotion` provider keep importing it, so this is the ~3 KiB the
+round-6 dead-end table predicted for the barrel, not the whole motion chunk. The remaining levers are
+still the scroll-animated `ResponsiveAccordionTabs`, `Modal` and the `LazyMotion` provider.
