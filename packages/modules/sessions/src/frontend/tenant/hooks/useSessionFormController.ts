@@ -1,4 +1,7 @@
-import { translateValidationMessage } from "@mms/fe-core/forms/translateValidationMessage";
+import {
+  translateApiMessage,
+  translateValidationMessage,
+} from "@mms/fe-core/forms/translateValidationMessage";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useGlobalSettings } from "../host/useGlobalSettings";
@@ -88,6 +91,9 @@ export function useSessionFormController({
         classes: draft.classes || session?.classes || [],
       }),
       resolveMessage: (message) => translateValidationMessage(message, t),
+      // Domain 409s (session overlap) and contract copy are already user-facing: keep
+      // them verbatim instead of collapsing them through the Zod literal resolver.
+      resolveServerMessage: (message) => translateApiMessage(message, t),
       snapshot: sessionFormDraftSnapshot,
       earlyRules: (draft) => {
         const newErrors: Record<string, string> = {};

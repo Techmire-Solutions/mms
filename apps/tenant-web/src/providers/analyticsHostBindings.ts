@@ -29,6 +29,14 @@ import { ChartTooltip, ChartTooltipRow } from "@mms/ui/app/ChartTooltip";
  * widget tier and every Reports tab await it before their first render.
  */
 export function bindAnalyticsHost(): void {
+  // `configureAnalyticsHost` replaces the host, and the report tier merges into it
+  // later. `AnalyticsHostBridge` renders in both analytics scopes, so a route remount
+  // used to re-run this and drop every merged binding — while the report-bindings
+  // promise was already resolved and never re-installed, so Home's widget tier and
+  // every Reports tab rendered from an empty registry after navigating back. Bind the
+  // core once; the merge stays on top of it.
+  if (coreBindingsInstalled) return;
+  coreBindingsInstalled = true;
   configureAnalyticsHost({
     useCurrency,
     useFinanceCurrency,
@@ -62,12 +70,25 @@ function nullComponent(): null {
   return null;
 }
 
+let coreBindingsInstalled = false;
+
 let reportBindingsPromise: Promise<void> | null = null;
 
-/** Loads and installs the report-tier bindings exactly once. */
+/**
+ * Loads and installs the report-tier bindings exactly once.
+ *
+ * The core binding is installed first, defensively: a Reports tab reached on a cold
+ * load (deep link or refresh on a module route, with no Home visit) starts this
+ * promise from `ReportAnalyticsHostScope`'s module body — before its bridge has
+ * rendered — and `installAnalyticsReportBindings` reads the configured host to merge
+ * into it. Without this, `getAnalyticsHost()` throws "Analytics host is not
+ * configured" in production (test mode hid it behind the host's test fallback).
+ */
 export function ensureAnalyticsReportBindings(): Promise<void> {
-  reportBindingsPromise ??= import("@/providers/analyticsReportBindings").then((module) =>
-    module.installAnalyticsReportBindings(),
-  );
+  reportBindingsPromise ??= (async () => {
+    bindAnalyticsHost();
+    const module = await import("@/providers/analyticsReportBindings");
+    module.installAnalyticsReportBindings();
+  })();
   return reportBindingsPromise;
 }

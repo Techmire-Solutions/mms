@@ -9,7 +9,7 @@ import { isExclusionViolation } from "@mms/be-core/http/errors";
 export function throwOverlapConflict(error: unknown): never {
   if (isExclusionViolation(error)) {
     throw new ConflictError(
-      'These dates overlap another live session. Close or archive it first, or enable "Allow overlapping sessions" in Sessions → Setup → Preferences.',
+      'These dates overlap another live session. Close or archive it first, or ask a workspace admin to enable "Allow overlapping sessions" in Sessions → Setup → Preferences.',
     );
   }
   throw error;

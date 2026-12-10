@@ -344,6 +344,21 @@ genuinely cross modules:
    `/faculty`, `/hasanat-cards`, `/students`, `/finance` and `/` were re-smoked for missing-host and
    error-boundary regressions.
 
+   **Correction (2026-12-10):** the "no consumer outside its own package" claim above is wrong for
+   `hasanatCards`. The report tier binds hasanat's cross-module collection hooks
+   (`analyticsReportBindings` → `useWidgetCollections` → `useHasanatDistributionsCollection` /
+   `useHasanatDenomsCollection`), and those resolve the hasanat host for their permission gate, so
+   Home's below-fold widget tier, the dashboard widget builder and every other module's Reports tab
+   threw `HasanatHostProvider is missing above this component`. Mounting the full bridge in the
+   analytics scope would have paid exactly the cost this section measures: Home's first-visit closure
+   **462 KiB / 200 chunks → 541 KiB / 252 chunks**. So the host is split instead — hasanat's query
+   hooks resolve a permission-only `HasanatDataHostProvider`, and `AnalyticsHostBridge` mounts that
+   half for both analytics scopes (`AnalyticsHostScope` on Home, `ReportAnalyticsHostScope` for
+   Reports): Home **462 KiB / 201 chunks**, authenticated shell **541 KiB / 228 chunks** (unchanged),
+   i.e. one extra chunk and no measurable bytes, because `@/tenant/hooks/usePermissions` already sits
+   in both graphs. `faculty` stays route-scoped: none of its analytics-bound hooks read the faculty
+   host.
+
 ### Measured dead ends (2026-12-10, round 6)
 
 The next lever looked like the `@mms/contracts` surface, so it was measured before being built. None
