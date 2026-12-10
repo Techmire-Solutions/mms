@@ -124,13 +124,21 @@ export default defineConfig({
       // OSS licences don't require in-binary comment preservation for web bundles.
       legalComments: "none",
     },
-    // Disabled: the Workbox SW intercepts every modulepreload fetch via the
-    // CacheFirst /assets/ rule and returns a response from the SW's world.
-    // The browser refuses to use that response for module preloading (cross-world
-    // security boundary), producing a warning for every chunk. Since the SW's
-    // CacheFirst strategy already serves all assets from cache after first install,
-    // preload hints are redundant and only create noise.
-    modulePreload: false,
+    // Enabled, matching apps/platform-web. Vite emits one `<link rel="modulepreload">`
+    // per static dependency of a lazy route before it fetches that route's chunk, so
+    // the browser discovers the graph in parallel instead of paying one round-trip per
+    // nesting level. The measured Home dashboard graph is ten levels deep; at the
+    // throttled 562 ms request latency Lighthouse models, that chain alone is ~4.5 s
+    // of the 8.9 s LCP (network-dependency-tree-insight).
+    //
+    // The previous `false` traded those hints away because the Workbox SW answers
+    // `/assets/` from cache and the preload response is then discarded once, per chunk,
+    // on repeat visits. That trade only pays off while assets are still cold over
+    // latency-bound HTTP/1.1; with HTTP/2 multiplexing on the edge (see
+    // docs/perf/production-edge-remediation.md) the hints win, and a repeat visit's
+    // discarded preload is re-served by the same SW cache in microseconds.
+    // `polyfill: false` because the build targets es2022 evergreen browsers.
+    modulePreload: { polyfill: false },
     rollupOptions: {
       output: {
         banner: chunkBanner,

@@ -4,7 +4,15 @@ import { getAnalyticsHost } from "../host.js";
 export function adapter(name: string, props: Record<string, unknown>): React.JSX.Element {
   const C = getAnalyticsHost().reportModuleAdapters?.[name];
   if (!C) return <pre data-testid="adapter-fallback">{JSON.stringify(props)}</pre>;
-  return <C {...props} />;
+  // The app binds each adapter lazily: its report graph (grids, exports, charts)
+  // is report-tier code that must not sit on the dashboard's boot path. The
+  // boundary here keeps that first render local to the report body instead of
+  // suspending the whole route shell.
+  return (
+    <React.Suspense fallback={null}>
+      <C {...props} />
+    </React.Suspense>
+  );
 }
 
 export const ActivityLogs = (props: Record<string, unknown>) => adapter("ActivityLogs", props);
