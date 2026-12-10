@@ -55,6 +55,15 @@ export const VENDOR_CHUNK_GROUPS: readonly VendorChunkGroup[] = [
     priority: 40,
   },
   {
+    // Dialog + alert-dialog are mounted only by interaction surfaces (session
+    // timeout, confirm dialogs). A dedicated chunk lets those surfaces lazy-load
+    // without dragging the shell's always-on overlay primitives (avatar, tooltip,
+    // popover, dropdown) along with them — and vice versa.
+    name: "vendor-ui-dialog",
+    test: /node_modules[\\/]@radix-ui[\\/]react-(?:dialog|alert-dialog)[\\/]/,
+    priority: 39.5,
+  },
+  {
     name: "vendor-ui",
     test: /node_modules[\\/](?:@radix-ui|@floating-ui|react-remove-scroll|aria-hidden)[\\/]/,
     priority: 39,

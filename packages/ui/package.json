@@ -15,6 +15,7 @@
     "./app/ActiveFilterBanner": "./src/app/ActiveFilterBanner.tsx",
     "./app/ChartGrid": "./src/app/ChartGrid.tsx",
     "./app/DetailDrawerRestoreOrEditAction": "./src/app/DetailDrawerRestoreOrEditAction.tsx",
+    "./app/DeferredAfterPaint": "./src/app/DeferredAfterPaint.tsx",
     "./app/DirectoryCardFooter": "./src/app/DirectoryCardFooter.tsx",
     "./app/EmptyState": "./src/app/EmptyState.ts",
     "./app/IntegrationPanels/types": "./src/app/IntegrationPanels/types.ts",

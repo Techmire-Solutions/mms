@@ -702,5 +702,15 @@ export const APP_TRANSLATIONS_EN_DASHBOARD_MODULES = {
   "session.staySignedIn": "Stay signed in",
   "session.timeoutDesc": "You've been inactive. Sign out automatically, or stay signed in.",
   "session.timeoutTitle": "Session about to expire",
-  "session.signOutNow": "Sign out now"
+  "session.signOutNow": "Sign out now",
+  // Home pinned-widget surface. These strings render on the landing dashboard, so
+  // leaving them out made `TranslationContext` fall back to the full module pack
+  // (`ensureEnglishModulePack`, 91 KiB brotli) right after the dashboard mounted —
+  // 530 ms of simulated LCP on the authenticated Home route.
+  "contacts.gender.unspecified": "Unspecified",
+  "sessions.report.dashboardWidgetTitle": "Dashboard Main Widget",
+  "sessions.report.dashboardWidgetSubtitle": "Preview of widget rendering on the main landing dashboard",
+  // Reached from a Home pinned-widget drill-down record list.
+  "hasanat.trash.deleteTitle": "Move to trash?",
+  "hasanat.trash.deleteConfirm": "This distribution will be moved to trash."
 } as const;

@@ -9,6 +9,7 @@
 import { changeBase, changedFiles, readAtBase, readCurrent } from "./changed-files.mjs";
 import {
   HARD_LIMIT,
+  isGeneratedContractData,
   isGeneratedTranslationPack,
   isScannedCss,
   isScannedSource,
@@ -58,7 +59,10 @@ export function findSourceRegressions(rel, current, previous) {
     found.push(`Raw hex colour added to ${rel}`);
   }
   const overNow =
-    now.lineCount > HARD_LIMIT && !/\.(test|spec)\.(ts|tsx)$/.test(rel) && !generatedSplitPack;
+    now.lineCount > HARD_LIMIT &&
+    !/\.(test|spec)\.(ts|tsx)$/.test(rel) &&
+    !generatedSplitPack &&
+    !isGeneratedContractData(rel);
   if (overNow && before.lineCount <= HARD_LIMIT) {
     found.push(`${rel} grew past the ${HARD_LIMIT}-line hard ceiling (${now.lineCount} lines)`);
   }

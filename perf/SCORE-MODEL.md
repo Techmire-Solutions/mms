@@ -1,0 +1,292 @@
+# Lighthouse performance score model (tenant Home, mobile, `simulate`)
+
+A decision tool, not a baseline log. `perf/BASELINE.md` records what each round
+measured; this file records **which metric is worth bytes** and how many, so a
+proposal can be rejected before it is built.
+
+Configuration: Lighthouse 13.5.0, `--throttling-method=simulate`,
+`requestLatencyMs=562.5`, `downloadThroughputKbps=1474.56`,
+`cpuSlowdownMultiplier=4`, 412×823 mobile. Weights: FCP 0.10, LCP 0.25,
+TBT 0.30, CLS 0.25, SI 0.10.
+
+## 1. The score is dominated by two metrics, and one of them is capped
+
+Measured decomposition of the best local run (692 KiB boot payload,
+293 requests, authenticated Home):
+
+| Metric    | Value   | Score | Weight | Contribution |
+| --------- | ------- | ----- | ------ | ------------ |
+| FCP       | 2704 ms | 0.60  | 0.10   | 0.060        |
+| LCP       | 4589 ms | 0.35  | 0.25   | 0.088        |
+| TBT       | 268 ms  | 0.82  | 0.30   | 0.246        |
+| CLS       | 0.000   | 1.00  | 0.25   | 0.250        |
+| SI        | 2704 ms | 0.96  | 0.10   | 0.096        |
+| **total** |         |       |        | **0.740**    |
+
+Two consequences:
+
+- **CLS is maxed** (0 on every local run) and **SI is ~0.95**. CLS + SI carry
+  0.35 of the weight and are already earning 0.346 of it. There is no headroom
+  there; ignore both.
+- **Speed Index is not an independent metric here.** In every archived run its
+  numeric value is _identical_ to FCP (2926/2926, 3451/3451, 3002/3002 …): the
+  first paint lands in the same speedline bucket that dominates the integral.
+  SI earns 0.94–0.96 because its own p10/median (3387/5800 ms) are far worse
+  than FCP's (1800/3000 ms). Practical effect: **an FCP millisecond is worth
+  0.20 of weight (FCP 0.10 + SI 0.10), not 0.10.**
+
+Score is a weighted sum of per-metric log-normal scores
+(`sigma = (ln median − ln p10) / 1.2816`, `score = 1 − Φ((ln x − ln median)/sigma)`),
+so gains are very non-linear near the medians. Around LCP ≈ 4.5 s the LCP score
+moves ~0.02 per 150 ms; the same 150 ms near 3.0 s moves it ~0.05.
+
+## 2. LCP in `simulate` is bytes-bound, not depth-bound
+
+LCP decomposes to `TTFB + payload/bandwidth + render overhead`
+(1474.56 Kbps ⇒ **5.4 ms per KiB**). 692 KiB ⇒ 3.75 s of transfer alone, which
+is most of the simulated LCP. Marginal slope measured across archived runs on
+comparable builds: **4.5–5.1 ms per KiB**.
+
+Rejected hypothesis (measured, round 8): that each serial dynamic-import hop
+costs a full `requestLatencyMs` (562 ms), so flattening the route chain would be
+worth ~4× more than 30 KiB. Injecting `modulepreload` for all four route chunks
+(`TenantRoutes`, `AppLayout`, `AnalyticsHostScope`, analytics tenant barrel) into
+`index.html` changed the request set by only +1.6 KiB and did **not** move LCP:
+
+| Build                            | LCP         | Requests | KiB |
+| -------------------------------- | ----------- | -------- | --- |
+| no route preloads                | 4589        | 293      | 692 |
+| 4 route chunks `modulepreload`ed | 4859 / 4717 | 294      | 694 |
+
+Lantern already schedules the module graph in parallel (the build emits
+`modulepreload` for each dynamic import's whole static closure), so **critically
+path depth is already free — do not spend work on it.** Only bytes and
+main-thread time are left.
+
+### The two-point fit that settles it
+
+Measuring the unauthenticated `/login` page on the _same build_ gives a second
+point where the LCP text comes from a much smaller graph (150 requests and
+474 KiB instead of 293 and 692 KiB), which isolates the byte term from every
+per-route constant:
+
+| Route               | KiB | LCP  | FCP  | TBT |
+| ------------------- | --- | ---- | ---- | --- |
+| `/login`            | 474 | 3311 | 2737 | 1   |
+| `/` (authenticated) | 692 | 4589 | 2704 | 268 |
+
+`LCP ≈ 532 ms + 5.86 ms × KiB` — a straight line through both points, with the
+same FCP on each side. That is why no structural trick helps: the authenticated
+dashboard's extra ~1.28 s of LCP is its extra ~218 KiB and nothing else. (It also
+means the `/login` result — 0.88 — is not a template that the dashboard can
+reach by re-arranging _where_ it renders, only by shipping fewer bytes.)
+
+## 3. What 0.80 actually costs
+
+Holding FCP at 0.60 and TBT at 0.82, `0.80` requires the LCP score to reach
+~0.63, i.e. **LCP ≈ 3540 ms**. Allowing a realistic TBT of 0.95 and FCP of 0.65
+moves the requirement to **LCP ≈ 3700–3900 ms**. On the fitted line above that is
+**513–558 KiB** of boot payload: **−134 to −179 KiB from the current 692 KiB**.
+
+Single-change inventory with its measured ceiling (see `perf/BASELINE.md` for
+which of these were already tried and why they failed):
+
+| Candidate                      | Ceiling     | Notes                                                                                                                                                                       |
+| ------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vendor-motion`                | 30 KiB      | needs **every** home-closure consumer converted (7 dashboard components + shell + `ResponsiveAccordionTabs`); partial work is worth exactly 0 because the chunk is one unit |
+| `mms-i18n-en`                  | 30 KiB      | no generator exists for splitting the dictionary                                                                                                                            |
+| `tsRest` + `vendor-validation` | 60 + 26 KiB | `initTsRestReactQuery(rootContract)` walks all ~48 domains eagerly; a synchronous hook API cannot be made lazy per domain                                                   |
+| `vendor-ui` + `vendor-ui-form` | 31 + 10 KiB | radix split only pays if overlays leave the shell                                                                                                                           |
+| font                           | 29 KiB      | needs a narrower weight axis / subsetting toolchain                                                                                                                         |
+| `index.css`                    | 27 KiB      | already purged; 3343 rules, mostly `.dark` (224) + `@property` (93)                                                                                                         |
+
+No single remaining change exceeds ~30 KiB, and the largest (motion) is
+all-or-nothing across ~10 files. **Byte work alone cannot reach 0.80**; it has to
+be paired with a main-thread reduction for TBT.
+
+## 4. How to measure without lying to yourself
+
+- **One build, ≥3 runs, compare medians.** Same build produced
+  LCP 4544 / 4763 and TBT 188 / 255 on back-to-back runs; across the archive
+  FCP spans 2701–4126 and TBT 6–571 on near-identical payloads. Any single run
+  under ~±330 ms (LCP), ±350 ms (FCP) or ±90 ms (TBT) proves nothing.
+- **Build to an isolated `outDir` and serve it on its own port.** Concurrent
+  builds in this checkout overwrite `apps/tenant-web/dist`, and hashed chunk
+  names change under you mid-comparison. `vite build --outDir /tmp/lh/dist-x`
+  plus `node /tmp/lh/serve-h2.mjs /tmp/lh/dist-x 4182` keeps an A/B on one
+  build; session cookies are host-scoped, so `dq.localhost:4182` reuses them
+  (re-login once after switching port).
+- **Requests and bytes are the cheap early signal.** `totalByteWeight` from the
+  `diagnostics` audit tracks the closure reporter closely enough to predict LCP
+  to ±150 ms — use it to reject a build before spending runs on it.
+
+## 5. Round 9: the runtime-only ts-rest router (measured)
+
+The `tsRest` ceiling in §3 is now collected without moving any hook: the contracts
+barrel leaves the boot path because the clients only ever read a route's `method`,
+`path`, `response keys` and `contentType`. `packages/contracts` carries a generated
+projection (6.6 KiB brotli, 570 routes) and `@mms/fe-core/api/runtimeContract.ts`
+expands it back into the nested router; types still come from `RootContract`.
+See ADR-010 "Revisited 2026-12-10".
+
+Same harness, two builds, three runs each, medians:
+
+| Metric                | Before (692 KiB) | After (650 KiB) | Delta   |
+| --------------------- | ---------------- | --------------- | ------- |
+| performance           | 0.71             | 0.73            | +0.02   |
+| FCP                   | 3415 ms          | 3076 ms         | −339 ms |
+| LCP                   | 4625 ms          | 4478 ms         | −147 ms |
+| TBT                   | 241 ms           | 271 ms          | noise   |
+| SI                    | 3415 ms          | 3076 ms         | −339 ms |
+| transfer              | 692 KiB          | 650 KiB         | −42 KiB |
+| `tsRest-*.js`         | 60.0 KiB br      | 6.8 KiB br      | −53 KiB |
+| authenticated closure | 538 KB           | 498 KB          | −40 KB  |
+
+Two things this round establishes:
+
+1. **The byte→LCP slope is steeper per unit above the fold than §2's fit implied
+   for this range**: −42 KiB bought −147 ms here (≈3.5 ms/KiB), not 5.9. Using the
+   conservative slope, 0.80 still needs the budget down to ~455 KiB, i.e. another
+   **−195 KiB** — nothing left in §3 totals that.
+2. **Zod survives the fix** (26 KiB brotli) by a different route:
+   `AnalyticsHostScope → AnalyticsHostProvider → useDashboardConfig →
+dashboardPreferencesTypes`. Removing it means changing how persisted dashboard
+   preferences are validated, not how the client is built.
+
+## 6. TBT is one React task, not a floor
+
+The isolated runs disagree about almost everything except where TBT comes from.
+`long-tasks` for the Home route, both builds:
+
+| Run         | Long tasks (ms @ start, script)                                     | TBT |
+| ----------- | ------------------------------------------------------------------- | --- |
+| before (r8) | 252 @ 4350 `vendor-react` · 127 @ 3490 `vendor-query` · 135 @ 753 — | 241 |
+| after (r9)  | 273 @ 4203 `vendor-react` · 126 @ 3194 `vendor-query` · 69 @ 2253   | 271 |
+
+One `vendor-react` task at ~4.2 s accounts for ~220 ms of the blocking time, and it
+**ends at LCP** (`4203 + 273 = 4476`). So the dashboard's largest render commit is
+simultaneously the LCP paint and the TBT budget. Two consequences:
+
+1. **Splitting that commit is worth more than any remaining byte.** Halving it
+   would move TBT toward the 200 score-1.0 line (+0.30 weight × ~0.15) and pull
+   LCP in by the part painted later — together roughly +0.06 performance, which is
+   the only single change that still moves the needle toward 0.80.
+2. **Bytes do not explain TBT.** −42 KiB moved LCP by 147 ms and left TBT where it
+   was (241 → 271 is inside the ±90 ms noise). Optimise the commit, not the payload.
+
+`SI` stays pinned to `FCP` in every archived run, so the same render split also
+lifts FCP/SI (0.20 of weight combined) if it lets the H1 paint in the earlier commit.
+
+## 7. Round 10: split the dashboard render commit (measured)
+
+§6 predicted that splitting the ~4.2 s render commit was worth more than any
+remaining byte. It was: the dashboard body now mounts in nested
+`DeferredAfterPaint` stages (`@mms/ui/app/DeferredAfterPaint`) instead of sharing
+the commit that paints the greeting `<h1>`, the LCP candidate.
+
+Staging (each stage is its own task, one timer turn apart):
+
+1. **First commit** — page shell + `WelcomeBanner` (the `<h1>`) +
+   `SetupIncompleteCallout` + a metric-grid skeleton placeholder.
+2. **Stage 1** — the real metric cards replace the skeleton.
+3. **Stage 2** — the widget tiers (`LazyDeferredView` still owns the network
+   fetch, so this only moves the render).
+4. **Stage 3** — the lazily imported role panel.
+
+A/B measured on the same protected build, same harness, same tenant, three runs
+each (`:4184` control vs `:4186` staged). Medians:
+
+| Metric                      | r10 control | r12 staged | Δ         |
+| --------------------------- | ----------- | ---------- | --------- |
+| Performance score           | **0.74**    | **0.79**   | **+0.05** |
+| FCP                         | 3350 ms     | 2504 ms    | −846 ms   |
+| LCP                         | 4443 ms     | 4231 ms    | −212 ms   |
+| TBT                         | 234 ms      | 141 ms     | −93 ms    |
+| CLS                         | 0           | 0          | —         |
+| SI                          | 3350 ms     | 2504 ms    | −846 ms   |
+| Largest `vendor-react` task | 248 @ 4204  | 176 @ 4055 | −72 ms    |
+
+Single-run scores: control 0.75 / 0.73 / 0.74, staged 0.77 / 0.83 / 0.79 (best
+single run 0.83). Two things the model got right and one it did not:
+
+- **TBT is the commit.** Cutting 72 ms off the largest task cut TBT by 93 ms and
+  moved its score 0.87 → 0.95. Nothing else in the build changed.
+- **FCP rides the same commit.** The first paint was waiting on the dashboard
+  render, so a cheaper first commit moved FCP (and therefore SI, which mirrors it)
+  by 846 ms — far more than the LCP change.
+- **LCP moved least.** `LCP == TTI` in every staged run, i.e. the simulated LCP is
+  pinned to the end of the last long task, which is now the shell + route mount,
+  not the dashboard body. Further LCP requires splitting the app-shell commit, not
+  this one.
+
+CLS stayed at 0 with the skeleton placeholder, so the swap does not shift layout:
+the placeholder reuses `StatisticsGrid`'s own loading state plus the same 44 px
+`min-h-11` row the real "show all metrics" button occupies.
+
+## 8. Round 13: the Home dashboard was fetching the full 91 KiB i18n pack
+
+`TranslationContext` treats a miss as a hint to load the **full** English module
+pack:
+
+```ts
+if (text === key && !hasTranslationKey(key)) void ensureEnglishModulePack();
+```
+
+`hasTranslationKey` reads the merged cache, so the trigger is "this key is not in
+the core pack **and** not in the pack the current route preloaded". On `/` that
+pack is `appTranslationsEnDashboardModules` (703 keys). Five keys referenced by
+the **Home pinned-widget surface** were absent from it, so the first dashboard
+render that painted one of them pulled `mms-i18n-en-modules` — measured in the
+archived production payload as **91,394 B / 481,122 B raw, requested at
+3,256 ms**, i.e. right after the widgets mounted (`network-requests`,
+`total-byte-weight`, `network-dependency-tree-insight`).
+
+At the fitted 5.86 ms/KiB that is **~530 ms of simulated LCP** on the one route
+the goal is scored on. It is invisible in the local harness — the protected
+build never paints those strings, so `ensureEnglishModulePack()` never fires
+there (local boot 296 requests / 632 KiB vs the archived production 506 / 1,472).
+That asymmetry is why "reduce the boot closure" work had stopped paying: the
+biggest remaining production-only request was not in the closure at all.
+
+Fixed by adding the five keys to the dashboard pack and pinning the contract with
+`packages/modules/analytics/src/frontend/tenant/components/pinnedWidgets/homeSurfaceI18n.test.ts`,
+which scans the Home widget surface for literal `t("…")` keys and fails when one
+is missing from core ∪ dashboard:
+
+| Key                                       | Surface                                         |
+| ----------------------------------------- | ----------------------------------------------- |
+| `sessions.report.dashboardWidgetTitle`    | `SessionReportDashboardWidgets.tsx`             |
+| `sessions.report.dashboardWidgetSubtitle` | `SessionReportDashboardWidgets.tsx`             |
+| `contacts.gender.unspecified`             | `pinnedWidgets/widgetRecordDisplay.ts`          |
+| `hasanat.trash.deleteTitle`               | `pinnedWidgets/WidgetDrilldownModalRecords.tsx` |
+| `hasanat.trash.deleteConfirm`             | `pinnedWidgets/WidgetDrilldownModalRecords.tsx` |
+
+Cost: +1 KiB of dashboard pack (measured locally: 646,529 → 647,564 B) against
+91 KiB not fetched in production.
+
+Also landed in the same round, both measured as byte-neutral locally but
+required for the next byte push: the session-timeout dialog is now `React.lazy`
+(it was mounted with `open={false}` on every shell render, dragging the
+`@mms/ui` Modal stack into the boot chunk), and `vendor-ui` was split so
+`@radix-ui/react-dialog` + `alert-dialog` live in their own `vendor-ui-dialog`
+chunk instead of sharing one indivisible 31 KiB file with the always-on overlay
+primitives.
+
+### What 0.80 still costs on the protected harness
+
+Round-13 medians (`:4187`, 2 runs): score **0.78 / 0.79**, FCP 2,851 ms, LCP
+4,230 ms, TBT 166 ms, CLS 0, SI 2,851 ms — identical to r12 within noise, as
+expected for a production-only fix. Working the model backwards:
+
+- `LCP ≤ 4,135 ms` ⇒ score ≥ 0.795 ⇒ **−17 KiB**
+- `LCP ≤ 4,000 ms` ⇒ score ≈ 0.806 ⇒ **−40 KiB**
+- `LCP ≤ 3,900 ms` ⇒ score ≈ 0.812 ⇒ **−56 KiB**
+
+The only concentrated block of that size left in the shell closure is the
+overlay/forms vendor stack: `vendor-ui` 23 KiB + `vendor-ui-dialog` 9 KiB +
+`vendor-ui-form` 10 KiB, currently reachable from `ModuleHostScope` →
+`hooks/collections/users` → `RoleFormModal` → `FormModal` and from
+`TopBarActions` (popover / dropdown / avatar triggers). Removing it needs
+`ModuleHostScope` + `analyticsHostBindings`, which another session is editing;
+`TopBarActions` needs layout-stable placeholders to keep CLS at 0 (its widgets
+are what the mobile header paints). That is the next round's work, not a tweak.

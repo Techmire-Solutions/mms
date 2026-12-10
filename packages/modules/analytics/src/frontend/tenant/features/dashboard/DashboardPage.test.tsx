@@ -173,10 +173,33 @@ describe("DashboardPage metric-card mobile limit", () => {
   let container: HTMLDivElement;
   let root: Root;
 
-  const render = () =>
-    act(() => {
+  const flushDeferral = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+  // The page defers its heavy body in three nested stages (metric grid → widget
+  // tiers → role panel), one task per stage, so a settled tree needs three
+  // timer turns after the first commit.
+  const settle = async (): Promise<void> => {
+    await flushDeferral();
+    await flushDeferral();
+    await flushDeferral();
+  };
+
+  const render = async (): Promise<void> => {
+    await act(async () => {
       root.render(<DashboardPage />);
     });
+    await settle();
+  };
+
+  /** First commit only — what the browser paints before any deferred stage runs. */
+  const renderFirstCommit = async (): Promise<void> => {
+    await act(async () => {
+      root.render(<DashboardPage />);
+    });
+  };
 
   beforeEach(() => {
     state.statItems = [];
@@ -193,47 +216,47 @@ describe("DashboardPage metric-card mobile limit", () => {
     container.remove();
   });
 
-  it("caps mobile metric cards at four", () => {
+  it("caps mobile metric cards at four", async () => {
     state.visibleCards = [1, 2, 3, 4, 5, 6].map((n) => metricCard(`card-${n}`));
-    render();
+    await render();
 
     const grid = container.querySelector("[data-testid='statistics-grid']") as HTMLElement;
     expect(grid.dataset.count).toBe("4");
     expect(state.statItems).toHaveLength(4);
   });
 
-  it("renders every card on desktop", () => {
+  it("renders every card on desktop", async () => {
     state.isDesktop = true;
     state.visibleCards = [1, 2, 3, 4, 5, 6].map((n) => metricCard(`card-${n}`));
-    render();
+    await render();
 
     const grid = container.querySelector("[data-testid='statistics-grid']") as HTMLElement;
     expect(grid.dataset.count).toBe("6");
   });
 
-  it("shows every card on mobile when the show-all disclosure is expanded", () => {
+  it("shows every card on mobile when the show-all disclosure is expanded", async () => {
     state.showAllMetrics = true;
     state.visibleCards = [1, 2, 3, 4, 5, 6].map((n) => metricCard(`card-${n}`));
-    render();
+    await render();
 
     const grid = container.querySelector("[data-testid='statistics-grid']") as HTMLElement;
     expect(grid.dataset.count).toBe("6");
   });
 
-  it("only offers the show-more toggle on mobile with more than four cards", () => {
+  it("only offers the show-more toggle on mobile with more than four cards", async () => {
     state.visibleCards = [1, 2, 3, 4, 5].map((n) => metricCard(`card-${n}`));
-    render();
+    await render();
     expect(container.textContent).toContain("dashboard.showAllMetrics");
 
     state.visibleCards = [1, 2, 3].map((n) => metricCard(`card-${n}`));
-    render();
+    await render();
     expect(container.textContent).not.toContain("dashboard.showAllMetrics");
   });
 
-  it("disables entrance animations under reduced motion", () => {
+  it("disables entrance animations under reduced motion", async () => {
     state.reducedMotion = true;
     state.visibleCards = [1, 2].map((n) => metricCard(`card-${n}`));
-    render();
+    await render();
 
     const motionDivs = container.querySelectorAll("[data-motion-div]");
     expect(motionDivs.length).toBeGreaterThan(0);
@@ -242,18 +265,53 @@ describe("DashboardPage metric-card mobile limit", () => {
     }
   });
 
-  it("animates entrances when motion is allowed", () => {
+  it("paints above-the-fold content on the first commit, with no opacity entrance", async () => {
     state.reducedMotion = false;
-    state.visibleCards = [1].map((n) => metricCard(`card-${n}`));
-    render();
+    state.visibleCards = [1, 2].map((n) => metricCard(`card-${n}`));
+    await renderFirstCommit();
 
-    const animated = [...container.querySelectorAll("[data-motion-div]")].filter(
-      (el) => (el as HTMLElement).dataset.initial === "animated",
-    );
-    expect(animated.length).toBeGreaterThan(0);
+    // The greeting and the setup callout carry the dashboard's Largest Contentful
+    // Paint candidate. Wrapping either in a motion element that starts at
+    // `opacity: 0` hides the content until the animation runs, which pushes LCP out
+    // by the animation duration. Lock the first-commit paint so a future entrance
+    // animation cannot reintroduce it.
+    for (const selector of ["[data-welcome]", "[data-setup]"]) {
+      const target = container.querySelector(selector);
+      expect(target, `${selector} should render on the first commit`).not.toBeNull();
+      for (let node = target as HTMLElement | null; node; node = node.parentElement) {
+        expect((node as HTMLElement).dataset.initial).not.toBe("animated");
+      }
+    }
+
+    // The metric grid must NOT be part of that first commit: a React commit is
+    // atomic, so rendering the cards there delays the greeting's paint (measured
+    // as ~200 ms of simulated LCP plus TBT on the tenant dashboard).
+    const firstCommitGrid = container.querySelector("[data-testid='statistics-grid']");
+    expect(firstCommitGrid?.getAttribute("data-count")).toBe("0");
+    expect(state.statItems).toHaveLength(0);
   });
 
-  it("gates aggregateWidgets on isConfigReady so placeholder widgets do not trigger early fetches", () => {
+  it("mounts the metric grid and widget tiers in follow-up tasks", async () => {
+    state.visibleCards = [1, 2].map((n) => metricCard(`card-${n}`));
+    await renderFirstCommit();
+
+    expect(container.querySelector("[data-widgets]")).toBeNull();
+
+    await flushDeferral();
+
+    // Stage 1 lands: the real cards replace the skeleton placeholder.
+    const grid = container.querySelector("[data-testid='statistics-grid']");
+    expect(grid?.getAttribute("data-count")).toBe("2");
+    // Stage 2 (widget tiers) is still pending.
+    expect(container.querySelector("[data-widgets]")).toBeNull();
+
+    await settle();
+
+    expect(container.querySelector("[data-widgets]")).not.toBeNull();
+    expect(container.querySelector("[data-role-panel]")).not.toBeNull();
+  });
+
+  it("gates aggregateWidgets on isConfigReady so placeholder widgets do not trigger early fetches", async () => {
     state.customWidgets = [
       {
         id: "seed-1",
@@ -267,11 +325,11 @@ describe("DashboardPage metric-card mobile limit", () => {
       },
     ];
     state.isConfigReady = false;
-    render();
+    await render();
     expect(state.aggregateWidgets.length).toBe(0);
 
     state.isConfigReady = true;
-    render();
+    await render();
     expect(state.aggregateWidgets.length).toBe(1);
     state.customWidgets = [];
   });

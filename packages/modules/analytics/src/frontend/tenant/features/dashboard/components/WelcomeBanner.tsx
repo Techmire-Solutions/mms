@@ -1,9 +1,7 @@
 import React from "react";
-import { m } from "framer-motion";
 import { formatDayName, formatLongDate, formatHijriDate } from "@mms/contracts";
 import { useAuth } from "@mms/fe-core/auth/AuthContext";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { useReducedMotion } from "@mms/fe-core/tenant";
 import { SectionLabel } from "@mms/ui";
 import {
   DASHBOARD_ROLE_GREETING_KEYS,
@@ -34,7 +32,6 @@ export function WelcomeBanner({
 }: WelcomeBannerProps): React.JSX.Element {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const reducedMotion = useReducedMotion();
 
   const now = new Date();
   const dayName = formatDayName(now);
@@ -50,12 +47,13 @@ export function WelcomeBanner({
   );
 
   return (
-    <m.header
+    <header
       // Content header: the global print rule only hides chrome headers.
       data-print-header
-      initial={reducedMotion ? false : { opacity: 0, y: -8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
+      // Painted on the first commit. An `initial={{ opacity: 0 }}` entrance hides
+      // the greeting until the animation starts, which delays Largest Contentful
+      // Paint by the animation duration — measured as ~400 ms of simulated LCP on
+      // the dashboard (perf/BASELINE.md). Above-the-fold content never animates in.
       className="relative overflow-hidden rounded-2xl border border-foreground/10 bg-card p-4 md:p-5 text-card-foreground shadow-xs print:bg-none print:border print:border-border print:shadow-none print:p-4"
     >
       <div className="relative z-elevated flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
@@ -110,7 +108,7 @@ export function WelcomeBanner({
           ) : null}
         </div>
       </div>
-    </m.header>
+    </header>
   );
 }
 

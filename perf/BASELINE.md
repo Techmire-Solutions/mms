@@ -359,12 +359,56 @@ genuinely cross modules:
    in both graphs. `faculty` stays route-scoped: none of its analytics-bound hooks read the faculty
    host.
 
+### Measured dead ends (2026-12-10, round 6)
+
+The next lever looked like the `@mms/contracts` surface, so it was measured before being built. None
+of the three candidates pays off as-is; the numbers below are what a future attempt has to beat.
+
+| Candidate                                                                      | Measured effect                                                                                                                    | Verdict                                                                                                                     |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Contract-client split (bind a 20-domain boot router)                           | `tsRest` chunk 60.1 KiB → 40.7 KiB, but shell closure only 540 → 522 KiB and Home 462 → 443 KiB                                    | Not viable alone: boot code imports the `@mms/contracts` root index for manifests, which still pulls every domain contract. |
+| Contract-client split, 8-domain boot router                                    | `tsRest` chunk 60.1 KiB → 5.8 KiB (ts-rest runtime only, all contract data gone)                                                   | This is the ceiling — ~54 KiB — but only reachable after the boot path stops importing `@mms/contracts` root.               |
+| Defer `bindAnalyticsHost()` to an effect (removes `bindings` from the closure) | Home closure 462 → 415 KiB, but the dashboard never paints (`NO_FCP`): widget/report surfaces read the host registry during render | Not viable; the binding is a synchronous pre-render prerequisite.                                                           |
+| Convert the layout's own `framer-motion` animations to CSS (no other change)   | Shell 540 KiB and Home 462 KiB **unchanged**; `vendor-motion` still reachable                                                      | Insufficient: `@mms/ui` `Modal`, `ModuleScaffold` and `ModuleTierPage` keep the chunk in the shell closure.                 |
+
+Interaction of the first two rows: the block is the root barrel, not the client. Landing the split
+means first giving the boot path barrel-free `@mms/contracts` subpath imports (manifests, settings
+defaults, formatting helpers), and only then a small boot router — otherwise the remaining domains
+keep riding along and the win stays at ~19 KiB. The `vendor-motion` row closes the same way: the
+chunk leaves only once the shared primitives it is attached to stop importing it.
+
 Reproduce the build-side numbers:
 
 ```bash
 pnpm --filter mms-tenant-web build
 node scripts/report-boot-closure.mjs   # entry shell / authenticated shell / Home dashboard closures
 ```
+
+### First-commit paint on the dashboard (2026-12-10, round 7)
+
+The dashboard's above-the-fold content — the greeting header, the setup callout and every metric card —
+was wrapped in `framer-motion` entrance animations that start at `opacity: 0`. The browser does not
+report a Largest Contentful Paint for content that is not yet visible, so the dashboard's LCP was
+recorded **after** the fade-in finished, not when the DOM committed. The callout's body paragraph is
+the current LCP element (it is the largest text block above the fold on a 412 px viewport), which made
+this measurable: removing the three entrance animations moved **observed LCP from 866 ms to 563–595 ms**
+over three runs (observed FCP unchanged at ~210 ms, element render delay 861 → 590 ms).
+
+The simulated score did **not** move with it — the same 0.69–0.76 band, median 0.72 both before and
+after. That is the model, not the change: `lighthouse --throttling-method=simulate` re-derives LCP from
+the lantern graph, which charges every request that finished before the observed LCP at ~5.4 ms/KiB and
+barely looks at the observed render delay. Two consequences worth carrying forward:
+
+1. **Read the harness as a byte model.** Cutting observed render delay / CPU work improves real-user
+   paint but will not move the simulated score; only fewer eager KiB (or fewer requests on the critical
+   path) will.
+2. **A single run is not a measurement.** The same build scored 0.76, 0.70 and 0.69 on three consecutive
+   runs (TBT 184 / 310 / 299 ms, FCP 2927 / 3002 / 3377 ms). Compare the median of at least three runs
+   per side before claiming a delta, and treat any single-run difference below ~0.05 as noise.
+
+The change still lands because it is free and correct for real users: entrance animations belong on
+interactive surfaces, never on the content that defines LCP. What remains for the score is the same
+byte budget computed above — about **90 KiB** off the eager payload to reach ~600 KiB.
 
 ## Budget policy
 

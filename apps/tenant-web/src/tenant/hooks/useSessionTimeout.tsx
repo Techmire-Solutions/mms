@@ -7,8 +7,19 @@ import {
 import { useAuth } from "@mms/fe-core/auth/AuthContext";
 import { useGlobalSettings } from "@/tenant/hooks/useGlobalSettings";
 import { useIdleTimer } from "@mms/fe-core/hooks/useIdleTimer";
-import { SessionTimeoutModal } from "@mms/fe-core/components/SessionTimeoutModal";
 import { notify } from "@mms/fe-core/notify";
+
+/**
+ * The warning dialog is interaction-only: it never paints during boot and only
+ * mounts once the idle window actually enters its warning phase. Loading the
+ * `@mms/ui` modal stack through `React.lazy` keeps the dialog/alert-dialog
+ * primitives out of the app shell's first-paint closure.
+ */
+const LazySessionTimeoutModal = React.lazy(() =>
+  import("@mms/fe-core/components/SessionTimeoutModal").then((m) => ({
+    default: m.SessionTimeoutModal,
+  })),
+);
 
 /**
  * Dynamic inactivity timeout for tenant sessions.
@@ -46,13 +57,17 @@ export function useSessionTimeout(): React.JSX.Element | null {
     );
   };
 
+  if (!isWarning) return null;
+
   return (
-    <SessionTimeoutModal
-      open={isWarning}
-      remainingMs={remainingMs}
-      onExtend={handleExtend}
-      onSignOut={handleTimeout}
-      busy={isExtendingSession}
-    />
+    <React.Suspense fallback={null}>
+      <LazySessionTimeoutModal
+        open
+        remainingMs={remainingMs}
+        onExtend={handleExtend}
+        onSignOut={handleTimeout}
+        busy={isExtendingSession}
+      />
+    </React.Suspense>
   );
 }
