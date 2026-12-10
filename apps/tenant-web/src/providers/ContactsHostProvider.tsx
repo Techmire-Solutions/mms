@@ -5,7 +5,7 @@ import { useModulePermissions, usePermissions } from "@/tenant/hooks/usePermissi
 import { useModuleTierPageNav } from "@/tenant/hooks/useModuleTierPageNav";
 import { useMessageComposerState } from "@/hooks/useMessageComposerState";
 import { ModuleTierPage } from "@/components/app/ModuleTierPage";
-import TenantMessageComposer from "@/tenant/components/messaging/TenantMessageComposer";
+import { LazyTenantMessageComposer as TenantMessageComposer } from "@/providers/LazyTenantMessageComposer";
 import { ModuleReportsTier } from "@/tenant/components/lazyModuleReports";
 import {
   useContactMutations,

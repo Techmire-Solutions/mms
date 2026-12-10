@@ -87,6 +87,7 @@ function main() {
   const sizeOf = (file) => compressedSize(distDir, file);
   const routes = [
     { label: "entry shell (index.html)", roots: ["index.html"] },
+    { label: "authenticated shell", roots: ["src/tenant/components/layout/AppLayout.tsx"] },
     { label: "home dashboard", roots: TENANT_HOME_ROOTS },
   ];
 

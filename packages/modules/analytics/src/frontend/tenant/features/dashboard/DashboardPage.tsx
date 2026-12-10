@@ -2,8 +2,7 @@ import React from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { Settings, Printer } from "lucide-react";
 import { StatisticsGrid } from "./components/StatisticsGrid";
-import { DashboardRolePanel } from "./components/DashboardRolePanel";
-import { DashboardCustomizePanel } from "./components/DashboardCustomizePanel";
+import { ReportTierGate } from "../../host/ReportTierGate";
 import { DashboardMetricsAlert } from "./components/DashboardMetricsAlert";
 import { WelcomeBanner } from "./components/WelcomeBanner";
 import { SetupIncompleteCallout } from "./components/SetupIncompleteCallout";
@@ -21,6 +20,12 @@ import { useReducedMotion } from "@mms/fe-core/tenant";
 import { MEDIA_LG_UP } from "@mms/fe-core/tenant";
 import { splitDashboardWidgets } from "@mms/mod-analytics/frontend/tenant/lib/dashboardWidgetLayout";
 import { selectAggregateWidgets } from "../../lib/dashboardCollections";
+
+// Report-tier sections. They need the report bindings (module collection hooks,
+// widget registry) and are below the fold, so they load on demand instead of
+// joining the dashboard's first paint.
+const DashboardRolePanel = React.lazy(() => import("./components/DashboardRolePanel"));
+const DashboardCustomizePanel = React.lazy(() => import("./components/DashboardCustomizePanel"));
 
 export function DashboardPage() {
   const {
@@ -149,29 +154,31 @@ export function DashboardPage() {
             transition={reducedMotion ? { duration: 0 } : undefined}
             className="overflow-hidden mb-2 print:hidden"
           >
-            <DashboardCustomizePanel
-              can={can}
-              customWidgets={customWidgets}
-              disabledCardIds={disabledCardIds}
-              lowAttendanceThreshold={lowAttendanceThreshold}
-              urgentAttendanceThreshold={urgentAttendanceThreshold}
-              onUpdateThreshold={handleUpdateThreshold}
-              toggleCardVisibility={toggleCardVisibility}
-              dashboardMetricCards={dashboardMetricCards}
-              selectedDashboardCardCount={selectedDashboardCardCount}
-              pinnedDashboardWidgetCount={pinnedDashboardWidgetCount}
-              isWidgetBuilderOpen={isWidgetBuilderOpen}
-              editingWidget={editingWidget}
-              widgetBuilderType={widgetBuilderType}
-              onCloseBuilder={closeBuilder}
-              onSaveWidget={handleSaveWidget}
-              onEditWidget={handleEditWidget}
-              onDeleteWidget={handleDeleteWidget}
-              onToggleWidgetPin={toggleWidgetPin}
-              onOpenWidgetBuilder={openWidgetBuilder}
-              onReorderWidgets={handleReorderWidgets}
-              onDone={() => setIsEditMode(false)}
-            />
+            <React.Suspense fallback={null}>
+              <DashboardCustomizePanel
+                can={can}
+                customWidgets={customWidgets}
+                disabledCardIds={disabledCardIds}
+                lowAttendanceThreshold={lowAttendanceThreshold}
+                urgentAttendanceThreshold={urgentAttendanceThreshold}
+                onUpdateThreshold={handleUpdateThreshold}
+                toggleCardVisibility={toggleCardVisibility}
+                dashboardMetricCards={dashboardMetricCards}
+                selectedDashboardCardCount={selectedDashboardCardCount}
+                pinnedDashboardWidgetCount={pinnedDashboardWidgetCount}
+                isWidgetBuilderOpen={isWidgetBuilderOpen}
+                editingWidget={editingWidget}
+                widgetBuilderType={widgetBuilderType}
+                onCloseBuilder={closeBuilder}
+                onSaveWidget={handleSaveWidget}
+                onEditWidget={handleEditWidget}
+                onDeleteWidget={handleDeleteWidget}
+                onToggleWidgetPin={toggleWidgetPin}
+                onOpenWidgetBuilder={openWidgetBuilder}
+                onReorderWidgets={handleReorderWidgets}
+                onDone={() => setIsEditMode(false)}
+              />
+            </React.Suspense>
           </m.div>
         )}
       </AnimatePresence>
@@ -227,17 +234,19 @@ export function DashboardPage() {
       </AnimatePresence>
 
       <ErrorBoundary>
-        <LazyDeferredView minHeight={280}>
-          <DashboardWidgets
-            widgets={primaryWidgets}
-            aggregateWidgets={aggregateWidgets}
-            onUnpin={handleUnpinWidget}
-            isEditMode={isEditMode}
-            onEditWidget={handleEditWidget}
-            onDeleteWidget={handleDeleteWidget}
-            showHeader={primaryWidgets.length > 0}
-            hasOverdueObligations={hasOverdueObligations}
-          />
+        <LazyDeferredView minHeight={280} rootMargin="0px" threshold={0.2}>
+          <ReportTierGate fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}>
+            <DashboardWidgets
+              widgets={primaryWidgets}
+              aggregateWidgets={aggregateWidgets}
+              onUnpin={handleUnpinWidget}
+              isEditMode={isEditMode}
+              onEditWidget={handleEditWidget}
+              onDeleteWidget={handleDeleteWidget}
+              showHeader={primaryWidgets.length > 0}
+              hasOverdueObligations={hasOverdueObligations}
+            />
+          </ReportTierGate>
         </LazyDeferredView>
         {secondaryWidgets.length > 0 ? (
           // Desktop used to expand every secondary insight by default, which made
@@ -252,15 +261,17 @@ export function DashboardPage() {
             />
             {showInsights ? (
               <LazyDeferredView minHeight={280}>
-                <DashboardWidgets
-                  widgets={secondaryWidgets}
-                  aggregateWidgets={aggregateWidgets}
-                  onUnpin={handleUnpinWidget}
-                  isEditMode={isEditMode}
-                  onEditWidget={handleEditWidget}
-                  onDeleteWidget={handleDeleteWidget}
-                  showHeader={false}
-                />
+                <ReportTierGate fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}>
+                  <DashboardWidgets
+                    widgets={secondaryWidgets}
+                    aggregateWidgets={aggregateWidgets}
+                    onUnpin={handleUnpinWidget}
+                    isEditMode={isEditMode}
+                    onEditWidget={handleEditWidget}
+                    onDeleteWidget={handleDeleteWidget}
+                    showHeader={false}
+                  />
+                </ReportTierGate>
               </LazyDeferredView>
             ) : null}
           </div>
@@ -276,7 +287,9 @@ export function DashboardPage() {
           transition={reducedMotion ? { duration: 0 } : { duration: 0.3 }}
         >
           <ErrorBoundary>
-            <DashboardRolePanel dashboardRole={dashboardRole} notifications={notifications} />
+            <React.Suspense fallback={null}>
+              <DashboardRolePanel dashboardRole={dashboardRole} notifications={notifications} />
+            </React.Suspense>
           </ErrorBoundary>
         </m.div>
       </AnimatePresence>

@@ -10,7 +10,7 @@ import { useWorkspaceToday } from "@/hooks/useWorkspaceToday";
 import { useSessionsCollection } from "@/tenant/hooks/collections/sessions";
 import { useModuleSettingsEditor } from "@/tenant/hooks/useModuleSettingsEditor";
 import { ModuleReportsTier } from "@/tenant/components/lazyModuleReports";
-import TenantMessageComposer from "@/tenant/components/messaging/TenantMessageComposer";
+import { LazyTenantMessageComposer as TenantMessageComposer } from "@/providers/LazyTenantMessageComposer";
 import { UserActorSelect } from "@/tenant/components/selectors/UserActorSelect";
 import { RegistryPersonSelect } from "@/tenant/components/selectors/RegistryPersonSelect";
 import {

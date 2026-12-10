@@ -1,5 +1,4 @@
 import React from "react";
-import "@/lib/print/registerPrintBranding";
 import { ContactsHostBridge } from "@/providers/ContactsHostProvider";
 import { HasanatHostBridge } from "@/providers/HasanatHostProvider";
 import { FacultyHostBridge } from "@/providers/FacultyHostProvider";
@@ -19,16 +18,14 @@ import { ExaminationsHostBridge } from "@/providers/ExaminationsHostProvider";
 import { AccountingHostBridge } from "@/providers/AccountingHostProvider";
 
 /**
- * Composes the vertical-module host bridges inside the lazy authenticated shell
- * (`AppLayout`) so every module route has its host configured without bloating
- * the public entry bundle.
+ * Test-only exhaustive composition of every module host bridge.
  *
- * The analytics host is intentionally NOT mounted here: it binds the dashboard
- * widget registry, report adapters and chart primitives, which are only needed
- * by the Home dashboard and by Reports tabs. `AnalyticsHostScope` mounts it at
- * those call sites instead, keeping the report/chart graph off every other page.
+ * Production mounts a single bridge per route (`ModuleHostScope`), which is the
+ * whole point of the split. Tests still need every bridge mounted at once to
+ * prove each one delegates to the real app hooks, and to render pages from every
+ * module under production mode. Never import this from application code.
  */
-export function TenantModuleHostBridges({
+export function AllModuleHostBridges({
   children,
 }: {
   children: React.ReactNode;

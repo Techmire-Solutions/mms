@@ -31,7 +31,7 @@ import {
   ModuleReportsTier,
   ReportChartCard,
 } from "@/tenant/components/lazyModuleReports";
-import TenantMessageComposer from "@/tenant/components/messaging/TenantMessageComposer";
+import { LazyTenantMessageComposer as TenantMessageComposer } from "@/providers/LazyTenantMessageComposer";
 import { WorkBatchTable } from "@mms/fe-core/components/WorkBatchTable";
 
 /** Binds the app's RBAC, config, collections, calendar and overlays into the attendance module host. */

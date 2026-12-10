@@ -17,7 +17,7 @@ import * as contacts from "@/tenant/hooks/collections/contacts";
 import ContactPicker from "@/components/contactLink/ContactPicker";
 import { ModuleTierPage } from "@/components/app/ModuleTierPage";
 import { ModuleReports, KPISummary } from "@/tenant/components/lazyModuleReports";
-import TenantMessageComposer from "@/tenant/components/messaging/TenantMessageComposer";
+import { LazyTenantMessageComposer as TenantMessageComposer } from "@/providers/LazyTenantMessageComposer";
 
 configureFacultyUsersInvalidator(users.invalidateUsersQueries);
 

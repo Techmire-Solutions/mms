@@ -1,22 +1,5 @@
 import { useCallback, useMemo } from "react";
-import type { CustomWidget } from "@mms/mod-analytics/frontend/tenant/lib/pinnedWidgetTypes";
-import type { DashboardRole } from "../../../lib/dashboardRole";
-import { useStudentsMetrics, useStudentsWidgetAggregates } from "../../../host/collections";
-import { useFacultyMetrics, useFacultyWidgetAggregates } from "../../../host/collections";
-import { useContactsMetrics, useContactsWidgetAggregates } from "../../../host/collections";
-import { useSessionsMetrics, useSessionsWidgetAggregates } from "../../../host/collections";
-import { useAttendanceMetrics } from "../../../host/collections";
-import { useFinanceMetrics, useFinanceWidgetAggregates } from "../../../host/collections";
-import { useHasanatMetrics } from "../../../host/collections";
-import { useQuestionBankMetrics } from "../../../host/collections";
-import { useAccountingMetrics } from "../../../host/collections";
-// Own module (not `useDashboardSetupConfig`) — the summary hook is independent of the
-// preferences/widgets config, and importing it from the barrel would close a cycle
-// through `collections/dashboard`.
 import { useDashboardSummaryQuery } from "./useDashboardSummaryQuery";
-import { resolveDashboardMetricSources } from "./dashboardMetricSources";
-import { selectAggregateWidgets } from "../../../lib/dashboardCollections";
-
 import {
   todayISO,
   type StudentsCommandMetricsSnapshot,
@@ -28,7 +11,6 @@ import {
   type HasanatCommandMetricsSnapshot,
   type QuestionBankCommandMetricsSnapshot,
   type AccountingCommandMetricsSnapshot,
-  type Permission,
 } from "@mms/contracts";
 
 export interface DashboardCollectionData {
@@ -51,7 +33,7 @@ export interface DashboardCollectionData {
   questionBankMetrics?: QuestionBankCommandMetricsSnapshot;
   accountingMetrics?: AccountingCommandMetricsSnapshot;
   isLoading?: boolean;
-  /** The composite summary request failed (individual fallbacks may still resolve). */
+  /** The composite summary request failed; the dashboard shows a retry affordance. */
   summaryError?: boolean;
   /** Re-runs the composite summary request. */
   retrySummary?: () => void;
@@ -60,71 +42,32 @@ export interface DashboardCollectionData {
 /** Data shape consumed by the card/trend builders (kept named for test fixtures). */
 export type DashboardData = DashboardCollectionData;
 
-/** Loads server metrics for dashboard cards — no full collection dumps for KPI values. */
-export function useDashboardData(
-  widgets: CustomWidget[],
-  dashboardRole: DashboardRole,
-  enabledModules?: Record<string, boolean | undefined>,
-  can?: (permission: Permission) => boolean,
-): DashboardCollectionData {
-  const sources = useMemo(
-    () => resolveDashboardMetricSources({ widgets, dashboardRole, enabledModules, can }),
-    [widgets, dashboardRole, enabledModules, can],
-  );
-  // One canonical list per render: every aggregate caller must pass the same set,
-  // or the content-keyed queries fan out into one request per surface.
-  const aggregateWidgets = useMemo(() => selectAggregateWidgets(widgets), [widgets]);
-
-  useContactsWidgetAggregates(aggregateWidgets, { enabled: sources.contacts });
-  useStudentsWidgetAggregates(aggregateWidgets, { enabled: sources.students });
-  useFacultyWidgetAggregates(aggregateWidgets, { enabled: sources.faculty });
-  useSessionsWidgetAggregates(aggregateWidgets, { enabled: sources.sessions });
-  useFinanceWidgetAggregates(aggregateWidgets, { enabled: sources.finance });
-
-  // One date per render: the summary and attendance keys must never straddle
-  // midnight and point at two different days within the same render pass.
+/**
+ * Loads dashboard KPI values from the composite `/api/dashboard/summary` request.
+ *
+ * The summary is the single source of truth: `DASHBOARD_SUMMARY_SECTIONS` covers
+ * every domain the dashboard can show, and the server already intersects the
+ * requested sections with the caller's readable ones. The per-module metric
+ * hooks this hook used to fall back to are therefore dead weight on the boot
+ * path — they pulled every module's collection graph (thousands of modules,
+ * ~70 KiB Brotli and ~100 requests) into the dashboard's initial closure while
+ * only ever running after the summary had already failed. A failed summary now
+ * surfaces a retry action instead of a second, slower data path.
+ */
+export function useDashboardData(): DashboardCollectionData {
+  // One date per render: the summary key must never straddle midnight.
   const today = todayISO();
   const { summary, isLoading, isPending, isError, refetch } = useDashboardSummaryQuery(today);
-  const summaryInFlight = isLoading || isPending;
-  const canFallback = !summaryInFlight;
 
-  const { data: individualStudentMetrics } = useStudentsMetrics({
-    enabled: sources.students && canFallback && !summary?.students,
-  });
-  const { data: individualFacultyMetrics } = useFacultyMetrics({
-    enabled: sources.faculty && canFallback && !summary?.faculty,
-  });
-  const { data: individualContactMetrics } = useContactsMetrics({
-    enabled: sources.contacts && canFallback && !summary?.contacts,
-  });
-  const { data: individualSessionsMetrics } = useSessionsMetrics({
-    enabled: sources.sessions && canFallback && !summary?.sessions,
-  });
-  const { data: individualAttendanceMetrics } = useAttendanceMetrics(today, {
-    enabled: sources.attendance && canFallback && !summary?.attendance,
-  });
-  const { data: individualFinanceMetrics } = useFinanceMetrics({
-    enabled: sources.finance && canFallback && !summary?.finance,
-  });
-  const { data: individualHasanatMetrics } = useHasanatMetrics({
-    enabled: sources.hasanat && canFallback && !summary?.hasanat,
-  });
-  const { data: individualQuestionBankMetrics } = useQuestionBankMetrics({
-    enabled: sources.questionBank && canFallback && !summary?.questionBank,
-  });
-  const { data: individualAccountingMetrics } = useAccountingMetrics({
-    enabled: sources.accounting && canFallback && !summary?.accounting,
-  });
-
-  const studentMetrics = summary?.students ?? individualStudentMetrics;
-  const facultyMetrics = summary?.faculty ?? individualFacultyMetrics;
-  const contactMetrics = summary?.contacts ?? individualContactMetrics;
-  const sessionsMetrics = summary?.sessions ?? individualSessionsMetrics;
-  const attendanceMetrics = summary?.attendance ?? individualAttendanceMetrics;
-  const financeMetrics = summary?.finance ?? individualFinanceMetrics;
-  const hasanatMetrics = summary?.hasanat ?? individualHasanatMetrics;
-  const questionBankMetrics = summary?.questionBank ?? individualQuestionBankMetrics;
-  const accountingMetrics = summary?.accounting ?? individualAccountingMetrics;
+  const studentMetrics = summary?.students;
+  const facultyMetrics = summary?.faculty;
+  const contactMetrics = summary?.contacts;
+  const sessionsMetrics = summary?.sessions;
+  const attendanceMetrics = summary?.attendance;
+  const financeMetrics = summary?.finance;
+  const hasanatMetrics = summary?.hasanat;
+  const questionBankMetrics = summary?.questionBank;
+  const accountingMetrics = summary?.accounting;
 
   const retrySummary = useCallback(() => void refetch(), [refetch]);
 

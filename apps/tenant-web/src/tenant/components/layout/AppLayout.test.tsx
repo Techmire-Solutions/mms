@@ -65,8 +65,9 @@ vi.mock("@mms/fe-core/components/MotionPreferences", () => ({
   MotionPreferences: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-vi.mock("@/providers/TenantModuleHostBridges", () => ({
-  TenantModuleHostBridges: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+vi.mock("@/providers/ModuleHostScope", () => ({
+  GlobalHostScope: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  ModuleHostScope: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
 vi.mock("@mms/mod-contacts/frontend/tenant/components/ContactConfigContext", () => ({

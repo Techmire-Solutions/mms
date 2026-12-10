@@ -3,8 +3,8 @@ import React, { Suspense, lazy, type ComponentType } from "react";
 /**
  * Lazy binding surface for the shared Reports tier.
  *
- * The authenticated shell (`TenantModuleHostBridges`) configures every module
- * host with these components, but they are only rendered when a Reports tab is
+ * The authenticated shell (`ModuleHostScope`) configures the active module host
+ * with these components, but they are only rendered when a Reports tab is
  * opened. Statically importing them put the analytics report registry, chart
  * runtime and report grids in the shell closure for every page. Each export
  * below keeps the same component contract while loading its chunk on demand.
@@ -17,13 +17,14 @@ function reportsFallback(): React.JSX.Element {
 }
 
 /**
- * The Reports surface consumes the analytics host (widget registry, chart
- * primitives, report adapters). Load that scope with the report chunk rather
- * than at the shell root, so ordinary module pages never pay for it.
+ * The Reports surface consumes the full analytics host (collection hooks,
+ * widget registry, chart primitives, report adapters). `ReportAnalyticsHostScope`
+ * installs those bindings with the report chunk, so neither the shell nor the
+ * Home dashboard ever pays for report-only code.
  */
 const AnalyticsHostScope = lazy(() =>
-  import("@/providers/AnalyticsHostScope").then((m) => ({
-    default: m.AnalyticsHostScope,
+  import("@/providers/ReportAnalyticsHostScope").then((m) => ({
+    default: m.ReportAnalyticsHostScope,
   })),
 );
 

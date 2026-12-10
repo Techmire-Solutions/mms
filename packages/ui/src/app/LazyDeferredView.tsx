@@ -4,6 +4,12 @@ interface LazyDeferredViewProps {
   children: React.ReactNode;
   fallback?: React.ReactNode;
   rootMargin?: string;
+  /**
+   * Fraction of the container that must be visible before mounting. A value
+   * above 0 keeps a section that only grazes the fold out of the first paint,
+   * so its chunk is not requested until the reader actually reaches it.
+   */
+  threshold?: number;
   minHeight?: number | string;
   className?: string;
 }
@@ -16,6 +22,7 @@ export function LazyDeferredView({
   children,
   fallback = null,
   rootMargin = "250px 0px",
+  threshold = 0,
   minHeight,
   className,
 }: LazyDeferredViewProps): React.JSX.Element {
@@ -35,7 +42,7 @@ export function LazyDeferredView({
           observer.disconnect();
         }
       },
-      { rootMargin },
+      { rootMargin, threshold },
     );
 
     const element = containerRef.current;
@@ -46,7 +53,7 @@ export function LazyDeferredView({
     return () => {
       observer.disconnect();
     };
-  }, [isVisible, rootMargin]);
+  }, [isVisible, rootMargin, threshold]);
 
   return (
     <div

@@ -9,11 +9,20 @@ export function loadLoginPage(): Promise<typeof import("@/tenant/pages/auth/Logi
   return loginPromise;
 }
 
-/** Starts loading the Login route chunk early when booting at `/` or `/login` outside Vitest. */
+/**
+ * Starts loading the Login route chunk early when booting directly on `/login`.
+ *
+ * It deliberately does NOT preload on `/`: an authenticated visitor landing on
+ * the entry path renders the dashboard and never touches the login route, yet a
+ * speculative preload there pulled the whole auth form closure (Login,
+ * AuthLayout, the email/password fields) into the dashboard's boot graph — bytes
+ * the first paint never uses. Unauthenticated visitors on `/` are redirected to
+ * `/login`, which loads the chunk through the router's own lazy boundary.
+ */
 export function preloadLoginOnEntryBoot(): void {
   if (import.meta.env.MODE === "test" || typeof window === "undefined") return;
   const { pathname } = window.location;
-  if (pathname === ROUTES.home || pathname === ROUTES.login) {
+  if (pathname === ROUTES.login) {
     void loadLoginPage();
   }
 }
