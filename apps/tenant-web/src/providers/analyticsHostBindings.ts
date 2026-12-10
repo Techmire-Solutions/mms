@@ -1,3 +1,4 @@
+import React from "react";
 import {
   configureAnalyticsHost,
   type AnalyticsHostValue,
@@ -39,10 +40,66 @@ import { useContactConfig } from "@mms/mod-contacts/frontend/tenant/components/C
 import * as pinnedWidgetsFacade from "@/tenant/components/reports/pinnedWidgetsFacade";
 import { useNotificationReadState } from "@/tenant/hooks/notifications/useNotificationReadState";
 import { useOpenTenantNotification } from "@/tenant/hooks/notifications/useOpenTenantNotification";
-import * as moduleReportAdapters from "@/tenant/components/reports/moduleReportAdapters";
 import { ChartTooltip, ChartTooltipRow } from "@mms/ui/app/ChartTooltip";
-import SessionsTable from "@/components/dashboard-widgets/SessionsTable";
-import { MessagingReportsVolumeChart } from "@/tenant/components/reports/MessagingReportsVolumeChart";
+
+/**
+ * Report-tier surfaces and report-only widgets are bound as *components*, so they
+ * can be lazy. Home renders the dashboard, never a Reports tab, yet a static
+ * binding pulled every module's report graph (data grids, export toolbars, chart
+ * primitives, per-report controllers) onto the dashboard's critical path — 47
+ * chunks and ~93 KiB Brotli that the first paint never touched.
+ *
+ * The host shims (`host/moduleReportAdapters`, `host/SessionsTable`,
+ * `host/MessagingReportsVolumeChart`) render these under a `Suspense` boundary, so
+ * the report tier streams the component in on first render instead of blocking boot.
+ */
+const lazyNamed = (
+  loader: () => Promise<Record<string, unknown>>,
+  name: string,
+): React.ComponentType<Record<string, unknown>> =>
+  React.lazy(() =>
+    loader().then((module) => ({
+      default: module[name] as React.ComponentType<Record<string, unknown>>,
+    })),
+  ) as unknown as React.ComponentType<Record<string, unknown>>;
+
+const moduleReportAdapters: Record<string, React.ComponentType<Record<string, unknown>>> = {
+  AutoGrading: lazyNamed(
+    () => import("@mms/mod-question-bank/frontend/tenant/components/AutoGrading"),
+    "AutoGrading",
+  ),
+  PerformanceAnalytics: lazyNamed(
+    () => import("@mms/mod-question-bank/frontend/tenant/components/PerformanceAnalytics"),
+    "PerformanceAnalytics",
+  ),
+  UsersCommandMetrics: lazyNamed(
+    () => import("@mms/mod-iam/frontend/tenant/components/UsersCommandMetrics"),
+    "UsersCommandMetrics",
+  ),
+  ActivityLogs: lazyNamed(
+    () => import("@mms/mod-iam/frontend/tenant/components/ActivityLogs"),
+    "ActivityLogs",
+  ),
+  EnrollmentReports: lazyNamed(
+    () => import("@mms/mod-enrollments/frontend/tenant/components/EnrollmentReports"),
+    "EnrollmentReports",
+  ),
+  FinancialReports: lazyNamed(
+    () => import("@mms/mod-accounting/frontend/tenant/components/FinancialReports"),
+    "FinancialReports",
+  ),
+  ObligationsSummary: lazyNamed(
+    () => import("@mms/mod-obligations/frontend/tenant/components/ObligationsSummary"),
+    "ObligationsSummary",
+  ),
+};
+
+const SessionsTable = React.lazy(() => import("@/components/dashboard-widgets/SessionsTable"));
+const MessagingReportsVolumeChart = React.lazy(() =>
+  import("@/tenant/components/reports/MessagingReportsVolumeChart").then((module) => ({
+    default: module.MessagingReportsVolumeChart,
+  })),
+);
 
 /** Binds the app's report collections, widget registry and report libs into the analytics host. */
 export function bindAnalyticsHost(): void {

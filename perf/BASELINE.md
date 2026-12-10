@@ -221,6 +221,59 @@ than the number simply bumped. That still fails on the 7.99 s regression the bud
 set from. **Lower it again in the PR that genuinely reduces boot-path main-thread work** — the
 remaining option is (a), since (b) is now done and (c) "move the paint" was falsified.
 
+## Home dashboard boot graph (2026-12-10)
+
+The LHCI gate above audits the unauthenticated entry shell; CI has no session, so the authenticated
+Home dashboard is measured only by whoever runs Lighthouse in DevTools. The 2026-12-09 report of
+`https://dq.mmsv2.aabtaab.com/` (Lighthouse 13.5.0, mobile `simulate`, 4× CPU) was that page:
+**56 → 58** performance, LCP **8.9 s**, FCP 2.1 s, TBT 426 ms, SI 6.0 s, CLS 0.009, 506 requests.
+HTTP/2 was already in effect (all 505 subresources `h2`), so the remaining cost was JavaScript.
+
+Two attributions from that report:
+
+- `lcp-breakdown-insight` — 131 ms TTFB + **3.56 s element render delay**. The LCP element is the
+  greeting `<h1>`, i.e. a component that needs the whole dashboard boot graph before it can paint.
+- `network-dependency-tree-insight` — the longest chain is **4,572 ms across ten nested chunk
+  levels**; at the throttled 562 ms request latency, discovery order alone dominated LCP.
+
+What the build said (`node scripts/report-boot-closure.mjs`, static-import closure of the Home
+route's two dynamic entries):
+
+| Metric                               |      Before |       After | Δ           |
+| ------------------------------------ | ----------: | ----------: | ----------- |
+| Home route, chunks in closure        |         365 |         328 | −37         |
+| Home route, brotli size              |      836 KB |      621 KB | **−26 %**   |
+| Recharts (`vendor-charts`) reachable |         yes |          no | −526 KB raw |
+| Entry shell closure (for comparison) | 62 / 199 KB | 62 / 211 KB | +12 KB      |
+
+Two defects, both fixed here:
+
+1. **The host binding statically imported the report tier.** `analyticsHostBindings.ts` did
+   `import * as moduleReportAdapters`, which pulled all seven module report surfaces (data grids,
+   export toolbars, per-report controllers) plus the Recharts runtime into the dashboard's boot —
+   47 chunks and ~93 KB Brotli that Home never rendered. The adapters, `SessionsTable` and
+   `MessagingReportsVolumeChart` are now `React.lazy`, with a `Suspense` boundary in each host shim
+   (`host/moduleReportAdapters.tsx`, `host/SessionsTable.tsx`, `host/MessagingReportsVolumeChart.tsx`)
+   so a pending report body cannot suspend the route shell.
+2. **Module preload was disabled.** Vite then emits no hints, so a lazy route paid one round-trip per
+   nesting level. `apps/tenant-web/vite.config.ts` now matches `apps/platform-web`
+   (`modulePreload: { polyfill: false }`). The 12 KB entry-closure growth is the per-chunk dependency
+   map that makes the hints possible. The old trade — the Workbox SW answers `/assets/` from cache, so
+   a hint is discarded once per chunk on repeat visits — was priced for latency-bound HTTP/1.1; with
+   HTTP/2 multiplexing on the edge the hints win, and a discarded hint is re-served by the same SW
+   cache.
+
+**Not yet re-measured.** The authenticated dashboard needs a session, so the next step is a fresh
+DevTools run of the same preset on an incognito window; the score above is what the change targets,
+not a measured result.
+
+Reproduce the build-side numbers:
+
+```bash
+pnpm --filter mms-tenant-web build
+node scripts/report-boot-closure.mjs
+```
+
 ## Budget policy
 
 - Budgets are ratchets: when a change improves a metric, lower the budget in the same PR and update this table.
