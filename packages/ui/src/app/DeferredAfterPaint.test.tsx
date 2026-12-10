@@ -1,6 +1,6 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DeferredAfterPaint } from "./DeferredAfterPaint";
 
 declare global {
@@ -14,6 +14,11 @@ describe("DeferredAfterPaint", () => {
 
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    // Fake only the deferral timer: with the real one, `act(async …)` can yield long
+    // enough (especially on a loaded CI worker) for the 0 ms deferral to fire before the
+    // first assertion, which made this suite flaky. React's own scheduling keeps using
+    // the real MessageChannel.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -23,15 +28,17 @@ describe("DeferredAfterPaint", () => {
     await act(async () => {
       root.unmount();
     });
+    vi.useRealTimers();
     container.remove();
     globalThis.IS_REACT_ACT_ENVIRONMENT = undefined;
   });
 
   const flushDeferral = async (): Promise<void> => {
     // The mount is deferred to a macrotask after the first commit (and after the
-    // browser has had a chance to paint), so one timer turn is enough.
+    // browser has had a chance to paint). Advancing the faked timer inside `act`
+    // makes that turn explicit instead of racing the test.
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      vi.advanceTimersByTime(0);
     });
   };
 
