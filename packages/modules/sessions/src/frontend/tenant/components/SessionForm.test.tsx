@@ -1,6 +1,7 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@mms/fe-core/api/errors";
 import { SessionForm } from "./SessionForm";
 
 vi.mock("../host/useAcademicCatalog", () => ({
@@ -184,6 +185,40 @@ describe("SessionForm Component", () => {
         programId: "",
       }),
     );
+  });
+
+  it("shows the server's overlap conflict message instead of a generic invalid-value string", async () => {
+    // Reproduces the production symptom: POST /api/sessions 409 (no-overlap guard) and
+    // the form replaced the actionable server copy with "Enter a valid value", so the
+    // user retried the same save.
+    const overlapMessage =
+      'This session overlaps "Hifz 2026" (2026-01-01 – 2026-06-30). Close or archive that session first, or enable "Allow overlapping sessions" in Sessions → Setup → Preferences.';
+    const onSave = vi.fn().mockRejectedValue(new ApiError(409, overlapMessage, "conflict"));
+
+    await act(async () => {
+      root.render(<SessionForm open={true} onClose={vi.fn()} onSave={onSave} />);
+    });
+
+    const nameInput = container.querySelector("input[class*='ps-10']") as HTMLInputElement;
+    const datePickers = container.querySelectorAll("[data-testid='datepicker']");
+    const saveBtn = container.querySelector(
+      "[data-testid='save-session-btn']",
+    ) as HTMLButtonElement;
+
+    await act(async () => {
+      setInputValue(nameInput, "Academic Year 2027");
+      setInputValue(datePickers[0] as HTMLInputElement, "2027-09-01");
+      setInputValue(datePickers[1] as HTMLInputElement, "2028-06-30");
+    });
+
+    await act(async () => {
+      saveBtn.click();
+    });
+
+    expect(onSave).toHaveBeenCalled();
+    const alert = container.querySelector("[role='alert']");
+    expect(alert?.textContent ?? "").toContain("overlaps");
+    expect(alert?.textContent ?? "").not.toBe("validation.invalid");
   });
 
   it("preserves updatedAt in the edit payload for optimistic concurrency", async () => {

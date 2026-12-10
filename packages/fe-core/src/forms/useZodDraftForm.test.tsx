@@ -186,6 +186,39 @@ describe("useZodDraftForm", () => {
     expect(notify.error).not.toHaveBeenCalled();
   });
 
+  it("keeps the server's API message while Zod issues still use resolveMessage", async () => {
+    // Contract copy (e.g. the sessions overlap 409) is already user-facing English or a
+    // translation key. Resolving it through the Zod literal resolver collapsed it to
+    // "Enter a valid value", so users retried the same save blindly.
+    probeOptions = {
+      ...baseOptions,
+      resolveMessage: (message: string) => `zod:${message}`,
+      resolveServerMessage: (message: string) => message,
+    };
+    mount = mountHook();
+
+    // Zod failure: the field resolver still applies.
+    act(() => mount!.result.updateDraft({ name: "Ali", note: "too long" }));
+    const invalid = await refresh(mount);
+    await act(async () => {
+      expect(await invalid.result.save(vi.fn())).toBe(false);
+    });
+    const afterZod = await refresh(mount);
+    expect(afterZod.result.errors.note).toBe("zod:common.tooLong");
+
+    // API failure: the server message must reach the form verbatim.
+    act(() => afterZod.result.updateDraft({ note: "ok" }));
+    const filled = await refresh(mount);
+    const overlapMessage =
+      'This session overlaps "Hifz 2026" (2026-01-01 – 2026-06-30). Close or archive that session first.';
+    const onSave = vi.fn().mockRejectedValue(new ApiError(409, overlapMessage, "conflict"));
+    await act(async () => {
+      expect(await filled.result.save(onSave)).toBe(false);
+    });
+    const fin = await refresh(mount);
+    expect(fin.result.serverError).toBe(overlapMessage);
+  });
+
   it("resetDraft replaces the draft and clears dirty state", async () => {
     mount = mountHook();
     act(() => mount!.result.updateDraft({ name: "Ali" }));

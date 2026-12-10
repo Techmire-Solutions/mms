@@ -12,6 +12,13 @@ export interface UseZodDraftFormOptions<TDraft extends object, TRecord> {
   toRecord: (draft: TDraft) => TRecord;
   /** Resolves message keys (often AppTranslationKeys) to display copy. */
   resolveMessage: (message: string) => string;
+  /**
+   * Resolves a server/API message. Contract copy and domain 409s (e.g. the sessions
+   * no-overlap guard) are already user-facing, so they must not go through the Zod
+   * literal resolver — that collapses them to a generic "Enter a valid value".
+   * Defaults to `resolveMessage` for callers whose API copy is keyed.
+   */
+  resolveServerMessage?: (message: string) => string;
   /** Cheap pre-schema checks: field → first error message. */
   earlyRules?: (draft: TDraft) => Record<string, string>;
   /** Dirty-tracking snapshot (defaults to JSON.stringify). */
@@ -53,6 +60,7 @@ export function useZodDraftForm<TDraft extends object, TRecord>(
     schema,
     toRecord,
     resolveMessage,
+    resolveServerMessage = resolveMessage,
     earlyRules,
     snapshot: snapshotDraft,
     notifyFallbackMessage = "common.formPleaseFixErrors",
@@ -125,7 +133,7 @@ export function useZodDraftForm<TDraft extends object, TRecord>(
         return true;
       } catch (error) {
         // Server-side validation must be visible in the form, not swallowed by a generic toast.
-        const mapped = mapApiFormError(error, resolveMessage);
+        const mapped = mapApiFormError(error, resolveServerMessage);
         if (mapped.fieldErrors) {
           setErrors(mapped.fieldErrors);
           setValidationErrors(
@@ -155,6 +163,7 @@ export function useZodDraftForm<TDraft extends object, TRecord>(
       earlyRules,
       notifyFallbackMessage,
       resolveMessage,
+      resolveServerMessage,
       saveFailedMessage,
       schema,
       takeSnapshot,
