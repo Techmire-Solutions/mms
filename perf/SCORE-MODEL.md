@@ -1,0 +1,103 @@
+# Lighthouse performance score model (tenant Home, mobile, `simulate`)
+
+A decision tool, not a baseline log. `perf/BASELINE.md` records what each round
+measured; this file records **which metric is worth bytes** and how many, so a
+proposal can be rejected before it is built.
+
+Configuration: Lighthouse 13.5.0, `--throttling-method=simulate`,
+`requestLatencyMs=562.5`, `downloadThroughputKbps=1474.56`,
+`cpuSlowdownMultiplier=4`, 412×823 mobile. Weights: FCP 0.10, LCP 0.25,
+TBT 0.30, CLS 0.25, SI 0.10.
+
+## 1. The score is dominated by two metrics, and one of them is capped
+
+Measured decomposition of the best local run (692 KiB boot payload,
+293 requests, authenticated Home):
+
+| Metric    | Value   | Score | Weight | Contribution |
+| --------- | ------- | ----- | ------ | ------------ |
+| FCP       | 2704 ms | 0.60  | 0.10   | 0.060        |
+| LCP       | 4589 ms | 0.35  | 0.25   | 0.088        |
+| TBT       | 268 ms  | 0.82  | 0.30   | 0.246        |
+| CLS       | 0.000   | 1.00  | 0.25   | 0.250        |
+| SI        | 2704 ms | 0.96  | 0.10   | 0.096        |
+| **total** |         |       |        | **0.740**    |
+
+Two consequences:
+
+- **CLS is maxed** (0 on every local run) and **SI is ~0.95**. CLS + SI carry
+  0.35 of the weight and are already earning 0.346 of it. There is no headroom
+  there; ignore both.
+- **Speed Index is not an independent metric here.** In every archived run its
+  numeric value is _identical_ to FCP (2926/2926, 3451/3451, 3002/3002 …): the
+  first paint lands in the same speedline bucket that dominates the integral.
+  SI earns 0.94–0.96 because its own p10/median (3387/5800 ms) are far worse
+  than FCP's (1800/3000 ms). Practical effect: **an FCP millisecond is worth
+  0.20 of weight (FCP 0.10 + SI 0.10), not 0.10.**
+
+Score is a weighted sum of per-metric log-normal scores
+(`sigma = (ln median − ln p10) / 1.2816`, `score = 1 − Φ((ln x − ln median)/sigma)`),
+so gains are very non-linear near the medians. Around LCP ≈ 4.5 s the LCP score
+moves ~0.02 per 150 ms; the same 150 ms near 3.0 s moves it ~0.05.
+
+## 2. LCP in `simulate` is bytes-bound, not depth-bound
+
+LCP decomposes to `TTFB + payload/bandwidth + render overhead`
+(1474.56 Kbps ⇒ **5.4 ms per KiB**). 692 KiB ⇒ 3.75 s of transfer alone, which
+is most of the simulated LCP. Marginal slope measured across archived runs on
+comparable builds: **4.5–5.1 ms per KiB**.
+
+Rejected hypothesis (measured, round 8): that each serial dynamic-import hop
+costs a full `requestLatencyMs` (562 ms), so flattening the route chain would be
+worth ~4× more than 30 KiB. Injecting `modulepreload` for all four route chunks
+(`TenantRoutes`, `AppLayout`, `AnalyticsHostScope`, analytics tenant barrel) into
+`index.html` changed the request set by only +1.6 KiB and did **not** move LCP:
+
+| Build                            | LCP         | Requests | KiB |
+| -------------------------------- | ----------- | -------- | --- |
+| no route preloads                | 4589        | 293      | 692 |
+| 4 route chunks `modulepreload`ed | 4859 / 4717 | 294      | 694 |
+
+Lantern already schedules the module graph in parallel (the build emits
+`modulepreload` for each dynamic import's whole static closure), so **critically
+path depth is already free — do not spend work on it.** Only bytes and
+main-thread time are left.
+
+## 3. What 0.80 actually costs
+
+Holding FCP at 0.60 and TBT at 0.82, `0.80` requires the LCP score to reach
+~0.63, i.e. **LCP ≈ 3540 ms**. Allowing a realistic TBT of 0.95 and FCP of 0.65
+moves the requirement to **LCP ≈ 3700–3900 ms**, i.e. **490–525 KiB** of boot
+payload: **−170 to −200 KiB from the current 692 KiB**.
+
+Single-change inventory with its measured ceiling (see `perf/BASELINE.md` for
+which of these were already tried and why they failed):
+
+| Candidate                      | Ceiling     | Notes                                                                                                                                                                       |
+| ------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vendor-motion`                | 30 KiB      | needs **every** home-closure consumer converted (7 dashboard components + shell + `ResponsiveAccordionTabs`); partial work is worth exactly 0 because the chunk is one unit |
+| `mms-i18n-en`                  | 30 KiB      | no generator exists for splitting the dictionary                                                                                                                            |
+| `tsRest` + `vendor-validation` | 60 + 26 KiB | `initTsRestReactQuery(rootContract)` walks all ~48 domains eagerly; a synchronous hook API cannot be made lazy per domain                                                   |
+| `vendor-ui` + `vendor-ui-form` | 31 + 10 KiB | radix split only pays if overlays leave the shell                                                                                                                           |
+| font                           | 29 KiB      | needs a narrower weight axis / subsetting toolchain                                                                                                                         |
+| `index.css`                    | 27 KiB      | already purged; 3343 rules, mostly `.dark` (224) + `@property` (93)                                                                                                         |
+
+No single remaining change exceeds ~30 KiB, and the largest (motion) is
+all-or-nothing across ~10 files. **Byte work alone cannot reach 0.80**; it has to
+be paired with a main-thread reduction for TBT.
+
+## 4. How to measure without lying to yourself
+
+- **One build, ≥3 runs, compare medians.** Same build produced
+  LCP 4544 / 4763 and TBT 188 / 255 on back-to-back runs; across the archive
+  FCP spans 2701–4126 and TBT 6–571 on near-identical payloads. Any single run
+  under ~±330 ms (LCP), ±350 ms (FCP) or ±90 ms (TBT) proves nothing.
+- **Build to an isolated `outDir` and serve it on its own port.** Concurrent
+  builds in this checkout overwrite `apps/tenant-web/dist`, and hashed chunk
+  names change under you mid-comparison. `vite build --outDir /tmp/lh/dist-x`
+  plus `node /tmp/lh/serve-h2.mjs /tmp/lh/dist-x 4182` keeps an A/B on one
+  build; session cookies are host-scoped, so `dq.localhost:4182` reuses them
+  (re-login once after switching port).
+- **Requests and bytes are the cheap early signal.** `totalByteWeight` from the
+  `diagnostics` audit tracks the closure reporter closely enough to predict LCP
+  to ±150 ms — use it to reject a build before spending runs on it.
