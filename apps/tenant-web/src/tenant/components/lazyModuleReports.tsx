@@ -3,7 +3,7 @@ import React, { Suspense, lazy, type ComponentType } from "react";
 /**
  * Lazy binding surface for the shared Reports tier.
  *
- * The authenticated shell (`TenantModuleHostBridges`) configures every module
+ * The authenticated shell (`ModuleHostScope`) configures the active module's
  * host with these components, but they are only rendered when a Reports tab is
  * opened. Statically importing them put the analytics report registry, chart
  * runtime and report grids in the shell closure for every page. Each export
