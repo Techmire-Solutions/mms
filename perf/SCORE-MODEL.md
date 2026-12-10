@@ -374,3 +374,77 @@ is worth more than 4 KiB, so the remaining options are all dependency removals:
 49 KiB deficit can use: removing it from the boot closure is worth ~0.79 on its
 own, so it has to be paired with the TBT split (splitting the shell + route mount
 commit that owns the 181 ms long task) to clear 0.80. That is the next round.
+
+## 10. Round 15: system typography + a smaller first commit (measured, 0.78 → 0.81)
+
+Round 14 concluded that no re-chunking seam was worth more than 4 KiB and that the
+remaining candidates were dependency removals. Two of them landed, and the second
+one is the one that actually moved the score.
+
+### 1. The self-hosted variable font is gone (−27.7 KiB of payload)
+
+`@fontsource-variable/geist` was the largest non-JavaScript request in the
+authenticated boot payload (**28.8 KiB brotli**) and it bought nothing the system
+stack does not already give: the inline boot skeleton has always painted in
+`system-ui`, and `font-display: swap` meant the first paint used the fallback
+anyway, so the woff2 only ever competed for the shared h2 bandwidth that gates
+TTI/LCP. `apps/tenant-web/src/index.css` now declares the system stack and the
+`@fontsource-variable` dependencies are removed; the typography-only CSS
+(`font-feature-settings: "cv02"…`, both `font-size-adjust` rules) went with them.
+Locale families (`--font-arabic` / `--font-urdu` / `--font-persian`) are untouched
+— they were always on-demand via `ensureLocaleFontsLoaded`.
+
+Measured in isolation (3 runs): payload **630.4 → 602.7 KiB**, FCP 3,153 → 2,701 ms,
+LCP 4,235 → 4,157 ms — and **TBT 152 → 228 ms**. That TBT regression is not extra
+work: TBT is blocking time _after_ FCP, so pulling FCP 450 ms earlier simply moved
+long-task time that used to sit before the paint into the measured window
+(`bootup-time` is flat at ~700 ms). The score barely moved (0.78 / 0.80 / 0.78)
+because the FCP gain and the TBT re-attribution cancel.
+
+### 2. The desktop-only chrome left the first commit (+0.03 score)
+
+`AppShell` renders the desktop rail (`hidden lg:block`) and the desktop header bar
+on every viewport, so a phone paid the render cost of ~25 nav items, the rail
+branding and a **second** `TopBarActions` (with its sync/notifications/background-job
+queries) for pixels that are `display: none`. `AppLayout` now mounts the rail from
+`DeferredAfterPaint`, and the shell keeps its `lg:ps-sidebar` width and `lg:pt-16`
+header offset in CSS, so nothing can shift when it arrives (CLS stayed 0.000 in
+every run).
+
+Splitting the commit matters more than the bytes: the mount commit was the 181–259 ms
+`vendor-react` long task that ended at LCP. Deferring the rail makes the first
+commit cheap and deterministic.
+
+A/B on the same harness, medians of 4 control runs vs 3 new-build runs:
+
+| Metric           | Control (`2c2607adc`)          | System font + deferred rail   |
+| ---------------- | ------------------------------ | ----------------------------- |
+| Performance      | **0.78** (0.76/0.78/0.78/0.78) | **0.81** (0.80/0.81/0.82)     |
+| FCP              | 3,154 ms (2,853–3,160)         | **2,331 ms (2,329–2,331)**    |
+| LCP              | 4,235 ms (4,227–4,284)         | **4,094 ms (4,009–4,116)**    |
+| TBT              | 152 ms (150–200)               | 191 ms (179–202)              |
+| CLS              | 0                              | 0                             |
+| SI               | 3,154 ms                       | 2,331 ms                      |
+| Requests / bytes | 295–296 / 630.4–633.0 KiB      | 294–295 / **601.7–604.3 KiB** |
+
+Two things are worth keeping from that table beyond the score:
+
+- **FCP became deterministic** (2,329–2,331 ms across three runs, versus a 2,853–3,160
+  spread on the control). The first commit is now small enough that it no longer
+  races the network, which is why the median moved instead of the tail.
+- **The shape matters.** Deferring the _header bar_ as well pushed FCP back to
+  3,004 ms (0.78 / 0.79): the header is first-paint content, the rail is not. Only
+  the rail is deferred.
+
+### Where this leaves 0.80
+
+Median scored decomposition: FCP 2,331 (0.74) + SI 2,331 (0.99) + LCP 4,094 (0.49)
+
+- TBT 191 (0.91) + CLS 0 (1.00) = **0.817**, displaying **0.81**. The goal
+  (`performance ≥ 0.80` on the authenticated tenant dashboard, mobile `simulate`) is
+  met on the protected harness with ~0.01 of margin.
+
+The remaining byte work is unchanged from §9 (`framer-motion` 30.3 KiB needs ~20
+components converted, `zod` 26 KiB needs the contracts validation path reworked, and
+`index.css` 27 KiB is already purged), so the next lever is main-thread time: the
+191 ms TBT is still one mount commit plus two `vendor-query` tasks.

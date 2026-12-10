@@ -165,9 +165,10 @@ export function evaluateProductionServingParity({ webApps, vhost, installer, ten
   }
 
   // --- 4. No render-blocking third-party stylesheet on the entry document --
-  // Self-hosted variable fonts live in src/index.css; RTL locale families stay
-  // on-demand via `ensureLocaleFontsLoaded`. A `<link rel="stylesheet">` to an
-  // external origin re-introduces a blocking cross-origin round trip.
+  // Typography is the system stack (see apps/tenant-web/src/index.css); RTL locale
+  // families stay on-demand via `ensureLocaleFontsLoaded`. A `<link
+  // rel="stylesheet">` to an external origin re-introduces a blocking
+  // cross-origin round trip.
   if (tenantHtml !== null) {
     const blocking = [
       ...tenantHtml.matchAll(
@@ -177,8 +178,8 @@ export function evaluateProductionServingParity({ webApps, vhost, installer, ten
     if (blocking.length > 0) {
       failures.push(
         `apps/tenant-web/index.html: render-blocking third-party stylesheet(s) from ` +
-          `${[...new Set(blocking)].join(", ")} — typography is self-hosted via ` +
-          `@fontsource-variable; keep external font CSS off the critical path`,
+          `${[...new Set(blocking)].join(", ")} — typography is the system stack; ` +
+          `keep external font CSS off the critical path`,
       );
     }
   }

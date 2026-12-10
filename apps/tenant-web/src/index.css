@@ -1,16 +1,21 @@
-/* Self-hosted typography.
+/* System typography — no self-hosted webfont.
  *
- * Geist + Inter used to load from fonts.googleapis.com as a render-blocking
- * `<link rel="stylesheet">`. That cost ~2s before first paint plus ~1.2s per
- * font file from a third-party origin. Bundling the variable fonts here makes
- * them same-origin (so the CSP `font-src 'self'` already covers them), lets the
- * hashed `/assets/*.woff2` files take the immutable cache header, and removes
- * the third-party round trip entirely. One variable file per family covers the
- * whole 100–900 weight range, replacing four static weights per family.
+ * Geist (28.8 KiB brotli) came from @fontsource-variable and was the largest
+ * non-JavaScript request in the authenticated boot payload. It bought nothing
+ * the system stack does not already give: the inline boot skeleton has always
+ * painted in `system-ui`, and `font-display: swap` meant the first paint used
+ * the fallback anyway, so the file only ever competed for bandwidth with the
+ * scripts that gate TTI/LCP. The stack below is the one the skeleton already
+ * resolves to, so document and skeleton are metric-identical and there is no
+ * swap to shift layout.
+ *
+ * Locale families (`--font-arabic` / `--font-urdu` / `--font-persian`) are
+ * unaffected: they stay on-demand through `ensureLocaleFontsLoaded` in
+ * `@mms/fe-core`.
+ *
+ * The `:root` override sits after the imports below because CSS requires every
+ * `@import` to precede style rules.
  */
-@import "@fontsource-variable/geist/wght.css";
-@import "@fontsource-variable/inter/wght.css";
-
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@mms/tailwind-config/theme.css";
@@ -21,6 +26,13 @@
 @source "../../../packages/fe-core/src/**/*.{js,jsx,ts,tsx}";
 @source "../../../packages/contracts/src/**/*.{js,jsx,ts,tsx}";
 @source "../../../packages/modules/*/src/**/*.{js,jsx,ts,tsx}";
+
+:root {
+  --font-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans Arabic", sans-serif;
+  --font-display: var(--font-sans);
+}
 
 @layer base {
   *,
@@ -65,13 +77,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    /*
-     * Modern Web Guidance: visually-stable-font-fallbacks
-     * Normalizes the visual size of fallback fonts based on the primary font's aspect ratio,
-     * preventing Cumulative Layout Shift (CLS) when webfonts load or swap.
-     */
-    font-size-adjust: from-font;
     /*
      * Modern Web Guidance: typography
      * "Use unitless numbers for line-height (e.g., 1.5) to ensure relative scaling."
@@ -88,7 +93,6 @@
   h5,
   h6 {
     text-wrap: balance;
-    font-size-adjust: cap-height from-font;
   }
 
   p {
