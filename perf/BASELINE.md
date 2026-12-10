@@ -263,9 +263,47 @@ Two defects, both fixed here:
    HTTP/2 multiplexing on the edge the hints win, and a discarded hint is re-served by the same SW
    cache.
 
-**Not yet re-measured.** The authenticated dashboard needs a session, so the next step is a fresh
-DevTools run of the same preset on an incognito window; the score above is what the change targets,
-not a measured result.
+**Re-measured locally (2026-12-10), not on production.** The authenticated dashboard still needs a
+session for a DevTools run, so the loop below measures the same page against a production build on
+localhost. Production has not been re-scored since the change; the numbers here are the local harness.
+
+### Local authenticated Lighthouse harness
+
+`lighthouserc.cjs` audits the unauthenticated entry, so the dashboard has no CI gate and no cheap
+verification loop. The harness used here, in order:
+
+1. Postgres in Docker (`postgres:16-alpine`) plus `apps/api/.env` pointing at it; the API migrates and
+   seeds on boot (`node e2e/scripts/start-web-server.mjs`).
+2. Create one tenant through the existing e2e helpers (`bootstrapAuthenticatedTenantViaApi`, from
+   `e2e/helpers/tenantApiBootstrap.ts`), then log in through the UI and keep the cookie jar.
+3. Serve `apps/tenant-web/dist` over **HTTP/2 with TLS** (`node:http2` + self-signed cert), serving the
+   `.br` sibling of each asset and proxying `/api`, `/uploads` and `/ws` to the local API — the same
+   split the production edge uses (h2 termination, HTTP/1.1 backend). Measuring over HTTP/1.1
+   invents connection-queue time the site does not have: the same build scored 0.49 there.
+4. Run Lighthouse 13.5.0 with the DevTools preset (`--form-factor=mobile`, `--throttling-method=simulate`,
+   562.5 ms latency / 1.47 Mbps down / 4× CPU) and the session cookie via `--extra-headers`.
+
+Single-run TBT on a laptop is noisy (383–665 ms across five runs); compare medians of three.
+
+### What the harness says about the score
+
+| Build                                         | Boot payload (br) | Requests |       LCP |        TBT |     Score |
+| --------------------------------------------- | ----------------: | -------: | --------: | ---------: | --------: |
+| `c2d8c7164` (round-1 fix)                     |           996 KiB |      481 | 5.7–6.2 s | 383–665 ms | 0.58–0.62 |
+| + dashboard dictionary + login chunk deferred |           898 KiB |      466 |     5.4 s |     571 ms |      0.58 |
+
+The score barely moves because Lighthouse's lantern LCP graph contains **every request that finished
+before the observed LCP**, and on a 1.47 Mbps model that is about **5.4 ms per KiB** end to end
+(996 KiB → 5.9 s, 898 KiB → 5.4 s; the 2026-12-09 production report fits the same line: 1.5 MB → 8.9 s).
+LCP is therefore byte-bound, not render-bound: to reach a 0.80 score with TBT ≈ 400 ms the boot payload
+has to fall to roughly **320 KiB**.
+
+The dominant consumer is the authenticated shell, not the dashboard page:
+`staticClosure` of `AppLayout.tsx` is **363 chunks / 671 KiB** because it statically imports 17 module
+host bridges (`TenantModuleHostBridges`), each binding a module's collections, config hooks and
+overlays. Stubbing those bridges in a throwaway build (same page, same content) measured
+**TBT 500 → 38 ms, score 0.74, 827 KiB** — the per-route host binding, not more byte-shaving on the
+dashboard page, is the next lever.
 
 Reproduce the build-side numbers:
 
