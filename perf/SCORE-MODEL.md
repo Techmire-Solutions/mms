@@ -63,12 +63,30 @@ Lantern already schedules the module graph in parallel (the build emits
 path depth is already free — do not spend work on it.** Only bytes and
 main-thread time are left.
 
+### The two-point fit that settles it
+
+Measuring the unauthenticated `/login` page on the _same build_ gives a second
+point where the LCP text comes from a much smaller graph (150 requests and
+474 KiB instead of 293 and 692 KiB), which isolates the byte term from every
+per-route constant:
+
+| Route               | KiB | LCP  | FCP  | TBT |
+| ------------------- | --- | ---- | ---- | --- |
+| `/login`            | 474 | 3311 | 2737 | 1   |
+| `/` (authenticated) | 692 | 4589 | 2704 | 268 |
+
+`LCP ≈ 532 ms + 5.86 ms × KiB` — a straight line through both points, with the
+same FCP on each side. That is why no structural trick helps: the authenticated
+dashboard's extra ~1.28 s of LCP is its extra ~218 KiB and nothing else. (It also
+means the `/login` result — 0.88 — is not a template that the dashboard can
+reach by re-arranging _where_ it renders, only by shipping fewer bytes.)
+
 ## 3. What 0.80 actually costs
 
 Holding FCP at 0.60 and TBT at 0.82, `0.80` requires the LCP score to reach
 ~0.63, i.e. **LCP ≈ 3540 ms**. Allowing a realistic TBT of 0.95 and FCP of 0.65
-moves the requirement to **LCP ≈ 3700–3900 ms**, i.e. **490–525 KiB** of boot
-payload: **−170 to −200 KiB from the current 692 KiB**.
+moves the requirement to **LCP ≈ 3700–3900 ms**. On the fitted line above that is
+**513–558 KiB** of boot payload: **−134 to −179 KiB from the current 692 KiB**.
 
 Single-change inventory with its measured ceiling (see `perf/BASELINE.md` for
 which of these were already tried and why they failed):
