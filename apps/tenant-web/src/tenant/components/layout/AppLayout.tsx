@@ -1,6 +1,9 @@
 import React, { useState, useCallback, Suspense } from "react";
 import { Outlet } from "react-router-dom";
-import { ModuleScaffoldSkeleton } from "@mms/fe-core/components/ModuleScaffold";
+// Import the skeleton from the primitive itself: `fe-core/components/ModuleScaffold`
+// also owns the full scaffold, whose accordion tabs pull framer-motion into the
+// shell closure for a placeholder that never animates.
+import { AppPageShellSkeleton } from "@mms/ui";
 import { AppShell } from "@mms/fe-core/components/AppShell";
 import { Menu } from "lucide-react";
 import { Button } from "@mms/ui";
@@ -139,7 +142,7 @@ export default function AppLayout(): React.JSX.Element {
               />
             }
           >
-            <Suspense fallback={<ModuleScaffoldSkeleton />}>
+            <Suspense fallback={<AppPageShellSkeleton />}>
               <ModuleHostScope>
                 <Outlet />
               </ModuleHostScope>

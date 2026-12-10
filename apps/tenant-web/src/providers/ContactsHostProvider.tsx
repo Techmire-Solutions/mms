@@ -4,7 +4,13 @@ import { configureContactsCrossModuleQueryKeys } from "@mms/mod-contacts/fronten
 import { useModulePermissions, usePermissions } from "@/tenant/hooks/usePermissions";
 import { useModuleTierPageNav } from "@/tenant/hooks/useModuleTierPageNav";
 import { useMessageComposerState } from "@/hooks/useMessageComposerState";
-import { ModuleTierPage } from "@/components/app/ModuleTierPage";
+// Lazy on purpose: `ModuleTierPage` animates its tier switches with framer-motion,
+// and this bridge is mounted for the whole authenticated shell. A static import
+// put the motion runtime on every route's boot path (including Home, which never
+// renders a tier page).
+const ModuleTierPage = React.lazy(() =>
+  import("@/components/app/ModuleTierPage").then((m) => ({ default: m.ModuleTierPage })),
+);
 import { LazyTenantMessageComposer as TenantMessageComposer } from "@/providers/LazyTenantMessageComposer";
 import { ModuleReportsTier } from "@/tenant/components/lazyModuleReports";
 import {
