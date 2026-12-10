@@ -344,6 +344,24 @@ genuinely cross modules:
    `/faculty`, `/hasanat-cards`, `/students`, `/finance` and `/` were re-smoked for missing-host and
    error-boundary regressions.
 
+### Measured dead ends (2026-12-10, round 6)
+
+The next lever looked like the `@mms/contracts` surface, so it was measured before being built. None
+of the three candidates pays off as-is; the numbers below are what a future attempt has to beat.
+
+| Candidate                                                                      | Measured effect                                                                                                                    | Verdict                                                                                                                     |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Contract-client split (bind a 20-domain boot router)                           | `tsRest` chunk 60.1 KiB → 40.7 KiB, but shell closure only 540 → 522 KiB and Home 462 → 443 KiB                                    | Not viable alone: boot code imports the `@mms/contracts` root index for manifests, which still pulls every domain contract. |
+| Contract-client split, 8-domain boot router                                    | `tsRest` chunk 60.1 KiB → 5.8 KiB (ts-rest runtime only, all contract data gone)                                                   | This is the ceiling — ~54 KiB — but only reachable after the boot path stops importing `@mms/contracts` root.               |
+| Defer `bindAnalyticsHost()` to an effect (removes `bindings` from the closure) | Home closure 462 → 415 KiB, but the dashboard never paints (`NO_FCP`): widget/report surfaces read the host registry during render | Not viable; the binding is a synchronous pre-render prerequisite.                                                           |
+| Convert the layout's own `framer-motion` animations to CSS (no other change)   | Shell 540 KiB and Home 462 KiB **unchanged**; `vendor-motion` still reachable                                                      | Insufficient: `@mms/ui` `Modal`, `ModuleScaffold` and `ModuleTierPage` keep the chunk in the shell closure.                 |
+
+Interaction of the first two rows: the block is the root barrel, not the client. Landing the split
+means first giving the boot path barrel-free `@mms/contracts` subpath imports (manifests, settings
+defaults, formatting helpers), and only then a small boot router — otherwise the remaining domains
+keep riding along and the win stays at ~19 KiB. The `vendor-motion` row closes the same way: the
+chunk leaves only once the shared primitives it is attached to stop importing it.
+
 Reproduce the build-side numbers:
 
 ```bash
