@@ -8,6 +8,7 @@ import { WelcomeBanner } from "./components/WelcomeBanner";
 import { SetupIncompleteCallout } from "./components/SetupIncompleteCallout";
 import { DashboardWidgets } from "../../host/reportLibs";
 import { LazyDeferredView } from "@mms/ui/app/LazyDeferredView";
+import { DeferredAfterPaint } from "@mms/ui/app/DeferredAfterPaint";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 import { ModulePageShell } from "@mms/fe-core/components/ModulePageShell";
 import { Button } from "@mms/ui";
@@ -183,112 +184,156 @@ export function DashboardPage() {
         )}
       </AnimatePresence>
 
-      {/* First-commit paint: the metric cards are above the fold, so they render
-          without an opacity entrance. A `m.div` wrapper starting at opacity 0 hid
-          them (and the LCP candidate) until the animation ran. */}
-      <div key={`metric-cards-${dashboardRole}`}>
-        {summaryError ? (
-          <DashboardMetricsAlert
-            message={t("dashboard.metricsUnavailable")}
-            retryLabel={t("common.retry")}
-            onRetry={retrySummary}
+      <DeferredAfterPaint
+        fallback={
+          <DashboardFirstPaintPlaceholder
+            reserveMoreRow={!isDesktop && visibleDashboardMetricCards.length > mobileMetricLimit}
           />
-        ) : null}
-        <ErrorBoundary>
-          <StatisticsGrid
-            statItems={metricCards}
-            customCardIds={activeCustomCardIds}
-            onDeleteCustomCard={handleDeleteWidget}
-            onEditCustomCard={handleEditCustomCard}
-            isEditMode={isEditMode}
-            onAddCardClick={isEditMode ? () => openWidgetBuilder("card", null) : undefined}
-            isLoading={isLoading}
-            // Restoring the default cards is a write: viewers must not see an
-            // action that would silently do nothing.
-            onResetCards={canCustomize ? handleResetCards : undefined}
-          />
-        </ErrorBoundary>
-        {!isDesktop && visibleDashboardMetricCards.length > mobileMetricLimit ? (
-          <div className="mt-3 flex justify-center">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-11 rounded-xl text-xs"
-              aria-expanded={showAllMetrics}
-              onClick={() => setShowAllMetrics((current: any) => !current)}
-            >
-              {showAllMetrics
-                ? t("dashboard.showFewerMetrics")
-                : t("dashboard.showAllMetrics", {
-                    count: visibleDashboardMetricCards.length,
-                  })}
-            </Button>
-          </div>
-        ) : null}
-      </div>
-
-      <ErrorBoundary>
-        <LazyDeferredView minHeight={280} rootMargin="0px" threshold={0.2}>
-          <ReportTierGate fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}>
-            <DashboardWidgets
-              widgets={primaryWidgets}
-              aggregateWidgets={aggregateWidgets}
-              onUnpin={handleUnpinWidget}
-              isEditMode={isEditMode}
-              onEditWidget={handleEditWidget}
-              onDeleteWidget={handleDeleteWidget}
-              showHeader={primaryWidgets.length > 0}
-              hasOverdueObligations={hasOverdueObligations}
+        }
+      >
+        {/* First-commit paint: the metric cards are above the fold, so they render
+            without an opacity entrance. A `m.div` wrapper starting at opacity 0 hid
+            them (and the LCP candidate) until the animation ran. */}
+        <div key={`metric-cards-${dashboardRole}`}>
+          {summaryError ? (
+            <DashboardMetricsAlert
+              message={t("dashboard.metricsUnavailable")}
+              retryLabel={t("common.retry")}
+              onRetry={retrySummary}
             />
-          </ReportTierGate>
-        </LazyDeferredView>
-        {secondaryWidgets.length > 0 ? (
-          // Desktop used to expand every secondary insight by default, which made
-          // the dashboard 3,650 px tall with four empty analytics panels. The
-          // disclosure is now the same on every viewport (2026-10-31 review, UX-08).
-          <div className="mt-4 space-y-3">
-            <DashboardInsightsToggle
-              widgets={secondaryWidgets}
-              showInsights={showInsights}
-              onToggle={() => setShowInsights((current: any) => !current)}
-              t={t}
-            />
-            {showInsights ? (
-              <LazyDeferredView minHeight={280}>
-                <ReportTierGate fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}>
-                  <DashboardWidgets
-                    widgets={secondaryWidgets}
-                    aggregateWidgets={aggregateWidgets}
-                    onUnpin={handleUnpinWidget}
-                    isEditMode={isEditMode}
-                    onEditWidget={handleEditWidget}
-                    onDeleteWidget={handleDeleteWidget}
-                    showHeader={false}
-                  />
-                </ReportTierGate>
-              </LazyDeferredView>
-            ) : null}
-          </div>
-        ) : null}
-      </ErrorBoundary>
-
-      <AnimatePresence mode="wait">
-        <m.div
-          key={`body-${dashboardRole}`}
-          initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reducedMotion ? undefined : { opacity: 0 }}
-          transition={reducedMotion ? { duration: 0 } : { duration: 0.3 }}
-        >
+          ) : null}
           <ErrorBoundary>
-            <React.Suspense fallback={null}>
-              <DashboardRolePanel dashboardRole={dashboardRole} notifications={notifications} />
-            </React.Suspense>
+            <StatisticsGrid
+              statItems={metricCards}
+              customCardIds={activeCustomCardIds}
+              onDeleteCustomCard={handleDeleteWidget}
+              onEditCustomCard={handleEditCustomCard}
+              isEditMode={isEditMode}
+              onAddCardClick={isEditMode ? () => openWidgetBuilder("card", null) : undefined}
+              isLoading={isLoading}
+              // Restoring the default cards is a write: viewers must not see an
+              // action that would silently do nothing.
+              onResetCards={canCustomize ? handleResetCards : undefined}
+            />
           </ErrorBoundary>
-        </m.div>
-      </AnimatePresence>
+          {!isDesktop && visibleDashboardMetricCards.length > mobileMetricLimit ? (
+            <div className="mt-3 flex justify-center">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11 rounded-xl text-xs"
+                aria-expanded={showAllMetrics}
+                onClick={() => setShowAllMetrics((current: any) => !current)}
+              >
+                {showAllMetrics
+                  ? t("dashboard.showFewerMetrics")
+                  : t("dashboard.showAllMetrics", {
+                      count: visibleDashboardMetricCards.length,
+                    })}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Second stage: the widget tiers and the role panel cost more than the
+            metric grid, so they mount a task later again rather than sharing the
+            grid's commit. Each stage keeps every main-thread task short, which is
+            what TBT (and the simulated LCP) actually measure. */}
+        <DeferredAfterPaint>
+          <ErrorBoundary>
+            <LazyDeferredView minHeight={280} rootMargin="0px" threshold={0.2}>
+              <ReportTierGate fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}>
+                <DashboardWidgets
+                  widgets={primaryWidgets}
+                  aggregateWidgets={aggregateWidgets}
+                  onUnpin={handleUnpinWidget}
+                  isEditMode={isEditMode}
+                  onEditWidget={handleEditWidget}
+                  onDeleteWidget={handleDeleteWidget}
+                  showHeader={primaryWidgets.length > 0}
+                  hasOverdueObligations={hasOverdueObligations}
+                />
+              </ReportTierGate>
+            </LazyDeferredView>
+            {secondaryWidgets.length > 0 ? (
+              // Desktop used to expand every secondary insight by default, which made
+              // the dashboard 3,650 px tall with four empty analytics panels. The
+              // disclosure is now the same on every viewport (2026-10-31 review, UX-08).
+              <div className="mt-4 space-y-3">
+                <DashboardInsightsToggle
+                  widgets={secondaryWidgets}
+                  showInsights={showInsights}
+                  onToggle={() => setShowInsights((current: any) => !current)}
+                  t={t}
+                />
+                {showInsights ? (
+                  <LazyDeferredView minHeight={280}>
+                    <ReportTierGate
+                      fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}
+                    >
+                      <DashboardWidgets
+                        widgets={secondaryWidgets}
+                        aggregateWidgets={aggregateWidgets}
+                        onUnpin={handleUnpinWidget}
+                        isEditMode={isEditMode}
+                        onEditWidget={handleEditWidget}
+                        onDeleteWidget={handleDeleteWidget}
+                        showHeader={false}
+                      />
+                    </ReportTierGate>
+                  </LazyDeferredView>
+                ) : null}
+              </div>
+            ) : null}
+          </ErrorBoundary>
+
+          {/* Third stage: the role panel pulls its own lazily imported chunk. */}
+          <DeferredAfterPaint>
+            <AnimatePresence mode="wait">
+              <m.div
+                key={`body-${dashboardRole}`}
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? undefined : { opacity: 0 }}
+                transition={reducedMotion ? { duration: 0 } : { duration: 0.3 }}
+              >
+                <ErrorBoundary>
+                  <React.Suspense fallback={null}>
+                    <DashboardRolePanel
+                      dashboardRole={dashboardRole}
+                      notifications={notifications}
+                    />
+                  </React.Suspense>
+                </ErrorBoundary>
+              </m.div>
+            </AnimatePresence>
+          </DeferredAfterPaint>
+        </DeferredAfterPaint>
+      </DeferredAfterPaint>
     </ModulePageShell>
+  );
+}
+
+/**
+ * Occupies the exact slot the deferred dashboard body fills, so the swap cannot
+ * shift anything the reader can see (CLS) while the heavy render runs in its own
+ * task after the first paint.
+ *
+ * Height parities are deliberate: the skeleton cards use the shared
+ * `StatisticsGrid` loading state, and the "show all metrics" row keeps the same
+ * 44px control height (`min-h-11`) the real button uses.
+ */
+function DashboardFirstPaintPlaceholder({
+  reserveMoreRow,
+}: {
+  reserveMoreRow: boolean;
+}): React.JSX.Element {
+  return (
+    <div aria-hidden="true">
+      <StatisticsGrid statItems={[]} isLoading />
+      {reserveMoreRow ? <div className="mt-3 h-11" /> : null}
+    </div>
   );
 }
 

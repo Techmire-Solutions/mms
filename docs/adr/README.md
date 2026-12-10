@@ -29,6 +29,7 @@ Enforced unless noted. Open follow-ups live in [`../open-items.md`](../open-item
 | 022 | [Module package contents and audience-separated exports](./022-module-package-contents-and-exports.md) | Accepted |
 | 023 | [File-structure and packaging contract](./023-file-structure-and-packaging-contract.md) | Accepted |
 | 024 | [Local CI parity contract](./024-local-ci-parity-contract.md) | Accepted |
+| 025 | [First-commit paint ownership for the tenant dashboard](./025-first-commit-paint-ownership.md) | Accepted |
 
 ## Adding a record
 

@@ -176,3 +176,49 @@ simultaneously the LCP paint and the TBT budget. Two consequences:
 
 `SI` stays pinned to `FCP` in every archived run, so the same render split also
 lifts FCP/SI (0.20 of weight combined) if it lets the H1 paint in the earlier commit.
+
+## 7. Round 10: split the dashboard render commit (measured)
+
+§6 predicted that splitting the ~4.2 s render commit was worth more than any
+remaining byte. It was: the dashboard body now mounts in nested
+`DeferredAfterPaint` stages (`@mms/ui/app/DeferredAfterPaint`) instead of sharing
+the commit that paints the greeting `<h1>`, the LCP candidate.
+
+Staging (each stage is its own task, one timer turn apart):
+
+1. **First commit** — page shell + `WelcomeBanner` (the `<h1>`) +
+   `SetupIncompleteCallout` + a metric-grid skeleton placeholder.
+2. **Stage 1** — the real metric cards replace the skeleton.
+3. **Stage 2** — the widget tiers (`LazyDeferredView` still owns the network
+   fetch, so this only moves the render).
+4. **Stage 3** — the lazily imported role panel.
+
+A/B measured on the same protected build, same harness, same tenant, three runs
+each (`:4184` control vs `:4186` staged). Medians:
+
+| Metric                      | r10 control | r12 staged | Δ         |
+| --------------------------- | ----------- | ---------- | --------- |
+| Performance score           | **0.74**    | **0.79**   | **+0.05** |
+| FCP                         | 3350 ms     | 2504 ms    | −846 ms   |
+| LCP                         | 4443 ms     | 4231 ms    | −212 ms   |
+| TBT                         | 234 ms      | 141 ms     | −93 ms    |
+| CLS                         | 0           | 0          | —         |
+| SI                          | 3350 ms     | 2504 ms    | −846 ms   |
+| Largest `vendor-react` task | 248 @ 4204  | 176 @ 4055 | −72 ms    |
+
+Single-run scores: control 0.75 / 0.73 / 0.74, staged 0.77 / 0.83 / 0.79 (best
+single run 0.83). Two things the model got right and one it did not:
+
+- **TBT is the commit.** Cutting 72 ms off the largest task cut TBT by 93 ms and
+  moved its score 0.87 → 0.95. Nothing else in the build changed.
+- **FCP rides the same commit.** The first paint was waiting on the dashboard
+  render, so a cheaper first commit moved FCP (and therefore SI, which mirrors it)
+  by 846 ms — far more than the LCP change.
+- **LCP moved least.** `LCP == TTI` in every staged run, i.e. the simulated LCP is
+  pinned to the end of the last long task, which is now the shell + route mount,
+  not the dashboard body. Further LCP requires splitting the app-shell commit, not
+  this one.
+
+CLS stayed at 0 with the skeleton placeholder, so the swap does not shift layout:
+the placeholder reuses `StatisticsGrid`'s own loading state plus the same 44 px
+`min-h-11` row the real "show all metrics" button occupies.
