@@ -242,15 +242,23 @@ describe("DashboardPage metric-card mobile limit", () => {
     }
   });
 
-  it("animates entrances when motion is allowed", () => {
+  it("paints above-the-fold content on the first commit, with no opacity entrance", () => {
     state.reducedMotion = false;
-    state.visibleCards = [1].map((n) => metricCard(`card-${n}`));
+    state.visibleCards = [1, 2].map((n) => metricCard(`card-${n}`));
     render();
 
-    const animated = [...container.querySelectorAll("[data-motion-div]")].filter(
-      (el) => (el as HTMLElement).dataset.initial === "animated",
-    );
-    expect(animated.length).toBeGreaterThan(0);
+    // The greeting, the setup callout and the metric cards are above the fold and
+    // carry the dashboard's Largest Contentful Paint candidate. Wrapping any of
+    // them in a motion element that starts at `opacity: 0` hides the content until
+    // the animation runs, which pushes LCP out by the animation duration. Lock the
+    // first-commit paint so a future entrance animation cannot reintroduce it.
+    for (const selector of ["[data-welcome]", "[data-setup]", "[data-testid='statistics-grid']"]) {
+      const target = container.querySelector(selector);
+      expect(target, `${selector} should render`).not.toBeNull();
+      for (let node = target as HTMLElement | null; node; node = node.parentElement) {
+        expect((node as HTMLElement).dataset.initial).not.toBe("animated");
+      }
+    }
   });
 
   it("gates aggregateWidgets on isConfigReady so placeholder widgets do not trigger early fetches", () => {

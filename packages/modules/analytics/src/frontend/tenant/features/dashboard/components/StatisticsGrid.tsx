@@ -1,18 +1,14 @@
 import React from "react";
-import { m } from "framer-motion";
 import { Trash2, Plus, Pencil } from "lucide-react";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { Button } from "@mms/ui";
 import { StatCardBody } from "@mms/fe-core/components/StatCardBody";
-import { useReducedMotion } from "@mms/fe-core/tenant";
 import { resolveCardVisuals } from "../../../lib/dashboardWidgetColors";
 import { WidgetCard } from "@mms/ui";
 import type { StatItem } from "../../../lib/dashboardWidgets";
 
 import { EmptyState } from "@mms/ui";
 import { LayoutGrid } from "lucide-react";
-
-const MotionWidgetCard = m.create(WidgetCard);
 
 export interface StatisticsGridProps {
   statItems: StatItem[];
@@ -38,7 +34,6 @@ export function StatisticsGrid({
   onResetCards,
 }: StatisticsGridProps): React.JSX.Element {
   const { t } = useTranslation();
-  const reducedMotion = useReducedMotion();
   const customCardSet = React.useMemo(() => new Set(customCardIds), [customCardIds]);
 
   if (isLoading) {
@@ -95,23 +90,17 @@ export function StatisticsGrid({
       className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 font-sans"
     >
       <h2 className="sr-only">{t("dashboard.statsSectionLabel")}</h2>
-      {statItems.map((statItem, statIndex) => {
+      {statItems.map((statItem) => {
         const { IconComponent: Icon, colorTheme, accent } = resolveCardVisuals(statItem);
         const hasPositiveTrend = statItem.trend >= 0;
         const isCustomCard = customCardSet.has(statItem.id);
 
-        const motionProps = reducedMotion
-          ? { initial: false, animate: { opacity: 1, y: 0 } }
-          : {
-              initial: { opacity: 0, y: 16 },
-              animate: { opacity: 1, y: 0 },
-              transition: { delay: statIndex * 0.05, duration: 0.35, ease: "easeOut" as const },
-            };
-
         return (
-          <MotionWidgetCard
+          // Painted on the first commit: these cards are above the fold and a
+          // staggered `opacity: 0` entrance hid every one of them until the
+          // animation ran, delaying LCP by the stagger + duration.
+          <WidgetCard
             key={statItem.id}
-            {...motionProps}
             accentColor={accent}
             className="p-3.5 md:p-4 flex flex-col justify-between"
           >
@@ -182,7 +171,7 @@ export function StatisticsGrid({
                 ) : undefined
               }
             />
-          </MotionWidgetCard>
+          </WidgetCard>
         );
       })}
 

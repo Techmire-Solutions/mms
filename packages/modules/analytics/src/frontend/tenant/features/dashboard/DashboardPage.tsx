@@ -183,55 +183,50 @@ export function DashboardPage() {
         )}
       </AnimatePresence>
 
-      <AnimatePresence mode="wait">
-        <m.div
-          key={`metric-cards-${dashboardRole}`}
-          initial={reducedMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={reducedMotion ? undefined : { opacity: 0 }}
-          transition={reducedMotion ? { duration: 0 } : { duration: 0.25 }}
-        >
-          {summaryError ? (
-            <DashboardMetricsAlert
-              message={t("dashboard.metricsUnavailable")}
-              retryLabel={t("common.retry")}
-              onRetry={retrySummary}
-            />
-          ) : null}
-          <ErrorBoundary>
-            <StatisticsGrid
-              statItems={metricCards}
-              customCardIds={activeCustomCardIds}
-              onDeleteCustomCard={handleDeleteWidget}
-              onEditCustomCard={handleEditCustomCard}
-              isEditMode={isEditMode}
-              onAddCardClick={isEditMode ? () => openWidgetBuilder("card", null) : undefined}
-              isLoading={isLoading}
-              // Restoring the default cards is a write: viewers must not see an
-              // action that would silently do nothing.
-              onResetCards={canCustomize ? handleResetCards : undefined}
-            />
-          </ErrorBoundary>
-          {!isDesktop && visibleDashboardMetricCards.length > mobileMetricLimit ? (
-            <div className="mt-3 flex justify-center">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-h-11 rounded-xl text-xs"
-                aria-expanded={showAllMetrics}
-                onClick={() => setShowAllMetrics((current: any) => !current)}
-              >
-                {showAllMetrics
-                  ? t("dashboard.showFewerMetrics")
-                  : t("dashboard.showAllMetrics", {
-                      count: visibleDashboardMetricCards.length,
-                    })}
-              </Button>
-            </div>
-          ) : null}
-        </m.div>
-      </AnimatePresence>
+      {/* First-commit paint: the metric cards are above the fold, so they render
+          without an opacity entrance. A `m.div` wrapper starting at opacity 0 hid
+          them (and the LCP candidate) until the animation ran. */}
+      <div key={`metric-cards-${dashboardRole}`}>
+        {summaryError ? (
+          <DashboardMetricsAlert
+            message={t("dashboard.metricsUnavailable")}
+            retryLabel={t("common.retry")}
+            onRetry={retrySummary}
+          />
+        ) : null}
+        <ErrorBoundary>
+          <StatisticsGrid
+            statItems={metricCards}
+            customCardIds={activeCustomCardIds}
+            onDeleteCustomCard={handleDeleteWidget}
+            onEditCustomCard={handleEditCustomCard}
+            isEditMode={isEditMode}
+            onAddCardClick={isEditMode ? () => openWidgetBuilder("card", null) : undefined}
+            isLoading={isLoading}
+            // Restoring the default cards is a write: viewers must not see an
+            // action that would silently do nothing.
+            onResetCards={canCustomize ? handleResetCards : undefined}
+          />
+        </ErrorBoundary>
+        {!isDesktop && visibleDashboardMetricCards.length > mobileMetricLimit ? (
+          <div className="mt-3 flex justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11 rounded-xl text-xs"
+              aria-expanded={showAllMetrics}
+              onClick={() => setShowAllMetrics((current: any) => !current)}
+            >
+              {showAllMetrics
+                ? t("dashboard.showFewerMetrics")
+                : t("dashboard.showAllMetrics", {
+                    count: visibleDashboardMetricCards.length,
+                  })}
+            </Button>
+          </div>
+        ) : null}
+      </div>
 
       <ErrorBoundary>
         <LazyDeferredView minHeight={280} rootMargin="0px" threshold={0.2}>

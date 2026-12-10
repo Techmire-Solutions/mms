@@ -80,6 +80,22 @@ describe("StatisticsGrid", () => {
     expect(container.querySelector("h4")).toBeNull();
   });
 
+  it("paints every card on the first commit, without an opacity entrance", async () => {
+    await act(async () => {
+      root.render(<StatisticsGrid statItems={[studentCard]} />);
+    });
+
+    // The grid is above the fold and holds LCP candidates. A staggered
+    // `initial: { opacity: 0 }` entrance kept each card invisible until the
+    // animation ran, which delayed Largest Contentful Paint. Nothing inside the
+    // grid may start hidden.
+    const hidden = [...container.querySelectorAll<HTMLElement>("section *")].filter(
+      (el) => el.style.opacity === "0" || el.style.visibility === "hidden",
+    );
+    expect(hidden).toHaveLength(0);
+    expect(container.textContent).toContain("1441");
+  });
+
   it("hides the restore action when the caller cannot write", async () => {
     await act(async () => {
       root.render(<StatisticsGrid statItems={[]} />);

@@ -369,6 +369,32 @@ pnpm --filter mms-tenant-web build
 node scripts/report-boot-closure.mjs   # entry shell / authenticated shell / Home dashboard closures
 ```
 
+### First-commit paint on the dashboard (2026-12-10, round 7)
+
+The dashboard's above-the-fold content — the greeting header, the setup callout and every metric card —
+was wrapped in `framer-motion` entrance animations that start at `opacity: 0`. The browser does not
+report a Largest Contentful Paint for content that is not yet visible, so the dashboard's LCP was
+recorded **after** the fade-in finished, not when the DOM committed. The callout's body paragraph is
+the current LCP element (it is the largest text block above the fold on a 412 px viewport), which made
+this measurable: removing the three entrance animations moved **observed LCP from 866 ms to 563–595 ms**
+over three runs (observed FCP unchanged at ~210 ms, element render delay 861 → 590 ms).
+
+The simulated score did **not** move with it — the same 0.69–0.76 band, median 0.72 both before and
+after. That is the model, not the change: `lighthouse --throttling-method=simulate` re-derives LCP from
+the lantern graph, which charges every request that finished before the observed LCP at ~5.4 ms/KiB and
+barely looks at the observed render delay. Two consequences worth carrying forward:
+
+1. **Read the harness as a byte model.** Cutting observed render delay / CPU work improves real-user
+   paint but will not move the simulated score; only fewer eager KiB (or fewer requests on the critical
+   path) will.
+2. **A single run is not a measurement.** The same build scored 0.76, 0.70 and 0.69 on three consecutive
+   runs (TBT 184 / 310 / 299 ms, FCP 2927 / 3002 / 3377 ms). Compare the median of at least three runs
+   per side before claiming a delta, and treat any single-run difference below ~0.05 as noise.
+
+The change still lands because it is free and correct for real users: entrance animations belong on
+interactive surfaces, never on the content that defines LCP. What remains for the score is the same
+byte budget computed above — about **90 KiB** off the eager payload to reach ~600 KiB.
+
 ## Budget policy
 
 - Budgets are ratchets: when a change improves a metric, lower the budget in the same PR and update this table.
