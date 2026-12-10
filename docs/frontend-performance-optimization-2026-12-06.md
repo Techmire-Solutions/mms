@@ -62,7 +62,7 @@ chunk is only fetched when that tab opens).
   `ReportChartCard`, `ReportDataGridContainer` and `PinnedWidgets` through `React.lazy` + a
   Suspense skeleton instead of static imports. Reports tabs still render them, on demand.
 - **Analytics host scoped to its consumers** (`providers/AnalyticsHostScope.tsx`,
-  `lib/routing/moduleRegistry.ts`, `TenantModuleHostBridges.tsx`): the analytics host binds the
+  `lib/routing/moduleRegistry.ts`, `providers/ModuleHostScope.tsx`): the analytics host binds the
   dashboard widget registry, report adapters and chart primitives. It is no longer mounted by the
   shell; the Home route loads it with `DashboardPage`, and the lazy Reports components load it
   alongside the report chunk. This removed Recharts (528 KB raw / 147 KB gz), the dashboard widget

@@ -291,6 +291,7 @@ Single-run TBT on a laptop is noisy (383–665 ms across five runs); compare med
 | --------------------------------------------- | ----------------: | -------: | --------: | ---------: | --------: |
 | `c2d8c7164` (round-1 fix)                     |           996 KiB |      481 | 5.7–6.2 s | 383–665 ms | 0.58–0.62 |
 | + dashboard dictionary + login chunk deferred |           898 KiB |      466 |     5.4 s |     571 ms |      0.58 |
+| + per-route module host binding               |           821 KiB |      419 | 4.9–5.1 s |   36–57 ms | 0.73–0.75 |
 
 The score barely moves because Lighthouse's lantern LCP graph contains **every request that finished
 before the observed LCP**, and on a 1.47 Mbps model that is about **5.4 ms per KiB** end to end
@@ -298,12 +299,23 @@ before the observed LCP**, and on a 1.47 Mbps model that is about **5.4 ms per K
 LCP is therefore byte-bound, not render-bound: to reach a 0.80 score with TBT ≈ 400 ms the boot payload
 has to fall to roughly **320 KiB**.
 
-The dominant consumer is the authenticated shell, not the dashboard page:
-`staticClosure` of `AppLayout.tsx` is **363 chunks / 671 KiB** because it statically imports 17 module
-host bridges (`TenantModuleHostBridges`), each binding a module's collections, config hooks and
-overlays. Stubbing those bridges in a throwaway build (same page, same content) measured
-**TBT 500 → 38 ms, score 0.74, 827 KiB** — the per-route host binding, not more byte-shaving on the
-dashboard page, is the next lever.
+The dominant consumer was the authenticated shell, not the dashboard page: `AppLayout.tsx` statically
+imported 17 module host bridges, each binding a module's collections, config hooks, tables and modals,
+so `staticClosure(AppLayout.tsx)` was **363 chunks / 671 KiB** and every module page's graph competed
+with the dashboard for the same bandwidth.
+
+`ModuleHostScope` now mounts **one** bridge — the active route's — inside the shell's content
+`Suspense`. `TENANT_APP_ENTRIES` declares that bridge per route (`hostBridge`), so the tenant surface
+is still one table. `contacts` stays global because `ContactConfigProvider` (mounted for cross-module
+pickers) reads the contacts host during render. Measured: **TBT 571 → 36–57 ms** (the 17-bridge render
+went away), boot payload 898 → 821 KiB, score **0.58 → 0.74**.
+
+TBT is now saturated (score 1.0), so what remains is bytes and paint: 419 requests of which **372 are
+under 2 KiB**, plus nine chunks over 15 KiB (`vendor-react` 75, `tsRest` 62, `vendor-ui` 31,
+`vendor-motion` 31, `mms-i18n-en` 30, the Geist subset 29, `vendor-ui-core` 29, `index.css` 28,
+`vendor-validation` 27 KiB). Crossing 0.80 needs LCP ≈ 4.0 s or the equivalent FCP/SI gain — call it
+**600 KiB** of eager payload, so the next levers are `tsRest` (one 62 KiB client module) and the long
+tail of per-file chunks.
 
 Reproduce the build-side numbers:
 
