@@ -1,12 +1,12 @@
-import { useHasanatHost } from "../host.js";
+import { useHasanatDataHost } from "../host.js";
 
 export function usePermissions() {
-  return useHasanatHost().usePermissions() as {
+  return useHasanatDataHost().usePermissions() as {
     can: (permission: string) => boolean;
     permissions?: readonly string[];
   };
 }
 
 export function useModulePermissions(manifest: unknown) {
-  return useHasanatHost().useModulePermissions(manifest) as Record<string, boolean>;
+  return useHasanatDataHost().useModulePermissions(manifest) as Record<string, boolean>;
 }

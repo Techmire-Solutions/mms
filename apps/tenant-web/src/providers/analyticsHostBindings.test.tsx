@@ -54,4 +54,18 @@ describe("bindAnalyticsHost", () => {
     expect(typeof host.collections.students).toBe("object");
     expect(typeof host.collections.hostHooks).toBe("object");
   });
+
+  it("keeps the merged report tier when a scope remounts and rebinds the core host", async () => {
+    // `AnalyticsHostBridge` renders in both analytics scopes, so navigating back to Home
+    // or into another module's Reports tab re-runs the core binding while the resolved
+    // report-bindings promise never installs again. The rebind used to wipe the merge.
+    await ensureAnalyticsReportBindings();
+    const mergedWidgetCount = Object.keys(getAnalyticsHost().dashboardWidgetRegistry).length;
+
+    bindAnalyticsHost();
+
+    expect(Object.keys(getAnalyticsHost().dashboardWidgetRegistry).length).toBe(mergedWidgetCount);
+    expect(getAnalyticsHost().collections.finance).toBeDefined();
+    expect(typeof getAnalyticsHost().reportLibs.useBranding).toBe("function");
+  });
 });

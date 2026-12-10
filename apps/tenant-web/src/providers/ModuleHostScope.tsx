@@ -34,8 +34,14 @@ import {
  *   widget, so any route can reach it.
  *
  * Every other host — including `faculty` and `hasanatCards` — is resolved from
- * the active route alone: no module outside those packages renders their host
- * consumers, so the Home route never pays for their bridges.
+ * the active route alone, so the Home route never pays for their bridges.
+ *
+ * One consumer does not live in a module page: the analytics report tier binds
+ * hasanat's collection hooks (`useWidgetCollections`, the widget builder and every
+ * Reports tab), and those resolve the hasanat *permission* host. `AnalyticsHostBridge`
+ * mounts that half (`HasanatDataHostBridge`) for the report surfaces, so do not add
+ * `hasanatCards` back to the global set — and any future host-bound collection binding
+ * belongs in the analytics scope the same way, not in a global mount.
  */
 
 /** Routes whose bridge is mounted globally rather than per route. */

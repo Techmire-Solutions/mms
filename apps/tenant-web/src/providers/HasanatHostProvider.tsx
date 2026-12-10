@@ -1,5 +1,8 @@
 import React from "react";
-import { HasanatHostProvider } from "@mms/mod-hasanat/frontend/tenant/host";
+import {
+  HasanatDataHostProvider,
+  HasanatHostProvider,
+} from "@mms/mod-hasanat/frontend/tenant/host";
 import { useModulePermissions, usePermissions } from "@/tenant/hooks/usePermissions";
 import { useHasanatConfig } from "@/hooks/useStandardModuleConfig";
 import { useGenericModuleExport } from "@/lib/backgroundJobs/useGenericModuleExport";
@@ -20,32 +23,39 @@ import {
 import { useStaticEntityDescriptor } from "@/components/common/useStaticEntityDescriptor";
 import { hasanatEntityDescriptor } from "@/components/common/entityRegistry";
 
-/** Binds the app's RBAC + hasanat query surface into the module host context. */
+/**
+ * Binds the app's RBAC + hasanat query surface into the module host context.
+ *
+ * Mounted for the hasanat route (and composed in tests). The analytics scopes mount
+ * the permission-only half instead — see `HasanatDataHostBridge`.
+ */
 export function HasanatHostBridge({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
-    <HasanatHostProvider
-      value={{
-        usePermissions,
-        useModulePermissions,
-        useHasanatConfig,
-        useGenericModuleExport,
-        useBrandPalette,
-        useMessageComposerState,
-        useBranding,
-        useWorkspaceToday,
-        useSessionsCollection,
-        useModuleSettingsEditor,
-        ModuleReportsTier,
-        TenantMessageComposer,
-        UserActorSelect,
-        RegistryPersonSelect,
-        SessionClassSectionSelect,
-        useStaticEntityDescriptor,
-        hasanatEntityDescriptor,
-        sessionIdForClass,
-      }}
-    >
-      {children}
-    </HasanatHostProvider>
+    <HasanatDataHostProvider value={{ usePermissions, useModulePermissions }}>
+      <HasanatHostProvider
+        value={{
+          usePermissions,
+          useModulePermissions,
+          useHasanatConfig,
+          useGenericModuleExport,
+          useBrandPalette,
+          useMessageComposerState,
+          useBranding,
+          useWorkspaceToday,
+          useSessionsCollection,
+          useModuleSettingsEditor,
+          ModuleReportsTier,
+          TenantMessageComposer,
+          UserActorSelect,
+          RegistryPersonSelect,
+          SessionClassSectionSelect,
+          useStaticEntityDescriptor,
+          hasanatEntityDescriptor,
+          sessionIdForClass,
+        }}
+      >
+        {children}
+      </HasanatHostProvider>
+    </HasanatDataHostProvider>
   );
 }
