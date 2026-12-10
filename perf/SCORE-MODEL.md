@@ -448,3 +448,71 @@ The remaining byte work is unchanged from §9 (`framer-motion` 30.3 KiB needs ~2
 components converted, `zod` 26 KiB needs the contracts validation path reworked, and
 `index.css` 27 KiB is already purged), so the next lever is main-thread time: the
 191 ms TBT is still one mount commit plus two `vendor-query` tasks.
+
+## 11. Round 16: the motion lever is worth +0.01, measured (spike, not shipped)
+
+§9 sized `framer-motion` at 30.3 KiB and called it "the only candidate that is both
+code-local and larger than the 49 KiB deficit". Before paying for the refactor, this
+round measured its ceiling directly.
+
+### 1. Correcting the scope claim
+
+The chunk graph says motion enters the boot closure through a **handful of modules, not
+128 files** — at chunk level the shell closure's only direct importers of
+`vendor-motion` are `AppLayout` (via `MotionPreferences`) and `Modal`; the dashboard
+route adds the analytics barrel and `ModuleScaffold`. Every other consumer is lazy.
+
+That looks like a partial win, and it is not. `71` files import `m` (the strict
+proxy) and `71` import `AnimatePresence`; `m` throws without an ancestor
+`LazyMotion`, and that provider is mounted in `AppLayout` — which is in every
+authenticated closure. So motion cannot leave the closure while that provider stays,
+and the provider cannot leave without giving each `m` consumer an ancestor. There is
+no partial win: it is the whole refactor or nothing. The "~20 components" estimate in
+§9 is about the _conversion_, not the closure: the closure cost is the provider.
+
+### 2. Method
+
+A throwaway build aliased `framer-motion` to a shim (`m`/`motion` render plain DOM
+with animation-only props stripped, `AnimatePresence`/`LazyMotion`/`MotionConfig`
+render children, `domAnimation` a no-op) behind an env-gated Vite alias. That isolates
+the bytes — the app still renders, animations simply do not run — so the delta is
+what the refactor would buy, not what a rushed conversion happened to buy. The alias
+was reverted immediately; nothing shipped.
+
+Closure delta for the spike build:
+
+| closure        | control `48b99c2f4` | spike       |
+| -------------- | ------------------- | ----------- |
+| entry shell    | 205 KB / 47 chunks  | 205 KB / 47 |
+| authenticated  | 497 KB / 224 chunks | **467 KB**  |
+| home dashboard | 417 KB / 195 chunks | **387 KB**  |
+
+`vendor-motion` 30.3 KiB disappears from both authenticated closures; the entry shell
+is unchanged because motion was never in it.
+
+### 3. A/B on the protected harness
+
+Same harness, 3 runs each, mobile `simulate`, authenticated dashboard:
+
+| Metric  | control (merged main) | motion stubbed out        |
+| ------- | --------------------- | ------------------------- |
+| Score   | 0.80 / 0.79 / 0.80    | **0.81 / 0.82 / 0.81**    |
+| LCP     | 4,102 / 4,097 / 4,095 | **3,956 / 3,927 / 3,928** |
+| FCP     | 2,704 / 3,002 / 2,702 | 2,632 / 2,627 / 2,927     |
+| TBT     | 173 / 170 / 172       | 180 / 151 / 150           |
+| Payload | 603.3–604.3 KiB       | **573.5–574.6 KiB**       |
+
+**LCP −169 ms**, which lands on the §9 byte model almost exactly (30.3 KiB × 5.86 =
+178 ms). The score moves **+0.01** (median 0.80 → 0.81).
+
+### 4. Verdict
+
+The full remaining byte programme is ~+0.02: motion is 30.3 KiB and zod is 26 KiB, and
+each buys ~0.01 at the current LCP. Paying a multi-hour, 71-call-site, provider-rescoping
+refactor for +0.01 is a bad trade, and the spike shows the ceiling is real rather than
+assumed — so it was **not** done. This is a measured dead end, in the sense of §9: the
+remaining levers are all dependency-sized and all worth about a point of LCP score.
+
+Note the control median drifted to 0.80 this round (round 15 measured 0.81 for the same
+committed code, §10) — harness variance on the FCP/TBT pair. Only the relative delta in
+one A/B is meaningful here; the absolute number needs its own 4-run baseline.
