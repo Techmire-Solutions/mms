@@ -290,3 +290,87 @@ overlay/forms vendor stack: `vendor-ui` 23 KiB + `vendor-ui-dialog` 9 KiB +
 `ModuleHostScope` + `analyticsHostBindings`, which another session is editing;
 `TopBarActions` needs layout-stable placeholders to keep CLS at 0 (its widgets
 are what the mobile header paints). That is the next round's work, not a tweak.
+
+## 9. Round 14: the chunk-splitting seams are exhausted (measured)
+
+The round-13 note above predicted that the overlay/forms vendor stack
+(`vendor-ui` 23 KiB + `vendor-ui-dialog` 9.3 KiB + `vendor-ui-form` 10 KiB +
+`Modal` 4 KiB + `FormModal` 2.2 KiB + `ConfirmAlertDialog` 1.4 KiB) was the last
+concentrated block on the boot path. That is true, and it is **not addressable by
+re-chunking**. Four splitting strategies were built and measured against the
+closure reporter; every one lost or broke even:
+
+| Change                                                             | Boot closure    | Verdict                |
+| ------------------------------------------------------------------ | --------------- | ---------------------- |
+| control (HEAD)                                                     | 529.5 KiB       | —                      |
+| `ui-modal` group (modal stack out of the `ProgressBar` auto-chunk) | 526.0 KiB       | −3.5 KiB, see below    |
+| per-icon chunks for `lucide-react` (fan-out `name()` group)        | 537.9 KiB       | **+8.4 KiB**, rejected |
+| `lucide-react` left to the default split                           | 530.6 KiB       | +1.1 KiB, rejected     |
+| `codeSplitting.minSize` 20000 → 4000 / group `minSize: 0`          | identical bytes | **inert**, rejected    |
+
+Why each one fails:
+
+- **The modal stack is only on the boot path by chunk accident.** `AppLayout`
+  imports `ProgressBar` (the background-jobs tray paints it) and the bundler's
+  `minSize: 20000` heuristic had merged `ProgressBar` into the same auto-chunk as
+  `FormModal`. Forcing an exclusive `ui-modal` group fixes the attribution but the
+  new chunk then absorbs ~12 tiny neighbours (`FormField`, `formStyles`,
+  `Textarea`, `useDragScroll`, `useReducedMotion`, `useReturnFocus`,
+  `TranslationContext`, part of `vendor-motion`), so it comes back as a 24.9 KiB
+  grab bag and the net saving is 3.5 KiB. There is no "do not merge into me" flag
+  for a Rolldown group.
+- **Icon fan-out is a compression loss.** `lucide-react` 1.87 ships ~5,000 icon
+  modules; tree-shaking keeps the ~290 the app imports and one shared chunk
+  compresses them at 24 % (105 KiB raw → 24 KiB brotli) because they are
+  near-duplicates. One chunk per icon produced 266 chunks; the boot closure needs
+  64 of them and pays **21.9 KiB** for ~22 KiB raw — the per-chunk wrapper and
+  header bytes are not compressible. Cross-icon redundancy is worth more than the
+  selectivity.
+- **`cn` is why the entry pays for every icon.** `vendor-ui-core` is
+  `cn` + `createLucideIcon` + all icons in one file, and the first-paint closure
+  imports exactly one binding from it: `{cn as gn}` (`clsx` + `tailwind-merge`,
+  8.6 KiB brotli on its own). Splitting `packages/ui/src/utils.ts` out produced a
+  separate `ui-utils` chunk but Rolldown kept a re-export of `cn` on the icon
+  chunk, so the entry still pulls both. Net entry closure: 205 → 199 KiB.
+- **The splitting knobs are mostly inert.** `codeSplitting.minSize`
+  20000 → 4000 changed nothing (byte-identical chunk set, 916 JS chunks either
+  way), and a group-level `minSize: 0` did not stop neighbours from merging.
+
+### The re-established harness and what it says today
+
+The `/tmp/lh` harness had to be rebuilt (Postgres container, API on `:3000`,
+HTTP/2 TLS static server, fresh `mms_access` cookie, Lighthouse 13.4.0 from the
+npx cache, mobile `simulate`, 412×823). Same tenant (`dq`, `perf-admin@dq.localhost`).
+
+HEAD (`2c2607adc`), three consecutive runs on one build: **0.78 / 0.78 / 0.78**,
+FCP 3,154 / 2,853 / 3,153 ms, LCP 4,235 / 4,260 / 4,227 ms, TBT 152 / 182 /
+150 ms, CLS 0, SI = FCP, 295–296 requests, 630.4–631.9 KiB. Two earlier runs of
+the same code produced 0.76 and 0.81 (FCP 3,160 vs 2,482 ms) — **FCP carries
+±340 ms of run-to-run noise**, so `0.78` is the median and `0.81` was an outlier,
+not a result.
+
+Payload split (mean of the three runs): Script **564.3 KiB**, Font 28.8, Stylesheet
+27.0, Fetch 7.9, Document 2.5. Long tasks are four: `vendor-react` 181 ms,
+`vendor-query` 90 ms, unattributable 52 ms, `vendor-query` 52 ms — that is the
+whole TBT budget, and the `vendor-react` task is the shell + route mount commit.
+
+### What 0.80 still costs (round-14 arithmetic)
+
+At the measured medians (FCP 3,153 / LCP 4,235 / TBT 152 / CLS 0 / SI 3,153) the
+weighted total is 0.785. Reaching 0.795 needs **LCP ≤ ~3,950 ms** (LCP score
+0.451 → 0.511), i.e. **−49 KiB** at the measured 5.86 ms/KiB — or a TBT reduction
+of ~50 ms (score 0.95 → 1.0, +0.015), or a mix. No re-chunking seam in this build
+is worth more than 4 KiB, so the remaining options are all dependency removals:
+
+| Candidate               | Bytes    | Boot-path change                                                                                                                                     |
+| ----------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `framer-motion`         | 30.3 KiB | all-or-nothing: `MotionPreferences`, `AppSidebarNav`, `SidebarNavItem`, `ResponsiveAccordionTabs`, `ModuleTierPage`, `Modal`, + the analytics barrel |
+| `zod`                   | 26.0 KiB | the in-closure contracts schemas (49 modules) validate on read                                                                                       |
+| font (`geist` woff2)    | 28.8 KiB | product/typography decision, not an engineering one                                                                                                  |
+| `index.css`             | 27.0 KiB | already purged; removing rules removes UI                                                                                                            |
+| `mms-i18n-en` core pack | 29.6 KiB | needs a boot-scoped pack; misses would render raw keys                                                                                               |
+
+`framer-motion` is the only one that is both code-local and larger than the
+49 KiB deficit can use: removing it from the boot closure is worth ~0.79 on its
+own, so it has to be paired with the TBT split (splitting the shell + route mount
+commit that owns the 181 ms long task) to clear 0.80. That is the next round.
