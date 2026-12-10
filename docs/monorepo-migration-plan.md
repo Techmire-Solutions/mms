@@ -1822,7 +1822,7 @@ unchanged.
 > | P1b-6 | db CLIs in `@mms/db` | `packages/db/src/scripts/{checkMigrations,createIndexConcurrently}.ts`, api wrapper, `db:check`+`index:concurrent` scripts | applied |
 > | P3a | tooling/deploy off `apps/frontend` | `apps/frontend` gone; `apps/api/src/plugins/registerWebApps.ts` serves both dists | applied |
 > | P8a | PWA gate split budgets + lazy floor | `DEFAULT_BUDGETS`: glob 10 / closure 80 / 2.5 MB / lazy floor 450 | applied |
-> | P8b | host bridges out of the entry closure | bridges now composed in `providers/TenantModuleHostBridges.tsx`, mounted by `AppLayout`; `AppProviders` has none | applied (evolved) |
+> | P8b | host bridges out of the entry closure | bridges now composed per route in `providers/ModuleHostScope.tsx` (four cross-module hosts global), mounted by `AppLayout`; `AppProviders` has none | applied (evolved) |
 > | P9a | split-suite repairs | multi-root resolver in `moduleWorkspaceDay.test.ts`, `withQueryClient` in the contact modals, etc. | applied |
 > | P10a | platform-web harness | `apps/platform-web/vitest.config.ts` present; the app-local `eslint-rules` copies were later retired by the extraction and their tests removed in P15 | applied (evolved) |
 > | P10b/c | suite + surface green | re-verified in P15/P17 runs | applied |

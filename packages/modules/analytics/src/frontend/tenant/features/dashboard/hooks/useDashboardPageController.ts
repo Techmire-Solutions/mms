@@ -46,14 +46,9 @@ export function useDashboardPageController() {
 
   const canCustomize = can(DASHBOARD_MODULE_MANIFEST.permissions.customize);
 
-  // Gate aggregate widget queries on `isConfigReady` so placeholder seed widgets
-  // do not trigger `/widget-aggregates` fetches that get aborted when server widgets load.
-  const dashboardData = useDashboardData(
-    isConfigReady ? customWidgets : [],
-    dashboardRole,
-    enabledModules,
-    can,
-  );
+  // KPIs come from the composite summary only; pinned-widget aggregates are
+  // fetched (and deduped) by `DashboardWidgets` itself, below the fold.
+  const dashboardData = useDashboardData();
   const {
     financeMetrics,
     attendanceMetrics,

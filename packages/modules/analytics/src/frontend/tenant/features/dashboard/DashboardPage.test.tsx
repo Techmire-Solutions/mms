@@ -91,15 +91,19 @@ vi.mock("./components/WelcomeBanner", () => ({ WelcomeBanner: () => <div data-we
 vi.mock("./components/SetupIncompleteCallout", () => ({
   SetupIncompleteCallout: () => <div data-setup />,
 }));
-vi.mock("./components/DashboardRolePanel", () => ({
-  DashboardRolePanel: () => <div data-role-panel />,
-}));
+// The page code-splits these two panels, so the mock must expose a `default`
+// (what `React.lazy` reads) as well as the named export.
+vi.mock("./components/DashboardRolePanel", () => {
+  const DashboardRolePanel = () => <div data-role-panel />;
+  return { DashboardRolePanel, default: DashboardRolePanel };
+});
 vi.mock("./components/DashboardInsightsToggle", () => ({
   DashboardInsightsToggle: () => <div data-insights-toggle />,
 }));
-vi.mock("./components/DashboardCustomizePanel", () => ({
-  DashboardCustomizePanel: () => <div data-customize-panel />,
-}));
+vi.mock("./components/DashboardCustomizePanel", () => {
+  const DashboardCustomizePanel = () => <div data-customize-panel />;
+  return { DashboardCustomizePanel, default: DashboardCustomizePanel };
+});
 vi.mock("./components/DashboardMetricsAlert", () => ({
   DashboardMetricsAlert: () => <div data-metrics-alert />,
 }));

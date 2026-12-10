@@ -40,6 +40,12 @@ export interface AnalyticsHostValue {
   dashboardWidgetRegistry: Record<string, unknown>;
   reportModuleAdapters: Record<string, ComponentType<Record<string, unknown>>>;
   reportLibs: Record<string, unknown>;
+  /**
+   * Installs the report-tier bindings (collection hooks, widget registry, report
+   * libs) on demand. Home ships only the core hooks; anything that renders a
+   * report or pinned-widget surface awaits this before its first render.
+   */
+  ensureReportBindings?: () => Promise<void>;
 }
 
 let configured: AnalyticsHostValue | null = null;
@@ -47,6 +53,21 @@ let configured: AnalyticsHostValue | null = null;
 /** Composition-root binding; called by the app provider bridge. */
 export function configureAnalyticsHost(next: AnalyticsHostValue): void {
   configured = next;
+}
+
+/**
+ * Merges a late binding pass into the configured host.
+ *
+ * The composition root installs the shell-critical hooks first (they must exist
+ * on the very first render) and the report-tier surface afterwards, so a report
+ * chunk can add its bindings without re-declaring the core ones.
+ */
+export function mergeAnalyticsHost(patch: Partial<AnalyticsHostValue>): void {
+  if (!configured) {
+    configured = { ...TEST_HOST, ...patch };
+    return;
+  }
+  configured = { ...configured, ...patch };
 }
 
 /** App-bound analytics host. Module UI never imports `@/…`. */

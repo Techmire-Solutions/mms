@@ -25,7 +25,7 @@ import { useIndustryTerminology } from "@/tenant/hooks/useIndustryTerminology";
 import { canShowRoute } from "@/lib/config/routeAccess";
 import { MotionPreferences } from "@mms/fe-core/components/MotionPreferences";
 import { ContactConfigProvider } from "@mms/mod-contacts/frontend/tenant/components/ContactConfigContext";
-import { TenantModuleHostBridges } from "@/providers/TenantModuleHostBridges";
+import { GlobalHostScope, ModuleHostScope } from "@/providers/ModuleHostScope";
 
 /**
  * Main authenticated application shell layout. Orchestrates the primary sidebar,
@@ -66,7 +66,7 @@ export default function AppLayout(): React.JSX.Element {
   }
 
   return (
-    <TenantModuleHostBridges>
+    <GlobalHostScope>
       <ContactConfigProvider>
         <MotionPreferences>
           <AppShell
@@ -140,11 +140,13 @@ export default function AppLayout(): React.JSX.Element {
             }
           >
             <Suspense fallback={<ModuleScaffoldSkeleton />}>
-              <Outlet />
+              <ModuleHostScope>
+                <Outlet />
+              </ModuleHostScope>
             </Suspense>
           </AppShell>
         </MotionPreferences>
       </ContactConfigProvider>
-    </TenantModuleHostBridges>
+    </GlobalHostScope>
   );
 }

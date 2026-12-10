@@ -30,7 +30,7 @@ import { printHtmlDocument } from "@/lib/ui/printHtmlDocument";
 import { completionCertificateHtml } from "@/lib/ui/completionCertificateHtml";
 import { RegistryPersonSelect } from "@/tenant/components/selectors/RegistryPersonSelect";
 import { NotifyGuardiansButton } from "@/tenant/components/messaging/NotifyGuardiansButton";
-import TenantMessageComposer from "@/tenant/components/messaging/TenantMessageComposer";
+import { LazyTenantMessageComposer as TenantMessageComposer } from "@/providers/LazyTenantMessageComposer";
 import {
   ModuleReportsTier,
   ReportChartCard,

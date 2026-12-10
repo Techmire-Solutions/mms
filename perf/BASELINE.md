@@ -287,10 +287,12 @@ Single-run TBT on a laptop is noisy (383–665 ms across five runs); compare med
 
 ### What the harness says about the score
 
-| Build                                         | Boot payload (br) | Requests |       LCP |        TBT |     Score |
-| --------------------------------------------- | ----------------: | -------: | --------: | ---------: | --------: |
-| `c2d8c7164` (round-1 fix)                     |           996 KiB |      481 | 5.7–6.2 s | 383–665 ms | 0.58–0.62 |
-| + dashboard dictionary + login chunk deferred |           898 KiB |      466 |     5.4 s |     571 ms |      0.58 |
+| Build                                                         | Boot payload (br) | Requests |       LCP |        TBT |     Score |
+| ------------------------------------------------------------- | ----------------: | -------: | --------: | ---------: | --------: |
+| `c2d8c7164` (round-1 fix)                                     |           996 KiB |      481 | 5.7–6.2 s | 383–665 ms | 0.58–0.62 |
+| + dashboard dictionary + login chunk deferred                 |           898 KiB |      466 |     5.4 s |     571 ms |      0.58 |
+| + per-route module hosts, summary-only KPIs, lazy report tier |           749 KiB |      361 |     5.1 s | 188–243 ms | 0.72–0.73 |
+| + only `contacts` + `messaging` stay global                   |           693 KiB |      294 | 4.5–4.8 s | 188–255 ms | 0.72–0.76 |
 
 The score barely moves because Lighthouse's lantern LCP graph contains **every request that finished
 before the observed LCP**, and on a 1.47 Mbps model that is about **5.4 ms per KiB** end to end
@@ -298,18 +300,55 @@ before the observed LCP**, and on a 1.47 Mbps model that is about **5.4 ms per K
 LCP is therefore byte-bound, not render-bound: to reach a 0.80 score with TBT ≈ 400 ms the boot payload
 has to fall to roughly **320 KiB**.
 
-The dominant consumer is the authenticated shell, not the dashboard page:
-`staticClosure` of `AppLayout.tsx` is **363 chunks / 671 KiB** because it statically imports 17 module
-host bridges (`TenantModuleHostBridges`), each binding a module's collections, config hooks and
-overlays. Stubbing those bridges in a throwaway build (same page, same content) measured
-**TBT 500 → 38 ms, score 0.74, 827 KiB** — the per-route host binding, not more byte-shaving on the
-dashboard page, is the next lever.
+The dominant consumer was the authenticated shell, not the dashboard page: `AppLayout.tsx` statically
+imported 17 module host bridges (`TenantModuleHostBridges`), each binding a module's collections,
+config hooks, tables and modals, so the shell closure was **363 chunks / 671 KiB** and every module
+page's graph competed with the dashboard for the same bandwidth.
+
+Three changes moved the baseline to 731 KiB / 0.72–0.74:
+
+1. **Per-route module hosts.** `ModuleHostScope` mounts one bridge — the active route's — inside the
+   shell's content `Suspense` (`MODULE_HOST_BRIDGE_LOADERS`). Four hosts stay global because pages
+   outside their own module read them during render: `contacts` (`ContactConfigProvider` sits above
+   the outlet), `messaging` (shared entity actions/composer launcher), and `faculty`/`hasanat`
+   (~30 cross-module picker and permission surfaces). Home mounts no module bridge at all.
+2. **Summary-only dashboard KPIs.** `useDashboardData` reads the composite `/api/dashboard/summary`
+   (which already covers all ten `DASHBOARD_SUMMARY_SECTIONS`, permission-filtered server-side) and
+   no longer keeps nine per-module metric hooks plus five widget-aggregate hooks as a fallback data
+   path. Those hooks were unreachable whenever the summary succeeded, yet their imports put every
+   module's collection graph on the dashboard boot path.
+3. **Split analytics host.** `analyticsHostBindings` now binds only the shell-critical hooks; the
+   report tier (14 collection namespaces, widget registry, chart primitives, report libs, print
+   dependencies) installs through `ensureAnalyticsReportBindings()` when a Reports tab or the
+   below-the-fold widget tier actually renders. The widget tier mounts on `LazyDeferredView`
+   intersection (`threshold: 0.2`), so a short viewport that only grazes the section never fetches it.
+
+TBT is now saturated (188–222 ms, score 0.87–0.91), so what remains is bytes and paint: **294
+requests, of which ~240 are under 2 KiB**, plus the large singletons — `vendor-react` 73 KiB,
+`tsRest` 60 KiB, `vendor-ui` 31 KiB, `vendor-motion` 30 KiB, `mms-i18n-en` 30 KiB, the Geist subset
+29 KiB, `vendor-ui-core` 28 KiB, `index.css` 27 KiB, `vendor-validation` 26 KiB. Crossing 0.80 needs
+LCP ≈ 4.2 s and FCP ≈ 2.5 s, i.e. roughly **600 KiB** of eager payload; the next levers are the
+`@mms/contracts` surface (`tsRest` + `vendor-validation`, pulled by the module manifests that
+`moduleAccessPolicy` imports), the shell i18n pack, the font, and `index.css`.
+
+A fourth change (measured at 693 KiB / 0.72–0.76) shrank the global host set to the two that
+genuinely cross modules:
+
+4. **Only `contacts` and `messaging` are global.** `ContactConfigProvider` reads the contacts host
+   above the outlet, and `EntityMessagingActions` (inside `@mms/ui`) is rendered by the student,
+   contact, obligation, faculty and hasanat tables plus a dashboard widget — neither can be
+   route-scoped. `faculty` and `hasanatCards` had no consumer outside their own packages (every
+   module owns a `host/` shim for its own cross-module pickers), so they now mount through
+   `MODULE_HOST_BRIDGE_LOADERS` like the other fifteen. Authenticated shell 595 KiB → 540 KiB
+   (299 → 228 chunks), transfer 731 KiB → 676 KiB, requests 361 → 294, LCP 5097 ms → 4544–4763 ms.
+   `/faculty`, `/hasanat-cards`, `/students`, `/finance` and `/` were re-smoked for missing-host and
+   error-boundary regressions.
 
 Reproduce the build-side numbers:
 
 ```bash
 pnpm --filter mms-tenant-web build
-node scripts/report-boot-closure.mjs
+node scripts/report-boot-closure.mjs   # entry shell / authenticated shell / Home dashboard closures
 ```
 
 ## Budget policy

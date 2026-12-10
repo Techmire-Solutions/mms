@@ -3,7 +3,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { TenantModuleHostBridges } from "./TenantModuleHostBridges";
+import { GLOBAL_HOST_ENTRY_IDS } from "./ModuleHostScope";
+import { AllModuleHostBridges } from "./testing/allModuleHostBridges";
+import { TENANT_APP_ENTRIES } from "@/lib/routing/moduleRegistry";
+import { findTenantAppEntry } from "@/lib/routing/appEntry";
+import { MODULE_HOST_BRIDGE_LOADERS } from "./moduleHostBridgeLoaders";
 import { useContactsHost } from "@mms/mod-contacts/frontend/tenant/host";
 import { useFacultyHost } from "@mms/mod-faculty/frontend/tenant/host";
 import { useFinanceHostValue } from "@mms/mod-billing/frontend/tenant/host";
@@ -83,7 +87,43 @@ function HostProbe() {
   );
 }
 
-describe("TenantModuleHostBridges", () => {
+const moduleEntries = TENANT_APP_ENTRIES.filter((entry) => entry.access.kind === "module");
+
+describe("module host routing catalog", () => {
+  it("gives every module-owned route a host bridge", () => {
+    const missing = moduleEntries
+      .filter((entry) => !MODULE_HOST_BRIDGE_LOADERS[entry.id])
+      .map((entry) => entry.id);
+    expect(missing).toEqual([]);
+  });
+
+  it("keeps the cross-module hosts global, and leaves Home/Settings bridge-free", () => {
+    expect([...GLOBAL_HOST_ENTRY_IDS].sort()).toEqual(["contacts", "messaging"]);
+    expect(MODULE_HOST_BRIDGE_LOADERS.home).toBeUndefined();
+    expect(MODULE_HOST_BRIDGE_LOADERS.settings).toBeUndefined();
+  });
+
+  it("resolves every host bridge loader to a component", async () => {
+    const loaders = Object.entries(MODULE_HOST_BRIDGE_LOADERS);
+    // Every module route, plus the two `open` routes that still render module UI.
+    expect(loaders.length).toBe(moduleEntries.length + 2);
+    for (const [id, loader] of loaders) {
+      const mod = await loader();
+      expect(typeof mod.default, id).toBe("function");
+    }
+  });
+
+  it("maps nested paths to the owning module entry", () => {
+    expect(findTenantAppEntry("/")?.id).toBe("home");
+    expect(findTenantAppEntry("/faculty")?.id).toBe("faculty");
+    expect(findTenantAppEntry("/faculty/teacher/42")?.id).toBe("faculty");
+    expect(findTenantAppEntry("/enrollments")?.id).toBe("enrollments");
+    expect(findTenantAppEntry("/profile")?.id).toBe("profile");
+    expect(findTenantAppEntry("/known/nowhere")).toBeUndefined();
+  });
+});
+
+describe("ModuleHostScope bridge composition", () => {
   let root: Root | null = null;
   let container: HTMLDivElement | null = null;
 
@@ -103,9 +143,9 @@ describe("TenantModuleHostBridges", () => {
       root!.render(
         <QueryClientProvider client={qc}>
           <MemoryRouter>
-            <TenantModuleHostBridges>
+            <AllModuleHostBridges>
               <HostProbe />
-            </TenantModuleHostBridges>
+            </AllModuleHostBridges>
           </MemoryRouter>
         </QueryClientProvider>,
       );
@@ -113,7 +153,7 @@ describe("TenantModuleHostBridges", () => {
     expect(container.textContent).toContain("ALL_HOSTS_READY");
   });
 
-  it("given mounted TenantModuleHostBridges, should delegate collection shims to arrays and report cards to host components when rendered", async () => {
+  it("given mounted host bridges, should delegate collection shims to arrays and report cards to host components when rendered", async () => {
     // Arrange
     function CollectionAndReportProbe() {
       const sessionsEnrollments = useSessionsEnrollmentsCollection({
@@ -160,9 +200,9 @@ describe("TenantModuleHostBridges", () => {
       root!.render(
         <QueryClientProvider client={qc}>
           <MemoryRouter>
-            <TenantModuleHostBridges>
+            <AllModuleHostBridges>
               <CollectionAndReportProbe />
-            </TenantModuleHostBridges>
+            </AllModuleHostBridges>
           </MemoryRouter>
         </QueryClientProvider>,
       );
@@ -183,9 +223,7 @@ describe("TenantModuleHostBridges", () => {
     vi.resetModules();
     vi.stubEnv("MODE", "production");
     try {
-      await expect(import("./TenantModuleHostBridges")).resolves.toHaveProperty(
-        "TenantModuleHostBridges",
-      );
+      await expect(import("./ModuleHostScope")).resolves.toHaveProperty("ModuleHostScope");
       await expect(import("@mms/mod-attendance/frontend/tenant")).resolves.toHaveProperty(
         "AttendancePage",
       );
@@ -198,13 +236,11 @@ describe("TenantModuleHostBridges", () => {
     }
   });
 
-  it("renders TasksPage and AttendancePage under TenantModuleHostBridges without hitting ErrorBoundary", async () => {
-    const [{ TenantModuleHostBridges: FreshHostBridges }, { TasksPage }, { AttendancePage }] =
-      await Promise.all([
-        import("./TenantModuleHostBridges"),
-        import("@mms/mod-tasks/frontend/tenant"),
-        import("@mms/mod-attendance/frontend/tenant"),
-      ]);
+  it("renders TasksPage and AttendancePage under the host bridges without hitting ErrorBoundary", async () => {
+    const [{ TasksPage }, { AttendancePage }] = await Promise.all([
+      import("@mms/mod-tasks/frontend/tenant"),
+      import("@mms/mod-attendance/frontend/tenant"),
+    ]);
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -214,10 +250,10 @@ describe("TenantModuleHostBridges", () => {
       root!.render(
         <QueryClientProvider client={qc}>
           <MemoryRouter>
-            <FreshHostBridges>
+            <AllModuleHostBridges>
               <TasksPage />
               <AttendancePage />
-            </FreshHostBridges>
+            </AllModuleHostBridges>
           </MemoryRouter>
         </QueryClientProvider>,
       );
@@ -232,13 +268,13 @@ describe("TenantModuleHostBridges", () => {
     vi.stubEnv("MODE", "production");
     try {
       const [
-        { TenantModuleHostBridges: FreshBridges },
+        { AllModuleHostBridges: FreshBridges },
         { AnalyticsHostScope: FreshAnalyticsScope },
         { getAccountingHost: getFreshAccountingHost },
         { getAnalyticsHost: getFreshAnalyticsHost },
         { usePermissions: freshUsePermissions },
       ] = await Promise.all([
-        import("./TenantModuleHostBridges"),
+        import("./testing/allModuleHostBridges"),
         import("./AnalyticsHostScope"),
         import("@mms/mod-accounting/frontend/tenant/host"),
         import("@mms/mod-analytics/frontend/tenant/host"),
