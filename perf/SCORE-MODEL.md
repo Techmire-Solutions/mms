@@ -152,3 +152,27 @@ Two things this round establishes:
    `AnalyticsHostScope → AnalyticsHostProvider → useDashboardConfig →
 dashboardPreferencesTypes`. Removing it means changing how persisted dashboard
    preferences are validated, not how the client is built.
+
+## 6. TBT is one React task, not a floor
+
+The isolated runs disagree about almost everything except where TBT comes from.
+`long-tasks` for the Home route, both builds:
+
+| Run         | Long tasks (ms @ start, script)                                     | TBT |
+| ----------- | ------------------------------------------------------------------- | --- |
+| before (r8) | 252 @ 4350 `vendor-react` · 127 @ 3490 `vendor-query` · 135 @ 753 — | 241 |
+| after (r9)  | 273 @ 4203 `vendor-react` · 126 @ 3194 `vendor-query` · 69 @ 2253   | 271 |
+
+One `vendor-react` task at ~4.2 s accounts for ~220 ms of the blocking time, and it
+**ends at LCP** (`4203 + 273 = 4476`). So the dashboard's largest render commit is
+simultaneously the LCP paint and the TBT budget. Two consequences:
+
+1. **Splitting that commit is worth more than any remaining byte.** Halving it
+   would move TBT toward the 200 score-1.0 line (+0.30 weight × ~0.15) and pull
+   LCP in by the part painted later — together roughly +0.06 performance, which is
+   the only single change that still moves the needle toward 0.80.
+2. **Bytes do not explain TBT.** −42 KiB moved LCP by 147 ms and left TBT where it
+   was (241 → 271 is inside the ±90 ms noise). Optimise the commit, not the payload.
+
+`SI` stays pinned to `FCP` in every archived run, so the same render split also
+lifts FCP/SI (0.20 of weight combined) if it lets the H1 paint in the earlier commit.
