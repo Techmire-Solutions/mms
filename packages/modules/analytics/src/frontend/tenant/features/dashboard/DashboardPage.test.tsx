@@ -187,7 +187,11 @@ describe("DashboardPage metric-card mobile limit", () => {
 
   const flushDeferral = () =>
     act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      // `DeferredAfterPaint` schedules its stage with setTimeout; advancing the
+      // fake clock inside act is what actually commits that stage. Awaiting a real
+      // timer here let the deferral fire *before* the first-commit assertion on a
+      // loaded CI runner (data-count was 2 instead of 0).
+      await vi.advanceTimersByTimeAsync(0);
     });
 
   // The page defers its heavy body in three nested stages (metric grid → widget
@@ -214,6 +218,7 @@ describe("DashboardPage metric-card mobile limit", () => {
   };
 
   beforeEach(() => {
+    vi.useFakeTimers();
     state.statItems = [];
     state.showAllMetrics = false;
     state.isDesktop = false;
@@ -227,6 +232,7 @@ describe("DashboardPage metric-card mobile limit", () => {
   afterEach(async () => {
     await act(async () => root.unmount());
     container.remove();
+    vi.useRealTimers();
   });
 
   it("caps mobile metric cards at four", async () => {

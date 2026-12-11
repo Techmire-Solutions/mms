@@ -175,6 +175,18 @@ export async function assertNoSeriousA11yViolations(
   page: Page,
   options: A11yAuditOptions,
 ): Promise<void> {
+  // The shell paints before the tenant's branding tokens are written onto :root
+  // (they arrive with the settings fetch). Auditing that window measures the
+  // default palette instead of the settled UI: /users failed `color-contrast` with
+  // grey-on-near-white sidebar text (2.2:1) on a loaded runner once the boot was
+  // made paint-first. `--primary` is written inline by the branding injector, so
+  // waiting for it means axe measures the palette users actually see.
+  await page.waitForFunction(
+    () => document.documentElement.style.getPropertyValue("--primary").trim().length > 0,
+    undefined,
+    { timeout: 10_000 },
+  );
+
   // Settle finite CSS animations and transitions (e.g. Radix dialog / popover fade-in,
   // card entrance animations) so axe does not measure mid-transition alpha-blended contrast.
   await page
