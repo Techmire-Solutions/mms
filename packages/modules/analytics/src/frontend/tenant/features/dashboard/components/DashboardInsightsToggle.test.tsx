@@ -6,9 +6,11 @@ import { DashboardInsightsToggle } from "./DashboardInsightsToggle.js";
 const widget = (id: string) => ({
   id,
   title: id,
-  type: "stat" as const,
-  size: "sm" as const,
-  config: {},
+  category: "enrollment",
+  collection: "students" as const,
+  operation: "count" as const,
+  color: "#0ea5e9",
+  isPinnedToDashboard: false,
 });
 
 const t = ((key: string) => key) as never;
