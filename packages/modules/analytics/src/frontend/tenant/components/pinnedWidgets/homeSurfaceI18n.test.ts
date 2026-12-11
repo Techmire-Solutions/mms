@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { APP_TRANSLATIONS_EN_CORE } from "@mms/contracts";
+import { APP_TRANSLATIONS_EN_CORE_DEFERRED } from "@mms/contracts/translations/en-core-deferred";
 import { APP_TRANSLATIONS_EN_DASHBOARD_MODULES } from "@mms/contracts/translations/en-dashboard-modules";
 
 /**
@@ -20,6 +21,17 @@ import { APP_TRANSLATIONS_EN_DASHBOARD_MODULES } from "@mms/contracts/translatio
  */
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SURFACE_FILES = [path.resolve(HERE, "../../components/SessionReportDashboardWidgets.tsx")];
+
+/**
+ * Packs a Home miss can reach without the 91 KiB module dictionary: the boot core,
+ * the deferred core (admin/settings strings, fetched on demand by the miss
+ * resolver) and the dashboard pack `/` preloads.
+ */
+const HOME_AVAILABLE = {
+  ...APP_TRANSLATIONS_EN_CORE,
+  ...APP_TRANSLATIONS_EN_CORE_DEFERRED,
+  ...APP_TRANSLATIONS_EN_DASHBOARD_MODULES,
+};
 
 function collectSourceFiles(dir: string, acc: string[]): string[] {
   for (const entry of readdirSync(dir)) {
@@ -44,11 +56,8 @@ function literalTranslationKeys(source: string): string[] {
 }
 
 describe("Home pinned-widget i18n surface", () => {
-  it("only references keys that the dashboard boot pack already carries", () => {
-    const available = new Set([
-      ...Object.keys(APP_TRANSLATIONS_EN_CORE),
-      ...Object.keys(APP_TRANSLATIONS_EN_DASHBOARD_MODULES),
-    ]);
+  it("only references keys the Home route can resolve below the module dictionary", () => {
+    const available = new Set(Object.keys(HOME_AVAILABLE));
 
     const files = [...SURFACE_FILES, ...collectSourceFiles(HERE, [])].filter((file) => {
       try {
@@ -69,7 +78,8 @@ describe("Home pinned-widget i18n surface", () => {
 
     expect(
       [...missing].map(([key, file]) => `${key} (${file})`),
-      "These Home-surface keys would trigger the full 91 KiB module-pack fallback.",
+      "These Home-surface keys would fall through to the 91 KiB module dictionary " +
+        "(add them to the dashboard pack or the boot core).",
     ).toEqual([]);
   });
 });

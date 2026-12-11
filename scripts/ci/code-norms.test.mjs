@@ -7,6 +7,7 @@ import { isGeneratedTranslationPack } from "../lib/code-norms-measure.mjs";
 test("isGeneratedTranslationPack matches generated English split packs only", () => {
   assert.equal(
     isGeneratedTranslationPack("packages/contracts/src/i18n/appTranslationsEnCore.ts"),
+    isGeneratedTranslationPack("packages/contracts/src/i18n/appTranslationsEnCoreDeferred.ts"),
     true,
   );
   assert.equal(

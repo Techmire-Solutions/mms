@@ -28,6 +28,22 @@ import { selectAggregateWidgets } from "../../lib/dashboardCollections";
 const DashboardRolePanel = React.lazy(() => import("./components/DashboardRolePanel"));
 const DashboardCustomizePanel = React.lazy(() => import("./components/DashboardCustomizePanel"));
 
+/**
+ * Scroll trigger for the widget tier.
+ *
+ * Mounting that tier runs `ReportTierGate` → `ensureReportBindings`, which pulls
+ * the analytics report graph (14 module collection namespaces, widget registry,
+ * widget builder): the single largest chunk of the Home boot payload.
+ *
+ * The previous `rootMargin="0px" threshold={0.2}` fired while the placeholder
+ * only grazed the fold — on a 412×823 phone it started at y≈776, so 47 px of the
+ * 280 px slot was visible and the tier mounted (and fetched) before LCP. Inseting
+ * the bottom of the viewport by 25% means the tier waits until the reader has
+ * actually scrolled it into view; `0.05` keeps a small sliver sufficient once
+ * they have.
+ */
+const WIDGET_TIER_OBSERVER = { rootMargin: "0px 0px -25% 0px", threshold: 0.05 } as const;
+
 export function DashboardPage() {
   const {
     t,
@@ -242,7 +258,7 @@ export function DashboardPage() {
             what TBT (and the simulated LCP) actually measure. */}
         <DeferredAfterPaint>
           <ErrorBoundary>
-            <LazyDeferredView minHeight={280} rootMargin="0px" threshold={0.2}>
+            <LazyDeferredView minHeight={280} {...WIDGET_TIER_OBSERVER}>
               <ReportTierGate fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}>
                 <DashboardWidgets
                   widgets={primaryWidgets}
@@ -268,7 +284,7 @@ export function DashboardPage() {
                   t={t}
                 />
                 {showInsights ? (
-                  <LazyDeferredView minHeight={280}>
+                  <LazyDeferredView minHeight={280} {...WIDGET_TIER_OBSERVER}>
                     <ReportTierGate
                       fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}
                     >

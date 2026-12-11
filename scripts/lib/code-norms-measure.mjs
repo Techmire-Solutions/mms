@@ -27,7 +27,7 @@ export const TEST_FILE = /\.(test|spec)\.(ts|tsx)$/;
 export const HARD_LIMIT = 300;
 /** Generated split of the English dictionary: keys are data, not authored code. */
 const GENERATED_TRANSLATION_PACK =
-  /\/i18n\/appTranslationsEn(?:Core|Modules|PlatformModules|DashboardModules|FinanceModules|ContactsModules|AttendanceModules|MessagingModules|StudentsModules|FacultyModules|SessionsModules|UsersModules|ExaminationsModules|QuestionBankModules|ObligationsModules|TasksModules|WorkshopsModules|HasanatModules|EnrollmentsModules|BackupModules)\.ts$/;
+  /\/i18n\/appTranslationsEn(?:Core|CoreDeferred|Modules|PlatformModules|DashboardModules|FinanceModules|ContactsModules|AttendanceModules|MessagingModules|StudentsModules|FacultyModules|SessionsModules|UsersModules|ExaminationsModules|QuestionBankModules|ObligationsModules|TasksModules|WorkshopsModules|HasanatModules|EnrollmentsModules|BackupModules)\.ts$/;
 
 /** True when `rel` is a generated English split translation dictionary. */
 export function isGeneratedTranslationPack(rel) {

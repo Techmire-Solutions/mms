@@ -30,6 +30,8 @@ Enforced unless noted. Open follow-ups live in [`../open-items.md`](../open-item
 | 023 | [File-structure and packaging contract](./023-file-structure-and-packaging-contract.md) | Accepted |
 | 024 | [Local CI parity contract](./024-local-ci-parity-contract.md) | Accepted |
 | 025 | [First-commit paint ownership for the tenant dashboard](./025-first-commit-paint-ownership.md) | Accepted |
+| 026 | [Document-painted first paint for the authenticated tenant shell](./026-document-painted-first-paint.md) | Accepted — CSS-first part shipped, prerender deferred |
+| 027 | [Enable React Compiler for the tenant app](./027-react-compiler-default-on.md) | Accepted |
 
 ## Adding a record
 

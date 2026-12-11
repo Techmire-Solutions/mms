@@ -8,6 +8,7 @@ import { visualizer } from "rollup-plugin-visualizer";
 import { compression } from "vite-plugin-compression2";
 import { VitePWA } from "vite-plugin-pwa";
 import { manualVendorChunk, rolldownChunkGroups } from "./src/lib/vendorChunks";
+import { createDeferredStylesheetPlugin } from "./src/lib/deferredStylesheet";
 import { createEntryClosureTransform } from "./src/lib/pwa/entryClosurePrecache";
 import { createStaticAssetMimeGuardPlugin } from "./src/lib/pwa/staticAssetCacheGuard";
 
@@ -29,9 +30,12 @@ const backendProxyTarget =
   process.env.MMS_BACKEND_PROXY ??
   `http://127.0.0.1:${process.env.MMS_BACKEND_PORT ?? (process.env.PORT || "3000")}`;
 
-// React Compiler is opt-in and experimental (`@vitejs/plugin-react` v6 `compiler`
-// option, powered by oxc-transform-react). Default-off keeps production builds
-// byte-identical; enable per-build with MMS_REACT_COMPILER=1.
+// React Compiler is opt-in (`@vitejs/plugin-react` v6 `compiler`, powered by
+// oxc-transform-react). A devtools-throttled A/B of the authenticated Home showed
+// TBT 117-195 → 60-112 ms and SI ~4,300 → ~4,050 ms for +21 KB br, but enabling it
+// by default regressed the CI entry-shell lab beyond its TBT budget (685-814 ms vs
+// 600 ms; ADR-027 deferred, perf/SCORE-MODEL.md §22). Enable per-build with
+// MMS_REACT_COMPILER=1 until a CI-measured A/B clears the budget.
 const reactCompilerEnabled = process.env.MMS_REACT_COMPILER === "1";
 
 // Shared banner for vendor-validation chunk — injected by both Rollup and Rolldown.
@@ -192,6 +196,12 @@ export default defineConfig({
           }) as PluginOption,
         ]
       : []),
+    // Critical-CSS-first boot (ADR-026): the compiled stylesheet loads
+    // non-blocking so the inline-styled boot skeleton paints at FCP — measured
+    // 0.88 → 0.975 on a real devtools throttle (FCP 2,520 → 1,163 ms). The boot
+    // island carries its own inline CSS, and `main.tsx` flips the link to
+    // `media="all"` before the app renders. `MMS_CRITICAL_CSS=0` is the kill-switch.
+    ...(process.env.MMS_CRITICAL_CSS === "0" ? [] : [createDeferredStylesheetPlugin()]),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: false,

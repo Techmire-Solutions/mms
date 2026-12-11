@@ -18,6 +18,11 @@
       "default": "./dist/auth/tenantUtils.js",
       "types": "./dist/auth/tenantUtils.d.ts"
     },
+    "./translations/en-core-deferred": {
+      "import": "./dist/i18n/appTranslationsEnCoreDeferred.js",
+      "default": "./dist/i18n/appTranslationsEnCoreDeferred.js",
+      "types": "./dist/i18n/appTranslationsEnCoreDeferred.d.ts"
+    },
     "./translations/en": {
       "import": "./dist/i18n/appTranslationsEn.js",
       "default": "./dist/i18n/appTranslationsEn.js",

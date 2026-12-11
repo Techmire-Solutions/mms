@@ -5,7 +5,7 @@ import { queryClientInstance } from "@mms/fe-core/query/queryClient";
 import { isEntryPath } from "@mms/fe-core/config/routes";
 import { ensureEnglishModulePackForPath } from "@mms/fe-core/i18n";
 import { shouldShowUserNotRegisteredOverlay } from "@/lib/contexts/authErrorOverlay";
-import RouteStatusFallback from "@/components/routing/RouteStatusFallback";
+import { TenantBootFallback } from "@/components/routing/TenantBootFallback";
 import { AppProviders } from "@/providers/AppProviders";
 import RouterBridge from "@mms/fe-core/routing/RouterBridge";
 import { preloadLoginOnEntryBoot } from "@/tenant/routes/preloadLogin";
@@ -72,11 +72,11 @@ const AuthenticatedTenant = (): React.JSX.Element | null => {
   }, [isAuthenticated, isEntry, pathname]);
   const bootLoading = !isEntry && isLoadingAuth && !authChecked;
   if (bootLoading) {
-    return <RouteStatusFallback fullScreen />;
+    return <TenantBootFallback fullScreen />;
   }
 
   if (!modulePackReady) {
-    return <RouteStatusFallback fullScreen />;
+    return <TenantBootFallback fullScreen showHeading={!isEntry} />;
   }
 
   if (
@@ -87,7 +87,7 @@ const AuthenticatedTenant = (): React.JSX.Element | null => {
     })
   ) {
     return (
-      <Suspense fallback={<RouteStatusFallback fullScreen />}>
+      <Suspense fallback={<TenantBootFallback fullScreen />}>
         <UserNotRegisteredError />
       </Suspense>
     );
@@ -96,7 +96,7 @@ const AuthenticatedTenant = (): React.JSX.Element | null => {
   return (
     <>
       <RouterBridge />
-      <Suspense fallback={<RouteStatusFallback fullScreen />}>
+      <Suspense fallback={<TenantBootFallback fullScreen showHeading={!isEntry} />}>
         <TenantRoutes />
       </Suspense>
       <Suspense fallback={null}>

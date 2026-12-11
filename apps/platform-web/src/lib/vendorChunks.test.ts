@@ -37,6 +37,10 @@ describe("vendorChunks SSOT", () => {
       ["/repo/node_modules/zod/v4/index.js", "vendor-validation"],
       ["/repo/node_modules/@ts-rest/core/index.js", "vendor-validation"],
       ["/repo/packages/contracts/dist/i18n/appTranslationsEnCore.js", "mms-i18n-en"],
+      [
+        "/repo/packages/contracts/dist/i18n/appTranslationsEnCoreDeferred.js",
+        "mms-i18n-en-core-deferred",
+      ],
       ["/repo/packages/contracts/dist/i18n/appTranslationsEnModules.js", "mms-i18n-en-modules"],
       ["/repo/packages/contracts/dist/i18n/appTranslationsAr.js", "mms-i18n-ar"],
       ["/repo/packages/contracts/dist/i18n/appTranslationsUr.js", "mms-i18n-ur"],
@@ -51,6 +55,9 @@ describe("vendorChunks SSOT", () => {
     expect(manualVendorChunk("C:\\repo\\node_modules\\react\\index.js")).toBe("vendor-react");
     expect(
       manualVendorChunk("C:\\repo\\packages\\contracts\\dist\\i18n\\appTranslationsEnCore.js"),
+      manualVendorChunk(
+        "C:\\repo\\packages\\contracts\\dist\\i18n\\appTranslationsEnCoreDeferred.js",
+      ),
     ).toBe("mms-i18n-en");
   });
 

@@ -25,7 +25,7 @@ import { reportClientError } from "@mms/fe-core/reporting/clientErrorReporting";
 import {
   warnIfKeyMissingAtRuntime,
   resolveUiLanguage,
-  ensureEnglishModulePack,
+  ensureEnglishPackForKey,
   fetchLanguagePack,
 } from "@mms/fe-core/i18n/translationContextHelpers";
 
@@ -141,10 +141,11 @@ export function TranslationProvider({
       if (key === "entry.productName" && platformProductName) return platformProductName;
       if (key === "platform.consoleTitle" && platformConsoleTitle) return platformConsoleTitle;
       const text = translateAppParams(key, activeLanguage, ...args);
-      // A route subset missed this key: load the full pack once; the revision
-      // bump above re-renders with the real string.
+      // A route subset missed this key: resolve the smallest dictionary that can
+      // contain it (never the full 91 KiB module pack unless nothing covers the
+      // key). The revision bump above re-renders with the real string.
       if (text === key && !hasTranslationKey(key)) {
-        void ensureEnglishModulePack().catch(() => undefined);
+        void ensureEnglishPackForKey(key).catch(() => undefined);
       }
       return text;
     },

@@ -519,6 +519,13 @@ jobs:
       - name: Frontend bundle budget
         run: pnpm run check:bundle
 
+      # Boot-closure ratchet: the chunks/bytes the authenticated Home must fetch
+      # before it can paint. `check:bundle` measures every emitted chunk (16 MB) and
+      # `check:pwa` measures the precache, so both stayed green while the boot graph
+      # grew past 1 MiB and Lighthouse scored it 75.
+      - name: Boot closure budget
+        run: pnpm run check:boot-closure
+
       # The release artifact must ship every runtime dist and no source maps.
       - name: Deploy artifact
         run: pnpm run check:deploy-artifact

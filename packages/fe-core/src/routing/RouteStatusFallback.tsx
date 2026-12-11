@@ -4,11 +4,23 @@ import { useTranslation } from "@mms/fe-core/i18n";
 interface RouteStatusFallbackProps {
   /** Use full viewport height (boot gates) vs in-route Suspense fallback. */
   fullScreen?: boolean;
+  /**
+   * Optional heading shown in place of the banner's title placeholder.
+   *
+   * Boot continuity: when the document-painted boot island (ADR-026) is replaced by
+   * React, its dark heading disappears and the screen visually washes out — the
+   * app's skeleton is almost white. Speed Index rates that window at 0 instead of
+   * ~0.33 (`perf/SCORE-MODEL.md` §22.4). Pass the same heading copy the island
+   * shows so the dark block persists until real content paints. Omitted by the
+   * platform console, which has its own copy.
+   */
+  heading?: React.ReactNode;
 }
 
 /** Accessible app-shell skeleton loading state for route boot gates and transitions. */
 export default function RouteStatusFallback({
   fullScreen = true,
+  heading,
 }: RouteStatusFallbackProps): React.JSX.Element {
   const { t } = useTranslation();
 
@@ -39,7 +51,7 @@ export default function RouteStatusFallback({
         {/* WelcomeBanner / Header Skeleton */}
         <div className="rounded-2xl border border-foreground/10 bg-card p-6 md:p-8 space-y-4">
           <div className="h-4 w-24 rounded bg-primary/20" />
-          <div className="h-8 w-64 md:w-96 rounded-md bg-muted/60" />
+          {heading ?? <div className="h-8 w-64 md:w-96 rounded-md bg-muted/60" />}
           <div className="h-4 w-48 rounded bg-muted/40" />
         </div>
 
