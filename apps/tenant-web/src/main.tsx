@@ -6,6 +6,7 @@ import "@/index.css";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 import { installChunkLoadRecovery } from "@/lib/chunkLoadRecovery";
 import { isEntryPath } from "@mms/fe-core/config/routes";
+import { hasSessionIndicator } from "@mms/fe-core/auth/authContextHelpers";
 import { ensureEnglishModulePackForPath } from "@mms/fe-core/i18n";
 import { bootPrefetchPaths, startBootPrefetch } from "@mms/fe-core/api/bootPrefetch";
 import { runAfterFirstPaint } from "@/lib/runAfterFirstPaint";
@@ -33,7 +34,13 @@ if (typeof window !== "undefined" && window.location.pathname) {
     labels.length > 1 && host !== "localhost" && !/^\d+\.\d+\.\d+\.\d+$/.test(host)
       ? (labels[0] ?? null)
       : null;
-  if (!isEntryPath(window.location.pathname, { isApex: false })) {
+  // Skip when the visitor has no session indicator at all: an unauthenticated hit
+  // on a protected path is redirected to /login *after* this module evaluates, so
+  // the path alone cannot tell us. Prefetching then fires four requests the server
+  // answers 401 (measured in production), which is pure waste on the most common
+  // cold visit. `hasSessionIndicator` is the same signal the session sync uses.
+  const mayHaveSession = hasSessionIndicator();
+  if (mayHaveSession && !isEntryPath(window.location.pathname, { isApex: false })) {
     startBootPrefetch(bootPrefetchPaths(subdomain && subdomain !== "www" ? subdomain : null));
   }
 }
