@@ -9,6 +9,7 @@ import {
 } from "./client.js";
 import { ApiError } from "./errors.js";
 import { API_REFRESH_PATH } from "./helpers.js";
+import { resetBootPrefetch, startBootPrefetch } from "./bootPrefetch.js";
 
 const jsonResponse = (body: unknown, init?: ResponseInit): Response =>
   new Response(JSON.stringify(body), {
@@ -203,5 +204,74 @@ describe("session refresh interceptor", () => {
       String(input).includes(API_REFRESH_PATH),
     );
     expect(refreshCalls).toHaveLength(1);
+  });
+});
+
+describe("apiFetch + boot prefetch interaction", () => {
+  it("consumes a prefetched response without issuing a second request", async () => {
+    const fetchMock = stubFetch(() => jsonResponse({ unexpected: true }));
+    startBootPrefetch(["/api/auth/session"], (() =>
+      Promise.resolve(jsonResponse({ prefetched: true }))) as never);
+
+    const response = await apiFetch("/api/auth/session");
+
+    expect(await response.json()).toEqual({ prefetched: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+    resetBootPrefetch();
+  });
+
+  it("routes a prefetched 401 on a tenant path through the refresh-and-retry flow", async () => {
+    // Use a real boot-prefetched tenant path. `/api/auth/session` is deliberately
+    // excluded from the interceptor (a session probe must not recurse into a refresh),
+    // so it cannot demonstrate this contract.
+    let refreshCalled = false;
+    const fetchMock = stubFetch((url) => {
+      if (url === API_REFRESH_PATH) {
+        refreshCalled = true;
+        return jsonResponse({ ok: true });
+      }
+      return jsonResponse({ ok: true });
+    });
+    startBootPrefetch(["/api/db/objects/global_settings"], (() =>
+      Promise.resolve(new Response(JSON.stringify({}), { status: 401 }))) as never);
+
+    const response = await apiFetch("/api/db/objects/global_settings");
+
+    expect(refreshCalled).toBe(true);
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalled();
+    resetBootPrefetch();
+  });
+
+  it("notifies expiry and does not refresh for a prefetched idle-expiry 401", async () => {
+    const expiryEvents: string[] = [];
+    const listener = (event: Event): void => {
+      expiryEvents.push((event as CustomEvent<{ reason: string }>).detail.reason);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, listener);
+    const fetchMock = stubFetch(() => jsonResponse({ ok: true }));
+    startBootPrefetch(["/api/db/objects/global_settings"], (() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ type: "session_idle_expired" }), { status: 401 }),
+      )) as never);
+
+    const response = await apiFetch("/api/db/objects/global_settings");
+
+    expect(response.status).toBe(401);
+    expect(expiryEvents).toEqual(["session_idle_expired"]);
+    expect(fetchMock).not.toHaveBeenCalled();
+    window.removeEventListener(SESSION_EXPIRED_EVENT, listener);
+    resetBootPrefetch();
+  });
+
+  it("does not consume a prefetch for a non-GET request", async () => {
+    const fetchMock = stubFetch(() => jsonResponse({ ok: true }));
+    startBootPrefetch(["/api/auth/session"], (() =>
+      Promise.resolve(jsonResponse({ prefetched: true }))) as never);
+
+    await apiFetch("/api/auth/session", { method: "POST", body: "{}" });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    resetBootPrefetch();
   });
 });
