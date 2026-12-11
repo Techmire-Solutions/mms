@@ -18,6 +18,9 @@ describe("TenantBootFallback", () => {
 
   beforeEach(() => {
     document.documentElement.removeAttribute("dir");
+    // The fallback holds its first commit until `applyAppTheme()` writes the
+    // resolved scheme; tests that assert the visible fallback must look settled.
+    document.documentElement.dataset.theme = "light";
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -27,6 +30,7 @@ describe("TenantBootFallback", () => {
     await act(async () => root.unmount());
     container.remove();
     document.documentElement.removeAttribute("dir");
+    delete document.documentElement.dataset.theme;
   });
 
   it("renders the island's boot heading for LTR", async () => {
@@ -43,5 +47,29 @@ describe("TenantBootFallback", () => {
     document.documentElement.setAttribute("dir", "rtl");
     await act(async () => root.render(<TenantBootFallback />));
     expect(container.textContent).not.toContain(TENANT_BOOT_TITLE);
+  });
+});
+
+describe("TenantBootFallback theme gating", () => {
+  it("withholds the shell until the resolved theme is written to :root", async () => {
+    delete document.documentElement.dataset.theme;
+    const localContainer = document.createElement("div");
+    document.body.appendChild(localContainer);
+    const localRoot = createRoot(localContainer);
+
+    await act(async () => localRoot.render(<TenantBootFallback />));
+    // Nothing painted: the document island is still on screen, and committing the
+    // shell here would use the pre-theme palette (the /users a11y failure).
+    expect(localContainer.textContent).toBe("");
+
+    await act(async () => {
+      document.documentElement.dataset.theme = "light";
+    });
+    await act(async () => localRoot.render(<TenantBootFallback />));
+    expect(localContainer.textContent).toContain(TENANT_BOOT_TITLE);
+
+    await act(async () => localRoot.unmount());
+    localContainer.remove();
+    delete document.documentElement.dataset.theme;
   });
 });
