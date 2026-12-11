@@ -191,15 +191,29 @@ export async function assertNoSeriousA11yViolations(
   // card entrance animations) so axe does not measure mid-transition alpha-blended contrast.
   await page
     .evaluate(async () => {
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const finiteAnimations = document.getAnimations().filter((a) => {
-        const timing = a.effect?.getTiming();
-        return timing && timing.iterations !== Infinity;
-      });
-      return Promise.race([
-        Promise.all(finiteAnimations.map((a) => a.finished)),
-        new Promise((resolve) => setTimeout(resolve, 500)),
-      ]);
+      // Wait until the compositor actually has nothing running, rather than
+      // snapshotting `getAnimations()` once: a class change (theme write, layout
+      // settle, disclosure) starts its transition *after* that snapshot, so the
+      // old code happily measured a half-faded sidebar. `getAnimations()` is
+      // re-read on every poll and transitions are included, so a
+      // `transition-all duration-200` can no longer be sampled mid-flight.
+      // This is what the drift in the measured colours (#9e9e9e → #929292 →
+      // #7f7f7f on the same element) was telling us.
+      const started = Date.now();
+      for (;;) {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const running = document.getAnimations().filter((animation) => {
+          if (animation.playState !== "running") return false;
+          const timing = animation.effect?.getTiming();
+          return timing ? timing.iterations !== Infinity : true;
+        });
+        if (running.length === 0) return;
+        if (Date.now() - started > 2000) {
+          // Never block the audit forever on an animation that refuses to settle.
+          await Promise.allSettled(running.map((animation) => animation.finished));
+          return;
+        }
+      }
     })
     .catch(() => undefined);
 
