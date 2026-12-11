@@ -8,7 +8,6 @@ import { WelcomeBanner } from "./components/WelcomeBanner";
 import { SetupIncompleteCallout } from "./components/SetupIncompleteCallout";
 import { DashboardWidgets } from "../../host/reportLibs";
 import { LazyDeferredView } from "@mms/ui/app/LazyDeferredView";
-import { DashboardTierSkeleton } from "./components/DashboardTierSkeleton";
 import { DeferredAfterPaint } from "@mms/ui/app/DeferredAfterPaint";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 import { ModulePageShell } from "@mms/fe-core/components/ModulePageShell";
@@ -44,6 +43,19 @@ const DashboardCustomizePanel = React.lazy(() => import("./components/DashboardC
  * they have.
  */
 const WIDGET_TIER_OBSERVER = { rootMargin: "0px 0px -25% 0px", threshold: 0.05 } as const;
+
+/**
+ * Height the pinned-widget tier occupies once it mounts.
+ *
+ * `LazyDeferredView` reserves this while the tier is not yet visible, and the
+ * measured desktop panel row is ~564 px against the 280 px it used to reserve —
+ * a 284 px swap that pushed the footer down (0.033 of the desktop CLS,
+ * `perf/BASELINE.md` round 33/34). Measured at 1280x900 with the production widget
+ * set; keep it in step with the tier rather than guessing low, because an
+ * under-reservation is exactly the shift this prevents (modern-web-guidance,
+ * `skeleton` §3: reserve the height the content will take).
+ */
+const WIDGET_TIER_MIN_HEIGHT = 564;
 
 export function DashboardPage() {
   const {
@@ -259,8 +271,8 @@ export function DashboardPage() {
             what TBT (and the simulated LCP) actually measure. */}
         <DeferredAfterPaint>
           <ErrorBoundary>
-            <LazyDeferredView minHeight={280} {...WIDGET_TIER_OBSERVER}>
-              <ReportTierGate fallback={<DashboardTierSkeleton />}>
+            <LazyDeferredView minHeight={WIDGET_TIER_MIN_HEIGHT} {...WIDGET_TIER_OBSERVER}>
+              <ReportTierGate fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}>
                 <DashboardWidgets
                   widgets={primaryWidgets}
                   aggregateWidgets={aggregateWidgets}
@@ -285,8 +297,10 @@ export function DashboardPage() {
                   t={t}
                 />
                 {showInsights ? (
-                  <LazyDeferredView minHeight={280} {...WIDGET_TIER_OBSERVER}>
-                    <ReportTierGate fallback={<DashboardTierSkeleton />}>
+                  <LazyDeferredView minHeight={WIDGET_TIER_MIN_HEIGHT} {...WIDGET_TIER_OBSERVER}>
+                    <ReportTierGate
+                      fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}
+                    >
                       <DashboardWidgets
                         widgets={secondaryWidgets}
                         aggregateWidgets={aggregateWidgets}

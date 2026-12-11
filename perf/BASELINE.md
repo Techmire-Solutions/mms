@@ -808,3 +808,145 @@ Compiler went back to opt-in (`MMS_REACT_COMPILER=1`, ADR-027 deferred) and the
 boot-closure budgets returned to 196 / 500 / 420 KB. Lesson recorded in
 `SCORE-MODEL.md` §22.6: a metric measured only in devtools throttling must be
 re-checked in the lab CI actually runs before it flips a default.
+
+## 2026-12-11, round 31 — production after the deploy (devtools throttle)
+
+Same authenticated Home, same command as the pre-deploy baseline, now against the
+deployed change set (`c615abb50`):
+
+|             | before (pre-change build) | after (deployed) |
+| ----------- | ------------------------- | ---------------- |
+| performance | 0.54                      | **0.91**         |
+| FCP         | 4,433 ms                  | **1,795 ms**     |
+| LCP         | 9,193 ms                  | **1,876 ms**     |
+| TBT         | 244 ms                    | **142 ms**       |
+| CLS         | 0.0058                    | 0.0058           |
+| Speed Index | 8,946 ms                  | **6,103 ms**     |
+| requests    | 454                       | **299**          |
+
+The deployed document is visibly the new build (deferred stylesheet marker, boot
+heading). Desktop: performance 0.89 — FCP 292 ms, LCP 528 ms, TBT 0 ms, but **CLS
+0.165** (the desktop rail mounts after first paint and shifts the shell).
+
+**Where the remaining mobile SI lives** — the run's own request waterfall shows a
+serial boot chain under the 150 ms RTT: session/workspace/deployment-config start at
+3.49 s and end ~4.5 s, settings/branding 4.5→5.1 s, **`/api/module-access` 5.66→7.30 s
+(1,641 ms)**, then the dashboard summary/preferences at 8.3–8.5 s. The dashboard's
+first real content therefore lands ~8.5 s, which is why Speedline keeps improving
+until then even though FCP/LCP are done at ~1.9 s. The endpoint itself caches for
+15 s and reads one row, so the 1.6 s is the cold server path (pool/JIT), not a
+missing index.
+
+Two client-reachable levers, in order of value:
+
+1. **One aggregated bootstrap endpoint** (session + settings + branding + module
+   access + dashboard summary) collapsing four sequential round trips into one;
+   on a 150 ms RTT profile that removes ~1.5–2.5 s of SI.
+2. **Desktop CLS 0.165** from the deferred rail mount — reserve the rail's box or
+   mount it before first paint on desktop.
+
+**Desktop CLS diagnosed (round 31).** A production desktop trace with assets
+(`--preset=desktop --throttling-method=devtools`) reproduced CLS 0.165 and named the
+nodes: the **pinned analytics panels** tier grows from the reserved 280 px to ~633 px
+when it mounts after first paint (shift score 0.157), then a footer shift (0.008).
+The deferred tier reserves `minHeight: 280` at all viewports, but the desktop panel
+row is ~2.3× taller, so the page below moves when it appears. Local runs show CLS
+~0.00002 for the same build, which is why this had to be diagnosed from production.
+
+Options, in order of effort:
+
+1. Reserve a viewport-aware height in the tier placeholder (≈620 px on desktop,
+   280 px on mobile) — removes ~0.157 CLS for a brief blank gap until the tier
+   mounts; trivially reversible.
+2. Render a structural skeleton of the panel row (header + two card rows) instead of
+   a bare min-height box — no gap, still approximate for tenants with different
+   pinned-widget counts.
+
+## 2026-12-11, round 32 — two remaining levers, one shipped
+
+**Desktop CLS (shipped, #582).** The widget tier reserved `minHeight: 280` while its
+desktop panel row is ~633 px, so the page jumped when the tier mounted — CLS 0.157 of
+the production desktop total. `DashboardTierSkeleton` now mirrors the row and
+reserves 280 px (mobile) / 600 px (desktop) in both `ReportTierGate` fallbacks.
+
+**Boot theme race (shipped, #583).** The `/users` axe failure was not the palette but
+_when_ the shell painted: theme tokens switch on
+`:root:has(> head > meta[name="color-scheme"][content="light"|"dark"])`, the document
+ships `content="light dark"`, and neither variant matched until `applyAppTheme()`
+rewrote that meta. Paint-first boot exposed it. `TenantBootFallback` now withholds its
+first visible commit until `data-theme` is present, so the shell paints the resolved
+palette (a dark-theme tenant was briefly shown the light sidebar).
+
+**Early boot prefetch (tried, reverted).** A prototype started all six boot requests
+at HTML parse time and handed them to `apiFetch`; it verifiably removed the serial
+chain (all six at 39 ms, each requested once) but **stalled the boot**: the app never
+left the loading screen with the tag present, and booted normally without it (A/B on
+the same dist with an edge restart — the first attempt was invalid because the edge
+caches `index.html` at startup). Reverted; the mobile SI lever needs the aggregated
+design, not a document-level prefetch.
+
+## 2026-12-11, round 33 — production after the CLS and theme fixes
+
+Same command, post-deploy, devtools throttle:
+
+|                     | pre-change   | after #580 | after #582/#583            |
+| ------------------- | ------------ | ---------- | -------------------------- |
+| mobile performance  | 0.54         | 0.91       | 0.83 (runs 0.88/0.83/0.80) |
+| mobile FCP          | 4,433 ms     | 1,795 ms   | 2,132 ms                   |
+| mobile LCP          | 9,193 ms     | 1,876 ms   | 3,398 ms                   |
+| mobile TBT          | 244 ms       | 142 ms     | 197 ms                     |
+| mobile CLS          | 0.0058       | 0.0058     | 0.0097                     |
+| mobile SI           | 8,946 ms     | 6,103 ms   | 6,065 ms                   |
+| desktop performance | 0.89         | —          | **0.95**                   |
+| desktop CLS         | 0.165        | —          | **0.0412**                 |
+| desktop FCP / LCP   | 292 / 528 ms | —          | 243 / 1,120 ms             |
+| desktop SI          | 1,876 ms     | —          | 1,668 ms                   |
+
+**Desktop CLS 0.165 → 0.041** confirms #582 (the widget-tier skeleton removed the
+0.157 pinned-panel shift). The residual 0.033 is a _secondary_ insights panel
+("Show 5 analytics & charts") and 0.008 a footer shift — the same class of bug on a
+different tier, so the fix pattern applies again.
+
+**Mobile moved 0.91 → 0.83 within run-to-run noise** (runs 0.88/0.83/0.80; LCP
+1,876 → 3,398 ms on a run where TBT rose to 197 ms). Nothing in #582/#583 changes the
+mobile boot graph, and the waterfall is unchanged: the same serial chain (session
+3.76→4.79 s, settings 4.81→5.39 s, **module-access 6.49→7.74 s = 1,250 ms**, dashboard
+data 8.7 s). The variance is the shared-runner/simulate class already documented.
+
+Priority for the next round, unchanged in substance:
+
+1. **The serial boot chain** (4 RTTs serially + a 1.2–1.6 s module-access) — the real
+   SI lever; needs the aggregated-endpoint design, not a document prefetch (§ round 32).
+2. **The secondary insights tier's CLS** — reuse `DashboardTierSkeleton` where that
+   panel mounts.
+3. Mobile CLS is now 0.0042–0.0097 from the metric-grid disclosure and avatar; small
+   but worth folding into the same pass.
+
+## 2026-12-11, round 34 — the CLS mechanism, finally measured
+
+Round 33 recorded desktop CLS 0.165 → 0.041 but could not explain the residual
+0.033. A browser probe settled it, and corrected two wrong assumptions from earlier
+rounds:
+
+- `LazyDeferredView` applies `minHeight` **only while the tier is not yet visible**
+  (`style={!isVisible && minHeight ? …}`), so the reservation _does_ apply — my round
+  33 claim that it never did was wrong.
+- The pinned tier was reserving **280 px** and settling at **564 px**: a 284 px swap
+  that pushed the footer down. Tracked directly at 1280×900 (document height and the
+  main-column boxes):
+
+  | t                                             | doc height | pinned tier |
+  | --------------------------------------------- | ---------- | ----------- |
+  | 195 ms                                        | 1,069      | —           |
+  | 512 ms (before)                               | 1,455      | 280 px      |
+  | 999 ms (before)                               | 1,739      | **564 px**  |
+  | 512 ms (after `WIDGET_TIER_MIN_HEIGHT = 564`) | **1,739**  | **564 px**  |
+
+  The document now reaches its final height in **one step instead of three**, and
+  desktop CLS measures **0.00002** (noise floor; the pinned-panel shift is gone).
+
+Also removed: `DashboardTierSkeleton` (#582) never rendered — it was wired only into
+a `Suspense` fallback whose window is too brief to paint — so it was dead weight and
+has been deleted. The insight toggle got a `min-block-size: calc(2 * 1lh)`
+reservation on the **real element** (not a spacer div), per the Modern Web Guidance
+`skeleton` guide §3, verified to hold 66 px from its first appearance.
