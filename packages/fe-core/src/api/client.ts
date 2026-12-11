@@ -5,6 +5,7 @@ import {
   isTenantSessionRequest,
   sanitizeColumnPreferencesBody,
 } from "./helpers";
+import { takeBootPrefetchedResponse } from "./bootPrefetch";
 import {
   ApiError,
   isApiError,
@@ -168,7 +169,10 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
     headers,
   };
 
-  const response = await executeFetchWithTimeout(path, requestInit);
+  // Use the boot prefetch when one is in flight (see bootPrefetch.ts). Only plain
+  // GETs: a body-bearing or non-GET call is not what the prefetch started.
+  const prefetched = method === "GET" && !init.body ? takeBootPrefetchedResponse(path) : undefined;
+  const response = prefetched ? await prefetched : await executeFetchWithTimeout(path, requestInit);
 
   if (isTenantSessionRequest(path) && (await isAuthenticationRequired(response))) {
     const buildRetryRequestInit = (): RequestInit => {
