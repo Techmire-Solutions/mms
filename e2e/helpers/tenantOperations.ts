@@ -1330,3 +1330,305 @@ export async function createUserFromContact(page: Page): Promise<void> {
     ).toBeVisible({ timeout: 20_000 });
   });
 }
+
+// ---------------------------------------------------------------------------
+// Session detail drawer: messaging audiences + class-creation defaults
+// ---------------------------------------------------------------------------
+
+/**
+ * POSTs JSON from inside the page on the tenant origin with the double-submit
+ * `X-CSRF-Token`, the way `apiClient` does. Running in the browser (not
+ * `page.request`) keeps `*.localhost` tenant hosts resolvable.
+ */
+async function postTenantJson(
+  page: Page,
+  pathname: string,
+  body: unknown,
+): Promise<{ status: number; text: string }> {
+  const origin = new URL(page.url()).origin;
+  return page.evaluate(
+    async ({ target, payload }) => {
+      const csrf = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/)?.[1];
+      const res = await fetch(target, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}),
+        },
+        body: JSON.stringify(payload),
+      });
+      return { status: res.status, text: res.ok ? "" : await res.text() };
+    },
+    { target: `${origin}${pathname}`, payload: body },
+  ) as Promise<{ status: number; text: string }>;
+}
+
+/** The sessions directory on `large` viewports opens a row drawer; this returns that dialog. */
+function sessionDetailDrawer(page: Page): Locator {
+  return page.getByRole("dialog", { name: "Session details" }).first();
+}
+
+/**
+ * Creates the shared `Afternoon Tajweed 2026` session without a class, leaving the
+ * session detail drawer closed so the caller controls the first class's form.
+ */
+export async function createSessionOnly(page: Page): Promise<void> {
+  await test.step("Create the session without a class", async () => {
+    await ensureWorkTierActive(page);
+    await page.getByRole("button", { name: "New session" }).first().click();
+    const sessionDialog = page.getByRole("dialog", { name: "New session" });
+    await expect(sessionDialog).toBeVisible();
+    await sessionDialog.getByLabel("Session name").fill("Afternoon Tajweed 2026");
+    await fillDateInput(sessionDialog.getByLabel(/Enter date in/).nth(1), "2026-12-31");
+    const statusSelect = sessionDialog.locator("#session-status, select[name='status']").first();
+    if (await statusSelect.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await statusSelect
+        .selectOption("open")
+        .catch(() => selectOptionByMatchingText(statusSelect, /Open/i));
+    }
+    const created = page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/sessions") &&
+        response.request().method() === "POST" &&
+        !response.url().includes("/bulk"),
+      { timeout: 30_000 },
+    );
+    await sessionDialog.getByRole("button", { name: "Create session" }).click();
+    const response = await created;
+    expect(response.status(), `session create: ${await response.text()}`).toBeLessThan(300);
+    await expect(sessionDialog).toBeHidden({ timeout: 20_000 });
+    await waitForToastOverlayToClear(page, "after creating the session");
+  });
+}
+
+/** Opens the session whose title is `title` and returns its detail drawer. */
+export async function openSessionDetail(
+  page: Page,
+  title = "Afternoon Tajweed 2026",
+): Promise<void> {
+  const drawer = sessionDetailDrawer(page);
+  if (await drawer.isVisible().catch(() => false)) return;
+  const row = page.getByRole("button", { name: new RegExp(title, "i") }).first();
+  await expect(row).toBeVisible({ timeout: 20_000 });
+  await row.click();
+  await expect(drawer).toBeVisible({ timeout: 20_000 });
+}
+
+/** Closes the session detail drawer, tolerating an already-closed drawer. */
+export async function closeSessionDrawer(page: Page): Promise<void> {
+  const drawer = sessionDetailDrawer(page);
+  if (!(await drawer.isVisible().catch(() => false))) return;
+  const close = drawer
+    .getByRole("button", { name: /^Close$/i })
+    .or(drawer.locator('button[aria-label="Close"]'))
+    .first();
+  await close.click().catch(() => page.keyboard.press("Escape"));
+  await expect(drawer).toBeHidden({ timeout: 20_000 });
+}
+
+/**
+ * Opens the session's New Class form. The class form lives on the Classes tab of the
+ * detail drawer, so the drawer is opened first and its "Class" action clicked.
+ */
+export async function openNewClassModal(page: Page): Promise<Locator> {
+  await openSessionDetail(page);
+  const classesTab = page
+    .getByRole("tab", { name: "Classes" })
+    .or(page.getByRole("button", { name: "Classes", exact: true }))
+    .first();
+  if (await classesTab.isVisible().catch(() => false)) await classesTab.click();
+  await page
+    .getByRole("button", { name: /^Class$/ })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog", { name: /New Session Class/i }).first();
+  await expect(dialog).toBeVisible({ timeout: 20_000 });
+  return dialog;
+}
+
+/** Saves the open class form (a session PUT) and waits for it to close. */
+export async function saveNewClassModal(
+  page: Page,
+  dialog: Locator,
+  values: { name: string; facultyName?: string; capacity?: string; maxAge?: string },
+): Promise<void> {
+  await dialog.locator("#class-name").fill(values.name);
+  if (values.facultyName) {
+    const faculty = dialog.locator("#class-faculty");
+    await expect(faculty.locator("option").filter({ hasText: values.facultyName })).toHaveCount(1, {
+      timeout: 15_000,
+    });
+    await selectOptionByMatchingText(faculty, new RegExp(values.facultyName));
+  }
+  if (values.capacity) await dialog.locator("#class-capacity").fill(values.capacity);
+  if (values.maxAge) await dialog.locator("#class-max-age").fill(values.maxAge);
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/sessions/") && response.request().method() === "PUT",
+    { timeout: 30_000 },
+  );
+  await dialog.getByRole("button", { name: "Save" }).click();
+  const response = await saved;
+  expect(response.status(), `class save: ${await response.text()}`).toBeLessThan(300);
+  await expect(dialog).toBeHidden({ timeout: 20_000 });
+}
+
+/** Adds `facultyName` to the session's Faculty tab. */
+export async function assignSessionFaculty(page: Page, facultyName: string): Promise<void> {
+  await openSessionDetail(page);
+  await page
+    .getByRole("tab", { name: "Faculty" })
+    .or(page.getByRole("button", { name: "Faculty", exact: true }))
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: /^Faculty$/ })
+    .last()
+    .click();
+  const modal = page
+    .getByRole("dialog")
+    .filter({ has: page.locator("#faculty-member") })
+    .first();
+  await expect(modal).toBeVisible({ timeout: 20_000 });
+  await expect(
+    modal.locator("#faculty-member option").filter({ hasText: facultyName }).first(),
+  ).toHaveCount(1, { timeout: 15_000 });
+  await selectOptionByMatchingText(modal.locator("#faculty-member"), new RegExp(facultyName));
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/sessions/") && response.request().method() === "PUT",
+    { timeout: 30_000 },
+  );
+  await modal.getByRole("button", { name: "Save" }).click();
+  const response = await saved;
+  expect(response.status(), `faculty save: ${await response.text()}`).toBeLessThan(300);
+  await expect(modal).toBeHidden({ timeout: 20_000 });
+}
+
+/** Opens the drawer's "Message" audience menu. */
+export async function openSessionMessageMenu(page: Page): Promise<void> {
+  await openSessionDetail(page);
+  const trigger = sessionDetailDrawer(page)
+    .getByRole("button", { name: /^Message$/ })
+    .first();
+  await expect(trigger).toBeVisible({ timeout: 20_000 });
+  await trigger.click();
+  await expect(page.getByRole("menu").first()).toBeVisible({ timeout: 10_000 });
+}
+
+/**
+ * Selects `audience` → WhatsApp in the Message menu and returns the composer with the
+ * recipient names it shows. With `menuOpen: false` the menu is opened first.
+ */
+export async function openSessionAudienceComposer(
+  page: Page,
+  audience: "faculty" | "students" | "teachers",
+  expectedName: string,
+  { menuOpen = false }: { menuOpen?: boolean } = {},
+): Promise<{ composer: Locator; names: string[] }> {
+  if (!menuOpen) await openSessionMessageMenu(page);
+  const label = { faculty: "Faculty", students: "Students", teachers: "Teachers" }[audience];
+  const resolved = page.waitForResponse(
+    (response) =>
+      response.url().includes("/message-recipients") &&
+      response.request().method() === "GET" &&
+      new URL(response.url()).searchParams.get("audience") === audience,
+    { timeout: 30_000 },
+  );
+  await page
+    .getByRole("menuitem", { name: new RegExp(`^${label}$`) })
+    .first()
+    .hover();
+  await page
+    .getByRole("menuitem", { name: /^WhatsApp$/ })
+    .first()
+    .click();
+  const response = await resolved;
+  expect(response.status(), `message recipients (${audience}): ${await response.text()}`).toBe(200);
+  const composer = page.getByRole("dialog").filter({ has: page.locator("#message-composer-form") });
+  await expect(composer).toBeVisible({ timeout: 30_000 });
+  await expect(composer.getByRole("list").filter({ hasText: expectedName }).first()).toBeVisible({
+    timeout: 20_000,
+  });
+  const names = (await composer.getByRole("list").first().innerText())
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return { composer: composer.first(), names };
+}
+
+/** Closes the message composer without sending, confirming the discard prompt. */
+export async function closeMessageComposer(page: Page): Promise<void> {
+  const composer = page.getByRole("dialog").filter({ has: page.locator("#message-composer-form") });
+  if (!(await composer.isVisible().catch(() => false))) return;
+  await composer
+    .first()
+    .getByRole("button", { name: /^(Cancel|Previous)$/ })
+    .first()
+    .click();
+  const discard = page.getByRole("alertdialog", { name: /Unsaved Changes/i });
+  if (await discard.isVisible({ timeout: 2_000 }).catch(() => false)) {
+    await discard
+      .getByRole("button", { name: /^(Yes|Discard)$/ })
+      .first()
+      .click();
+  }
+  await expect(composer.first()).toBeHidden({ timeout: 20_000 });
+}
+
+/**
+ * Seeds an enrollment for `studentName` into `sessionName` / `className` through the
+ * REST contract (one request instead of the whole wizard), used when the messaging
+ * audience under test is the session roster rather than the enrollment flow.
+ */
+export async function seedSessionEnrollmentViaApi(
+  page: Page,
+  {
+    studentName,
+    sessionName,
+    className,
+  }: { studentName: string; sessionName: string; className: string },
+): Promise<void> {
+  const fetched = await page.evaluate(async () => {
+    const call = async (url: string) => {
+      const res = await fetch(url, { credentials: "include" });
+      if (!res.ok) throw new Error(`GET ${url}: HTTP ${res.status}`);
+      return res.json();
+    };
+    const sessions = await call("/api/sessions");
+    const students = await call("/api/students");
+    const listOf = (value: unknown) =>
+      Array.isArray(value)
+        ? value
+        : ((value as { items?: unknown[]; sessions?: unknown[]; data?: unknown[] })?.items ??
+          (value as { sessions?: unknown[] })?.sessions ??
+          (value as { data?: unknown[] })?.data ??
+          []);
+    return {
+      sessions: listOf(sessions) as Array<Record<string, unknown>>,
+      students: listOf(students) as Array<Record<string, unknown>>,
+    };
+  });
+
+  const session = fetched.sessions.find((row) => row.name === sessionName);
+  const student = fetched.students.find((row) => row.name === studentName);
+  expect(session, `session "${sessionName}" must exist`).toBeTruthy();
+  expect(student, `student "${studentName}" must exist`).toBeTruthy();
+  const klass = (session?.classes as Array<Record<string, unknown>> | undefined)?.find(
+    (row) => row.name === className,
+  );
+  expect(klass, `class "${className}" must exist in "${sessionName}"`).toBeTruthy();
+
+  const created = await postTenantJson(page, "/api/enrollments", {
+    studentId: String(student?.id),
+    studentName,
+    sessionId: String(session?.id),
+    sessionName,
+    classId: String(klass?.id),
+    className,
+    enrolledDate: new Date().toISOString().slice(0, 10),
+    status: "active",
+  });
+  expect(created.status, `enrollment create: ${created.text}`).toBeLessThan(300);
+}

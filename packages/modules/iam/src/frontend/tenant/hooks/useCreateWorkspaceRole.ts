@@ -13,8 +13,8 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { useGlobalSettings } from "../host/useGlobalSettings";
 import { usePermissions } from "../host/usePermissions";
 import { useWorkspaceRoles } from "../host/useWorkspaceRoles";
-import { useUsersConfig } from "../host/useUsersConfig";
 import { notify } from "@mms/fe-core/notify";
+import { useUserWorkspaceRolesMutation } from "../host/useUserWorkspaceRolesMutation";
 
 export interface UseCreateWorkspaceRoleResult {
   canCreate: boolean;
@@ -25,7 +25,7 @@ export interface UseCreateWorkspaceRoleResult {
 /** Create/update a workspace role via Users preferences PUT. */
 export function useCreateWorkspaceRole(): UseCreateWorkspaceRoleResult {
   const { t } = useTranslation();
-  const { settings, updateSettingsAsync } = useUsersConfig();
+  const saveWorkspaceRoles = useUserWorkspaceRolesMutation();
   const globalSettings = useGlobalSettings();
   const { canManageRole, canAccessRolesAndPermissions } = usePermissions();
   const loadedRoles = useWorkspaceRoles();
@@ -49,7 +49,7 @@ export function useCreateWorkspaceRole(): UseCreateWorkspaceRoleResult {
         ? loadedRoles.map((row: WorkspaceRole) => (row.id === role.id ? normalizedRole : row))
         : [...loadedRoles, normalizedRole];
       try {
-        await updateSettingsAsync({ ...settings, workspaceRoles: updatedRoles });
+        await saveWorkspaceRoles(updatedRoles);
         notify.success(t("users.permissions.roleSaved"), {
           description: t("users.permissions.roleSavedDesc", {
             name: workspaceRoleLabel(normalizedRole, t),
@@ -63,7 +63,7 @@ export function useCreateWorkspaceRole(): UseCreateWorkspaceRoleResult {
         return null;
       }
     },
-    [canAccessRolesAndPermissions, canManageRole, loadedRoles, settings, t, updateSettingsAsync],
+    [canAccessRolesAndPermissions, canManageRole, loadedRoles, saveWorkspaceRoles, t],
   );
 
   return { canCreate, visibleModules, createRole };

@@ -7,7 +7,7 @@ import { invalidateAcademicCatalogQueries } from "@/lib/query/academicCatalogQue
 import { invalidateAcademicCalendarQueries } from "@/lib/query/academicCalendarQueries";
 import { invalidateRegistrationQueries } from "@/lib/query/registrationQueries";
 import { invalidateStoredNotificationsQueries } from "@/lib/query/notificationQueries";
-import { invalidateStudentsQueries } from "@/tenant/hooks/collections/students";
+import { invalidateStudentsQueriesFromAnyRoute } from "@/lib/query/invalidateStudentsQueries";
 import { invalidateFacultyQueries } from "@/tenant/hooks/collections/faculty";
 import { invalidateUsersQueries } from "@/tenant/hooks/collections/users";
 import { invalidateAttendanceQueries } from "@/tenant/hooks/collections/attendance";
@@ -69,7 +69,7 @@ export function invalidateModuleQueries(queryClient: QueryClient, key: string): 
     case "contacts":
       return invalidateContactsQueries(queryClient);
     case "students":
-      return invalidateStudentsQueries(queryClient);
+      return invalidateStudentsQueriesFromAnyRoute(queryClient);
     case "faculty":
       return invalidateFacultyQueries(queryClient);
     case "sessions":
@@ -79,7 +79,7 @@ export function invalidateModuleQueries(queryClient: QueryClient, key: string): 
     case "registration_links":
     case "registration_applications":
       // Approvals also create students and enrollments.
-      invalidateStudentsQueries(queryClient);
+      invalidateStudentsQueriesFromAnyRoute(queryClient);
       invalidateEnrollmentsQueries(queryClient);
       return invalidateRegistrationQueries(queryClient);
     case "academic_calendar":
@@ -88,7 +88,7 @@ export function invalidateModuleQueries(queryClient: QueryClient, key: string): 
       return invalidateAttendanceQueries(queryClient);
     case "enrollments":
       // Enrollments drive student session membership and class/section counts (server-derived).
-      invalidateStudentsQueries(queryClient);
+      invalidateStudentsQueriesFromAnyRoute(queryClient);
       invalidateSessionsQueries(queryClient);
       return invalidateEnrollmentsQueries(queryClient);
     case "users":

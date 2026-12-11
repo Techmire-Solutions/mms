@@ -5,6 +5,7 @@ import { useWorkspaceRoles } from "@/tenant/hooks/useWorkspaceRoles";
 import { useGlobalSettings } from "@/tenant/hooks/useGlobalSettings";
 import { useModuleSettingsEditor } from "@/tenant/hooks/useModuleSettingsEditor";
 import { useUsersConfig } from "@/hooks/useStandardModuleConfig";
+import { useUserWorkspaceRolesMutation } from "@/tenant/hooks/useUserWorkspaceRolesMutation";
 import { useWorkspaceToday } from "@/hooks/useWorkspaceToday";
 import { useMessageComposerState } from "@/hooks/useMessageComposerState";
 import { useContactById } from "@/tenant/hooks/collections/contacts";
@@ -24,6 +25,7 @@ export function IamHostBridge({ children }: { children: React.ReactNode }): Reac
     useGlobalSettings,
     useModuleSettingsEditor,
     useUsersConfig,
+    useUserWorkspaceRolesMutation,
     useWorkspaceToday,
     useMessageComposerState,
     useContactById,

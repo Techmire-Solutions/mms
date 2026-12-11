@@ -950,3 +950,66 @@ a `Suspense` fallback whose window is too brief to paint — so it was dead weig
 has been deleted. The insight toggle got a `min-block-size: calc(2 * 1lh)`
 reservation on the **real element** (not a spacer div), per the Modern Web Guidance
 `skeleton` guide §3, verified to hold 66 px from its first appearance.
+
+## 2026-12-11, round 35 — measured fixes shipped
+
+**#584 — the tier's real reserved height.** `WIDGET_TIER_MIN_HEIGHT = 564` replaces
+the 280 px reservation, which was the whole of the residual desktop shift: the box
+probe showed 280 px at t=512 ms growing to 564 px at t=999 ms, and 564 px from the
+first appearance after the change (document height reaches its final value in one
+step). Desktop CLS measures 0.00002 locally. `DashboardTierSkeleton` — added by #582
+and inert, because a `Suspense` fallback's window is too brief to paint — was
+deleted, and `DashboardInsightsToggle` reserves its own line box with
+`min-block-size: calc(2 * 1lh)` on the real element.
+
+**#585 — the axe audit was racing a transition.** The `/users` sidebar contrast
+failure reported _different_ colours every run (`#9e9e9e` 2.2:1 → `#929292` 2.6:1 →
+`#7f7f7f` 3.8:1), which is the signature of sampling mid-transition: `AppSidebar`
+carries `transition-all duration-200` and the helper snapshotted `getAnimations()`
+once, so a transition started by a later class change was never awaited. It now
+polls until no finite animation or transition is running (2 s cap). Verified by
+running the exact failing spec locally (1 passed) and by the post-merge
+`e2e (chromium)` job.
+
+**Process note that cost two CI cycles:** my `DashboardInsightsToggle` fixture was an
+untyped object literal. Vitest transpiles without typechecking, so it passed locally
+and failed CI's `tsc` build for five missing `CustomWidget` fields. The lesson is to
+run the package's **`build`** (not just `test`) before pushing a test-only change —
+that is the check that catches it.
+
+Remaining lever is unchanged and still the only substantial one: the serial boot
+chain (session 3.76→4.79 s → settings 5.39 s → **module-access 6.49→7.74 s** →
+dashboard data 8.7 s) keeps mobile Speed Index at ~6.1 s.
+
+## 2026-12-11, round 36 — verification pass over the whole change set
+
+A full audit of what actually landed, rather than trusting the narrative:
+
+| fix                                                    | content present on `origin/main` |
+| ------------------------------------------------------ | -------------------------------- |
+| document-painted first paint (#580)                    | ✅                               |
+| boot-closure budgets 500/420 (#580)                    | ✅                               |
+| dictionary boot/deferred split (#580)                  | ✅                               |
+| i18n subset resolver (#580)                            | ✅                               |
+| React Compiler opt-in (#581)                           | ✅                               |
+| LHCI reporter uses the gate's aggregation (#581)       | ✅                               |
+| theme gate in the boot fallback (#583)                 | ✅                               |
+| widget tier reserved at 564 px (#584)                  | ✅                               |
+| insight toggle `min-block-size` (#584)                 | ✅                               |
+| axe audit waits for an animation-quiet document (#585) | ✅                               |
+
+All ten verified by reading the file content out of `origin/main`, not by commit
+message. `main` is green (27 jobs) and the deploy workflow succeeded, so the fixes
+are live.
+
+**One gap found and closed (#586).** The insight-toggle fixture on `main` had its
+required `CustomWidget` fields filled in during review but its type still
+**inferred**, so nothing bound it to the interface — the same drift that cost two CI
+cycles would recur silently. `#586` annotates the factory (`: CustomWidget`) so the
+compiler holds the contract; the module's `build` script (CI's check) is what
+verifies it.
+
+**Local checkout note.** The working `main` here sits on a stale pre-squash
+lineage (4 local commits that duplicate merged PRs). No work is missing — verified
+above — but `git reset --hard origin/main` is the correct cleanup once the
+unrelated `sessions` edits are committed or stashed.

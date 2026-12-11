@@ -9,6 +9,7 @@ import { useAcademicCatalogItems } from "../../../host/useAcademicCatalog";
 import type {
   Class,
   SessionClassSchedule,
+  SessionClassTimetable,
   SessionClassTimetablePeriod,
   SessionClassScholarship,
 } from "../../../lib/sessionsData";
@@ -17,6 +18,33 @@ import {
   createEmptyScholarship,
   createEmptyEligibility,
 } from "./classDetailDraftDefaults";
+
+/**
+ * Replaces the *first* timetable's periods and keeps every sibling timetable.
+ *
+ * The class tabs edit only the first dated timetable, but the persist layer replaces the whole
+ * `timetables` child collection: rebuilding the array as a single element deleted the class's
+ * other dated timetables on save.
+ */
+export function patchFirstTimetable(
+  prev: Class,
+  periods: SessionClassTimetable["periods"],
+): Class["timetables"] {
+  const timetable = prev.timetables?.[0] ?? createEmptyTimetable(prev.id);
+  const [first, ...rest] = prev.timetables ?? [];
+  return first ? [{ ...first, periods }, ...rest] : [{ ...timetable, periods }];
+}
+
+/** Replaces the *first* scholarship and keeps every sibling scholarship. */
+export function patchFirstScholarship(
+  prev: Class,
+  patch: Partial<SessionClassScholarship>,
+): Class["scholarships"] {
+  const [first, ...rest] = prev.scholarships ?? [];
+  return first
+    ? [{ ...first, ...patch }, ...rest]
+    : [{ ...createEmptyScholarship(prev.id), ...patch }, ...rest];
+}
 
 export function useClassDetailAcademicDraft(
   classDraft: Class,
@@ -84,7 +112,7 @@ export function useClassDetailAcademicDraft(
       };
       return {
         ...prev,
-        timetables: [{ ...timetable, periods: [...(timetable.periods || []), newPeriod] }],
+        timetables: patchFirstTimetable(prev, [...(timetable.periods || []), newPeriod]),
       };
     });
   }, [allFaculty, defaultSubject, setClassDraft]);
@@ -93,8 +121,13 @@ export function useClassDetailAcademicDraft(
     (id: string) => {
       setClassDraft((prev) => {
         const timetable = prev.timetables?.[0] ?? createEmptyTimetable(prev.id);
-        const updatedPeriods = (timetable.periods || []).filter((p) => p.id !== id);
-        return { ...prev, timetables: [{ ...timetable, periods: updatedPeriods }] };
+        return {
+          ...prev,
+          timetables: patchFirstTimetable(
+            prev,
+            (timetable.periods || []).filter((p) => p.id !== id),
+          ),
+        };
       });
     },
     [setClassDraft],
@@ -104,10 +137,13 @@ export function useClassDetailAcademicDraft(
     (id: string, patch: Partial<SessionClassTimetablePeriod>) => {
       setClassDraft((prev) => {
         const timetable = prev.timetables?.[0] ?? createEmptyTimetable(prev.id);
-        const updatedPeriods = (timetable.periods || []).map((p) =>
-          p.id === id ? { ...p, ...patch } : p,
-        );
-        return { ...prev, timetables: [{ ...timetable, periods: updatedPeriods }] };
+        return {
+          ...prev,
+          timetables: patchFirstTimetable(
+            prev,
+            (timetable.periods || []).map((p) => (p.id === id ? { ...p, ...patch } : p)),
+          ),
+        };
       });
     },
     [setClassDraft],
@@ -121,8 +157,7 @@ export function useClassDetailAcademicDraft(
   const updateScholarship = useCallback(
     (patch: Partial<SessionClassScholarship>) => {
       setClassDraft((prev) => {
-        const current = prev.scholarships?.[0] ?? createEmptyScholarship(prev.id);
-        return { ...prev, scholarships: [{ ...current, ...patch }] };
+        return { ...prev, scholarships: patchFirstScholarship(prev, patch) };
       });
     },
     [setClassDraft],
@@ -135,7 +170,7 @@ export function useClassDetailAcademicDraft(
         const eligibility = current.eligibility ?? createEmptyEligibility();
         return {
           ...prev,
-          scholarships: [{ ...current, eligibility: { ...eligibility, ...patch } }],
+          scholarships: patchFirstScholarship(prev, { eligibility: { ...eligibility, ...patch } }),
         };
       });
     },

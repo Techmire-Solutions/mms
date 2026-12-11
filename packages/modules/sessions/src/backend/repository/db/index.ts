@@ -19,6 +19,7 @@ export * from "./sessionCompletionGateRepository.js";
 export * from "./sessionCompletionRepository.js";
 export * from "./sessionFieldConfigRepository.js";
 export * from "./sessionLookupsRepository.js";
+export * from "./sessionMessageRecipientsRepository.js";
 export * from "./sessionModulePreferencesRepository.js";
 export * from "./sessionPersistErrors.js";
 export * from "./sessionPromotionRepository.js";
