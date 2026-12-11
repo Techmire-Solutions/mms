@@ -76,7 +76,7 @@ const AuthenticatedTenant = (): React.JSX.Element | null => {
   }
 
   if (!modulePackReady) {
-    return <TenantBootFallback fullScreen />;
+    return <TenantBootFallback fullScreen showHeading={!isEntry} />;
   }
 
   if (

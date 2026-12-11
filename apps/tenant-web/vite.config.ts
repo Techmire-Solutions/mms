@@ -30,12 +30,13 @@ const backendProxyTarget =
   process.env.MMS_BACKEND_PROXY ??
   `http://127.0.0.1:${process.env.MMS_BACKEND_PORT ?? (process.env.PORT || "3000")}`;
 
-// React Compiler (`@vitejs/plugin-react` v6 `compiler`, powered by
-// oxc-transform-react) is on by default for the tenant app: it measured TBT
-// 117-195 → 60-112 ms and Speed Index ~4,300 → ~4,050 ms on the authenticated Home
-// for +21 KB br (ADR-027, perf/SCORE-MODEL.md §22). `MMS_REACT_COMPILER=0` is the
-// kill-switch; platform-web keeps its own configuration.
-const reactCompilerEnabled = process.env.MMS_REACT_COMPILER !== "0";
+// React Compiler is opt-in (`@vitejs/plugin-react` v6 `compiler`, powered by
+// oxc-transform-react). A devtools-throttled A/B of the authenticated Home showed
+// TBT 117-195 → 60-112 ms and SI ~4,300 → ~4,050 ms for +21 KB br, but enabling it
+// by default regressed the CI entry-shell lab beyond its TBT budget (685-814 ms vs
+// 600 ms; ADR-027 deferred, perf/SCORE-MODEL.md §22). Enable per-build with
+// MMS_REACT_COMPILER=1 until a CI-measured A/B clears the budget.
+const reactCompilerEnabled = process.env.MMS_REACT_COMPILER === "1";
 
 // Shared banner for vendor-validation chunk — injected by both Rollup and Rolldown.
 // Disables Zod v4 JIT compilation globally to avoid boot-time cost in the browser.

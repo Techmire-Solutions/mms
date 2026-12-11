@@ -797,3 +797,14 @@ devtools throttle, 2 runs/arm):
 Replacing the deliberately larger generic heading with the real greeting re-credits
 LCP to the app; header enrichment is SI-neutral. The next step is full dashboard SSR,
 which needs the proxy/canary approvals in the spike README.
+
+## 2026-12-11, round 30 — CI lab caught the compiler regression
+
+The first CI run of the performance change set passed every job except Lighthouse
+CI: the entry-shell TBT assertion failed at 705 / 815 / 686 ms against a 600 ms
+ceiling (baseline before the compiler: 193 ms), while the same build measured 0–3 ms
+locally and the authenticated Home measured _better_ with the compiler. React
+Compiler went back to opt-in (`MMS_REACT_COMPILER=1`, ADR-027 deferred) and the
+boot-closure budgets returned to 196 / 500 / 420 KB. Lesson recorded in
+`SCORE-MODEL.md` §22.6: a metric measured only in devtools throttling must be
+re-checked in the lab CI actually runs before it flips a default.

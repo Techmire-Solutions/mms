@@ -50,7 +50,7 @@ decomposed there: the dashboard's first content paint, not loading UI.
   fails on drift.
 - `packages/modules/analytics/…/DashboardPage.tsx` — the report tier mounts only
   when the widget area is genuinely scrolled into view.
-- `apps/tenant-web/vite.config.ts` (`MMS_REACT_COMPILER=0` opts out),
+- `apps/tenant-web/vite.config.ts` (React Compiler opt-in via `MMS_REACT_COMPILER=1`),
   `apps/{tenant,platform}-web/src/lib/vendorChunks.ts` — React Compiler on by
   default, separate chunk for the deferred core.
 

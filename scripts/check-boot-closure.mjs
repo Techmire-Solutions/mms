@@ -39,9 +39,10 @@ const distDir = path.join(repoRoot, "apps/tenant-web/dist");
  * Ceilings in KiB of compressed initial bytes and in chunk count. The group
  * definitions are the ones `perf/BASELINE.md` has used since round 6, so the
  * budget stays comparable with the archived rounds.
- * Baseline (2026-12-11, after the i18n subset resolver, report-tier gating, the
- * boot/deferred core split and React Compiler default-on — ADR-027): entry
- * 190 KB / 47 · authenticated 500 KB / 224 · home 412 KB / 195.
+ * Baseline (2026-12-11, after the i18n subset resolver, report-tier gating and the
+ * boot/deferred core split): entry 187 KB / 47 · authenticated 479 KB / 224 ·
+ * home 399 KB / 195. React Compiler is opt-in (ADR-027 deferred); enabling it needs
+ * a CI-measured A/B and a budget re-baseline.
  */
 const BUDGETS = {
   entry: {
@@ -49,11 +50,11 @@ const BUDGETS = {
     chunks: Number.parseInt(process.env.BOOT_CLOSURE_ENTRY_CHUNKS ?? "52", 10),
   },
   authenticated: {
-    kib: Number.parseFloat(process.env.BOOT_CLOSURE_AUTH_KIB ?? "505"),
+    kib: Number.parseFloat(process.env.BOOT_CLOSURE_AUTH_KIB ?? "500"),
     chunks: Number.parseInt(process.env.BOOT_CLOSURE_AUTH_CHUNKS ?? "240", 10),
   },
   home: {
-    kib: Number.parseFloat(process.env.BOOT_CLOSURE_HOME_KIB ?? "415"),
+    kib: Number.parseFloat(process.env.BOOT_CLOSURE_HOME_KIB ?? "420"),
     chunks: Number.parseInt(process.env.BOOT_CLOSURE_HOME_CHUNKS ?? "205", 10),
   },
 };

@@ -1043,3 +1043,18 @@ dashboard's own first commit (KPI values and real cards) rendered server-side so
 client adds nothing larger afterwards — full authenticated SSR, with the deploy
 prerequisites listed in `scripts/perf/ssr-island/README.md`. Until that is approved
 and canaried, ~0.98 is the measured ceiling.
+
+### 22.6 React Compiler: measured win on the Home, budget failure on the CI lab
+
+ADR-027 proposed enabling the React Compiler by default on a devtools-throttled A/B
+of the authenticated Home (TBT 117–195 → 60–112 ms, SI ~4,300 → ~4,050 ms, +21 KB
+br). With the compiler on by default, the CI Lighthouse job then failed its
+**entry-shell** budget: TBT 705 / 815 / 686 ms over three runs against a 600 ms
+ceiling (baseline before the compiler: 193 ms). Compiled memoisation code is billed
+as blocking time on the shared runner under `simulate`, and `/login` is a different
+workload from the Home.
+
+The compiler is therefore **opt-in** (`MMS_REACT_COMPILER=1`) and the boot-closure
+budgets are back to the pre-compiler baseline (196 / 500 / 420 KB). Re-opening needs
+a CI-lab A/B plus a budget re-baseline in one change; the devtools evidence above is
+kept for that.
