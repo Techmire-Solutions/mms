@@ -9,10 +9,14 @@
  *
  * The Lighthouse gates in this repo only audit the unauthenticated entry shell
  * (CI has no backend session), so the authenticated Home route has no measured
- * budget. This script makes the two closures comparable and cheap to diff:
+ * budget. This script makes the closures comparable and cheap to diff, and it is
+ * the data source for two consumers:
+ *
+ *   - `scripts/check-boot-closure.mjs` — the CI ratchet over these numbers.
+ *   - `scripts/perf/run-lighthouse.mjs` — records the graph next to each report.
  *
  *   pnpm --filter mms-tenant-web build
- *   node scripts/report-boot-closure.mjs
+ *   node scripts/report-boot-closure.mjs [--json] [apps/tenant-web]
  *
  * Output is deterministic for a build, which is what makes it a useful
  * regression signal even without a browser.
@@ -29,6 +33,42 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 export const TENANT_HOME_ROOTS = [
   "src/providers/AnalyticsHostScope.tsx",
   "../../packages/modules/analytics/src/frontend/tenant/index.ts",
+];
+
+/**
+ * The groups the ratchet and the reports agree on.
+ *
+ * `includeEntry` prepends `index.html`: a route chunk cannot boot without the
+ * entry, so counting a route alone under-reports the bytes Lighthouse bills.
+ * `reportTier` is the exception on purpose — it is the graph `ReportTierGate`
+ * fetches *after* first paint, so it is measured on its own and must never
+ * appear inside `home` (asserted by the gate).
+ */
+export const BOOT_CLOSURE_GROUPS = [
+  {
+    name: "entry",
+    label: "entry shell (index.html)",
+    roots: ["index.html"],
+    includeEntry: false,
+  },
+  {
+    name: "authenticated",
+    label: "authenticated shell",
+    roots: ["src/tenant/components/layout/AppLayout.tsx"],
+    includeEntry: true,
+  },
+  {
+    name: "home",
+    label: "home dashboard",
+    roots: TENANT_HOME_ROOTS,
+    includeEntry: false,
+  },
+  {
+    name: "reportTier",
+    label: "report tier (deferred)",
+    roots: ["src/providers/analyticsReportBindings.ts"],
+    includeEntry: false,
+  },
 ];
 
 /**
@@ -60,7 +100,7 @@ export function summarizeClosure(manifest, roots, sizeOf) {
 }
 
 /** Compressed size of an emitted asset, falling back to the raw file. */
-function compressedSize(distDir, file) {
+export function compressedSize(distDir, file) {
   for (const suffix of [".br", ".gz"]) {
     const candidate = path.join(distDir, file + suffix);
     if (existsSync(candidate)) return statSync(candidate).size;
@@ -69,37 +109,88 @@ function compressedSize(distDir, file) {
   return existsSync(raw) ? statSync(raw).size : 0;
 }
 
+/**
+ * Measures every group for one build.
+ *
+ * `sizeOf` is injectable so tests can price a synthetic manifest without writing
+ * a build. A group whose manifest roots are missing is reported as `skipped`
+ * rather than counted as zero bytes — a renamed page would otherwise look like a
+ * large win.
+ */
+export function bootClosureReport({ distDir, sizeOf, groups = BOOT_CLOSURE_GROUPS }) {
+  const manifestPath = path.join(distDir, ".vite/manifest.json");
+  if (!existsSync(manifestPath)) {
+    throw new Error(`No build manifest at ${manifestPath}. Build the app first.`);
+  }
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const price = sizeOf ?? ((file) => compressedSize(distDir, file));
+
+  const result = {};
+  for (const group of groups) {
+    const roots = group.includeEntry ? ["index.html", ...group.roots] : group.roots;
+    const missing = roots.filter((root) => !manifest[root]);
+    if (missing.length > 0) {
+      result[group.name] = { label: group.label, skipped: missing };
+      continue;
+    }
+    const { chunks, bytes, files } = summarizeClosure(manifest, roots, price);
+    const largest = files
+      .map((file) => ({ file, bytes: price(file) }))
+      .sort((a, b) => b.bytes - a.bytes)
+      .slice(0, 15);
+    result[group.name] = { label: group.label, chunks, bytes, files, largest };
+  }
+  return { manifest, report: result };
+}
+
 function formatKb(bytes) {
   return `${(bytes / 1024).toFixed(0)} KB`;
 }
 
 function main() {
-  const target = process.argv[2] ?? "apps/tenant-web";
+  const args = process.argv.slice(2);
+  const json = args.includes("--json");
+  const target = args.find((arg) => !arg.startsWith("--")) ?? "apps/tenant-web";
   const distDir = path.join(REPO_ROOT, target, "dist");
-  const manifestPath = path.join(distDir, ".vite/manifest.json");
-  if (!existsSync(manifestPath)) {
-    console.error(`No build manifest at ${manifestPath}. Build the app first.`);
+
+  if (!existsSync(path.join(distDir, ".vite/manifest.json"))) {
+    console.error(`No build manifest at ${distDir}/.vite/manifest.json. Build the app first.`);
     process.exitCode = 1;
     return;
   }
 
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  const sizeOf = (file) => compressedSize(distDir, file);
-  const routes = [
-    { label: "entry shell (index.html)", roots: ["index.html"] },
-    { label: "authenticated shell", roots: ["src/tenant/components/layout/AppLayout.tsx"] },
-    { label: "home dashboard", roots: TENANT_HOME_ROOTS },
-  ];
+  const { report } = bootClosureReport({ distDir });
+  if (json) {
+    process.stdout.write(
+      `${JSON.stringify(
+        Object.fromEntries(
+          Object.entries(report).map(([name, group]) => [
+            name,
+            {
+              chunks: group.chunks ?? 0,
+              bytes: group.bytes ?? 0,
+              skipped: group.skipped ?? null,
+            },
+          ]),
+        ),
+        null,
+        2,
+      )}\n`,
+    );
+    return;
+  }
 
   console.log(`${target} — first-visit JS closure (brotli)\n`);
-  for (const { label, roots } of routes) {
-    const missing = roots.filter((root) => !manifest[root]);
-    if (missing.length > 0) {
-      console.log(`  ${label}: skipped (not in manifest: ${missing.join(", ")})`);
+  for (const [name, group] of Object.entries(report)) {
+    if (group.skipped) {
+      console.log(
+        `  ${group.label.padEnd(28)} skipped (not in manifest: ${group.skipped.join(", ")})`,
+      );
       continue;
     }
-    const { chunks, bytes } = summarizeClosure(manifest, roots, sizeOf);
-    console.log(`  ${label.padEnd(28)} ${String(chunks).padStart(4)} chunks  ${formatKb(bytes)}`);
+    console.log(
+      `  ${group.label.padEnd(28)} ${String(group.chunks).padStart(4)} chunks  ${formatKb(group.bytes)}`,
+    );
   }
 }
 

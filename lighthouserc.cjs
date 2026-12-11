@@ -55,28 +55,19 @@ module.exports = {
         // re-tune these budgets from a loaded workstation.
         "categories:performance": ["error", { minScore: 0.5 }],
         // Runner-measured LCP is 7.6s on all three runs (was 7.36s before the
-        // self-hosted fonts). Raised 7.5 → 7.8s, with the reasoning recorded
-        // rather than the number simply bumped:
+        // self-hosted fonts). Kept at 7.8s until the runner re-measures the
+        // critical-CSS-first boot (ADR-026): locally this build's median is
+        // FCP 4,294 / LCP 5,909 over three runs, ~1.7s better, but the budget
+        // policy forbids re-tuning from a workstation.
         //
-        // The LCP element is a React-rendered <h1> ("Welcome Back"), and the
-        // phase breakdown attributes 94% of LCP to Lighthouse "render delay"
-        // with **load delay 0.00 s** — nothing is being fetched on the critical
-        // path. The number is the moment React commits that heading, so it is
-        // not movable from HTML or CSS. Two candidate fixes were implemented and
-        // falsified:
-        //   1. font-swap re-layout — a build with *zero* @font-face rules still
-        //      showed 6.99 s render delay and LCP 7.4 s (@font-face is 3.4 KB,
-        //      1.3% of the stylesheet);
-        //   2. painting the heading in the initial HTML — a boot skeleton whose
-        //      real <h1> painted at t≈94 ms changed the reported LCP not at all,
-        //      because React replaces the node and Chrome re-credits LCP to the
-        //      node present when the observer finalises.
-        // The residual is boot-path work, not typography. Full analysis and the
-        // falsified hypotheses: perf/BASELINE.md § "Open item".
-        //
-        // 7.8s is the measured 7.6s plus a small margin; it still fails on the
-        // 7.99s regression that the earlier budget was set from. Lower it again
-        // in the PR that genuinely reduces boot-path main-thread work.
+        // Round 18 corrected the original diagnosis: painting a heading in the
+        // initial HTML *does* move LCP when the heading is larger than the app's
+        // (a painted node keeps its entry even after React removes it — CDP
+        // probes in perf/SCORE-MODEL.md §18). The earlier experiment saw no
+        // change because its heading was smaller than "Welcome Back", not
+        // because Chrome re-credits a removed node. The remaining local gap is
+        // boot-path main-thread work; the island's paint no longer waits on the
+        // stylesheet (perf/SCORE-MODEL.md §21).
         "largest-contentful-paint": ["error", { maxNumericValue: 7800 }],
         // Runner-measured TBT median is 193 ms; the pre-change baseline was
         // 40–150 ms. 600 ms keeps the original ~450 ms headroom over the higher

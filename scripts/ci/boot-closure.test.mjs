@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-import { staticClosure, summarizeClosure } from "../report-boot-closure.mjs";
+import { bootClosureReport, staticClosure, summarizeClosure } from "../report-boot-closure.mjs";
 
 /**
  * A tiny manifest shaped like Vite's: `imports` are static (downloaded before
@@ -72,4 +75,51 @@ test("summarizeClosure ignores roots the build never emitted", () => {
   const summary = summarizeClosure(manifest(), ["src/NotBuilt.tsx"], () => 1);
 
   assert.deepEqual(summary, { chunks: 0, bytes: 0, files: [] });
+});
+
+test("bootClosureReport prices each group from the injected size function", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "boot-closure-"));
+  fs.mkdirSync(path.join(dir, ".vite"), { recursive: true });
+  fs.writeFileSync(path.join(dir, ".vite/manifest.json"), JSON.stringify(manifest()));
+  const sizes = {
+    "assets/index.js": 100,
+    "assets/shared.js": 200,
+    "assets/Home.js": 300,
+    "assets/page.js": 400,
+    "assets/vendor.js": 500,
+  };
+
+  try {
+    const { report } = bootClosureReport({
+      distDir: dir,
+      sizeOf: (file) => sizes[file] ?? 0,
+      groups: [
+        { name: "entry", label: "entry", roots: ["index.html"], includeEntry: false },
+        { name: "home", label: "home", roots: ["src/Home.tsx"], includeEntry: true },
+        { name: "missing", label: "missing", roots: ["src/NotBuilt.tsx"], includeEntry: false },
+      ],
+    });
+
+    // Entry: index.html + its shared import.
+    assert.equal(report.entry.chunks, 2);
+    assert.equal(report.entry.bytes, 300);
+    assert.equal(report.entry.largest[0].file, "assets/shared.js");
+
+    // Home includes the entry because `includeEntry` prepends index.html.
+    assert.equal(report.home.chunks, 5);
+    assert.equal(report.home.bytes, 1500);
+
+    // A renamed page is reported as skipped, never as a zero-byte win.
+    assert.deepEqual(report.missing.skipped, ["src/NotBuilt.tsx"]);
+    assert.equal(report.missing.bytes, undefined);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("bootClosureReport refuses to measure without a build manifest", () => {
+  assert.throws(
+    () => bootClosureReport({ distDir: path.join(os.tmpdir(), "boot-closure-missing") }),
+    /Build the app first/,
+  );
 });

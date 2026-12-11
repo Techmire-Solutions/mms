@@ -88,7 +88,15 @@ export const VENDOR_CHUNK_GROUPS: readonly VendorChunkGroup[] = [
   },
   {
     name: "mms-i18n-en",
-    test: /packages[\\/]contracts[\\/]dist[\\/]i18n[\\/]appTranslationsEnCore/,
+    test: /packages[\\/]contracts[\\/]dist[\\/]i18n[\\/]appTranslationsEnCore\./,
+    priority: 5,
+  },
+  {
+    // The deferred half of the core dictionary (admin/settings strings). The
+    // tenant app imports it dynamically on the first miss the route subsets
+    // cannot answer, so it must not share the boot chunk.
+    name: "mms-i18n-en-core-deferred",
+    test: /packages[\\/]contracts[\\/]dist[\\/]i18n[\\/]appTranslationsEnCoreDeferred/,
     priority: 5,
   },
   {

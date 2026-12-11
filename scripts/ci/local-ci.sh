@@ -342,6 +342,7 @@ if [[ "$PARITY" -eq 1 ]]; then
   echo "Phase D: production build & budgets (CI: build job)"
   run_required "build" pnpm build
   run_required "check:bundle" pnpm run check:bundle
+  run_required "check:boot-closure" pnpm run check:boot-closure
   run_required "check:pwa" pnpm run check:pwa
   run_required "check:deploy-artifact" pnpm run check:deploy-artifact
   run_required "check:production-serving-parity" pnpm run check:production-serving-parity

@@ -16,6 +16,15 @@ import { applyPlatformDocumentFavicon } from "@/lib/documentFavicon";
 import { runAfterFirstPaint } from "@/lib/runAfterFirstPaint";
 import { ROUTES } from "@/lib/config/routes";
 import { ensurePlatformEnglishModulePack } from "@mms/fe-core/i18n";
+import { mergeLanguagePack } from "@mms/contracts";
+import { APP_TRANSLATIONS_EN_CORE_DEFERRED } from "@mms/contracts/translations/en-core-deferred";
+
+// The operator console renders the admin/platform namespaces (`platform.*`,
+// `settings.*`, `fields.*`, …) on its first commits, so it merges the deferred
+// half of the core dictionary synchronously. The tenant app loads the same file on
+// demand instead — its boot shell never renders those surfaces
+// (scripts/i18n/gen-core-split.mjs).
+mergeLanguagePack("en", APP_TRANSLATIONS_EN_CORE_DEFERRED as unknown as Record<string, string>);
 
 installChunkLoadRecovery();
 

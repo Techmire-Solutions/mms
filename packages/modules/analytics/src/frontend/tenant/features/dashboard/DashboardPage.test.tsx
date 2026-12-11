@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   isDesktop: false,
   showAllMetrics: false,
   reducedMotion: false,
+  widgetTierObserver: null as { rootMargin?: string; threshold?: number } | null,
 }));
 
 vi.mock("./hooks/useDashboardPageController", () => ({
@@ -116,7 +117,18 @@ vi.mock("../../host/reportLibs", () => ({
 }));
 
 vi.mock("@mms/ui/app/LazyDeferredView", () => ({
-  LazyDeferredView: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+  LazyDeferredView: ({
+    children,
+    rootMargin,
+    threshold,
+  }: {
+    children?: React.ReactNode;
+    rootMargin?: string;
+    threshold?: number;
+  }) => {
+    state.widgetTierObserver ??= { rootMargin, threshold };
+    return <>{children}</>;
+  },
 }));
 
 vi.mock("@mms/fe-core/components/ErrorBoundary", () => ({
@@ -206,6 +218,7 @@ describe("DashboardPage metric-card mobile limit", () => {
     state.showAllMetrics = false;
     state.isDesktop = false;
     state.reducedMotion = false;
+    state.widgetTierObserver = null;
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -309,6 +322,19 @@ describe("DashboardPage metric-card mobile limit", () => {
 
     expect(container.querySelector("[data-widgets]")).not.toBeNull();
     expect(container.querySelector("[data-role-panel]")).not.toBeNull();
+  });
+
+  it("waits for a real scroll trigger before mounting the report-tier widgets", async () => {
+    state.visibleCards = [1, 2].map((n) => metricCard(`card-${n}`));
+    await render();
+
+    // Mounting the tier runs `ReportTierGate`, which fetches the analytics report
+    // graph. It must not fire while the placeholder only grazes the fold: the
+    // observer needs a bottom inset (so a sliver at the fold is not enough) and a
+    // threshold low enough that scrolling a little mounts it.
+    expect(state.widgetTierObserver).not.toBeNull();
+    expect(state.widgetTierObserver?.rootMargin).toContain("-25%");
+    expect(state.widgetTierObserver?.threshold).toBeLessThan(0.2);
   });
 
   it("gates aggregateWidgets on isConfigReady so placeholder widgets do not trigger early fetches", async () => {

@@ -8,6 +8,7 @@ import { installChunkLoadRecovery } from "@/lib/chunkLoadRecovery";
 import { isEntryPath } from "@mms/fe-core/config/routes";
 import { ensureEnglishModulePackForPath } from "@mms/fe-core/i18n";
 import { runAfterFirstPaint } from "@/lib/runAfterFirstPaint";
+import { activateDeferredStylesheet } from "@/lib/deferredStylesheetRuntime";
 
 // Hashed chunk names change on every deploy while the PWA service worker keeps
 // the tab on the current revision. A lazy route whose chunk vanished after a
@@ -85,6 +86,7 @@ const app = (
 );
 
 async function bootstrap(): Promise<void> {
+  activateDeferredStylesheet();
   void applyBootChrome();
   // Yield a macrotask boundary before React hydration so initial script evaluation and
   // root render never fuse into a single >50ms Long Task on throttled mobile CPUs.

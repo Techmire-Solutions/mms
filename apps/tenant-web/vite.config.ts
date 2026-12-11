@@ -8,6 +8,7 @@ import { visualizer } from "rollup-plugin-visualizer";
 import { compression } from "vite-plugin-compression2";
 import { VitePWA } from "vite-plugin-pwa";
 import { manualVendorChunk, rolldownChunkGroups } from "./src/lib/vendorChunks";
+import { createDeferredStylesheetPlugin } from "./src/lib/deferredStylesheet";
 import { createEntryClosureTransform } from "./src/lib/pwa/entryClosurePrecache";
 import { createStaticAssetMimeGuardPlugin } from "./src/lib/pwa/staticAssetCacheGuard";
 
@@ -29,10 +30,12 @@ const backendProxyTarget =
   process.env.MMS_BACKEND_PROXY ??
   `http://127.0.0.1:${process.env.MMS_BACKEND_PORT ?? (process.env.PORT || "3000")}`;
 
-// React Compiler is opt-in and experimental (`@vitejs/plugin-react` v6 `compiler`
-// option, powered by oxc-transform-react). Default-off keeps production builds
-// byte-identical; enable per-build with MMS_REACT_COMPILER=1.
-const reactCompilerEnabled = process.env.MMS_REACT_COMPILER === "1";
+// React Compiler (`@vitejs/plugin-react` v6 `compiler`, powered by
+// oxc-transform-react) is on by default for the tenant app: it measured TBT
+// 117-195 → 60-112 ms and Speed Index ~4,300 → ~4,050 ms on the authenticated Home
+// for +21 KB br (ADR-027, perf/SCORE-MODEL.md §22). `MMS_REACT_COMPILER=0` is the
+// kill-switch; platform-web keeps its own configuration.
+const reactCompilerEnabled = process.env.MMS_REACT_COMPILER !== "0";
 
 // Shared banner for vendor-validation chunk — injected by both Rollup and Rolldown.
 // Disables Zod v4 JIT compilation globally to avoid boot-time cost in the browser.
@@ -192,6 +195,12 @@ export default defineConfig({
           }) as PluginOption,
         ]
       : []),
+    // Critical-CSS-first boot (ADR-026): the compiled stylesheet loads
+    // non-blocking so the inline-styled boot skeleton paints at FCP — measured
+    // 0.88 → 0.975 on a real devtools throttle (FCP 2,520 → 1,163 ms). The boot
+    // island carries its own inline CSS, and `main.tsx` flips the link to
+    // `media="all"` before the app renders. `MMS_CRITICAL_CSS=0` is the kill-switch.
+    ...(process.env.MMS_CRITICAL_CSS === "0" ? [] : [createDeferredStylesheetPlugin()]),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: false,

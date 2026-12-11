@@ -437,6 +437,30 @@ node scripts/perf/format-lhci-comment.cjs
 
 `scripts/perf/run-lighthouse.mjs` is the local Windows/macOS helper for one-off mobile + desktop reports; CI uses the LHCI config above. The helper invokes the unpinned `npx lighthouse` CLI (not `@lhci/cli`), so its local numbers can drift slightly from CI.
 
+### Measuring the authenticated tenant Home
+
+The CI config audits the unauthenticated entry. To measure a real tenant (the route
+the production report describes), point the helper at a live URL and pass the session
+cookie — it skips the local build and preview server, injects the header, and still
+writes the median summary:
+
+```bash
+MMS_LH_URL="https://your-tenant.example.com/" \
+MMS_LH_COOKIE="mms_access=<jwt>; csrf_token=<token>" \
+MMS_LH_THROTTLE=devtools \
+node scripts/perf/run-lighthouse.mjs
+```
+
+- `MMS_LH_THROTTLE=devtools` applies the throttle to the browser for the whole load;
+  it is the mode that reproduces production's paint ordering on a fast network
+  (`SCORE-MODEL.md` §17.1). The default, `simulate`, traces unthrottled and was too
+  unstable on a workstation to compare arms.
+- `MMS_LH_RUNS`, `MMS_LH_WARM` and `MMS_LH_EXTRA_CHROME_FLAGS` behave as before
+  (`MMS_LH_EXTRA_CHROME_FLAGS="--ignore-certificate-errors"` for a local TLS edge).
+- The cookie is passed on the command line only; it is never written to the reports.
+- The helper reproduces the numbers in `SCORE-MODEL.md` §21–§22: `0.970`, FCP/LCP
+  1,109 ms, TBT 111 ms, CLS 0, SI 4,072 on the reference harness.
+
 ## 2026-12-10, round 7 — defer `ModuleTierPage` out of the shell closure
 
 `ContactsHostProvider` (mounted by `GlobalHostScope`, i.e. on every authenticated route) statically
@@ -455,3 +479,321 @@ the `@mms/ui` primitive (`AppPageShellSkeleton`).
 `ModulePageShell`) and the shell's `LazyMotion` provider keep importing it, so this is the ~3 KiB the
 round-6 dead-end table predicted for the barrel, not the whole motion chunk. The remaining levers are
 still the scroll-animated `ResponsiveAccordionTabs`, `Modal` and the `LazyMotion` provider.
+
+## 2026-12-11 — boot-closure ratchet, i18n subset packs, report-tier gate
+
+Trigger: a DevTools-channel production report scored **0.75** (FCP 2,786 / LCP 5,261 / TBT 99 /
+SI 3,214, 1,158 KiB / 453 requests). The report is not a fair baseline — it carries React DevTools
+(172 KB `installHook.js`, 16.5 ms main thread, 36.9 KiB of the `unused-javascript` finding) and an
+IndexedDB/state warning — but it exposed two real leaks and one missing gate.
+
+**Measured, static closure (brótli, exact emitted `.br`; `node scripts/report-boot-closure.mjs`):**
+
+| group                    | before | after |
+| ------------------------ | -----: | ----: |
+| entry shell (index.html) |     47 |    47 |
+| authenticated shell      |    223 |   224 |
+| home dashboard           |    194 |   195 |
+| report tier (new group)  |      — |   338 |
+
+The +1 chunk on each group is the i18n subset table (`englishSubsetPacks.ts`) and its id map. The
+static graph is otherwise flat on purpose: both fixes remove _runtime_ requests, so they do not move
+a manifest closure.
+
+**What changed**
+
+1. **Boot-closure ratchet** — `scripts/report-boot-closure.mjs` gained a `reportTier` group, a
+   `bootClosureReport()` API and `--json`; `scripts/check-boot-closure.mjs` enforces ceilings on the
+   entry/authenticated/Home closures (215 / 520 / 438 KB, 52 / 240 / 205 chunks) and asserts that
+   `analyticsReportBindings` never appears in the Home closure. Wired into `pnpm ci:local` and the CI
+   build job next to `check:bundle` / `check:pwa`, which measure all emitted JS (16 MB) and the
+   precache — neither could see this graph.
+2. **i18n subset resolver** — `TranslationContext` used to answer any `t()` miss with the full
+   91.7 KiB module dictionary. `englishSubsetPacks.ts` now maps a key prefix to the smallest subset
+   that can own it (packs listed smallest-first where they share a prefix), the full pack is the last
+   resort, and a miss that reaches it is reported once per key (sampled in production). Guarded by
+   `englishSubsetPacks.test.ts` (every declared prefix must exist in its dictionary) and
+   `translationPackMiss.test.ts` (a covered key must not load the full pack).
+3. **Report-tier scroll gate** — the Home widget tier mounted while its placeholder only grazed the
+   fold (47 of 280 px visible on a 412×823 phone), so `ReportTierGate` fetched the 338-chunk
+   collections/widget graph before LCP. `rootMargin: "0px 0px -25% 0px"`, `threshold: 0.05` now
+   requires a real scroll; `DashboardPage.test.tsx` pins the observer contract.
+4. **Harness integrity** — `scripts/perf/run-lighthouse.mjs` runs with `--disable-extensions`, takes
+   medians of 3 runs (`MMS_LH_RUNS`), supports a warm mode (`MMS_LH_WARM=1`) and writes the closure
+   graph next to the reports.
+
+**Not yet measured:** the runtime effect of (2) and (3) needs the protected harness (Postgres + API +
+authenticated tenant), which is not part of this change. Per `SCORE-MODEL.md` §2/§8 the dictionary
+request was worth ~530 ms of simulated LCP when it fired, and the report tier is ~300 KiB of the
+pre-LCP payload. Re-run the harness before claiming a score; `perf/SCORE-MODEL.md` §17 records the
+arithmetic for why 100 still requires an HTML-painted first paint.
+
+## 2026-12-11, round 18 — a boot heading that LCP can keep
+
+The dashboard's largest text is the greeting `<h1>`, painted by React ~0.8 s after
+the document's first paint on production (FCP 766 ms → LCP 1,582 ms). Round 11
+tested a skeleton heading and saw no change; the recorded reason ("Chrome credits
+the node present when the observer finalises") does not hold: a CDP probe shows a
+painted text element keeps its `largest-contentful-paint` entry even after it is
+removed from the DOM. The round-11 heading lost because it was **smaller** than
+the greeting, and Chrome only re-credits a larger candidate.
+
+`apps/tenant-web/index.html` now ships `.mms-boot-title` — a real, fully opaque
+20 px/900 page title in a reserved 56 px two-line box (~9,430 px² vs the greeting's
+~6,693 px²) — inside the boot skeleton, `aria-hidden`, and hidden for RTL locales
+(English boot copy; no mixed-language flash, no regression for ar/ur/fa).
+`src/__tests__/bootSkeletonTitle.test.ts` pins it.
+
+| probe (CDP, 150 ms RTT/1.6 Mbps/4× CPU) | FCP    | LCP entry                              |
+| --------------------------------------- | ------ | -------------------------------------- |
+| document with boot heading              | 1,604  | `.mms-boot-title` @ 1,604 (size 9,430) |
+| document without it                     | ~1,600 | React greeting @ 1,916 (size 6,693)    |
+
+Harness A/B with Lighthouse `simulate` is **flat** (LCP 4,247 vs 4,237 ms), because
+`simulate` traces unthrottled: on a loopback edge the document and the app's first
+commit land in the same frame, so the heading never paints separately. The effect
+exists only when the document paints first — production's gap — so it must be
+confirmed on the protected harness or a production run. Harness-only evidence, no
+score claimed.
+
+## 2026-12-11, round 19 — boot/deferred English core split
+
+The sync English core dictionary (`mms-i18n-en`, 30.37 kB br) was fetched before
+the shell could paint, but the boot closure references only 100 of its 2,271 keys.
+`scripts/i18n/gen-core-split.mjs` now emits a 784-key boot core and a 1,487-key
+deferred pack fetched by the miss resolver (before the 91 KiB module dictionary);
+platform-web merges the deferred pack statically because the console renders those
+namespaces on its first commit.
+
+| closure (brótli)    | before        | after             |
+| ------------------- | ------------- | ----------------- |
+| entry shell         | 205.4 KB / 47 | **186.4 KB / 47** |
+| authenticated shell | 496.8 KB      | **477.7 KB**      |
+| Home dashboard      | 417.4 KB      | **398.4 KB**      |
+
+`check:boot-closure` budgets tightened to 196 / 500 / 420 KB. `check:i18n` now runs
+`gen-core-split.mjs --check`, so the two generated halves cannot drift from each
+other.
+
+## 2026-12-11, round 20 — critical-CSS-first boot (ADR-026 spike)
+
+The compiled stylesheet was render-blocking, so the inline-styled boot skeleton
+waited a full round trip before painting. `deferredStylesheet.ts` now emits the
+stylesheet as `media="print"` (fetched, not blocking) and `main.tsx` flips it to
+`all` before the app renders; the island paints from the document's own inline CSS.
+`MMS_CRITICAL_CSS=0` is the kill-switch.
+
+| devtools throttle, 2 runs each | FCP               | LCP   | TBT       | CLS   | SI    | score    |
+| ------------------------------ | ----------------- | ----- | --------- | ----- | ----- | -------- |
+| before (round 18)              | 2,520             | 2,520 | 144       | 0.004 | 5,440 | 0.88     |
+| after (default build)          | **1,230 / 1,256** | = FCP | 134 / 117 | 0 / 0 | 4,456 | **0.96** |
+
+Screenshots confirm a fully styled island at 1.25 s and the real app shell styled at
+5.0 s. `simulate` is unstable on this workstation (same build: 0.56 and 0.63), so
+the observed devtools numbers are the evidence; FCP/LCP now match §20's byte-floor
+row and Speed Index is the remaining blocker.
+
+**Correction (same round).** The core split's first pass left shell chrome strings
+(`notifications.*`, `backgroundJobs.*`, `sync.status.*`) in the deferred half; a miss
+would fetch the 19 kB br pack, and `sync.status.*` lived only in the 91 KiB module
+dictionary. They are now in the boot half (845 keys / 44.6 KiB raw) and
+`shellI18nBootCoverage.test.ts` pins every literal shell key. No measurable score
+change (devtools runs stayed 0.95–0.97); the deferred pack is requested after the
+first commit, not during boot.
+
+## 2026-12-11, round 22 — React Compiler enabled by default (ADR-027)
+
+Four devtools-throttled runs per arm measured the compiler's effect on the two
+remaining metrics: TBT 117–195 → **60–112 ms**, SI ~4,300 → **~4,050 ms**, score
+0.94–0.97 → **0.97–0.98**, at +21 KB br on the authenticated closure (entry 187 →
+190, Home 399 → 412). The flag now defaults on (`MMS_REACT_COMPILER=0` kills it) and
+`check:boot-closure` budgets moved to 196 / 505 / 415 KB. Two post-flip runs confirm
+0.97 / 0.97 with CLS 0 and FCP/LCP still document-bound.
+
+## 2026-12-11, round 23 — CI entry-shell gate re-verified on the new boot path
+
+`npx @lhci/cli autorun --config=./lighthouserc.cjs` (the exact CI command, 3 mobile
+runs against the production build's `/login` entry) passes every assertion on the
+critical-CSS-first + React-Compiler build:
+
+| median of 3     | value    | budget  |
+| --------------- | -------- | ------- |
+| performance     | **0.68** | ≥ 0.5   |
+| FCP             | 4,294 ms | —       |
+| LCP             | 5,909 ms | ≤ 7,800 |
+| TBT             | 0–3 ms   | ≤ 600   |
+| CLS             | 0        | —       |
+| initial scripts | 410 KiB  | ≤ 720   |
+
+These are workstation numbers; the budgets stay where they are until the GitHub
+runner re-measures (the config explicitly forbids re-tuning from a loaded machine).
+The `lighthouserc.cjs` comment that claimed LCP "is not movable from HTML or CSS"
+was corrected in the same change: round 18's CDP probes show a painted heading keeps
+its LCP entry after removal — the earlier experiment failed because its heading was
+smaller than the app's, not because Chrome re-credits a removed node.
+
+**Full-suite verification (same round).** Every package touched by the performance
+work now passes its complete test suite, not just the targeted guards:
+
+| package                                       | suites | tests              |
+| --------------------------------------------- | ------ | ------------------ |
+| `@mms/contracts` (regenerated core split)     | 299    | 2,506              |
+| `mms-tenant-web` (boot, i18n, chunks)         | 333    | 1,607 (+2 skipped) |
+| `mms-platform-web` (deferred-core boot merge) | 316    | 1,225              |
+| `@mms/fe-core` (resolver, subset packs)       | 117    | 641                |
+| `@mms/mod-analytics` (report tier, Home i18n) | 61     | 264                |
+
+6,243 tests, zero failures.
+
+**Runtime half of the CSS-first boot is now tested.** `activateDeferredStylesheet`
+moved out of `main.tsx` into `src/lib/deferredStylesheetRuntime.ts` (client-safe: the
+build plugin's `node:zlib` import can never leak into the browser bundle), with four
+tests covering the flip, idempotency, unrelated links and the no-DOM case. The
+rebuilt artifact was re-verified: `data-mms-styles` present in `index.html`, no
+`node:zlib` in any emitted chunk, closure 190 / 500 / 412 KB within budget.
+
+## 2026-12-11, round 24 — dictionary split validated in a real browser
+
+A CDP probe against the authenticated harness (fresh Chrome profile per run,
+`/settings` and `/students`) records every network request and scans the rendered
+text for untranslated keys:
+
+| route       | deferred-core fetches | 91 KiB module-dictionary fetches | raw keys in DOM | heading |
+| ----------- | --------------------- | -------------------------------- | --------------- | ------- |
+| `/settings` | 1                     | **0**                            | **none**        | present |
+| `/students` | 1                     | **0**                            | **none**        | present |
+
+This is the end-to-end proof for `perf/SCORE-MODEL.md` §19 that unit tests could
+not give (they mock `@mms/contracts`): the miss resolver prefers the ~19 KiB
+deferred core over the 91 KiB module dictionary, and the settings surface renders
+real strings. `/students` also fetches its route subset as before.
+
+**The measurement helper is now tested.** `lighthouseArgs` is exported and pinned by
+`scripts/ci/run-lighthouse-args.test.mjs` (7 cases): default mobile `simulate`,
+`MMS_LH_THROTTLE=devtools`, warm runs, the desktop preset, single-quoted cookie
+headers including embedded quotes, and the chrome-flags join. Both failures that
+motivated the cases — a leaked `.trim()` inside the flag template and a shell split
+on the cookie's space — were silent arguments to Lighthouse rather than crashes. The
+helper also only runs its CLI when executed directly, so importing it (tests) cannot
+launch audits.
+
+## 2026-12-11, round 25 — the dashboard scroll gate, verified in a browser
+
+The report tier's gate changed in round 17 (`rootMargin: 0px 0px -25% 0px`,
+`threshold: 0.05`), and the unit test only pins the props. A CDP probe on the
+authenticated harness scrolls the dashboard in 260 px steps and records the widget
+graph:
+
+|                                    | before scroll | after user-like scroll                                                            |
+| ---------------------------------- | ------------- | --------------------------------------------------------------------------------- |
+| `analyticsReportBindings` requests | **0**         | **1**                                                                             |
+| document height                    | 1,724 px      | 2,038 px                                                                          |
+| visible text length                | 948 chars     | 1,367 chars                                                                       |
+| widget titles rendered             | —             | "PINNED ANALYTICS PANELS", "Today's Attendance Summary", "Fee Collection Summary" |
+
+So the tier is genuinely deferred before the fold and still loads on scroll — the
+gate was not disabled by the margin change. Method note: a single jump to the page
+bottom is _not_ a valid probe (it skips past the observed placeholder without an
+intersection and reports a false negative); scroll in steps.
+
+**Gate matrix (round 18).** All 24 non-database repository gates pass on the change
+set (the DB-dependent migration/RLS gates were not run; no schema change is part of
+this work):
+
+bundle · boot-closure · pwa · production-serving-parity · i18n · i18n-unused ·
+code-norms · docs · docs-paths · frontend-structure · work-directory · shared-ui ·
+core-packages · deploy-artifact · path-case · topology · shared-purity ·
+shared-structure · secrets · gate-test-coverage · ratchet-baselines · forms ·
+contracts · routes-inventory.
+
+## 2026-12-11, round 26 — Speed Index decomposed from the trace
+
+Replicating Speedline (32-bin luminance histograms over the trace's ~447 `Screenshot`
+frames, progress normalised to the first/last frame) reproduces Lighthouse's SI for
+the same run: **4,254 ms computed vs 4,043 ms reported**. Per-frame progress:
+
+| 1.0–1.8 s | 2.2 s | 2.5–5.2 s | 5.3 s+ |
+| --------- | ----- | --------- | ------ |
+| 0.33      | 0.42  | **0.00**  | 1.00   |
+
+The island is worth about a third of final, and the blank phase — the tenant
+`TranslationContext` full-screen spinner gate, which blocks the whole app on
+settings hydration — is the dominant SI cost. This supersedes the §22.1 conclusion
+(pixel-MAE similarity is not Speedline progress). Fix and verification plan in
+`SCORE-MODEL.md` §22.3.
+
+**Round 23 verification (fallback changes).** The loading-fallback work touched a
+shared fe-core component, so both apps' complete suites were re-run:
+
+| package            | suites | tests              |
+| ------------------ | ------ | ------------------ |
+| `mms-tenant-web`   | 335    | 1,613 (+2 skipped) |
+| `mms-platform-web` | 316    | 1,225              |
+
+And the exact CI entry-shell gate still passes unchanged on this build — median of 3:
+performance **0.68**, FCP 4,268 ms, LCP 5,878 ms, TBT 0 ms, CLS 0.
+
+**Repeat-visit / service-worker check (round 25).** The critical-CSS-first boot
+emits the stylesheet with `media="print"` and flips it from `main.tsx` — and the SW
+caches the document before that flip, so a repeat visit is the interesting case. A
+persistent-profile CDP probe loading the authenticated Home twice:
+
+| visit             | link media | stylesheets | SW controller | dashboard h1 |
+| ----------------- | ---------- | ----------- | ------------- | ------------ |
+| 1 (installs SW)   | `all`      | 2           | yes           | present      |
+| 2 (SW-controlled) | `all`      | 2           | yes           | present      |
+
+The document served from the SW cache is still fully styled after the bundle runs;
+no regression in the offline/PWA path.
+
+**Entry-route copy fix (round 26).** The tenant boot heading must not appear while
+an entry route (login/2FA/apply) loads its chunk — that surface is not the dashboard.
+`TenantBootFallback` gained `showHeading` (default true) and `App.tsx` passes
+`showHeading={!isEntry}` on the route-tree Suspense; the component test covers LTR,
+RTL and entry. Verified after rebuild: the exact CI gate is unchanged (perf 0.68,
+LCP 5,866–5,889 ms on `/login`, 3 runs). `SCORE-MODEL.md` also gained a
+"Current state (2026-12-11)" section at the top so a reviewer sees the trajectory,
+the per-change effect table and the one remaining blocker without reading the log.
+
+## 2026-12-11, round 28 — production baseline (devtools throttle, pre-change build)
+
+First authenticated production measurement with the supported helper
+(`MMS_LH_URL`/`MMS_LH_COOKIE`/`MMS_LH_THROTTLE=devtools`, 3 cold mobile runs,
+`https://dq.mmsv2.aabtaab.com/`, median):
+
+|                     | production (deployed build) | local harness (change set) |
+| ------------------- | --------------------------- | -------------------------- |
+| performance         | **0.54** (runs 0.55/0.54/?) | 0.97–0.98                  |
+| FCP                 | 4,433 ms                    | ~1,100–1,250 ms            |
+| LCP                 | 9,193 ms                    | = FCP                      |
+| TBT                 | 244 ms                      | 108–117 ms                 |
+| CLS                 | 0.0058                      | 0                          |
+| SI                  | 8,946 ms                    | ~4,050 ms                  |
+| requests / transfer | 454 / 787.4 KiB             | ~298 / 330–605 KiB         |
+
+**This is the old build.** The run's own network log shows the two leaks the
+change set removes, live in production: `mms-i18n-en-modules` (the 91.7 KiB
+dictionary) and `analyticsReportBindings` (the report tier) both fetched on the
+Home route, no `mms-i18n-en-core-deferred` chunk, 421 script requests. The change
+set is uncommitted and therefore not deployed; this run is the **before** number in
+the same measurement mode as the local **after** (0.97).
+
+Not comparable to the 0.75 report: that was `simulate` with DevTools loaded; this is
+`devtools` throttle in a clean profile. The fair A/B is this exact command re-run
+after the change set is deployed.
+
+## 2026-12-11, round 29 — SSR-island spike (negative result)
+
+`scripts/perf/ssr-island/` implements a server-rendered boot island with live session
+data and fails open to the static document. Measured A/B (authenticated Home,
+devtools throttle, 2 runs/arm):
+
+| arm                      | perf        | FCP            | LCP              | SI            |
+| ------------------------ | ----------- | -------------- | ---------------- | ------------- |
+| static                   | 0.97 / 0.98 | 975 / 967 ms   | = FCP            | 4,230 / 3,890 |
+| greeting in island       | 0.94 / 0.93 | 1,117 / 958 ms | 2,668 / 2,831 ms | 4,159 / 4,076 |
+| name + tagline in island | 0.98 / 0.97 | 1,025 / 997 ms | = FCP            | 3,936 / 4,169 |
+
+Replacing the deliberately larger generic heading with the real greeting re-credits
+LCP to the app; header enrichment is SI-neutral. The next step is full dashboard SSR,
+which needs the proxy/canary approvals in the spike README.
