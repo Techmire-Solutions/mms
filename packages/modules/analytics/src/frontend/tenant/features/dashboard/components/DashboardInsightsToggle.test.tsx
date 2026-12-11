@@ -1,14 +1,21 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { CustomWidget } from "../../../lib/pinnedWidgetTypes";
 import { DashboardInsightsToggle } from "./DashboardInsightsToggle.js";
 
-const widget = (id: string) => ({
+/**
+ * Typed as the real `CustomWidget`, not an inferred literal. The untyped version
+ * silently omitted required fields and passed `vitest` (which transpiles without
+ * typechecking) while failing CI's `tsc` build — typing the fixture is what makes
+ * that drift impossible rather than merely currently-correct.
+ */
+const widget = (id: string): CustomWidget => ({
   id,
   title: id,
   category: "enrollment",
-  collection: "students" as const,
-  operation: "count" as const,
+  collection: "students",
+  operation: "count",
   color: "#0ea5e9",
   isPinnedToDashboard: false,
 });
