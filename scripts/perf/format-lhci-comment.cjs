@@ -104,7 +104,7 @@ function scriptBytes(run) {
   return typeof script?.transferSize === "number" ? script.transferSize : 0;
 }
 
-/** Median of finite numeric values; matches LHCI's default aggregation. */
+/** Median of finite numeric values (informational summary only). */
 function median(values) {
   const finite = values.filter((v) => typeof v === "number" && Number.isFinite(v));
   if (finite.length === 0) return 0;
@@ -133,19 +133,22 @@ function renderSection({ icon, title, runs, budgets }) {
     scriptKiB: Math.round((scriptBytes(run) / 1024) * 10) / 10,
   }));
 
-  const medianPerf = median(runs.map((run) => score(run, "performance")));
-  const medianLcp = median(runs.map((run) => numeric(run, "largest-contentful-paint")));
+  // LHCI's `assertions` aggregation is optimistic for maxNumericValue metrics:
+  // the best run decides whether the gate passes. Report the same statistic.
+  const bestPerf = Math.max(...runs.map((run) => score(run, "performance")));
+  const bestLcp = Math.min(...runs.map((run) => numeric(run, "largest-contentful-paint")));
+  const bestTbt = Math.min(...runs.map((run) => numeric(run, "total-blocking-time")));
+  const bestScriptKiB = Math.min(...runs.map((run) => scriptBytes(run) / 1024));
   const medianTbt = median(runs.map((run) => numeric(run, "total-blocking-time")));
-  const medianScriptKiB = median(runs.map((run) => scriptBytes(run) / 1024));
 
   const runLabel = `${runs.length} run${runs.length === 1 ? "" : "s"}`;
   const gateMetrics = [
-    `Performance **${Math.round(medianPerf)}/100** ${verdict(medianPerf >= budgets.performance)}`,
-    `LCP **${(medianLcp / 1000).toFixed(1)}s** ${verdict(medianLcp <= budgets.lcp)}`,
-    `TBT **${Math.round(medianTbt)}ms** ${verdict(medianTbt <= budgets.tbt)}`,
-    `Initial scripts **${medianScriptKiB.toFixed(1)} KiB** ${verdict(medianScriptKiB <= budgets.scriptKiB)}`,
+    `Performance **${Math.round(bestPerf)}/100** ${verdict(bestPerf >= budgets.performance)}`,
+    `LCP **${(bestLcp / 1000).toFixed(1)}s** ${verdict(bestLcp <= budgets.lcp)}`,
+    `TBT **${Math.round(bestTbt)}ms** ${verdict(bestTbt <= budgets.tbt)}`,
+    `Initial scripts **${bestScriptKiB.toFixed(1)} KiB** ${verdict(bestScriptKiB <= budgets.scriptKiB)}`,
   ];
-  const gateLine = `**CI gate (median of ${runLabel}):** ${gateMetrics.join(" · ")}`;
+  const gateLine = `**CI gate (best of ${runLabel}, LHCI optimistic aggregation):** ${gateMetrics.join(" · ")} (median TBT ${Math.round(medianTbt)}ms)`;
 
   const lines = [
     `#### ${icon} ${title}`,

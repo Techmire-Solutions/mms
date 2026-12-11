@@ -72,11 +72,11 @@ test("median picks the middle value and ignores non-finite", () => {
   assert.equal(median([]), 0);
 });
 
-test("gate verdict uses the median, not per-run values", () => {
-  // Two passing runs + one noisy failing run: the median passes, CI passes.
+test("gate verdict uses the best run, matching LHCI's optimistic aggregation", () => {
+  // Two passing runs + one noisy failing run: LHCI's best run passes, CI passes.
   const runs = [makeRun({ lcp: 6000 }), makeRun({ lcp: 6400 }), makeRun({ lcp: 7300 })];
   const comment = buildComment({ mobile: runs });
-  assert.match(comment, /CI gate \(median of 3 runs\)/);
+  assert.match(comment, /CI gate \(best of 3 runs/);
   assert.match(comment, /✅/);
   // Per-run rows are informational: no per-run verdict marks.
   assert.doesNotMatch(comment, /\| #1 .*[✅❌]/);
