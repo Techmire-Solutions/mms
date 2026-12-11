@@ -11,6 +11,8 @@ export interface IamHostValue {
   useGlobalSettings: IamHostHook;
   useModuleSettingsEditor: IamHostHook;
   useUsersConfig: IamHostHook;
+  /** Saves the RBAC catalog (`workspaceRoles`) — the Roles editor's write. */
+  useUserWorkspaceRolesMutation: IamHostHook;
   useWorkspaceToday: IamHostHook;
   useMessageComposerState: IamHostHook;
   useContactById: IamHostHook;
@@ -67,6 +69,7 @@ const TEST_HOST: IamHostValue = {
     discardDrafts: allow,
   }),
   useUsersConfig: () => ({ statuses: [], defaults: {} }),
+  useUserWorkspaceRolesMutation: () => async () => undefined,
   useWorkspaceToday: () => "2026-01-01",
   useMessageComposerState: () => ({}),
   useContactById: () => undefined,
