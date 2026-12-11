@@ -14,13 +14,17 @@ import { useWorkspaceRoles } from "../host/useWorkspaceRoles";
 import { useUsersConfig } from "../host/useUsersConfig";
 import { notify } from "@mms/fe-core/notify";
 import { useRolesPermissionDraft } from "./useRolesPermissionDraft";
+import { useUserWorkspaceRolesMutation } from "../host/useUserWorkspaceRolesMutation";
 
 type PendingMatrixLeave =
   { type: "select"; role: WorkspaceRole } | { type: "edit"; target: WorkspaceRole | "new" };
 
 export function useRolesPermissionsController({ readOnly = false }: { readOnly?: boolean } = {}) {
   const { t } = useTranslation();
-  const { settings, updateSettingsAsync } = useUsersConfig();
+  const { settings } = useUsersConfig();
+  // Catalog writes go through their own writer: the Preferences updater deliberately strips
+  // `workspaceRoles`, so routing role saves through it silently dropped every created role.
+  const saveWorkspaceRoles = useUserWorkspaceRolesMutation();
   const globalSettings = useGlobalSettings();
   const { isAdmin, isSuperAdmin, canManageRole, canAccessRolesAndPermissions } = usePermissions();
   const loadedRoles = useWorkspaceRoles();
@@ -83,11 +87,7 @@ export function useRolesPermissionsController({ readOnly = false }: { readOnly?:
     await guardSave(async () => {
       setSaving(true);
       try {
-        await updateSettingsAsync({
-          ...settings,
-          ...(settings.updatedAt ? { updatedAt: settings.updatedAt } : {}),
-          workspaceRoles: updatedRoles,
-        });
+        await saveWorkspaceRoles(updatedRoles);
         setRoles(excludeFacultyManagedRoles(updatedRoles));
         setEdit(null);
         setSel(role);

@@ -16,6 +16,7 @@ import { canDeleteCollection, canWriteCollection, canReadCollection } from "@mms
 import { sessionsUseCases } from "../use-cases/index.js";
 import { sessionBulkContractHandlers } from "./sessionBulkContractHandlers.js";
 import { sessionSetupContractHandlers } from "./sessionSetupContractHandlers.js";
+import { sessionMessageContractHandlers } from "./sessionMessageContractHandlers.js";
 import { userHasPermission } from "@mms/be-core/rbac";
 
 const COLLECTION = SESSIONS_MODULE_MANIFEST.collectionKey;
@@ -28,6 +29,7 @@ export const sessionContractRouter: FastifyPluginAsync = async (fastify) => {
     enforceSessionResponses(sessionContract, {
       ...sessionBulkContractHandlers,
       ...sessionSetupContractHandlers,
+      ...sessionMessageContractHandlers,
       list: async ({
         query,
         request,

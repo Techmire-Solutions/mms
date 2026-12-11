@@ -19,6 +19,7 @@ import { withTenant } from "@mms/db/context";
 import { runAfterCommit } from "@mms/db/client";
 import { sessionDateBoundsTx } from "../repository/sessionTransitionRepositoryAdapter.js";
 import { createSessionReadUseCases } from "./sessionReadUseCases.js";
+import { listSessionMessageRecipients } from "../repository/db/sessionMessageRecipientsRepository.js";
 import {
   assertSessionOverlapFree,
   loadSessionOverlapExemption,
@@ -36,6 +37,8 @@ import {
   normalizeSessionStatus,
   normalizeStoredSession,
   type Session,
+  type SessionMessageAudience,
+  type SessionMessageRecipient,
 } from "@mms/contracts";
 
 interface SessionsUseCasesDependencies extends OverlapGuardDependencies {
@@ -272,6 +275,27 @@ export function createSessionsUseCases(
     },
 
     ...createSessionTrashUseCases(repo),
+
+    /**
+     * Messaging recipients for one session audience. Read-only: it resolves the audience from the
+     * live enrollments / effective-dated staff / timetable rows, so the caller keeps the tenant
+     * context it already entered (`withTenant(..., { readOnly: true })`).
+     */
+    listMessageRecipients: async (
+      sessionId: string,
+      audience: SessionMessageAudience,
+    ): Promise<SessionMessageRecipient[]> => {
+      const tenant = getRequestTenant();
+      if (!tenant) return [];
+      const [session, today] = await Promise.all([
+        repo.findSessionById(tenant, sessionId),
+        workspaceToday(tenant),
+      ]);
+      if (!session || session.deletedAt) {
+        throw new HttpDomainError(404, "not_found", "Session not found");
+      }
+      return listSessionMessageRecipients(tenant, sessionId, audience, today);
+    },
   };
 }
 

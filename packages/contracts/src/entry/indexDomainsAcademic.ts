@@ -209,6 +209,7 @@ export * from "../sessions/sessionCompletion.js";
 export * from "../sessions/sessionLifecycle.js";
 export * from "../sessions/sessionFormCustomFields.js";
 export * from "../sessions/sessionLookupTypes.js";
+export * from "../sessions/sessionMessageRecipients.js";
 export * from "../sessions/sessionSetupConfigTypes.js";
 export * from "../sessions/sessionTypeI18n.js";
 export * from "../sessions/sessionTypes.js";

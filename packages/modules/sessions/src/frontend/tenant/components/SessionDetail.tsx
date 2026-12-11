@@ -35,6 +35,7 @@ import { RegistrationLinksTab } from "./tabs/RegistrationLinksTab";
 import { SessionActivityTab } from "./tabs/SessionActivityTab";
 import { SessionCompletionTab } from "./tabs/SessionCompletionTab";
 import { SessionLifecycleBar } from "./SessionLifecycleBar";
+import { SessionMessageActions } from "./SessionMessageActions";
 
 const TAB_KEYS = [
   "classes",
@@ -109,15 +110,20 @@ export const SessionDetail = function SessionDetail({
   const formatSessionDate = (date?: string | null) => formatDate(date, true);
 
   const headerActions = (
-    <DetailDrawerRestoreOrEditAction
-      isArchived={isArchived}
-      canRestore={canDelete}
-      canEdit={canMutate}
-      restoreLabel={t("sessions.restore")}
-      editLabel={t("sessions.detail.editTitle")}
-      onRestore={onRestore ? () => onRestore(String(session.id)) : undefined}
-      onEdit={() => onEdit(session)}
-    />
+    <div className="flex items-center gap-2">
+      {/* Audience messaging is a read of the session roster; it hides itself without
+          `messaging.write`, and never on an archived session. */}
+      <SessionMessageActions session={session} />
+      <DetailDrawerRestoreOrEditAction
+        isArchived={isArchived}
+        canRestore={canDelete}
+        canEdit={canMutate}
+        restoreLabel={t("sessions.restore")}
+        editLabel={t("sessions.detail.editTitle")}
+        onRestore={onRestore ? () => onRestore(String(session.id)) : undefined}
+        onEdit={() => onEdit(session)}
+      />
+    </div>
   );
 
   return (

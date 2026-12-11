@@ -484,6 +484,7 @@ export const runtimeContractRoutes: Readonly<Record<string, string>> = {
   "sessions.getLookups": "GET /api/sessions/lookups 200,401,403,500",
   "sessions.getPreferences": "GET /api/sessions/preferences 200,401,403,500",
   "sessions.list": "GET /api/sessions 200,400,401,403,404,500",
+  "sessions.messageRecipients": "GET /api/sessions/:id/message-recipients 200,400,401,403,404,500",
   "sessions.reportAggregates": "GET /api/sessions/report-aggregates 200,401,403,500",
   "sessions.restore": "POST /api/sessions/:id/restore 200,400,401,403,404,500",
   "sessions.update": "PUT /api/sessions/:id 200,400,401,403,404,409,428,500",

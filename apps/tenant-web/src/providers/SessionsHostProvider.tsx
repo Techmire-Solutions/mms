@@ -20,7 +20,7 @@ import { useMessageComposerState } from "@/hooks/useMessageComposerState";
 import { useGlobalSettings } from "@/tenant/hooks/useGlobalSettings";
 import * as enrollments from "@/tenant/hooks/collections/enrollments";
 import { invalidateSessionsQueries } from "@mms/mod-sessions/frontend/tenant/hooks/invalidateSessionsQueries";
-import { invalidateStudentsQueries } from "@mms/mod-students/frontend/tenant/hooks/invalidateStudentsQueries";
+import { invalidateStudentsQueriesFromAnyRoute as invalidateStudentsQueries } from "@/lib/query/invalidateStudentsQueries";
 import { invalidateFinanceQueries } from "@mms/mod-billing/frontend/tenant/hooks/invalidateFinanceQueries";
 import { ENROLLMENT_PLACEMENTS_QUERY_KEY } from "@/lib/query/enrollmentOperationsQueries";
 import * as faculty from "@/tenant/hooks/collections/faculty";
