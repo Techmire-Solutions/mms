@@ -8,6 +8,7 @@ import { WelcomeBanner } from "./components/WelcomeBanner";
 import { SetupIncompleteCallout } from "./components/SetupIncompleteCallout";
 import { DashboardWidgets } from "../../host/reportLibs";
 import { LazyDeferredView } from "@mms/ui/app/LazyDeferredView";
+import { DashboardTierSkeleton } from "./components/DashboardTierSkeleton";
 import { DeferredAfterPaint } from "@mms/ui/app/DeferredAfterPaint";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 import { ModulePageShell } from "@mms/fe-core/components/ModulePageShell";
@@ -259,7 +260,7 @@ export function DashboardPage() {
         <DeferredAfterPaint>
           <ErrorBoundary>
             <LazyDeferredView minHeight={280} {...WIDGET_TIER_OBSERVER}>
-              <ReportTierGate fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}>
+              <ReportTierGate fallback={<DashboardTierSkeleton />}>
                 <DashboardWidgets
                   widgets={primaryWidgets}
                   aggregateWidgets={aggregateWidgets}
@@ -285,9 +286,7 @@ export function DashboardPage() {
                 />
                 {showInsights ? (
                   <LazyDeferredView minHeight={280} {...WIDGET_TIER_OBSERVER}>
-                    <ReportTierGate
-                      fallback={<div style={{ minHeight: 280 }} aria-hidden="true" />}
-                    >
+                    <ReportTierGate fallback={<DashboardTierSkeleton />}>
                       <DashboardWidgets
                         widgets={secondaryWidgets}
                         aggregateWidgets={aggregateWidgets}
