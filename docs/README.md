@@ -10,6 +10,7 @@ Project-wide entry points live at the repo root:
 ## Single sources of truth (current)
 
 - [architecture.md](./architecture.md) — repository layout & layer boundaries.
+- [archived-git-refs.md](./archived-git-refs.md) — **the single source of truth for removed Git refs**: every branch, stash and scratch worktree deleted from this repository, preserved as a pushed `archive/*` tag first, with the recovery commands and the rules for future cleanup.
 - [monorepo-migration-plan.md](./monorepo-migration-plan.md) — measured current→target layout mapping, coupling/cycle inventory, and the phased (P0–P9) migration checklist to the 3-tier monorepo.
 - [mms-migration-status.md](./mms-migration-status.md) — live P0–P9 status, enforced ratchets, and the ordered remaining work.
 - [soft-delete.md](./soft-delete.md) — soft-delete architecture.
