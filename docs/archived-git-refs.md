@@ -36,19 +36,20 @@ merged, so its local ref was deleted without an archive tag.
 
 | Tag | Commit | Origin | Size |
 | --- | --- | --- | --- |
-| `archive/stash-0-wip-on-main-81747f00a-…` | `7820d315f` | WIP on main (auth session probe) | 8 files, +376/−65 |
-| `archive/stash-1-…` | `824f0798a` | wip-attendance-sessions-import-review | 44 files, +1252/−341 |
-| `archive/stash-2-…` | `3f9a26492` | wip-dsh-audit | 39 files, +750/−191 |
-| `archive/stash-3-…` | `81b0218c1` | wip-external-agents | 46 files, +1317/−343 |
-| `archive/stash-4-…` | `2bc048fa8` | pre-recover-external | 2 files, +70/−20 |
-| `archive/stash-5-…` | `cfe24f0a2` | wip-sessions-delivery-integrity | 38 files, +971/−286 |
-| `archive/stash-6-…` | `1c3279667` | local sessions changes before pull | 30 files, +597/−73 |
-| `archive/stash-7-…` | `86376f875` | user-wip-toolbar-latest | 19 files, +260/−31 |
-| `archive/stash-8-…` | `582b441ad` | user-wip-toolbar | 12 files, +72/−23 |
-| `archive/stash-9-…` | `e440cb555` | wip-work-toolbar-ui | 21 files, +277/−51 |
+| `archive/stash-0-wip-on-main-81747f00a-fixauth-gate-apiauthme-session-probe-o` | `7820d315f` | WIP on main (auth session probe) | 8 files, +376/−65 |
+| `archive/stash-1-on-feathasanat-ui-modals-idempotency-and-contract-validation` | `824f0798a` | wip-attendance-sessions-import-review | 44 files, +1252/−341 |
+| `archive/stash-2-on-feathasanat-ui-modals-idempotency-and-contract-validation` | `3f9a26492` | wip-dsh-audit | 39 files, +750/−191 |
+| `archive/stash-3-on-feathasanat-ui-modals-idempotency-and-contract-validation` | `81b0218c1` | wip-external-agents | 46 files, +1317/−343 |
+| `archive/stash-4-on-fixdeploy-systemctl-timeout-and-spool-cleanup-pre-recover` | `2bc048fa8` | pre-recover-external | 2 files, +70/−20 |
+| `archive/stash-5-on-featsessions-delivery-integrity-wip-sessions-delivery-int` | `cfe24f0a2` | wip-sessions-delivery-integrity | 38 files, +971/−286 |
+| `archive/stash-6-on-main-local-sessions-changes-before-pull` | `1c3279667` | local sessions changes before pull | 30 files, +597/−73 |
+| `archive/stash-7-on-fixe2e-session-drawer-and-system-tag-sort-user-wip-toolba` | `86376f875` | user-wip-toolbar-latest | 19 files, +260/−31 |
+| `archive/stash-8-on-fixe2e-session-drawer-and-system-tag-sort-user-wip-toolba` | `582b441ad` | user-wip-toolbar | 12 files, +72/−23 |
+| `archive/stash-9-on-main-wip-work-toolbar-ui` | `e440cb555` | wip-work-toolbar-ui | 21 files, +277/−51 |
 
-Full tag names are long by design (they encode the originating branch); list them
-with `git tag -l 'archive/stash-*'`.
+Tag names are long by design — they encode the originating branch, so the table above
+lists every one exactly as `git` stores it (copy-paste ready). `git tag -l 'archive/*'`
+lists them all.)
 
 ### Scratch worktree
 
