@@ -187,6 +187,44 @@ export async function assertNoSeriousA11yViolations(
     { timeout: 10_000 },
   );
 
+  // Wait for the deferred desktop rail to mount before settling anything.
+  //
+  // `AppLayout` mounts the desktop sidebar through `DeferredAfterPaint` (#578) so its ~25
+  // items stay out of the first commit. Its nav labels enter with framer-motion
+  // `initial={{ opacity: 0, width: 0 }}` → `animate={{ opacity: 1 }}`, so auditing before it
+  // mounts measures labels that do not exist yet, and auditing *as* it mounts samples them
+  // at `opacity: 0`. The settle loop below only waits for animations that are already
+  // running, so it cannot help with a subtree that has not rendered.
+  //
+  // This is the `color-contrast` failure at /users: grey-on-near-white nav labels whose
+  // measured ratio drifted every attempt (#7d7d7d 3.94:1 → #919191 3.01:1 → #9e9e9e 2.56:1)
+  // with `style="opacity: 0"` in the sample HTML — alpha-blended, not a palette defect.
+  //
+  // Scoped to a wide viewport because the rail is `hidden lg:block`: below the breakpoint it
+  // never mounts and waiting for it would burn the timeout on every mobile audit.
+  //
+  // A collapsed rail (icon only) and the platform's sectioned rail legitimately render no
+  // `.whitespace-nowrap` labels, so an empty node list counts as ready — there is nothing in
+  // it that could be measured at partial opacity.
+  const viewport = page.viewportSize();
+  if ((viewport?.width ?? 0) >= 1024) {
+    await page
+      .waitForFunction(
+        () => {
+          if (!document.querySelector("aside nav a, aside a[href]")) return false;
+          return Array.from(document.querySelectorAll("aside a span.whitespace-nowrap")).every(
+            (label) => {
+              const opacity = Number(getComputedStyle(label).opacity);
+              return !Number.isFinite(opacity) || opacity >= 1;
+            },
+          );
+        },
+        undefined,
+        { timeout: 10_000 },
+      )
+      .catch(() => undefined);
+  }
+
   // Settle finite CSS animations and transitions (e.g. Radix dialog / popover fade-in,
   // card entrance animations) so axe does not measure mid-transition alpha-blended contrast.
   await page

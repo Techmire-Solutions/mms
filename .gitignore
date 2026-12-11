@@ -75,6 +75,8 @@ blob-report/
 nightly-blob-report-*/
 nightly-playwright-html-report/
 playwright/.cache/
+# Local scratch/gh log cache (never commit; `XDG_CACHE_HOME=$PWD/.cache-tmp`)
+.cache-tmp/
 # Playwright browser binaries (local cache; ~500MB)
 .playwright-browsers/
 # Generated UI-audit report (apps/tenant-web/scripts/ui-audit.js)
