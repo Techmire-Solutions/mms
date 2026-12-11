@@ -1,7 +1,7 @@
 # Frontend Performance Baseline — Public Entry Shell
 
 **Measured:** 2026-11-13 (mobile) · desktop budgets are conservative placeholders, not yet baselined
-**Target:** production build of `mms-frontend`, served by `vite preview` on `http://localhost:4173/`
+**Target:** production build of `mms-tenant-web`, served by `vite preview` on `http://localhost:4173/`
 **Tooling:** `@lhci/cli@0.14.0`, Lighthouse mobile emulation (simulated slow 4G: 1.6 Mbps / 150 ms RTT, 4× CPU) and desktop emulation (`preset: desktop`, unthrottled), 3 runs each, median reported.
 
 ## What this gate measures
@@ -420,7 +420,7 @@ byte budget computed above — about **90 KiB** off the eager payload to reach ~
 ## Reproduce
 
 ```bash
-pnpm --filter mms-frontend build
+pnpm --filter mms-tenant-web build
 # Mobile
 npx --yes @lhci/cli@0.14.0 autorun --config=./lighthouserc.cjs
 mv .lighthouseci .lighthouseci-mobile
