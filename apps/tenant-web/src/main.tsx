@@ -7,6 +7,7 @@ import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 import { installChunkLoadRecovery } from "@/lib/chunkLoadRecovery";
 import { isEntryPath } from "@mms/fe-core/config/routes";
 import { ensureEnglishModulePackForPath } from "@mms/fe-core/i18n";
+import { bootPrefetchPaths, startBootPrefetch } from "@mms/fe-core/api/bootPrefetch";
 import { runAfterFirstPaint } from "@/lib/runAfterFirstPaint";
 import { activateDeferredStylesheet } from "@/lib/deferredStylesheetRuntime";
 
@@ -15,6 +16,27 @@ import { activateDeferredStylesheet } from "@/lib/deferredStylesheetRuntime";
 // release would otherwise throw straight into the root boundary; reload once
 // (throttled) instead. Registered before render so no dynamic import can race it.
 installChunkLoadRecovery();
+
+// Start the boot requests in parallel, here at the top of the entry module.
+//
+// The authenticated boot is otherwise serial — session, then settings + branding,
+// then module access — and on a 150 ms-RTT mobile profile each leg costs ~0.5-1.3 s,
+// which is what holds Speed Index near 6 s while FCP/LCP are already done at ~2 s
+// (`perf/BASELINE.md` round 31). Issuing them from the app's own module graph (not
+// an inline document script, which was prototyped and reverted for stalling the
+// boot) means the requests start as soon as this module evaluates, and `apiFetch`
+// consumes each one exactly once. Anything unset still takes the normal path.
+if (typeof window !== "undefined" && window.location.pathname) {
+  const host = window.location.hostname;
+  const labels = host.split(".");
+  const subdomain =
+    labels.length > 1 && host !== "localhost" && !/^\d+\.\d+\.\d+\.\d+$/.test(host)
+      ? (labels[0] ?? null)
+      : null;
+  if (!isEntryPath(window.location.pathname, { isApex: false })) {
+    startBootPrefetch(bootPrefetchPaths(subdomain && subdomain !== "www" ? subdomain : null));
+  }
+}
 
 // Deep links (bookmarks, refresh) start the tenant-module dictionary in parallel
 // with the session check instead of waiting for auth to finish. Entry/login
