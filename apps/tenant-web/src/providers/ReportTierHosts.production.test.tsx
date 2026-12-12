@@ -92,5 +92,11 @@ describe("report tier hosts in production mode", () => {
 
     expect(container.textContent).not.toContain("THREW");
     expect(container.textContent).toContain("COLLECTIONS_OK");
-  });
+    // This is the shard's slowest test by a wide margin: `vi.resetModules()` + a dynamic
+    // import of the whole analytics/report host graph in production mode forces a cold
+    // transform mid-file, and the graph is re-imported per module registry. It runs in
+    // ~0.6s locally but has timed out against the global 15s ceiling on loaded CI runners
+    // (Frontend Tests 4/4), where module transform competes with 85 isolation workers.
+    // A per-test budget keeps the assertion intact without loosening the global timeout.
+  }, 60_000);
 });
