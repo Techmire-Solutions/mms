@@ -98,6 +98,20 @@ describe("resolveModuleRouteAction", () => {
     expect(resolveModuleRouteAction("PUT", "/api/sessions/lookups/:kind", "sessions")).toBe(
       "setupWrite",
     );
+    // …and through the *concrete* URL a request actually carries. The resolver is called with the
+    // registered route URL minus nothing — a live request is `/api/sessions/lookups/statuses`, so
+    // anchoring the rule on the literal `:kind` placeholder matched no real request and these saves
+    // fell through to the method default (`write`). A role holding only `sessions.setupWrite` was
+    // 403'd on every lookup save while the handler re-checked `setupWrite`. Pinning only the
+    // placeholder keeps this class of bug invisible, so each module is asserted with a real kind.
+    expect(resolveModuleRouteAction("PUT", "/api/sessions/lookups/statuses", "sessions")).toBe(
+      "setupWrite",
+    );
+    for (const moduleId of ["students", "faculty", "contacts", "attendance"]) {
+      expect(resolveModuleRouteAction("PUT", `/api/${moduleId}/lookups/statuses`, moduleId)).toBe(
+        "setupWrite",
+      );
+    }
     expect(resolveModuleRouteAction("POST", "/api/faculty/setup-audit", "faculty")).toBe(
       "setupWrite",
     );

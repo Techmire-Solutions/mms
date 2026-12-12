@@ -1,5 +1,3 @@
-import { SESSIONS_MODULE_MANIFEST } from "@mms/contracts";
-
 export {
   SESSIONS_QUERY_KEY,
   SESSION_ACTIVITY_QUERY_KEY,
@@ -10,8 +8,3 @@ export {
   SESSIONS_REPORT_AGGREGATES_QUERY_KEY,
   SESSIONS_WIDGET_AGGREGATES_QUERY_KEY,
 } from "@mms/fe-core/lib/sessionQueryKeys";
-
-export const SESSIONS_WIDGET_AGGREGATES_QUERY_ROOT = [
-  SESSIONS_MODULE_MANIFEST.collectionKey,
-  "widget-aggregates",
-] as const;
