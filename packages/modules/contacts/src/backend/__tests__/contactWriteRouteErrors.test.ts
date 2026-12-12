@@ -58,8 +58,14 @@ describe("handleContactWriteError", () => {
     expect(reply.statusCode).toBe(400);
     expect(reply.sentData).toEqual({
       type: "validation_error",
-      message: "CNIC must be unique per contact",
-      errors: [{ fieldId: "cnic", tabId: "basic", message: "CNIC must be unique per contact" }],
+      message: "CNIC 4210112345671 already belongs to another contact",
+      errors: [
+        {
+          fieldId: "cnic",
+          tabId: "basic",
+          message: "CNIC 4210112345671 already belongs to another contact",
+        },
+      ],
     });
   });
 
@@ -74,9 +80,13 @@ describe("handleContactWriteError", () => {
     expect(reply.statusCode).toBe(400);
     expect(reply.sentData).toEqual({
       type: "validation_error",
-      message: "Phone number must be unique per contact",
+      message: "Phone number 923001234567 already belongs to another contact",
       errors: [
-        { fieldId: "number", tabId: "phones", message: "Phone number must be unique per contact" },
+        {
+          fieldId: "number",
+          tabId: "phones",
+          message: "Phone number 923001234567 already belongs to another contact",
+        },
       ],
     });
   });
@@ -92,12 +102,12 @@ describe("handleContactWriteError", () => {
     expect(reply.statusCode).toBe(400);
     expect(reply.sentData).toEqual({
       type: "validation_error",
-      message: "Email address must be unique per contact",
+      message: "Email test@example.com already belongs to another contact",
       errors: [
         {
           fieldId: "address",
           tabId: "emails",
-          message: "Email address must be unique per contact",
+          message: "Email test@example.com already belongs to another contact",
         },
       ],
     });
@@ -166,9 +176,46 @@ describe("formatContactWriteError", () => {
     expect(res.status).toBe(400);
     expect(res.body).toEqual({
       type: "validation_error",
-      message: "Phone number must be unique per contact",
+      message: "Phone number 923001234567 already belongs to another contact",
       errors: [
-        { fieldId: "number", tabId: "phones", message: "Phone number must be unique per contact" },
+        {
+          fieldId: "number",
+          tabId: "phones",
+          message: "Phone number 923001234567 already belongs to another contact",
+        },
+      ],
+    });
+  });
+
+  it("given a Drizzle-wrapped 23505 on contact_phones, should return 400 naming the phone number instead of a 500", () => {
+    // Arrange
+    const wrapped = Object.assign(
+      new Error(
+        'Failed query: insert into "contact_phones" ("id", "number") values ($1, $2)\nparams: phone-1,3005550001',
+      ),
+      {
+        cause: {
+          code: "23505",
+          constraint: "contact_phones_workspace_number_active_uidx",
+          detail: "Key (workspace_subdomain, number)=(demo, 3005550001) already exists.",
+        },
+      },
+    );
+
+    // Act
+    const res = formatContactWriteError(wrapped, "Failed to save contact record");
+
+    // Assert
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({
+      type: "validation_error",
+      message: "Phone number 3005550001 already belongs to another contact",
+      errors: [
+        {
+          fieldId: "number",
+          tabId: "phones",
+          message: "Phone number 3005550001 already belongs to another contact",
+        },
       ],
     });
   });

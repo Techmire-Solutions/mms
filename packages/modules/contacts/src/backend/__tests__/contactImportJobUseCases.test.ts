@@ -164,6 +164,73 @@ describe("runContactsImportJob", () => {
     );
   });
 
+  it("given a Drizzle-wrapped unique violation on an email, should report the email that already exists", async () => {
+    // Arrange
+    mockUpsertContact.mockRejectedValueOnce(
+      Object.assign(
+        new Error('Failed query: insert into "contact_emails" ("address") values ($1)'),
+        {
+          cause: {
+            code: "23505",
+            constraint: "contact_emails_workspace_address_active_uidx",
+            detail:
+              "Key (workspace_subdomain, lower(address))=(demo, ali@example.com) already exists.",
+          },
+        },
+      ),
+    );
+
+    // Act
+    const result = await runContactsImportJob(
+      { contacts: contacts(1), viewerRole: "admin" },
+      buildContext(),
+    );
+
+    // Assert
+    expect(result.errors).toEqual([
+      { row: 1, reason: "Contact 0: Email ali@example.com already belongs to another contact" },
+    ]);
+  });
+
+  it("given an exported row without an id that matches one existing contact by name and phone, should update that contact instead of creating a clashing one", async () => {
+    // Arrange
+    const existing = {
+      id: "c-ali",
+      name: "Ali Khan",
+      phones: [{ label: "Mobile", countryCode: "+92", number: "3001234567" }],
+    };
+    const repo = {
+      findActiveContactsMatchingUniqueValues: vi.fn().mockResolvedValue([existing]),
+      findSummaryByIds: vi.fn().mockResolvedValue([]),
+    };
+    const rows = [
+      {
+        name: "ali khan",
+        phones: [{ label: "Mobile", countryCode: "+92", number: "03001234567" }],
+      },
+      {
+        name: "Someone Else",
+        phones: [{ label: "Mobile", countryCode: "+92", number: "3001234567" }],
+      },
+    ];
+
+    // Act
+    await runContactsImportJob(
+      { contacts: rows, viewerRole: "admin" },
+      buildContext(),
+      repo as unknown as Parameters<typeof runContactsImportJob>[2],
+    );
+
+    // Assert
+    expect(repo.findActiveContactsMatchingUniqueValues).toHaveBeenCalledWith(
+      "demo",
+      { phoneDigits: ["923001234567"], emails: [], scalars: [] },
+      [],
+    );
+    expect(mockUpsertContact.mock.calls[0][0]).toMatchObject({ id: "c-ali", name: "ali khan" });
+    expect(mockUpsertContact.mock.calls[1][0]).not.toHaveProperty("id");
+  });
+
   it("writes one aggregate audit row for a clean batch", async () => {
     await runContactsImportJob({ contacts: contacts(2), viewerRole: "admin" }, buildContext());
 
@@ -221,6 +288,9 @@ describe("runContactsImportJob", () => {
         viewerRole: "admin",
       },
       buildContext(),
+      {
+        findActiveContactsMatchingUniqueValues: vi.fn().mockResolvedValue([]),
+      } as unknown as Parameters<typeof runContactsImportJob>[2],
     );
 
     expect(result).toMatchObject({ imported: 2, failed: 0, total: 2 });

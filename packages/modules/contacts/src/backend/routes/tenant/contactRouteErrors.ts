@@ -2,43 +2,19 @@ import type { FastifyReply } from "fastify";
 import { ConflictError, sendDatabaseError, sendForbidden } from "@mms/be-core/http/errors";
 import { replyValidationError } from "@mms/be-core/http/routes";
 import { ContactPermissionError, ContactUniqueFieldError } from "../../services/index.js";
+import {
+  describeContactUniqueViolation,
+  type ParsedUniqueConstraintError,
+} from "../../use-cases/contactDbErrors.js";
 
-export interface ParsedUniqueConstraintError {
-  fieldId: string;
-  tabId: string;
-  message: string;
-}
+export type { ParsedUniqueConstraintError };
 
 /**
- * Extracts fieldId, tabId, and localized message from Postgres 23505 unique constraint errors.
+ * Extracts fieldId, tabId, and message from a Postgres 23505 unique violation,
+ * including one wrapped by Drizzle (`DrizzleQueryError.cause`).
  */
 export function parsePostgresUniqueError(error: unknown): ParsedUniqueConstraintError | null {
-  const pgCode = (error as { code?: string })?.code;
-  if (pgCode !== "23505") return null;
-
-  const pgDetail = (error as { detail?: string })?.detail || "";
-  const constraintName = (error as { constraint?: string })?.constraint || "";
-
-  if (constraintName.includes("cnic") || pgDetail.includes("cnic")) {
-    return { fieldId: "cnic", tabId: "basic", message: "CNIC must be unique per contact" };
-  }
-  if (constraintName.includes("phone") || pgDetail.includes("phone")) {
-    return {
-      fieldId: "number",
-      tabId: "phones",
-      message: "Phone number must be unique per contact",
-    };
-  }
-  if (constraintName.includes("email") || pgDetail.includes("email")) {
-    return {
-      fieldId: "address",
-      tabId: "emails",
-      message: "Email address must be unique per contact",
-    };
-  }
-
-  // Unknown future unique constraints must not masquerade as CNIC.
-  return { fieldId: "value", tabId: "basic", message: "Value must be unique per contact" };
+  return describeContactUniqueViolation(error);
 }
 
 export function handleContactWriteError(

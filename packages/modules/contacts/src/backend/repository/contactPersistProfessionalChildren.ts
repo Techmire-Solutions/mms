@@ -7,6 +7,7 @@ import {
   contactSkills,
 } from "@mms/db/schema";
 import { type TenantTransaction } from "@mms/db/context";
+import { assignUniqueChildIds } from "./contactChildIds.js";
 import { requireDbDate } from "./dbDate.js";
 
 type Transaction = TenantTransaction;
@@ -51,9 +52,10 @@ export async function syncContactProfessionalChildrenTx(
         ),
       );
     if (contact.education.length > 0) {
+      const ids = assignUniqueChildIds(contact.education, (i) => `edu-${i + 1}`);
       await tx.insert(contactEducations).values(
         contact.education.map((e, idx) => ({
-          id: e.id || `edu-${idx + 1}`,
+          id: ids[idx],
           workspaceSubdomain: subdomain,
           contactId,
           degree: e.degree ?? null,
@@ -78,9 +80,10 @@ export async function syncContactProfessionalChildrenTx(
         ),
       );
     if (contact.experience.length > 0) {
+      const ids = assignUniqueChildIds(contact.experience, (i) => `exp-${i + 1}`);
       await tx.insert(contactExperiences).values(
         contact.experience.map((exp, idx) => ({
-          id: exp.id || `exp-${idx + 1}`,
+          id: ids[idx],
           workspaceSubdomain: subdomain,
           contactId,
           title: exp.title,
@@ -107,9 +110,10 @@ export async function syncContactProfessionalChildrenTx(
         ),
       );
     if (contact.skills.length > 0) {
+      const ids = assignUniqueChildIds(contact.skills, (i) => `skl-${i + 1}`);
       await tx.insert(contactSkills).values(
         contact.skills.map((s, idx) => ({
-          id: s.id || `skl-${idx + 1}`,
+          id: ids[idx],
           workspaceSubdomain: subdomain,
           contactId,
           name: s.name,
@@ -146,8 +150,10 @@ export async function bulkInsertContactProfessionalChildrenTx(
 
   const allEducations = rawContacts.flatMap((c) => {
     const contactId = String(c.id);
-    return (c.education ?? []).map((e, idx) => ({
-      id: e.id || `edu-${contactId}-${idx + 1}`,
+    const rows = c.education ?? [];
+    const ids = assignUniqueChildIds(rows, (i) => `edu-${contactId}-${i + 1}`);
+    return rows.map((e, idx) => ({
+      id: ids[idx],
       workspaceSubdomain: subdomain,
       contactId,
       degree: e.degree ?? null,
@@ -163,8 +169,10 @@ export async function bulkInsertContactProfessionalChildrenTx(
 
   const allExperiences = rawContacts.flatMap((c) => {
     const contactId = String(c.id);
-    return (c.experience ?? []).map((exp, idx) => ({
-      id: exp.id || `exp-${contactId}-${idx + 1}`,
+    const rows = c.experience ?? [];
+    const ids = assignUniqueChildIds(rows, (i) => `exp-${contactId}-${i + 1}`);
+    return rows.map((exp, idx) => ({
+      id: ids[idx],
       workspaceSubdomain: subdomain,
       contactId,
       title: exp.title,
@@ -182,8 +190,10 @@ export async function bulkInsertContactProfessionalChildrenTx(
 
   const allSkills = rawContacts.flatMap((c) => {
     const contactId = String(c.id);
-    return (c.skills ?? []).map((s, idx) => ({
-      id: s.id || `skl-${contactId}-${idx + 1}`,
+    const rows = c.skills ?? [];
+    const ids = assignUniqueChildIds(rows, (i) => `skl-${contactId}-${i + 1}`);
+    return rows.map((s, idx) => ({
+      id: ids[idx],
       workspaceSubdomain: subdomain,
       contactId,
       name: s.name,

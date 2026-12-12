@@ -42,6 +42,7 @@
     "audit:academic-contract": "tsx src/scripts/audit-academic-contract.ts",
     "backfill:attendance-sections": "tsx src/scripts/backfill-attendance-sections.ts",
     "backfill:date-columns": "tsx src/scripts/backfill-date-columns.ts",
+    "cleanup:contact-phones": "tsx src/scripts/cleanup-contact-phones.ts",
     "purge:selected-modules": "tsx src/scripts/purgeSelectedModules.ts",
     "purge:orphaned-attachments": "tsx src/scripts/sweepOrphanedAttachments.ts",
     "test:db:coverage": "vitest run --config vitest.db.config.ts --coverage --coverage.allowExternal=true --coverage.include='src/worker/sessionLifecycleScheduler.ts' --coverage.include='../../packages/modules/sessions/src/backend/use-cases/**' --coverage.include='../../packages/modules/sessions/src/backend/domain/**' --coverage.include='../../packages/modules/sessions/src/backend/repository/db/session*.ts' --coverage.include='../../packages/modules/sessions/src/backend/routes/session*.ts' --coverage.exclude='**/__tests__/**' --coverage.reportsDirectory=coverage-sessions-db --coverage.reporter=json",
