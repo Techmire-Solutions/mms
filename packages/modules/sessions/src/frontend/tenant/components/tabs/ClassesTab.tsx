@@ -17,6 +17,7 @@ import { useMessageComposerState } from "../../host/useMessageComposerState";
 import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
 import { ClassCard } from "./ClassCard";
 import { ClassModal } from "./ClassModal";
+import { createClassCreationSeed } from "./class-detail/classCreationDefaults";
 
 import { isSessionStructureLocked } from "@mms/contracts";
 import { createCopyDraft } from "@mms/fe-core/forms";
@@ -28,6 +29,34 @@ interface ClassesTabProps {
   session: Session;
   onUpdate: (session: Session) => void | Promise<void>;
   canWrite: boolean;
+}
+
+/**
+ * Create-mode overrides for a NEW class, spread over `EMPTY_CLASS` by `useClassDetailDraft`.
+ *
+ * The first class of a session gets the standard blank form; every later class is pre-filled from
+ * the most recently created one (`createClassCreationSeed`) so the operator only adjusts what
+ * differs. `session.classes` is append-ordered, so the last entry is the newest class. The
+ * fresh class id and child ids are minted downstream, so the seed carries no persisted identity.
+ */
+function buildNewClassDraft(classes: readonly Class[]): Partial<Class> {
+  const latest = classes.length > 0 ? classes[classes.length - 1] : null;
+  const {
+    id: _id,
+    fees: _fees,
+    schedules: _schedules,
+    budgets: _budgets,
+    discounts: _discounts,
+    timetables: _timetables,
+    refreshments: _refreshments,
+    scholarships: _scholarships,
+    sections: _sections,
+    ...seed
+  } = createClassCreationSeed(
+    latest,
+    classes.map((sessionClass) => sessionClass.name),
+  );
+  return seed;
 }
 
 /**
@@ -128,8 +157,8 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
           canWrite && (
             <Button
               onClick={() => {
-                setCopyClassDraft(null);
                 setClassBeingEdited(null);
+                setCopyClassDraft(buildNewClassDraft(session.classes ?? []));
                 setShowModal(true);
               }}
               className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"

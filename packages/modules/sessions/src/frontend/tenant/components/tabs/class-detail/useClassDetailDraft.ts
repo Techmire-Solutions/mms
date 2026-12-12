@@ -10,6 +10,7 @@ export { EMPTY_CLASS } from "./classDetailDraftDefaults";
 export interface UseClassDetailDraftOptions {
   open: boolean;
   sessionClass: Class | null;
+  /** Create-mode draft overrides (e.g. a copied record, or class-creation defaults). */
   initialDraft?: Partial<Class> | null;
   allFaculty: FacultyMember[];
 }

@@ -77,6 +77,9 @@ export function ClassCard({
           </p>
         ),
       }}
+      // The card's primary action edits the class, so the visible label must say "Edit" —
+      // WCAG 2.5.3 label-in-name: the accessible name has to contain the visible text.
+      viewLabel={t("common.edit")}
       viewAriaLabel={t("sessions.classes.editNamed", { name: sessionClass.name })}
       metadataSlot={
         <EntityCard.MetaGrid className="mb-3 mt-4">
