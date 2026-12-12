@@ -42,7 +42,6 @@ export default function ModuleReports({ category }: ModuleReportsProps) {
   );
 
   const REPORT_TABS = (() => [
-    { key: "dashboard", label: t("dashboard.title"), icon: BarChart2 },
     { key: "compare", label: t("reports.moduleTools.compare"), icon: GitCompare },
     { key: "builder", label: t("reports.moduleTools.reportBuilder"), icon: Wrench },
     { key: "visualizer", label: t("reports.moduleTools.visualizerBuilder"), icon: Sparkles },
