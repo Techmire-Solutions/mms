@@ -7,6 +7,8 @@ import { upsertContact } from "./contactWriteUseCases.js";
 import { reconcileContactSystemTags } from "../systemTags/contactSystemTagUseCases.js";
 import { loadContactWriteContext } from "./contactWriteContext.js";
 import { invalidateDuplicateScanCache } from "./contactDuplicateScanUseCases.js";
+import { describeContactUniqueViolation, readPgErrorFields } from "./contactDbErrors.js";
+import { matchImportRowsToExistingContacts } from "./contactImportMatch.js";
 import { tenantUserHasPermission } from "../deps.js";
 import { broadcastTenantUpdate } from "@mms/be-core/realtime";
 import { invalidateMultiTierCache } from "@mms/be-core/cache";
@@ -38,10 +40,9 @@ export interface ContactsImportJobResult {
 }
 
 function toFriendlyImportReason(error: unknown): string {
-  const code =
-    typeof error === "object" && error !== null && "code" in error
-      ? String((error as { code?: unknown }).code ?? "")
-      : "";
+  const unique = describeContactUniqueViolation(error);
+  if (unique) return unique.message;
+  const code = readPgErrorFields(error)?.code ?? "";
   const raw = error instanceof Error ? error.message : String(error);
   const lower = raw.toLowerCase();
 
@@ -117,11 +118,18 @@ export async function runContactsImportJob(
   // Tenant configuration is identical for every record in the batch: read it
   // once instead of once per contact (each read was ~5 queries).
   const writeContext = await loadContactWriteContext();
+  // A re-imported export row has no id: point it at the contact it already describes.
+  const rows = await matchImportRowsToExistingContacts(
+    context.tenant,
+    contacts as Contact[],
+    writeContext.runtimeDefaults.defaultPhoneCountryCode,
+    repo,
+  );
   // The batch replaces each contact's relationship list; retain the prior targets
   // so a removed guardian link archives the former related contact's role tag.
   const payloadIds = Array.from(
     new Set(
-      contacts
+      rows
         .map((contact) => contact.id)
         .filter((id): id is string | number => id != null)
         .map(String),
@@ -131,7 +139,7 @@ export async function runContactsImportJob(
 
   for (let index = 0; index < total; index += 1) {
     try {
-      const incoming = contacts[index] as Contact;
+      const incoming = rows[index] as Contact;
       const saved = await upsertContact(incoming, {
         canRestore,
         language,
@@ -151,7 +159,7 @@ export async function runContactsImportJob(
       if (errors.length < MAX_ROW_ERRORS) {
         errors.push({
           row: index + 1,
-          reason: describeImportFailure(contacts[index] as Contact | undefined, error),
+          reason: describeImportFailure(rows[index] as Contact | undefined, error),
         });
       }
     }

@@ -7,6 +7,7 @@ import {
   contactBankDetails,
 } from "@mms/db/schema";
 import { type TenantTransaction } from "@mms/db/context";
+import { assignUniqueChildIds } from "./contactChildIds.js";
 import { requireDbDateValue } from "./dbDate.js";
 
 type Transaction = TenantTransaction;
@@ -58,9 +59,10 @@ export async function syncContactEngagementChildrenTx(
         ),
       );
     if (contact.activities.length > 0) {
+      const ids = assignUniqueChildIds(contact.activities, (i) => `act-${i + 1}`);
       await tx.insert(contactActivities).values(
         contact.activities.map((act, idx) => ({
-          id: act.id || `act-${idx + 1}`,
+          id: ids[idx],
           workspaceSubdomain: subdomain,
           contactId,
           type: act.type,
@@ -83,9 +85,10 @@ export async function syncContactEngagementChildrenTx(
         ),
       );
     if (contact.attachments.length > 0) {
+      const ids = assignUniqueChildIds(contact.attachments, (i) => `att-${i + 1}`);
       await tx.insert(contactAttachments).values(
         contact.attachments.map((att, idx) => ({
-          id: att.id || `att-${idx + 1}`,
+          id: ids[idx],
           workspaceSubdomain: subdomain,
           contactId,
           // Client-provided metadata is bounded by the column widths; a long PDF
@@ -111,9 +114,10 @@ export async function syncContactEngagementChildrenTx(
         ),
       );
     if (contact.bankDetails.length > 0) {
+      const ids = assignUniqueChildIds(contact.bankDetails, (i) => `bnk-${i + 1}`);
       await tx.insert(contactBankDetails).values(
         contact.bankDetails.map((b, idx) => ({
-          id: b.id || `bnk-${idx + 1}`,
+          id: ids[idx],
           workspaceSubdomain: subdomain,
           contactId,
           bankName: b.bankName ?? null,
@@ -153,8 +157,10 @@ export async function bulkInsertContactEngagementChildrenTx(
 
   const allActivities = rawContacts.flatMap((c) => {
     const contactId = String(c.id);
-    return (c.activities ?? []).map((act, idx) => ({
-      id: act.id || `act-${contactId}-${idx + 1}`,
+    const rows = c.activities ?? [];
+    const ids = assignUniqueChildIds(rows, (i) => `act-${contactId}-${i + 1}`);
+    return rows.map((act, idx) => ({
+      id: ids[idx],
       workspaceSubdomain: subdomain,
       contactId,
       type: act.type,
@@ -168,8 +174,10 @@ export async function bulkInsertContactEngagementChildrenTx(
 
   const allAttachments = rawContacts.flatMap((c) => {
     const contactId = String(c.id);
-    return (c.attachments ?? []).map((att, idx) => ({
-      id: att.id || `att-${contactId}-${idx + 1}`,
+    const rows = c.attachments ?? [];
+    const ids = assignUniqueChildIds(rows, (i) => `att-${contactId}-${i + 1}`);
+    return rows.map((att, idx) => ({
+      id: ids[idx],
       workspaceSubdomain: subdomain,
       contactId,
       name: String(att.name || "attachment").slice(0, 255),
@@ -184,8 +192,10 @@ export async function bulkInsertContactEngagementChildrenTx(
 
   const allBankDetails = rawContacts.flatMap((c) => {
     const contactId = String(c.id);
-    return (c.bankDetails ?? []).map((b, idx) => ({
-      id: b.id || `bnk-${contactId}-${idx + 1}`,
+    const rows = c.bankDetails ?? [];
+    const ids = assignUniqueChildIds(rows, (i) => `bnk-${contactId}-${i + 1}`);
+    return rows.map((b, idx) => ({
+      id: ids[idx],
       workspaceSubdomain: subdomain,
       contactId,
       bankName: b.bankName ?? null,

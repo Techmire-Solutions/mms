@@ -3,3 +3,4 @@ export * from "./contactDisplayUtils.js";
 export * from "./contactMergeSanitizer.js";
 export * from "./contactMergeUtils.js";
 export * from "./contactNormalizeUtils.js";
+export * from "./contactPhoneCleanup.js";
