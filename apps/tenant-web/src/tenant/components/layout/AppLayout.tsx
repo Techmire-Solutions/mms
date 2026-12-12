@@ -13,6 +13,7 @@ import Sidebar from "@/tenant/components/layout/Sidebar";
 import TopBar from "@/tenant/components/layout/TopBar";
 import TopBarActions from "@/tenant/components/layout/TopBarActions";
 import MobileSidebar from "@/tenant/components/layout/MobileSidebar";
+import { ModulePackGate } from "@/tenant/components/layout/ModulePackGate";
 const CommandPalette = React.lazy(() =>
   import("@/components/app/CommandPalette").then((m) => ({ default: m.CommandPalette })),
 );
@@ -157,7 +158,9 @@ export default function AppLayout(): React.JSX.Element {
           >
             <Suspense fallback={<AppPageShellSkeleton />}>
               <ModuleHostScope>
-                <Outlet />
+                <ModulePackGate>
+                  <Outlet />
+                </ModulePackGate>
               </ModuleHostScope>
             </Suspense>
           </AppShell>
