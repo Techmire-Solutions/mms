@@ -9,6 +9,13 @@ import {
 import { withTenant, withTenantRead, type TenantTransaction } from "@mms/db/context";
 import { NotFoundError } from "@mms/be-core/http/errors";
 import { recordModernAuditEvent } from "@mms/be-core/audit";
+import {
+  assertClassesBelongToSession,
+  assertLinkNotArchived,
+  assertLinkOwnership,
+  assertSessionExists,
+  findLinkGuardState,
+} from "./registrationLinkGuards.js";
 
 const t = sessionRegistrationLinks;
 const columns = {
@@ -169,13 +176,19 @@ export async function saveRegistrationLink(
       opensAt: input.opensAt ? new Date(input.opensAt) : null,
       closesAt: input.closesAt ? new Date(input.closesAt) : null,
     };
-    const [existing] = await tx
-      .select({ sessionId: t.sessionId })
-      .from(t)
-      .where(and(eq(t.workspaceSubdomain, subdomain), eq(t.id, input.id)))
-      .limit(1);
-    if (existing && existing.sessionId !== input.sessionId)
-      throw new NotFoundError("Registration link not found");
+    const existing = await findLinkGuardState(tx, subdomain, input.id);
+    // Ownership is decided first: an id that belongs to another session must read as "not found"
+    // rather than revealing that the row exists, and only then is the row's own state judged.
+    assertLinkOwnership(existing, input.sessionId);
+    // A soft-deleted row still occupies the primary key, and the conflict branch below is a plain
+    // `DO UPDATE`. Without this guard the caller got a 200 carrying the archived row's stale values
+    // while nothing was written — an edit that silently did nothing.
+    assertLinkNotArchived(existing);
+    // The link is the *public* entry point for a session, so pointing it at a session that does not
+    // exist (or attaching another session's classes) must be refused before the write, not merely
+    // left to a foreign key that only requires the session to exist somewhere in the workspace.
+    await assertSessionExists(tx, subdomain, input.sessionId);
+    await assertClassesBelongToSession(tx, subdomain, input.sessionId, input.classIds);
     await tx
       .insert(t)
       .values({
@@ -189,7 +202,6 @@ export async function saveRegistrationLink(
       .onConflictDoUpdate({
         target: [t.workspaceSubdomain, t.id],
         set: { ...fields, updatedAt: new Date() },
-        setWhere: isNull(t.deletedAt),
       });
     await tx
       .delete(registrationLinkClasses)

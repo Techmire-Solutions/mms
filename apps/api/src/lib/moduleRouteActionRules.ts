@@ -223,7 +223,12 @@ export const MODULE_ROUTE_ACTION_RULES: readonly ModuleRouteActionRule[] = [
   },
   {
     methods: ["PUT"],
-    pattern: /\/(field-config|preferences|config\/fields|config\/preferences|lookups\/:kind)$/,
+    // `lookups/:kind` is a *registered* URL: the resolver is called with the live request path
+    // (`/api/sessions/lookups/statuses`), so anchoring on the literal `:kind` placeholder never
+    // matched a real request and those saves fell through to the method default (`write`).
+    // A role holding only the module's setup-write permission was therefore 403'd on every
+    // lookup save, while the handler re-checked `setupWrite`. Match the segment as a wildcard.
+    pattern: /\/(field-config|preferences|config\/fields|config\/preferences|lookups\/[^/]+)$/,
     action: "setupWrite",
     exceptModules: ["dashboard"],
   },

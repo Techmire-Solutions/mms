@@ -1,5 +1,9 @@
 import { useQuery, queryOptions } from "@tanstack/react-query";
-import type { SessionsCommandMetricsSnapshot, SessionsReportAggregates } from "@mms/contracts";
+import type {
+  SessionsCommandMetricsSnapshot,
+  SessionsReportAggregates,
+  SessionsWidgetQuery,
+} from "@mms/contracts";
 import { SESSIONS_MODULE_MANIFEST, sessionsWidgetQueryFromWidget } from "@mms/contracts";
 import { serverMetricsQueryOptions, useServerMetrics } from "@mms/fe-core/hooks";
 import { useAuth } from "@mms/fe-core/auth/AuthContext";
@@ -145,6 +149,31 @@ export function useSessionsCollection(options?: { enabled?: boolean }): Session[
   return [];
 }
 
+/**
+ * Stable cache key for a widget-aggregate request.
+ *
+ * The endpoint answers with a map keyed by widget **id**, so keying the React Query cache on the id
+ * alone made an edited widget reuse the previous definition's aggregate for the whole 30 s
+ * `staleTime` — and the stale value was indistinguishable from a fresh one because it arrived under
+ * the same id. Serialize the whole query, sorted by id so the key does not depend on input order.
+ * Contacts and Finance serialize the query the same way.
+ */
+export function sessionWidgetAggregatesSignature(queries: SessionsWidgetQuery[]): string {
+  return JSON.stringify(
+    [...queries]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((query) => ({
+        id: query.id,
+        operation: query.operation,
+        target: query.targetField,
+        filterField: query.filterField,
+        filterOperator: query.filterOperator,
+        filterValue: query.filterValue,
+        xAxis: query.xAxisField,
+      })),
+  );
+}
+
 export function useSessionsWidgetAggregates(
   widgets: SessionsWidgetAggregateWidgetInput[],
   options?: { enabled?: boolean },
@@ -154,10 +183,7 @@ export function useSessionsWidgetAggregates(
   const sessionQueries = widgets
     .filter((widget) => widget.collection === "sessions")
     .map((widget) => sessionsWidgetQueryFromWidget(widget));
-  const querySignature = sessionQueries
-    .map((query) => query.id)
-    .sort()
-    .join(",");
+  const querySignature = sessionWidgetAggregatesSignature(sessionQueries);
 
   const query = useQuery({
     queryKey: [...SESSIONS_WIDGET_AGGREGATES_QUERY_KEY, querySignature] as const,
