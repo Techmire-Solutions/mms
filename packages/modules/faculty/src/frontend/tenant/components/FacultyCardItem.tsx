@@ -30,6 +30,7 @@ export interface FacultyCardItemProps {
 
   onView: (faculty: Faculty) => void;
   onEdit: (faculty: Faculty) => void;
+  onCopy?: (faculty: Faculty) => void;
   onRequestDelete: (id: string) => void;
   onRestore?: (id: string) => void;
   onSms?: (faculty: Faculty[]) => void;
@@ -54,6 +55,7 @@ export function FacultyCardItem(props: FacultyCardItemProps): React.JSX.Element 
     onSelectOne,
     onView,
     onEdit,
+    onCopy,
     onRequestDelete,
     onRestore,
     onSms,
@@ -126,6 +128,7 @@ export function FacultyCardItem(props: FacultyCardItemProps): React.JSX.Element 
           canDelete={canDelete}
           onView={onView}
           onEdit={onEdit}
+          onCopy={onCopy}
           onRequestDelete={onRequestDelete}
           onRestore={onRestore}
           onSms={onSms}

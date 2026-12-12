@@ -4,7 +4,7 @@
  */
 
 import React, { useMemo } from "react";
-import { Pencil, Trash2, RotateCcw } from "lucide-react";
+import { Copy, Pencil, Trash2, RotateCcw } from "lucide-react";
 import type { ModuleColumnRegistryEntry, TaskRecord, TaskStatus } from "@mms/contracts";
 import { WorkBatchTable } from "@mms/fe-core/components/WorkBatchTable";
 import { DataTableRowActions, resolveVisibleColumns } from "@mms/fe-core/components/data-table";
@@ -35,6 +35,7 @@ export interface TasksListDesktopTableProps {
   onToggleSelectAll: (checked: boolean, visibleIds: string[]) => void;
   onView: (task: TaskRecord) => void;
   onEdit: (task: TaskRecord) => void;
+  onCopy?: (task: TaskRecord) => void;
   onDelete: (id: string) => void;
   onRestore?: (id: string) => void;
   onUpdateStatus: (task: TaskRecord, status: TaskStatus) => void;
@@ -60,6 +61,7 @@ export function TasksListDesktopTable({
   onToggleSelectAll,
   onView,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onUpdateStatus,
@@ -143,6 +145,14 @@ export function TasksListDesktopTable({
                 icon: Pencil,
                 onClick: () => onEdit(task),
               });
+              if (onCopy) {
+                actions.push({
+                  id: "copy",
+                  label: t("common.copy"),
+                  icon: Copy,
+                  onClick: () => onCopy(task),
+                });
+              }
             }
             if (canDelete) {
               actions.push({

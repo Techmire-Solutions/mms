@@ -33,6 +33,7 @@ export interface FacultyListProps {
   onSortChange: (field: FacultySortField, dir: "asc" | "desc") => void;
   onView: (faculty: Faculty) => void;
   onEdit: (faculty: Faculty) => void;
+  onCopy?: (faculty: Faculty) => void;
   /** Opens the page-owned single-delete confirm (page hoists confirm state). */
   onDeleteTargetChange: (target: FacultyDeleteTarget) => void;
   onRestore?: (id: string) => void | Promise<void>;

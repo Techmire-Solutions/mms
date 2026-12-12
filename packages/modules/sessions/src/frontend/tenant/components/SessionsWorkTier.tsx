@@ -55,6 +55,7 @@ interface SessionsWorkTierProps {
   onRetry: () => void;
   onCreateSession: () => void;
   onOpenDetail: (session: Session) => void;
+  onCopy?: (session: Session) => void;
   onSort: (field: SessionSortField) => void;
   onToggleSelectAll: (checked: boolean) => void;
   onToggleSelectedSession: (id: string, checked: boolean) => void;
@@ -106,6 +107,7 @@ export function SessionsWorkTier({
   onRetry,
   onCreateSession,
   onOpenDetail,
+  onCopy,
   onSort,
   onToggleSelectAll,
   onToggleSelectedSession,
@@ -179,6 +181,7 @@ export function SessionsWorkTier({
         onRetry={onRetry}
         onCreateSession={onCreateSession}
         onOpenDetail={onOpenDetail}
+        onCopy={onCopy}
         onSort={onSort}
         onToggleSelectAll={onToggleSelectAll}
         onToggleSelectedSession={onToggleSelectedSession}

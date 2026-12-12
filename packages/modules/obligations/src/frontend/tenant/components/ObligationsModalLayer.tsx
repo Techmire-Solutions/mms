@@ -38,6 +38,7 @@ interface MessagingTarget {
 
 interface ObligationsModalLayerProps {
   showForm: boolean;
+  initialDraft?: Partial<ObligationCollection> | null;
   canWrite: boolean;
   showDeleted: boolean;
   canDelete?: boolean;
@@ -64,6 +65,7 @@ interface ObligationsModalLayerProps {
 
 export function ObligationsModalLayer({
   showForm,
+  initialDraft = null,
   canWrite,
   showDeleted,
   canDelete = false,
@@ -93,6 +95,7 @@ export function ObligationsModalLayer({
         {showForm && canWrite && !showDeleted && (
           <React.Suspense fallback={null}>
             <ObligationCollectionForm
+              initialDraft={initialDraft}
               obligationTypes={obligationTypes}
               reps={reps}
               mujtahids={mujtahids}

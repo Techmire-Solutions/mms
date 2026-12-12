@@ -49,6 +49,7 @@ interface SessionsWorkListProps {
   onRetry: () => void;
   onCreateSession: () => void;
   onOpenDetail: (session: Session) => void;
+  onCopy?: (session: Session) => void;
   onSort: (field: SessionSortField) => void;
   onToggleSelectAll: (checked: boolean) => void;
   onToggleSelectedSession: (id: string, checked: boolean) => void;
@@ -88,6 +89,7 @@ export function SessionsList({
   onRetry,
   onCreateSession,
   onOpenDetail,
+  onCopy,
   onSort,
   onToggleSelectAll,
   onToggleSelectedSession,
@@ -156,6 +158,7 @@ export function SessionsList({
           <SessionsListDesktopTable
             sessions={sessions}
             showDeleted={showDeleted}
+            canWrite={canWrite}
             canDelete={canDelete}
             canSelectSessions={canSelectSessions}
             selectedIds={selectedIds}
@@ -168,6 +171,7 @@ export function SessionsList({
             statusConfig={statusConfig}
             typeConfig={typeConfig}
             onOpenDetail={onOpenDetail}
+            onCopy={onCopy}
             onSort={onSort}
             onToggleSelectAll={onToggleSelectAll}
             onToggleSelectedSession={onToggleSelectedSession}
@@ -178,6 +182,7 @@ export function SessionsList({
           <SessionsListCards
             sessions={sessions}
             showDeleted={showDeleted}
+            canWrite={canWrite}
             canDelete={canDelete}
             canSelectSessions={canSelectSessions}
             selectedIds={selectedIds}
@@ -188,6 +193,7 @@ export function SessionsList({
             statusConfig={statusConfig}
             typeConfig={typeConfig}
             onOpenDetail={onOpenDetail}
+            onCopy={onCopy}
             onRequestDelete={onRequestDelete}
             onRestore={onRestore}
             onToggleSelectAll={onToggleSelectAll}

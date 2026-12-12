@@ -14,6 +14,7 @@ export interface StudentCardActionsProps {
   canWriteMessaging?: boolean;
   onViewStudent: (student: Student) => void;
   onEdit: (student: Student) => void;
+  onCopy?: (student: Student) => void;
   onDelete: (id: string) => void;
   onRestore?: (id: string) => void;
   onOpenComposer?: (
@@ -33,6 +34,7 @@ export function StudentCardActions({
   canWriteMessaging = false,
   onViewStudent,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onOpenComposer,
@@ -58,6 +60,7 @@ export function StudentCardActions({
           iconClassName="w-3.5 h-3.5"
           onViewStudent={onViewStudent}
           onEdit={onEdit}
+          onCopy={onCopy}
           onDelete={onDelete}
           onRestore={onRestore}
           onOpenComposer={onOpenComposer}

@@ -79,11 +79,13 @@ const optionalNumber = (value: string): number | null =>
 /** Form state for the workshop FormModal; saves through `onSave` and closes only on success. */
 export function useWorkshopFormController({
   initialData,
+  copyDraft = null,
   defaults,
   onSave,
   onClose,
 }: {
   initialData: WorkshopEvent | null;
+  copyDraft?: Partial<WorkshopEvent> | null;
   defaults: WorkshopPreferences | null;
   onSave: (input: WorkshopEventCreate) => Promise<void>;
   onClose: () => void;
@@ -93,8 +95,9 @@ export function useWorkshopFormController({
   // captured once here. Lazy state initialisers (not a ref read during render)
   // keep the compiler-clean guarantee: first-render props seed both the pristine
   // copy used for `isDirty` and the editable values.
+  const seed = initialData ?? (copyDraft as WorkshopEvent | null);
   const [initialValues] = useState<WorkshopFormValues>(() =>
-    initialData ? fromWorkshop(initialData) : fromDefaults(defaults),
+    seed ? fromWorkshop(seed) : fromDefaults(defaults),
   );
   const [values, setValues] = useState<WorkshopFormValues>(initialValues);
   const [error, setError] = useState<string | null>(null);

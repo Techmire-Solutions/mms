@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { createCopyDraft } from "@mms/fe-core/forms";
 import { ReceiptText, CreditCard } from "lucide-react";
 import { usePersistedTabState } from "@mms/fe-core/lib/usePersistedTabState";
 import { useModuleShortcuts } from "@mms/fe-core/lib/useModuleShortcuts";
@@ -126,6 +127,7 @@ export function useFinancePageController() {
     onCreate: () => {
       setActiveTab("work");
       setActiveSubTab("invoices");
+      modalState.setCopyInvoiceDraft(null);
       modalState.setCreatingInvoice(true);
     },
     searchInputId: FINANCE_INVOICES_WORK_SEARCH_INPUT_ID,
@@ -163,6 +165,16 @@ export function useFinancePageController() {
       t,
     });
 
+  const handleCopyInvoice = (invoice: import("../lib/financeData").Invoice) => {
+    modalState.setCopyInvoiceDraft(
+      createCopyDraft(invoice, {
+        omitKeys: ["invoiceNo", "journalEntryId"],
+        overrides: { paidAmt: 0, status: "pending" },
+      }),
+    );
+    modalState.setCreatingInvoice(true);
+  };
+
   return {
     activePayment,
     setActivePayment,
@@ -192,6 +204,7 @@ export function useFinancePageController() {
     mutationError,
     handleBulkResult,
     openCreateInvoice,
+    handleCopyInvoice,
     handleCollectOverdue,
     handleRemindInvoices,
     collectPending,

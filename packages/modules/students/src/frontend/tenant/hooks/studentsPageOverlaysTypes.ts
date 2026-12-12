@@ -8,6 +8,7 @@ import type {
 export type StudentsPageOverlaysProps = {
   showStudentForm: boolean;
   editStudent: Student | null;
+  copyStudentDraft?: Partial<Student> | null;
   onCloseForm: () => void;
   onSave: (student: Student) => void | Promise<void>;
   viewStudent: Student | null;

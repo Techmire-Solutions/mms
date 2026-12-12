@@ -28,6 +28,7 @@ const emptyDist = (today: string): Partial<Distribution> => ({
 
 export interface DistributeModalProps {
   open: boolean;
+  initialDraft?: Partial<Distribution> | null;
   denoms: Denomination[];
   batches: StockBatch[];
   onClose: () => void;
@@ -38,6 +39,7 @@ export interface DistributeModalProps {
 
 export function DistributeModal({
   open,
+  initialDraft = null,
   denoms,
   batches,
   onClose,
@@ -53,12 +55,26 @@ export function DistributeModal({
   const [requestId, setRequestId] = useState<string>(() => generateClientEntityId("hdreq"));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [data, setData] = useState<Partial<Distribution>>(() => ({
+  const buildSeed = (): Partial<Distribution> => ({
     ...emptyDist(today),
-    denominationId: denoms[0]?.id || "",
+    ...(initialDraft
+      ? {
+          denominationId: initialDraft.denominationId ?? (denoms[0]?.id || ""),
+          recipientType: initialDraft.recipientType ?? "student",
+          recipientStudentId: initialDraft.recipientStudentId ?? "",
+          recipientFacultyId: initialDraft.recipientFacultyId ?? "",
+          recipientClass: initialDraft.recipientClass ?? "",
+          quantity: initialDraft.quantity ?? 1,
+          reason: initialDraft.reason ?? "",
+          issuedDate: initialDraft.issuedDate || today,
+        }
+      : { denominationId: denoms[0]?.id || "" }),
     issuedByUserId: authUser?.id || "",
-  }));
+  });
+
+  const [data, setData] = useState<Partial<Distribution>>(buildSeed);
   const [previousOpen, setPreviousOpen] = useState(open);
+  const [previousInitialDraft, setPreviousInitialDraft] = useState(initialDraft);
 
   const updateField: DistributionFieldUpdate = (field, value) => {
     setData((previousData: Partial<Distribution>) => ({ ...previousData, [field]: value }));
@@ -72,14 +88,11 @@ export function DistributeModal({
   };
 
   // Seed only on the closed → open transition; Query refetches must never wipe a dirty draft.
-  if (previousOpen !== open) {
+  if (previousOpen !== open || previousInitialDraft !== initialDraft) {
     setPreviousOpen(open);
+    setPreviousInitialDraft(initialDraft);
     if (open) {
-      setData({
-        ...emptyDist(today),
-        denominationId: denoms[0]?.id || "",
-        issuedByUserId: authUser?.id || "",
-      });
+      setData(buildSeed());
       setErrors({});
       setSubmitError(null);
       // One idempotency key per opened draft: a retried submit replays instead of awarding twice.

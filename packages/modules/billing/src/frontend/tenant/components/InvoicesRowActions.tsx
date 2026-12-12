@@ -19,6 +19,7 @@ export interface InvoicesRowActionsProps {
   /** When true, omit View (card already exposes a View control). */
   hideViewItem?: boolean;
   onView: (invoice: Invoice) => void;
+  onCopy?: (invoice: Invoice) => void;
   onRecord: (invoice: Invoice) => void;
   onRequestDelete?: (id: string) => void;
   onRestore?: (id: string) => void;
@@ -39,6 +40,7 @@ export function InvoicesRowActions({
   showDeleted,
   hideViewItem = false,
   onView,
+  onCopy,
   onRecord,
   onRequestDelete,
   onRestore,
@@ -65,6 +67,7 @@ export function InvoicesRowActions({
     <ModuleRowActionsMenu
       triggerLabel={t("common.actionsFor", { name: invoice.studentName || invoice.id })}
       viewLabel={t("finance.table.viewProfile")}
+      copyLabel={t("common.copy")}
       deleteLabel={t("common.delete")}
       restoreLabel={t("finance.trash.restore")}
       archived={showDeleted}
@@ -72,6 +75,7 @@ export function InvoicesRowActions({
       canDelete={canDelete}
       onView={onView ? () => onView(invoice) : undefined}
       onEdit={undefined}
+      onCopy={onCopy ? () => onCopy(invoice) : undefined}
       onDelete={() => onRequestDelete?.(invoice.id)}
       onRestore={onRestore ? () => onRestore(invoice.id) : undefined}
       hideViewItem={hideViewItem}

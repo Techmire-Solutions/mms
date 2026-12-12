@@ -18,6 +18,7 @@ export interface EnrollmentRowActionsProps {
   hideViewItem?: boolean;
   triggerClassName?: string;
   onView: (enrollment: Enrollment) => void;
+  onCopy?: (enrollment: Enrollment) => void;
   onCancel: (id: string) => void;
   onDelete?: (id: string) => void;
   onRestore?: (id: string) => void;
@@ -41,6 +42,7 @@ export function EnrollmentRowActions({
   hideViewItem = false,
   triggerClassName,
   onView,
+  onCopy,
   onCancel,
   onDelete,
   onRestore,
@@ -66,6 +68,7 @@ export function EnrollmentRowActions({
     <ModuleRowActionsMenu
       triggerLabel={t("common.actionsFor", { name: studentDisplayName || enrollment.id })}
       viewLabel={t("enrollments.table.viewProfile")}
+      copyLabel={t("common.copy")}
       deleteLabel={t("common.delete")}
       restoreLabel={t("enrollments.restore")}
       archived={showDeleted}
@@ -73,6 +76,7 @@ export function EnrollmentRowActions({
       canDelete={canDelete}
       onView={() => onView(enrollment)}
       onEdit={undefined}
+      onCopy={onCopy ? () => onCopy(enrollment) : undefined}
       onDelete={() => onDelete?.(enrollment.id)}
       onRestore={onRestore ? () => onRestore(enrollment.id) : undefined}
       hideViewItem={hideViewItem}

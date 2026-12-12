@@ -62,6 +62,7 @@ export interface FacultyWorkTierProps {
   onClearFilters: () => void;
   onRetry: () => unknown;
   onEdit: (faculty: FacultyMember) => void;
+  onCopy?: (faculty: FacultyMember) => void;
   onRestore: (id: string) => void | Promise<void>;
   onBulkStatusChange?: (ids: string[], status: string) => void | Promise<void>;
   bulkStatusPending?: boolean;

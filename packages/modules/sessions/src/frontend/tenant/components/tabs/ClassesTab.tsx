@@ -19,6 +19,7 @@ import { ClassCard } from "./ClassCard";
 import { ClassModal } from "./ClassModal";
 
 import { isSessionStructureLocked } from "@mms/contracts";
+import { createCopyDraft } from "@mms/fe-core/forms";
 import { notify } from "@mms/fe-core/notify";
 import { SessionStructureLockContext } from "./sessionStructureLock";
 import { TenantMessageComposerLauncher } from "../../host/TenantMessageComposerLauncher";
@@ -47,6 +48,7 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
   const { messagingTarget, openComposer, closeComposer } = useMessageComposerState();
   const [showModal, setShowModal] = useState(false);
   const [classBeingEdited, setClassBeingEdited] = useState<Class | null>(null);
+  const [copyClassDraft, setCopyClassDraft] = useState<Partial<Class> | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Class | null>(null);
   const [saving, setSaving] = useState(false);
   const deletePendingRef = React.useRef(false);
@@ -79,6 +81,7 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
       await onUpdate({ ...session, classes: updatedClasses });
       setShowModal(false);
       setClassBeingEdited(null);
+      setCopyClassDraft(null);
       return true;
     } catch {
       // The update handler already surfaced the error; keep the editor open to retry.
@@ -105,7 +108,14 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
   };
 
   const handleEdit = (sessionClass: Class) => {
+    setCopyClassDraft(null);
     setClassBeingEdited(sessionClass);
+    setShowModal(true);
+  };
+
+  const handleCopy = (sessionClass: Class) => {
+    setClassBeingEdited(null);
+    setCopyClassDraft(createCopyDraft(sessionClass, { omitKeys: ["enrolled"] }));
     setShowModal(true);
   };
 
@@ -118,6 +128,7 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
           canWrite && (
             <Button
               onClick={() => {
+                setCopyClassDraft(null);
                 setClassBeingEdited(null);
                 setShowModal(true);
               }}
@@ -144,6 +155,7 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
               sessionClass={sessionClass}
               faculty={facultyMembers}
               onEdit={handleEdit}
+              onCopy={handleCopy}
               onDelete={() =>
                 locked
                   ? notify.warning(
@@ -162,10 +174,12 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
         <ClassModal
           open={showModal}
           sessionClass={classBeingEdited}
+          initialDraft={copyClassDraft}
           onClose={() => {
             if (!saving) {
               setShowModal(false);
               setClassBeingEdited(null);
+              setCopyClassDraft(null);
             }
           }}
           onSave={handleSave}

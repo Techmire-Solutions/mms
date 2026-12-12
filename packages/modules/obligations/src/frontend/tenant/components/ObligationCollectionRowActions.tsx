@@ -14,6 +14,7 @@ interface ObligationCollectionRowActionsProps {
   /** When true, omit View (card already exposes a View control). */
   hideViewItem?: boolean;
   onView: (collection: ObligationCollection) => void;
+  onCopy?: (collection: ObligationCollection) => void;
   onPrint: (collection: ObligationCollection) => void;
   onMessage?: (channel: "sms" | "whatsapp" | "email", collections: ObligationCollection[]) => void;
   onViewVoucher?: (collection: ObligationCollection) => void;
@@ -34,6 +35,7 @@ export function ObligationCollectionRowActions({
   showDeleted,
   hideViewItem = false,
   onView,
+  onCopy,
   onPrint,
   onMessage,
   onViewVoucher,
@@ -49,6 +51,7 @@ export function ObligationCollectionRowActions({
     <ModuleRowActionsMenu
       triggerLabel={t("common.actionsFor", { name: collection.receipt_no })}
       viewLabel={t("obligations.actions.viewShort")}
+      copyLabel={t("common.copy")}
       deleteLabel={t("common.delete")}
       restoreLabel={t("obligations.trash.restore")}
       archived={showDeleted}
@@ -56,6 +59,7 @@ export function ObligationCollectionRowActions({
       canDelete={canDelete}
       onView={() => onView(collection)}
       onEdit={undefined}
+      onCopy={onCopy ? () => onCopy(collection) : undefined}
       onDelete={() => onTrashAction(collection.id)}
       onRestore={showDeleted ? () => onTrashAction(collection.id) : undefined}
       hideViewItem={hideViewItem}

@@ -18,7 +18,7 @@ export interface JournalEntryActionDeps {
   onRestore?: (id: string) => void | Promise<void>;
   onBulkDelete?: (ids: string[]) => void | Promise<void>;
   onBulkRestore?: (ids: string[]) => void | Promise<void>;
-  setModal: (modal: "new" | "edit" | "view" | null) => void;
+  setModal: (modal: "new" | "edit" | "copy" | "view" | null) => void;
   setSelected: (entry: JournalEntry | null) => void;
   setSimpleModal: (
     modal: {

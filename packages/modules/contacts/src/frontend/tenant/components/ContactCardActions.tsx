@@ -12,6 +12,7 @@ export interface ContactCardActionsProps {
   canDelete: boolean;
   onView?: (contact: Contact) => void;
   onEdit: (contact: Contact) => void;
+  onCopy?: (contact: Contact) => void;
   onDelete: (id: string | number) => void;
   onRestore?: (id: string | number) => void;
   onPermanentDelete?: (id: string | number) => void;
@@ -29,6 +30,7 @@ export function ContactCardActions({
   canDelete,
   onView,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onPermanentDelete,
@@ -48,6 +50,7 @@ export function ContactCardActions({
           contact={contact}
           onView={onView}
           onEdit={onEdit}
+          onCopy={onCopy}
           onDelete={onDelete}
           onRestore={onRestore}
           onPermanentDelete={onPermanentDelete}

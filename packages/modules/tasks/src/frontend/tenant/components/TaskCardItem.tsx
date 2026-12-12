@@ -4,7 +4,7 @@
  */
 
 import React from "react";
-import { Pencil, Trash2, RotateCcw } from "lucide-react";
+import { Copy, Pencil, Trash2, RotateCcw } from "lucide-react";
 import { formatDate, type TaskRecord, type TaskStatus } from "@mms/contracts";
 import { DataTableRowActions } from "@mms/fe-core/components/data-table";
 import { DirectoryCardMetaTile } from "@mms/ui/app/DirectoryCardMetaTile";
@@ -27,6 +27,7 @@ export interface TaskCardItemProps {
   onToggleSelected: (id: string, checked: boolean) => void;
   onView: (task: TaskRecord) => void;
   onEdit: (task: TaskRecord) => void;
+  onCopy?: (task: TaskRecord) => void;
   onDelete: (id: string) => void;
   onRestore?: (id: string) => void;
   onUpdateStatus: (task: TaskRecord, status: TaskStatus) => void;
@@ -46,6 +47,7 @@ export function TaskCardItem({
   onToggleSelected,
   onView,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onUpdateStatus,
@@ -73,6 +75,14 @@ export function TaskCardItem({
         icon: Pencil,
         onClick: () => onEdit(task),
       });
+      if (onCopy) {
+        actions.push({
+          id: "copy",
+          label: t("common.copy"),
+          icon: Copy,
+          onClick: () => onCopy(task),
+        });
+      }
     }
     if (canDelete) {
       actions.push({

@@ -173,6 +173,15 @@ export default function EnrollmentsPage() {
                   onClearFilters={handleClearFilters}
                   onPageChange={setListPage}
                   onView={setViewing}
+                  onCopy={(enrollment) => {
+                    pageState.setCopyEnrollmentDraft({
+                      sessionId: enrollment.sessionId,
+                      classId: enrollment.classId,
+                      sectionId: enrollment.sectionId ?? undefined,
+                      notes: enrollment.notes ?? undefined,
+                    });
+                    setShowWizard(true);
+                  }}
                   onCancel={handleCancel}
                   onDeleteRequest={setPendingDeleteId}
                   onRestore={handleRestore}

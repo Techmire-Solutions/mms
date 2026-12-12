@@ -17,6 +17,7 @@ export interface UseTaskFormControllerProps {
   open: boolean;
   onClose: () => void;
   initialData?: TaskRecord | null;
+  copyDraft?: Partial<TaskRecord> | null;
   onSave: (data: TaskInsert) => Promise<void>;
   /** Disables re-entry while a save is in flight. */
   saving?: boolean;
@@ -32,31 +33,31 @@ export function useTaskFormController({
   open,
   onClose,
   initialData,
+  copyDraft = null,
   onSave,
   saving = false,
 }: UseTaskFormControllerProps) {
+  const seedData = initialData ?? (copyDraft as TaskRecord | null);
   const { t } = useTranslation();
   const inFlightRef = useRef(false);
-  const [title, setTitle] = useState(() => initialData?.title ?? "");
-  const [description, setDescription] = useState(() => initialData?.description ?? "");
-  const [priority, setPriority] = useState<TaskPriority>(() => initialData?.priority ?? "medium");
-  const [status, setStatus] = useState<TaskStatus>(() => initialData?.status ?? "todo");
-  const [startDate, setStartDate] = useState<string | null>(() =>
-    toDateOnly(initialData?.startDate),
-  );
+  const [title, setTitle] = useState(() => seedData?.title ?? "");
+  const [description, setDescription] = useState(() => seedData?.description ?? "");
+  const [priority, setPriority] = useState<TaskPriority>(() => seedData?.priority ?? "medium");
+  const [status, setStatus] = useState<TaskStatus>(() => seedData?.status ?? "todo");
+  const [startDate, setStartDate] = useState<string | null>(() => toDateOnly(seedData?.startDate));
   const [dueAt, setDueAt] = useState<string | null>(() =>
-    initialData?.dueAt
-      ? initialData.dueAt instanceof Date
-        ? initialData.dueAt.toISOString()
-        : String(initialData.dueAt)
+    seedData?.dueAt
+      ? seedData.dueAt instanceof Date
+        ? seedData.dueAt.toISOString()
+        : String(seedData.dueAt)
       : null,
   );
   const [parentTaskId, setParentTaskId] = useState<string | null>(
-    () => initialData?.parentTaskId ?? null,
+    () => seedData?.parentTaskId ?? null,
   );
   const [selectedAssignees, setSelectedAssignees] = useState<SelectedAssignee[]>(
     () =>
-      initialData?.assignees?.map((a) => ({
+      seedData?.assignees?.map((a) => ({
         facultyId: a.facultyId,
         name: a.facultyName || t("tasks.assigneeFallback"),
       })) ?? [],
@@ -66,7 +67,7 @@ export function useTaskFormController({
   const { data: eligibleList = [] } = useEligibleTaskAssignees({ enabled: open });
   const { data: parentCandidates } = useTasks({ limit: 100 }, { enabled: open });
 
-  const [prevInitialData, setPrevInitialData] = useState(initialData);
+  const [prevInitialData, setPrevInitialData] = useState(seedData);
   const [prevOpen, setPrevOpen] = useState(open);
 
   const resetForm = useCallback(
@@ -106,10 +107,10 @@ export function useTaskFormController({
     [t],
   );
 
-  if (prevInitialData !== initialData || prevOpen !== open) {
-    setPrevInitialData(initialData);
+  if (prevInitialData !== seedData || prevOpen !== open) {
+    setPrevInitialData(seedData);
     setPrevOpen(open);
-    resetForm(initialData);
+    resetForm(seedData);
   }
 
   const handleAddAssignee = (facultyId: string) => {

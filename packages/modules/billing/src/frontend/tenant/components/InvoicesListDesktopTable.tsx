@@ -26,6 +26,7 @@ export function InvoicesListDesktopTable(props: InvoicesListDesktopTableProps): 
     getColumnWidth,
     onColumnResize,
     onView,
+    onCopy,
     onRecord,
     onRequestDelete,
     onRestore,
@@ -161,6 +162,7 @@ export function InvoicesListDesktopTable(props: InvoicesListDesktopTableProps): 
           showDeleted={showDeleted}
           triggerClassName={MODULE_ROW_ACTIONS_TRIGGER_CLASS}
           onView={onView}
+          onCopy={onCopy}
           onRecord={onRecord}
           onRequestDelete={onRequestDelete}
           onRestore={onRestore}

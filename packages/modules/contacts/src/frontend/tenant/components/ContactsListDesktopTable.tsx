@@ -19,6 +19,7 @@ export interface ContactsListDesktopTableProps {
   onSelectAll: () => void;
   onView?: (contact: Contact) => void;
   onEdit: (contact: Contact) => void;
+  onCopy?: (contact: Contact) => void;
   onDelete: (contactId: number | string) => void;
   onRestore?: (contactId: number | string) => void;
   onPermanentDelete?: (contactId: number | string) => void;
@@ -52,6 +53,7 @@ export const ContactsListDesktopTable = React.memo(function ContactsListDesktopT
   onSelectAll,
   onView,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onPermanentDelete,
@@ -204,6 +206,7 @@ export const ContactsListDesktopTable = React.memo(function ContactsListDesktopT
           contact={contact}
           onView={onView}
           onEdit={onEdit}
+          onCopy={onCopy}
           onDelete={onDelete}
           onRestore={onRestore}
           onPermanentDelete={onPermanentDelete}

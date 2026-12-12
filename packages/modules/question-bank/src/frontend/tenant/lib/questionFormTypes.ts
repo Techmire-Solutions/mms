@@ -9,6 +9,7 @@ import type {
 export interface QuestionFormProps {
   open: boolean;
   question: Question | null;
+  initialDraft?: Partial<Question> | null;
   questions?: Question[];
   onClose: () => void;
   onSave: (q: Question) => void | Promise<void>;

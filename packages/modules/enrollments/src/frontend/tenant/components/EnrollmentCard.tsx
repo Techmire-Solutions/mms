@@ -25,6 +25,7 @@ export interface EnrollmentCardProps {
   paymentConfig: Record<string, StatusBadgeConfigItem>;
   formatCurrency: (value: number) => string;
   onView: (enrollment: Enrollment) => void;
+  onCopy?: (enrollment: Enrollment) => void;
   onCancel: (id: string) => void;
   onDelete?: (id: string) => void;
   onRestore?: (id: string) => void;
@@ -49,6 +50,7 @@ export function EnrollmentCard({
   paymentConfig,
   formatCurrency,
   onView,
+  onCopy,
   onCancel,
   onDelete,
   onRestore,
@@ -99,6 +101,7 @@ export function EnrollmentCard({
           hideViewItem
           triggerClassName={ENTITY_CARD_OVERFLOW_TRIGGER_CLASS}
           onView={onView}
+          onCopy={onCopy}
           onCancel={onCancel}
           onDelete={onDelete}
           onRestore={onRestore}

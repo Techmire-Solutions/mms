@@ -39,6 +39,7 @@ export function FacultyListCards(props: FacultyListCardsProps): React.JSX.Elemen
     onSelectOne,
     onView,
     onEdit,
+    onCopy,
     onRequestDelete,
     onRestore,
     onSms,
@@ -85,6 +86,7 @@ export function FacultyListCards(props: FacultyListCardsProps): React.JSX.Elemen
           onSelectOne={onSelectOne}
           onView={onView}
           onEdit={onEdit}
+          onCopy={onCopy}
           onRequestDelete={onRequestDelete}
           onRestore={onRestore}
           onSms={onSms}

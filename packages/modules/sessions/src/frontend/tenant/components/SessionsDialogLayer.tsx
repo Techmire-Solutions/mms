@@ -26,6 +26,7 @@ import { SessionLockOverrideDialog } from "./SessionLockOverrideDialog";
 interface SessionsDialogLayerProps {
   showForm: boolean;
   editSession: Session | null;
+  copySession?: Session | null;
   detailSession: Session | null;
   canDelete: boolean;
   canWrite?: boolean;
@@ -161,6 +162,7 @@ function DialogDetailErrorFallback({
 export function SessionsDialogLayer({
   showForm,
   editSession,
+  copySession = null,
   detailSession,
   canDelete,
   pendingDeleteId,
@@ -188,29 +190,41 @@ export function SessionsDialogLayer({
   // states stay visible so a slow fetch never looks like a dead click.
   const detailState = useSessionDetailState(detailSession);
   const editState = useSessionDetailState(editSession);
+  const copyState = useSessionDetailState(copySession);
   const fullDetailSession = detailState.session;
   const fullEditSession = editState.session;
-  const isCreating = showForm && !editSession;
+  const fullCopySession = copyState.session;
+  const isCreating = showForm && !editSession && !copySession;
   const isEditing = showForm && Boolean(editSession);
+  const isCopying = showForm && Boolean(copySession);
   const editResolved = Boolean(fullEditSession);
+  const copyResolved = Boolean(fullCopySession);
+  const copyDraft = fullCopySession
+    ? {
+        ...fullCopySession,
+        id: undefined,
+        updatedAt: undefined,
+        status: "draft" as const,
+      }
+    : null;
 
   return (
     <>
       <AnimatePresence>
-        {isEditing && !editResolved ? (
+        {(isEditing && !editResolved) || (isCopying && !copyResolved) ? (
           <SessionEditingSkeleton
-            title={t("sessions.form.editTitle")}
+            title={isCopying ? t("sessions.form.addTitle") : t("sessions.form.editTitle")}
             onClose={onCloseForm}
-            isError={editState.isError}
-            onRetry={editState.refetch}
+            isError={isCopying ? copyState.isError : editState.isError}
+            onRetry={isCopying ? copyState.refetch : editState.refetch}
           />
         ) : null}
-        {isCreating || (isEditing && editResolved) ? (
+        {isCreating || (isEditing && editResolved) || (isCopying && copyResolved) ? (
           <ErrorBoundary fallback={<DialogFormErrorFallback onClose={onCloseForm} />}>
             <Suspense
               fallback={
                 <SessionEditingSkeleton
-                  title={isCreating ? t("sessions.form.addTitle") : t("sessions.form.editTitle")}
+                  title={isEditing ? t("sessions.form.editTitle") : t("sessions.form.addTitle")}
                   onClose={onCloseForm}
                   isError={false}
                   onRetry={() => undefined}
@@ -220,6 +234,7 @@ export function SessionsDialogLayer({
               <SessionForm
                 open={showForm}
                 session={fullEditSession}
+                initialDraft={copyDraft}
                 onClose={onCloseForm}
                 onSave={onSave}
               />

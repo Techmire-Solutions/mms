@@ -21,6 +21,7 @@ interface StudentsListContentSelectionProps {
   onSelectOne: (id: string) => void;
   onViewStudent: (student: Student) => void;
   onEdit: (student: Student) => void;
+  onCopy?: (student: Student) => void;
   onDelete: (id: string, deletionReason?: string) => void | Promise<void>;
   onRestore?: (id: string) => void | Promise<void>;
 }

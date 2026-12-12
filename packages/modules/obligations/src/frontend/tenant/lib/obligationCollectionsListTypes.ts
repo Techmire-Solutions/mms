@@ -13,6 +13,7 @@ export interface ObligationCollectionListProps {
   mujtahids: Mujtahid[];
   onAddNew: () => void;
   onView: (collection: ObligationCollection) => void;
+  onCopy?: (collection: ObligationCollection) => void;
   onFilteredCountChange?: (count: number) => void;
   canWrite?: boolean;
   canDelete?: boolean;

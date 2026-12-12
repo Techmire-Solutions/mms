@@ -9,6 +9,7 @@ import { studentStatusBadgeConfig } from "../lib/studentStatusUi";
 export interface StudentsListContentProps {
   students: Student[];
   onEdit: (student: Student) => void;
+  onCopy?: (student: Student) => void;
   onRestore?: (id: string) => void | Promise<void>;
   viewMode: WorkDirectoryViewMode;
   isColumnVisible: (key: string) => boolean;
@@ -36,6 +37,7 @@ export interface StudentsListContentProps {
 export function StudentsListContent({
   students,
   onEdit,
+  onCopy,
   onRestore,
   viewMode,
   isColumnVisible,
@@ -99,6 +101,7 @@ export function StudentsListContent({
         onSelectOne={list.handleSelectOne}
         onViewStudent={onViewStudent}
         onEdit={onEdit}
+        onCopy={onCopy}
         onDelete={(studentId) => {
           const match = students.find((row) => String(row.id) === String(studentId));
           onDeleteTargetChange({

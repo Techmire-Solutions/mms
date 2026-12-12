@@ -147,6 +147,7 @@ export function FacultyWorkTier(props: FacultyWorkTierProps): React.JSX.Element 
             viewMode={props.viewMode}
             hasActiveFilters={props.hasActiveFilters}
             onEdit={props.onEdit}
+            onCopy={props.onCopy}
             onRestore={props.onRestore}
             onDeleteTargetChange={props.workOverlays.setDeleteTarget}
             onView={props.workOverlays.setViewFaculty}

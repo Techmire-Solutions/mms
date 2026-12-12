@@ -5,6 +5,7 @@ export function useFinanceModalState() {
   const [viewInvoice, setViewInvoice] = useState<Invoice | null>(null);
   const [recordInvoice, setRecordInvoice] = useState<Invoice | null>(null);
   const [creatingInvoice, setCreatingInvoice] = useState(false);
+  const [copyInvoiceDraft, setCopyInvoiceDraft] = useState<Partial<Invoice> | null>(null);
   const [generatingInvoices, setGeneratingInvoices] = useState(false);
 
   return {
@@ -14,6 +15,8 @@ export function useFinanceModalState() {
     setRecordInvoice,
     creatingInvoice,
     setCreatingInvoice,
+    copyInvoiceDraft,
+    setCopyInvoiceDraft,
     generatingInvoices,
     setGeneratingInvoices,
   };

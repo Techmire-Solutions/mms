@@ -19,6 +19,7 @@ export function ObligationCollectionsList({
   mujtahids,
   onAddNew,
   onView,
+  onCopy,
   onFilteredCountChange,
   canWrite = true,
   canDelete = true,
@@ -131,6 +132,7 @@ export function ObligationCollectionsList({
         onColumnResize={onColumnResize}
         onAddNew={onAddNew}
         onView={onView}
+        onCopy={onCopy}
         onPrint={setPrintCollection}
         onToggleSelectAll={(checked: any) =>
           onToggleSelectAll?.(

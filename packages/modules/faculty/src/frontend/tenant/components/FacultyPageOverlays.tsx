@@ -34,6 +34,7 @@ const FacultyIdCardModal = lazy(() =>
 export const FacultyPageOverlays = function FacultyPageOverlays({
   showForm,
   editFaculty,
+  copyFacultyDraft,
   onCloseForm,
   onSave,
   viewFaculty,
@@ -98,6 +99,7 @@ export const FacultyPageOverlays = function FacultyPageOverlays({
           {showForm && canWrite && !configPending ? (
             <FacultyForm
               faculty={effectiveEdit ?? undefined}
+              initialDraft={copyFacultyDraft ?? undefined}
               onClose={onCloseForm}
               onSave={onSave}
             />

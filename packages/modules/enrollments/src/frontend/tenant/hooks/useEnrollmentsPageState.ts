@@ -98,6 +98,12 @@ export function useEnrollmentsPageState() {
   const filteredCount = pageData?.total ?? enrollments.length;
 
   const [viewing, setViewing] = useState<Enrollment | null>(null);
+  const [copyEnrollmentDraft, setCopyEnrollmentDraft] = useState<{
+    sessionId?: string;
+    classId?: string;
+    sectionId?: string;
+    notes?: string;
+  } | null>(null);
   const [showWizard, setShowWizard] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [confirmBulkDeleteOpen, setConfirmBulkDeleteOpen] = useState(false);
@@ -183,6 +189,8 @@ export function useEnrollmentsPageState() {
     refetchWorkPage,
     viewing,
     setViewing,
+    copyEnrollmentDraft,
+    setCopyEnrollmentDraft,
     showWizard,
     setShowWizard,
     pendingDeleteId,

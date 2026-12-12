@@ -13,6 +13,7 @@ import { WorkBatchTable, type WorkBatchTableColumn } from "@mms/fe-core/componen
 interface SessionsListDesktopTableProps {
   sessions: Session[];
   showDeleted: boolean;
+  canWrite?: boolean;
   canDelete: boolean;
   canSelectSessions: boolean;
   selectedIds: string[];
@@ -25,6 +26,7 @@ interface SessionsListDesktopTableProps {
   statusConfig: Record<string, StatusBadgeConfigItem>;
   typeConfig: Record<string, StatusBadgeConfigItem>;
   onOpenDetail: (session: Session) => void;
+  onCopy?: (session: Session) => void;
   onSort: (field: SessionSortField) => void;
   onToggleSelectAll: (checked: boolean) => void;
   onToggleSelectedSession: (id: string, checked: boolean) => void;
@@ -35,6 +37,7 @@ interface SessionsListDesktopTableProps {
 export function SessionsListDesktopTable({
   sessions,
   showDeleted,
+  canWrite = false,
   canDelete,
   canSelectSessions,
   selectedIds,
@@ -47,6 +50,7 @@ export function SessionsListDesktopTable({
   statusConfig,
   typeConfig,
   onOpenDetail,
+  onCopy,
   onSort,
   onToggleSelectAll,
   onToggleSelectedSession,
@@ -220,12 +224,14 @@ export function SessionsListDesktopTable({
           : undefined
       }
       renderRowActions={
-        canDelete
+        canDelete || (canWrite && !showDeleted && onCopy)
           ? (sessionItem: any) => (
               <SessionListRowActions
                 session={sessionItem}
                 showDeleted={showDeleted}
+                canWrite={canWrite}
                 canDelete={canDelete}
+                onCopy={onCopy}
                 onRequestDelete={onRequestDelete}
                 onRestore={onRestore}
                 triggerClassName={MODULE_ROW_ACTIONS_TRIGGER_CLASS}

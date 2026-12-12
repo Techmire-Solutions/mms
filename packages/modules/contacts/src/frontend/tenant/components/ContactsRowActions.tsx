@@ -14,6 +14,7 @@ export interface ContactsRowActionsProps {
   contact: Contact;
   onView?: (contact: Contact) => void;
   onEdit: (contact: Contact) => void;
+  onCopy?: (contact: Contact) => void;
   onDelete: (id: string | number) => void;
   onRestore?: (id: string | number) => void;
   onPermanentDelete?: (id: string | number) => void;
@@ -40,6 +41,7 @@ export const ContactsRowActions = React.memo(function ContactsRowActions({
   contact,
   onView,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onPermanentDelete,
@@ -62,6 +64,7 @@ export const ContactsRowActions = React.memo(function ContactsRowActions({
       triggerLabel={t("common.actionsFor", { name: getDisplayName(contact) })}
       viewLabel={t("contacts.table.viewProfile")}
       editLabel={t("contacts.table.edit")}
+      copyLabel={t("common.copy")}
       deleteLabel={t("contacts.table.deleteContact")}
       restoreLabel={t("contacts.restoreContact")}
       permanentDeleteLabel={t("contacts.trash.permanentDelete")}
@@ -70,6 +73,7 @@ export const ContactsRowActions = React.memo(function ContactsRowActions({
       canDelete={canDelete}
       onView={onView ? () => onView(contact) : undefined}
       onEdit={() => onEdit(contact)}
+      onCopy={onCopy ? () => onCopy(contact) : undefined}
       onDelete={() => onDelete(contact.id)}
       onRestore={onRestore ? () => onRestore(contact.id) : undefined}
       onPermanentDelete={onPermanentDelete ? () => onPermanentDelete(contact.id) : undefined}

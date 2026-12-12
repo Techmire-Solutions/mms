@@ -5,6 +5,9 @@ import type { PaperBuilderTab } from "../components/PaperBuilder";
 export function useQuestionBankModalState() {
   const [showQuestionModal, setShowQuestionModal] = useState(false);
   const [editQuestion, setEditQuestion] = useState<QuestionBankQuestion | null>(null);
+  const [copyQuestionDraft, setCopyQuestionDraft] = useState<Partial<QuestionBankQuestion> | null>(
+    null,
+  );
   const [activeQuestion, setActiveQuestion] = useState<QuestionBankQuestion | null>(null);
   const [paperBuilderSession, setPaperBuilderSession] = useState(0);
   const [paperBuilderOpen, setPaperBuilderOpen] = useState(false);
@@ -15,6 +18,7 @@ export function useQuestionBankModalState() {
       setActiveTab("work");
       setActiveSubTab("questions");
       setEditQuestion(null);
+      setCopyQuestionDraft(null);
       setShowQuestionModal(true);
     },
     [],
@@ -23,6 +27,7 @@ export function useQuestionBankModalState() {
   const closeQuestionModal = useCallback((): void => {
     setShowQuestionModal(false);
     setEditQuestion(null);
+    setCopyQuestionDraft(null);
   }, []);
 
   const openCreatePaper = useCallback(
@@ -41,6 +46,8 @@ export function useQuestionBankModalState() {
     setShowQuestionModal,
     editQuestion,
     setEditQuestion,
+    copyQuestionDraft,
+    setCopyQuestionDraft,
     activeQuestion,
     setActiveQuestion,
     paperBuilderSession,

@@ -29,6 +29,7 @@ export interface EnrollmentListContentProps {
   onColumnResize?: (key: string, width: number) => void;
   onPageChange: (page: number) => void;
   onView: (enrollment: Enrollment) => void;
+  onCopy?: (enrollment: Enrollment) => void;
   onCancel: (id: string) => void;
   onDelete?: (id: string) => void;
   onRestore?: (id: string) => void;

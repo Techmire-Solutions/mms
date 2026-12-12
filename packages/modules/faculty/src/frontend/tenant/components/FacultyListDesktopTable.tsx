@@ -43,6 +43,7 @@ export function FacultyListDesktopTable(props: FacultyListDesktopTableProps): Re
     onSelectOne,
     onView,
     onEdit,
+    onCopy,
     onRequestDelete,
     onRestore,
     onSms,
@@ -175,6 +176,7 @@ export function FacultyListDesktopTable(props: FacultyListDesktopTableProps): Re
               canDelete={canDelete}
               triggerClassName={MODULE_ROW_ACTIONS_TRIGGER_CLASS}
               onEdit={onEdit}
+              onCopy={onCopy}
               onRequestDelete={onRequestDelete}
               onView={onView}
               onRestore={onRestore}

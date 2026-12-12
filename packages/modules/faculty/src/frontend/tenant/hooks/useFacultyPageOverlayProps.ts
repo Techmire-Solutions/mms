@@ -41,6 +41,7 @@ export function useFacultyPageOverlayProps({
   return {
     showForm: formState.showForm,
     editFaculty: formState.editFaculty,
+    copyFacultyDraft: formState.copyFacultyDraft,
     onCloseForm: formState.close,
     onSave: async (faculty: Faculty) => {
       if (!saveFn) return;

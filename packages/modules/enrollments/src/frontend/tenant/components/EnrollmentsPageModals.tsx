@@ -22,6 +22,8 @@ export function EnrollmentsPageModals({
     directoryFilters,
     viewing,
     setViewing,
+    copyEnrollmentDraft,
+    setCopyEnrollmentDraft,
     showWizard,
     setShowWizard,
     pendingDeleteId,
@@ -56,12 +58,16 @@ export function EnrollmentsPageModals({
         onRestore={handleRestore}
         showDeleted={showDeleted}
         showWizard={showWizard}
+        copyDraft={copyEnrollmentDraft}
         pendingDeleteId={pendingDeleteId}
         wizardTitle={t("enrollments.new")}
         onCloseViewing={() => setViewing(null)}
         onStatusChange={handleStatusChange}
         onPaymentStatusChange={handlePaymentStatusChange}
-        onCloseWizard={() => setShowWizard(false)}
+        onCloseWizard={() => {
+          setShowWizard(false);
+          setCopyEnrollmentDraft(null);
+        }}
         onCompleteWizard={handleComplete}
         onPendingDeleteChange={setPendingDeleteId}
         onConfirmDelete={(deletionReason) => {

@@ -13,6 +13,7 @@ export interface FacultyCardActionsProps {
   canDelete: boolean;
   onView: (faculty: Faculty) => void;
   onEdit: (faculty: Faculty) => void;
+  onCopy?: (faculty: Faculty) => void;
   onRequestDelete: (id: string) => void;
   onRestore?: (id: string) => void;
   onSms?: (faculty: Faculty[]) => void;
@@ -30,6 +31,7 @@ export function FacultyCardActions({
   canDelete,
   onView,
   onEdit,
+  onCopy,
   onRequestDelete,
   onRestore,
   onSms,
@@ -53,6 +55,7 @@ export function FacultyCardActions({
           hideViewItem
           triggerClassName={ENTITY_CARD_OVERFLOW_TRIGGER_CLASS}
           onEdit={onEdit}
+          onCopy={onCopy}
           onRequestDelete={onRequestDelete}
           onView={onView}
           onRestore={onRestore}

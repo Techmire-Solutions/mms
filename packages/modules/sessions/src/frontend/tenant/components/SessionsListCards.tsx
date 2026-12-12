@@ -17,6 +17,7 @@ interface SessionsListCardsProps extends SessionsWorkViewProps {
 export function SessionsListCards({
   sessions,
   showDeleted,
+  canWrite = false,
   canDelete,
   canSelectSessions,
   selectedIds,
@@ -27,6 +28,7 @@ export function SessionsListCards({
   statusConfig,
   typeConfig,
   onOpenDetail,
+  onCopy,
   onRequestDelete,
   onRestore,
   onToggleSelectAll,
@@ -58,12 +60,14 @@ export function SessionsListCards({
           selectedIds={selectedIds}
           canSelectSessions={canSelectSessions}
           showDeleted={showDeleted}
+          canWrite={canWrite}
           canDelete={canDelete}
           isColumnVisible={isColumnVisible}
           columnRegistry={columnRegistry}
           statusConfig={statusConfig}
           typeConfig={typeConfig}
           onView={onOpenDetail}
+          onCopy={onCopy}
           onToggleSelectedSession={onToggleSelectedSession}
           onRequestDelete={onRequestDelete}
           onRestore={onRestore}

@@ -14,6 +14,7 @@ interface JournalEntryRowActionsProps {
   hideViewItem?: boolean;
   onView: (entry: JournalEntry) => void;
   onEdit: (entry: JournalEntry) => void;
+  onCopy?: (entry: JournalEntry) => void;
   onPost: (entry: JournalEntry) => void;
   onReverse: (entry: JournalEntry) => void;
   onTrashAction: (id: string) => void;
@@ -36,6 +37,7 @@ export function JournalEntryRowActions({
   hideViewItem = false,
   onView,
   onEdit,
+  onCopy,
   onPost,
   onReverse,
   onTrashAction,
@@ -54,13 +56,16 @@ export function JournalEntryRowActions({
       triggerLabel={t("common.actionsFor", { name: entry.ref })}
       viewLabel={t("accounting.table.view")}
       editLabel={t("accounting.table.edit")}
+      copyLabel={t("common.copy")}
       deleteLabel={t("common.delete")}
       restoreLabel={t("accounting.trash.restore")}
       archived={showDeleted}
       canWrite={canWrite && isDraft}
+      canCopy={canWrite}
       canDelete={canDelete && (isDraft || showDeleted)}
       onView={() => onView(entry)}
       onEdit={() => onEdit(entry)}
+      onCopy={onCopy ? () => onCopy(entry) : undefined}
       onDelete={() => onTrashAction(entry.id)}
       onRestore={showDeleted ? () => onTrashAction(entry.id) : undefined}
       hideViewItem={hideViewItem}

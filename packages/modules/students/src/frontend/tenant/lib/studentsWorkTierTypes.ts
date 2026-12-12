@@ -46,6 +46,7 @@ export interface StudentsWorkTierProps {
   onRetry: () => void;
   onPageChange: (page: number) => void;
   onEdit: (student: Student) => void;
+  onCopy?: (student: Student) => void;
   onRestore: (studentId: string) => void | Promise<void>;
   onBulkStatusChange: (
     studentIds: string[],

@@ -15,6 +15,7 @@ import {
 
 export interface FacultyFormControllerOptions {
   faculty?: FacultyMember;
+  initialDraft?: Partial<FacultyMember>;
   onClose: () => void;
   onSave: (faculty: FacultyMember) => void | Promise<void>;
 }

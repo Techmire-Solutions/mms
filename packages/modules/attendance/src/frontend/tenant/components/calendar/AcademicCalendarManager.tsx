@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CalendarDays, CopyPlus, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { CalendarDays, Copy, CopyPlus, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { formatDate, type AcademicCalendarEvent } from "@mms/contracts";
 import {
   DataTable,
@@ -41,6 +41,7 @@ export function AcademicCalendarManager({
   const [month, setMonth] = useState(() => `${today.slice(0, 7)}-01`);
   const [showDeleted, setShowDeleted] = useState(false);
   const [editing, setEditing] = useState<AcademicCalendarEvent | null>(null);
+  const [copyDraft, setCopyDraft] = useState<Partial<AcademicCalendarEvent> | null>(null);
   const [initialDate, setInitialDate] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [toDelete, setToDelete] = useState<AcademicCalendarEvent | null>(null);
@@ -57,8 +58,17 @@ export function AcademicCalendarManager({
 
   const openEditor = (row: AcademicCalendarEvent | null, date = "") => {
     if (!canWrite) return;
+    setCopyDraft(null);
     setEditing(row);
     setInitialDate(date);
+    setModalOpen(true);
+  };
+
+  const openCopy = (row: AcademicCalendarEvent) => {
+    if (!canWrite) return;
+    setEditing(null);
+    setCopyDraft({ ...row, id: undefined });
+    setInitialDate("");
     setModalOpen(true);
   };
 
@@ -189,6 +199,13 @@ export function AcademicCalendarManager({
                               disabled: actions.isPending,
                             },
                             {
+                              id: "copy",
+                              label: t("common.copy"),
+                              icon: Copy,
+                              onClick: () => openCopy(row),
+                              disabled: actions.isPending,
+                            },
+                            {
                               id: "delete",
                               label: `${t("common.delete")} ${row.title}`,
                               icon: Trash2,
@@ -217,9 +234,13 @@ export function AcademicCalendarManager({
         <CalendarEventFormModal
           open={modalOpen}
           entry={editing}
+          initialDraft={copyDraft}
           initialDate={initialDate}
           isPending={actions.isPending}
-          onClose={() => setModalOpen(false)}
+          onClose={() => {
+            setModalOpen(false);
+            setCopyDraft(null);
+          }}
           onSave={async (body) => (await actions.save(editing?.id, body)) !== null}
         />
       ) : null}

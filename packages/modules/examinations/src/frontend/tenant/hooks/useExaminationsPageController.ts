@@ -74,6 +74,7 @@ export function useExaminationsPageController() {
   const [showExamForm, setShowExamForm] = useState(false);
   const [showExamModal, setShowExamModal] = useState(false);
   const [editExam, setEditExam] = useState<Exam | null>(null);
+  const [copyExamDraft, setCopyExamDraft] = useState<Partial<Exam> | null>(null);
   const [activeExam, setActiveExam] = useState<Exam | null>(null);
   const [showMarksModal, setShowMarksModal] = useState(false);
   const [filteredCount, setFilteredCount] = useState(0);
@@ -154,6 +155,8 @@ export function useExaminationsPageController() {
     setShowMarksModal,
     editExam,
     setEditExam,
+    copyExamDraft,
+    setCopyExamDraft,
     activeExam,
     setActiveExam,
     filteredCount,

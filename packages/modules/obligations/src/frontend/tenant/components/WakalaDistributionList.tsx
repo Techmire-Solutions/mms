@@ -1,5 +1,5 @@
 import React from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Copy, Pencil, Trash2 } from "lucide-react";
 import { type ObligationDistribution } from "../lib/obligationsData";
 import { StatusBadge, type StatusBadgeConfigItem } from "@mms/fe-core/components/StatusBadge";
 import {
@@ -18,6 +18,7 @@ interface WakalaDistributionListProps {
   distributionTypeConfig: Record<string, StatusBadgeConfigItem>;
   t: TranslationFunction;
   onEdit: (distribution: ObligationDistribution) => void;
+  onCopy?: (distribution: ObligationDistribution) => void;
   onDelete: (distributionId: string) => void;
   viewMode?: WorkDirectoryViewMode;
 }
@@ -27,6 +28,7 @@ export function WakalaDistributionList({
   distributionTypeConfig,
   t,
   onEdit,
+  onCopy,
   onDelete,
   viewMode,
 }: WakalaDistributionListProps): React.JSX.Element {
@@ -114,6 +116,16 @@ export function WakalaDistributionList({
               icon: Pencil,
               onClick: () => onEdit(d),
             },
+            ...(onCopy
+              ? [
+                  {
+                    id: "copy",
+                    label: t("common.copy"),
+                    icon: Copy,
+                    onClick: () => onCopy(d),
+                  },
+                ]
+              : []),
             {
               id: "delete",
               label: t("obligations.wakala.distDeleteAria", { name: d.name }),

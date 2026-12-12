@@ -12,6 +12,7 @@ export interface ExaminationsModalLayerProps {
   showExamForm: boolean;
   showMarksModal: boolean;
   editExam: Exam | null;
+  copyExamDraft?: Partial<Exam> | null;
   exams: Exam[];
   examResults: ExamResult[];
   onCloseExamForm: () => void;
@@ -26,6 +27,7 @@ export function ExaminationsModalLayer({
   showExamForm,
   showMarksModal,
   editExam,
+  copyExamDraft = null,
   exams,
   examResults,
   onCloseExamForm,
@@ -43,6 +45,7 @@ export function ExaminationsModalLayer({
           <ExaminationForm
             open={showExamForm}
             exam={editExam}
+            initialDraft={copyExamDraft}
             onClose={onCloseExamForm}
             onSave={onSaveExam}
           />

@@ -40,6 +40,7 @@ export interface FacultyListContentProps {
   onSelectOne: (id: string) => void;
   onView: (faculty: Faculty) => void;
   onEdit: (faculty: Faculty) => void;
+  onCopy?: (faculty: Faculty) => void;
   onRequestDelete: (id: string) => void;
   onRestore?: (id: string) => void;
   onSms?: (faculty: Faculty[]) => void;

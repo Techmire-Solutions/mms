@@ -4,6 +4,7 @@ import type { ModuleColumnCustomizerProps } from "@mms/fe-core/components/Module
 export interface ExaminationsListProps {
   onNew: () => void;
   onEdit: (exam: Exam) => void;
+  onCopy?: (exam: Exam) => void;
   canWrite?: boolean;
   canDelete?: boolean;
   showDeleted?: boolean;

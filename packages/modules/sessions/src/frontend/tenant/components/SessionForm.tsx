@@ -11,6 +11,7 @@ import { useSessionFormController } from "../hooks/useSessionFormController";
 export interface SessionFormProps {
   open?: boolean;
   session?: Session | null;
+  initialDraft?: Partial<Session> | null;
   onClose: () => void;
   onSave: (session: Session) => void | Promise<void>;
 }
@@ -18,6 +19,7 @@ export interface SessionFormProps {
 export const SessionForm = function SessionForm({
   open = true,
   session,
+  initialDraft,
   onClose,
   onSave,
 }: SessionFormProps): React.JSX.Element {
@@ -36,7 +38,7 @@ export const SessionForm = function SessionForm({
     defaultCategoryId,
     canCreateCatalog,
     currencyOptions,
-  } = useSessionFormController({ session, onClose, onSave });
+  } = useSessionFormController({ session, initialDraft, onClose, onSave });
 
   const errorEntries = Object.entries(errors);
   const fieldIdForError = (key: string): string => {

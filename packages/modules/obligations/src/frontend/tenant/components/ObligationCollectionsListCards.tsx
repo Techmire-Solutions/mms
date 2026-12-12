@@ -47,6 +47,7 @@ function ObligationCollectionCard({
     getMujtahid,
     getObligationType,
     onView,
+    onCopy,
     onPrint,
     onToggleSelectedCollection,
     onTrashAction,
@@ -141,6 +142,7 @@ function ObligationCollectionCard({
           showDeleted={showDeleted}
           hideViewItem
           onView={onView}
+          onCopy={onCopy}
           onPrint={onPrint}
           onMessage={onMessage}
           onViewVoucher={onViewVoucher}

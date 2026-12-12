@@ -28,6 +28,7 @@ export default function ExaminationsList(props: ExaminationsListProps): React.JS
   const {
     onNew,
     onEdit,
+    onCopy,
     canWrite = true,
     canDelete = false,
     showDeleted = false,
@@ -171,6 +172,7 @@ export default function ExaminationsList(props: ExaminationsListProps): React.JS
           getColumnWidth={getColumnWidth}
           onColumnResize={onColumnResize}
           onEdit={onEdit}
+          onCopy={onCopy}
           onToggleSelectAll={toggleSelectAll}
           onToggleSelectedExam={toggleSelectedExam}
           onRowClick={onRowClick}

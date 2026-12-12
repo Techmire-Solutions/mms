@@ -12,13 +12,14 @@ export type { FacultyFormTabKey };
 
 export interface FacultyFormProps {
   faculty?: FacultyMember;
+  initialDraft?: Partial<FacultyMember>;
   onClose: () => void;
   onSave: (faculty: FacultyMember) => void | Promise<void>;
   priority?: boolean;
 }
 
 export const FacultyForm = function FacultyForm(props: FacultyFormProps): React.JSX.Element {
-  const { faculty, onClose, onSave, priority = false } = props;
+  const { faculty, initialDraft, onClose, onSave, priority = false } = props;
   const {
     t,
     dir,
@@ -57,7 +58,7 @@ export const FacultyForm = function FacultyForm(props: FacultyFormProps): React.
     handleDuplicateDialogOpenChange,
     confirmDuplicateSave,
     duplicateErrorKeys,
-  } = useFacultyFormController({ faculty, onClose, onSave });
+  } = useFacultyFormController({ faculty, initialDraft, onClose, onSave });
 
   const { activeTab, setActiveTab, visibleTabs } = useFacultyFormTabs({
     isFieldEnabled,

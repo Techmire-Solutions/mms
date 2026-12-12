@@ -29,6 +29,7 @@ export type { FacultyFormControllerOptions, UseFacultyFormControllerOptions };
 
 export function useFacultyFormController({
   faculty,
+  initialDraft,
   onClose,
   onSave,
 }: FacultyFormControllerOptions) {
@@ -79,6 +80,7 @@ export function useFacultyFormController({
     handleRegenerateEmployeeId: baseRegenerateEmployeeId,
   } = useFacultyDraftState({
     faculty: currentFaculty,
+    initialDraft,
     defaultSpecialization,
     autoGenerateId,
     idPrefix,

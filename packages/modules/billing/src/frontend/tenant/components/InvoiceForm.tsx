@@ -37,6 +37,7 @@ import { DocumentCurrencyFields } from "@mms/fe-core/components/DocumentCurrency
 
 export interface InvoiceFormProps {
   open: boolean;
+  initialDraft?: Partial<import("../lib/financeData").Invoice> | null;
   saving?: boolean;
   onClose: () => void;
   onSave: (invoice: InvoiceCreateInput) => void | Promise<void>;
@@ -44,6 +45,7 @@ export interface InvoiceFormProps {
 
 export const InvoiceForm = function InvoiceForm({
   open,
+  initialDraft = null,
   saving = false,
   onClose,
   onSave,
@@ -53,7 +55,24 @@ export const InvoiceForm = function InvoiceForm({
   const { formatCurrency } = useFinanceCurrency();
   const { data: feeStructures = [] } = useFinanceFeeStructures(open);
 
-  const [draft, setDraft] = useState<InvoiceDraft>(() => createInitialDraft(settings.dueDays));
+  const buildSeedDraft = (): InvoiceDraft => {
+    const base = createInitialDraft(settings.dueDays);
+    if (!initialDraft) return base;
+    return {
+      ...base,
+      studentId: initialDraft.studentId ?? "",
+      studentName: initialDraft.studentName ?? "",
+      class: initialDraft.class ?? "",
+      session: initialDraft.session ?? "",
+      baseFee: initialDraft.baseFee != null ? String(initialDraft.baseFee) : "",
+      discountType: initialDraft.discountType ?? "",
+      discountValue: initialDraft.discountAmt != null ? String(initialDraft.discountAmt) : "0",
+      dueDate: initialDraft.dueDate || base.dueDate,
+      feeStructureId: initialDraft.feeStructureId ?? "",
+    };
+  };
+
+  const [draft, setDraft] = useState<InvoiceDraft>(buildSeedDraft);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | undefined>();
@@ -65,11 +84,13 @@ export const InvoiceForm = function InvoiceForm({
   // Fresh draft when the dialog (re)opens or the due-date policy changes (render-phase reset).
   const [prevOpen, setPrevOpen] = useState(open);
   const [prevDueDays, setPrevDueDays] = useState(settings.dueDays);
-  if (prevOpen !== open || prevDueDays !== settings.dueDays) {
+  const [prevInitialDraft, setPrevInitialDraft] = useState(initialDraft);
+  if (prevOpen !== open || prevDueDays !== settings.dueDays || prevInitialDraft !== initialDraft) {
     setPrevOpen(open);
     setPrevDueDays(settings.dueDays);
+    setPrevInitialDraft(initialDraft);
     if (open) {
-      setDraft(createInitialDraft(settings.dueDays));
+      setDraft(buildSeedDraft());
       setErrors({});
       setSubmitError(undefined);
     }

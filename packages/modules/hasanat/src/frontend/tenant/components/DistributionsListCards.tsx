@@ -45,6 +45,7 @@ function DistributionCard({
     canRestoreRows,
     canDeleteRows,
     onMessage,
+    onCopy,
     onChangeStatus,
     onToggleSelectedDistribution,
     onTrashAction,
@@ -121,6 +122,7 @@ function DistributionCard({
           canDeleteRows={canDeleteRows}
           triggerClassName={ENTITY_CARD_OVERFLOW_TRIGGER_CLASS}
           onMessage={onMessage ? (channel, dist) => onMessage(channel, [dist]) : undefined}
+          onCopy={onCopy}
           onChangeStatus={onChangeStatus}
           onTrashAction={onTrashAction}
         />

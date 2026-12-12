@@ -28,6 +28,7 @@ interface QuestionsListProps {
   getColumnWidth?: (key: string) => number | undefined;
   onColumnResize?: (key: string, width: number) => void;
   onEditQuestion: (question: Question) => void;
+  onCopyQuestion?: (question: Question) => void;
   onTrashAction: (id: string) => void;
   onToggleSelectedQuestion: (id: string, checked: boolean) => void;
   onToggleSelectAll: (checked: boolean) => void;
@@ -54,6 +55,7 @@ export function QuestionsList(props: QuestionsListProps): JSX.Element {
         isColumnVisible={props.isColumnVisible}
         onToggleSelectAll={props.onToggleSelectAll}
         onEditQuestion={props.onEditQuestion}
+        onCopyQuestion={props.onCopyQuestion}
         onTrashAction={props.onTrashAction}
         onToggleSelected={props.onToggleSelectedQuestion}
         onRowClick={props.onRowClick}
@@ -78,6 +80,7 @@ export function QuestionsList(props: QuestionsListProps): JSX.Element {
       getColumnWidth={props.getColumnWidth}
       onColumnResize={props.onColumnResize}
       onEditQuestion={props.onEditQuestion}
+      onCopyQuestion={props.onCopyQuestion}
       onTrashAction={props.onTrashAction}
       onToggleSelectedQuestion={props.onToggleSelectedQuestion}
       onToggleSelectAll={props.onToggleSelectAll}

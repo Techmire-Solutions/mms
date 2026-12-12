@@ -42,6 +42,7 @@ export interface ContactCardItemProps {
   onSelect: (id: string | number) => void;
   onView?: (contact: Contact) => void;
   onEdit: (contact: Contact) => void;
+  onCopy?: (contact: Contact) => void;
   onDelete: (id: string | number) => void;
   onRestore?: (id: string | number) => void;
   onPermanentDelete?: (id: string | number) => void;
@@ -70,6 +71,7 @@ export const ContactCardItem = React.memo(function ContactCardItem({
   onSelect,
   onView,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onPermanentDelete,
@@ -154,6 +156,7 @@ export const ContactCardItem = React.memo(function ContactCardItem({
           canDelete={canDelete}
           onView={onView ? () => onView(contact) : undefined}
           onEdit={onEdit}
+          onCopy={onCopy}
           onDelete={onDelete}
           onRestore={onRestore}
           onPermanentDelete={onPermanentDelete}

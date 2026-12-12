@@ -17,6 +17,7 @@ export function useContactsPageActions({
   shownCount,
   editContact,
   setEditContact,
+  setCopyDraft,
   setShowForm,
   setShowDuplicates,
   openingDuplicates,
@@ -37,6 +38,7 @@ export function useContactsPageActions({
   shownCount: number;
   editContact: Contact | null;
   setEditContact: (contact: Contact | null) => void;
+  setCopyDraft?: (draft: Partial<Contact> | null) => void;
   setShowForm: (open: boolean) => void;
   setShowDuplicates: (open: boolean) => void;
   openingDuplicates: boolean;
@@ -74,6 +76,7 @@ export function useContactsPageActions({
     setSelected,
     editContact,
     setEditContact,
+    setCopyDraft,
     setShowForm,
     setShowDuplicates,
     openingDuplicates,

@@ -24,6 +24,7 @@ export interface StudentCardComponentProps {
   onSelectOne: (id: string) => void;
   onViewStudent: (student: StudentsListCardsProps["paginatedStudents"][number]) => void;
   onEdit: (student: StudentsListCardsProps["paginatedStudents"][number]) => void;
+  onCopy?: (student: StudentsListCardsProps["paginatedStudents"][number]) => void;
   onDelete: (id: string) => void;
   onRestore?: (id: string) => void;
   onOpenComposer?: (
@@ -47,6 +48,7 @@ export function StudentCard({
   onSelectOne,
   onViewStudent,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onOpenComposer,
@@ -132,6 +134,7 @@ export function StudentCard({
           canWriteMessaging={canWriteMessaging}
           onViewStudent={onViewStudent}
           onEdit={onEdit}
+          onCopy={onCopy}
           onDelete={onDelete}
           onRestore={onRestore}
           onOpenComposer={onOpenComposer}

@@ -35,7 +35,7 @@ export interface UseJournalEntriesActionsOptions {
   onRestore?: (id: string) => void | Promise<void>;
   onBulkDelete?: (ids: string[]) => void | Promise<void>;
   onBulkRestore?: (ids: string[]) => void | Promise<void>;
-  setModal: Dispatch<SetStateAction<"new" | "edit" | "view" | null>>;
+  setModal: Dispatch<SetStateAction<"new" | "edit" | "copy" | "view" | null>>;
   setSelected: Dispatch<SetStateAction<JournalEntry | null>>;
   setSimpleModal: Dispatch<
     SetStateAction<{

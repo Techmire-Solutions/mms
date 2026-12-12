@@ -18,6 +18,7 @@ import type { FacultyUserAccountDraft } from "../components/FacultyUserAccountSe
 
 export interface UseFacultyDraftStateInput {
   faculty?: FacultyMember;
+  initialDraft?: Partial<FacultyMember>;
   defaultSpecialization: string;
   autoGenerateId: boolean;
   idPrefix: string;
@@ -28,15 +29,16 @@ export interface UseFacultyDraftStateInput {
 
 function buildInitialDraft({
   faculty,
+  initialDraft,
   defaultSpecialization,
   settings,
   today,
 }: Pick<
   UseFacultyDraftStateInput,
-  "faculty" | "defaultSpecialization" | "settings" | "today"
+  "faculty" | "initialDraft" | "defaultSpecialization" | "settings" | "today"
 >): Partial<FacultyMember> {
   return getInitialFacultyDraft({
-    faculty,
+    faculty: faculty ?? (initialDraft as FacultyMember | undefined),
     defaultSpecialization,
     fields: settings.fields as Record<string, FieldDefinition[]> | undefined,
     today,
@@ -45,6 +47,7 @@ function buildInitialDraft({
 
 export function useFacultyDraftState({
   faculty,
+  initialDraft,
   defaultSpecialization,
   autoGenerateId,
   idPrefix,
@@ -54,7 +57,7 @@ export function useFacultyDraftState({
   // Seed both states from ONE draft build — the baseline snapshot must be the
   // snapshot of the exact draft the form starts from.
   const [facultyDraft, setFacultyDraft] = useState<Partial<FacultyMember>>(() =>
-    buildInitialDraft({ faculty, defaultSpecialization, settings, today }),
+    buildInitialDraft({ faculty, initialDraft, defaultSpecialization, settings, today }),
   );
   const [baselineSnapshot, setBaselineSnapshot] = useState(() =>
     facultyDraftSnapshot(facultyDraft),

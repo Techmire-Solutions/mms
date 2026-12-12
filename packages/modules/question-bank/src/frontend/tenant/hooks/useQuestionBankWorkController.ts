@@ -29,6 +29,7 @@ export interface UseQuestionBankWorkControllerOptions {
   onBulkRestore?: (ids: string[]) => void | Promise<void>;
   onModalOpenChange?: (open: boolean) => void;
   onEditQuestionChange?: (question: Question | null) => void;
+  onCopyQuestionChange?: (question: Partial<Question> | null) => void;
   isColumnVisible?: (key: string) => boolean;
 }
 
@@ -52,6 +53,7 @@ export function useQuestionBankWorkController({
   onBulkRestore,
   onModalOpenChange,
   onEditQuestionChange,
+  onCopyQuestionChange,
   isColumnVisible,
 }: UseQuestionBankWorkControllerOptions) {
   const selectedSet = new Set(selectedIds);
@@ -78,7 +80,10 @@ export function useQuestionBankWorkController({
 
   const setShowModal = (open: boolean): void => {
     onModalOpenChange?.(open);
-    if (!open) onEditQuestionChange?.(null);
+    if (!open) {
+      onEditQuestionChange?.(null);
+      onCopyQuestionChange?.(null);
+    }
   };
 
   const setEditingQuestion = (question: Question | null): void => {
@@ -91,12 +96,24 @@ export function useQuestionBankWorkController({
   const showSourceCitation = shouldShowQuestionSourceCitation(config, showSource);
 
   const openNewQuestion = (): void => {
+    onCopyQuestionChange?.(null);
     setEditingQuestion(null);
     setShowModal(true);
   };
 
   const openEditQuestion = (question: Question): void => {
+    onCopyQuestionChange?.(null);
     setEditingQuestion(question);
+    setShowModal(true);
+  };
+
+  const openCopyQuestion = (question: Question): void => {
+    setEditingQuestion(null);
+    onCopyQuestionChange?.({
+      ...question,
+      id: undefined,
+      version: undefined,
+    });
     setShowModal(true);
   };
 
@@ -128,6 +145,7 @@ export function useQuestionBankWorkController({
     canBulkTrash,
     openNewQuestion,
     openEditQuestion,
+    openCopyQuestion,
     columnVisible,
     listMetaFields,
     showSourceCitation,

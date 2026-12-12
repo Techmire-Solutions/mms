@@ -22,7 +22,7 @@ export function useJournalEntriesUiState({
   } | null>(null);
   const [nlInput, setNlInput] = useState("");
   const [nlSuggestion, setNlSuggestion] = useState<QuickActionType | null>(null);
-  const [modal, setModal] = useState<"new" | "edit" | "view" | null>(null);
+  const [modal, setModal] = useState<"new" | "edit" | "copy" | "view" | null>(null);
   const [selected, setSelected] = useState<JournalEntry | null>(null);
 
   // The trash view only exists in advanced mode.

@@ -1,4 +1,5 @@
 import React from "react";
+import { createCopyDraft } from "@mms/fe-core/forms";
 import { AnimatePresence } from "framer-motion";
 import { ModuleTrashConfirmDialogs } from "@mms/fe-core/components/ModuleTrashConfirmDialogs";
 import { isManuallyReversibleJournalSource, type JournalReversalRequest } from "@mms/contracts";
@@ -14,7 +15,7 @@ import { useJournalEntryDetail } from "../hooks/useAccountingQueries";
 // `usePostingPeriods` lives in the ledger-ops hook module (close/reopen mutations + periods).
 import { usePostingPeriods } from "../hooks/useAccountingLedgerOps";
 
-export type JournalModalMode = "new" | "edit" | "view" | null;
+export type JournalModalMode = "new" | "edit" | "copy" | "view" | null;
 
 export interface JournalEntriesModalLayerProps {
   modal: JournalModalMode;
@@ -82,20 +83,47 @@ export function JournalEntriesModalLayer({
   // edit form read the full entry (lines/tags/attachments) by id when they open —
   // editing the header row opened a blank voucher with Save disabled.
   const detailResult = useJournalEntryDetail(
-    modal === "view" || modal === "edit" ? (selected?.id ?? null) : null,
+    modal === "view" || modal === "edit" || modal === "copy" ? (selected?.id ?? null) : null,
   );
   // Unconditional hook: `undefined` disables the query until a reverse is requested.
   const pendingReversePeriods = usePostingPeriods(pendingReverseEntry?.fiscal_year_id);
   const selectedWithLines =
     detailResult.data && detailResult.data.id === selected?.id ? detailResult.data : selected;
+  const copyInitial: JournalEntry | null =
+    modal === "copy" && selectedWithLines
+      ? (createCopyDraft(selectedWithLines, {
+          omitKeys: [
+            "ref",
+            "posted_at",
+            "posted_by",
+            "reversed_entry_id",
+            "reversed_ref",
+            "active_reversal_entry_id",
+            "reversal_reason",
+            "source_type",
+            "source_id",
+            "created_by",
+          ],
+          overrides: {
+            id: "",
+            ref: "",
+            status: "draft",
+            attachments: [],
+          },
+        }) as JournalEntry)
+      : null;
+  const formReady =
+    modal === "new" ||
+    modal === "edit" ||
+    (modal === "copy" && (!detailResult.isLoading || selectedWithLines?.id === selected?.id));
   return (
     <>
       <AnimatePresence>
-        {canWrite && (modal === "new" || modal === "edit") && (
+        {canWrite && formReady && (modal === "new" || modal === "edit" || modal === "copy") && (
           <JournalEntryForm
             accounts={accounts}
             entries={entries}
-            initial={modal === "edit" ? selectedWithLines : null}
+            initial={modal === "edit" ? selectedWithLines : copyInitial}
             fiscalYears={fiscalYears}
             decimalSeparator={decimalSeparator}
             requireNarration={requireNarration}

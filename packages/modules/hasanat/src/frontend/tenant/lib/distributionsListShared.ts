@@ -31,6 +31,7 @@ export interface DistributionsListContentProps {
   canRestoreRows: boolean;
   canDeleteRows: boolean;
   onMessage?: (channel: "sms" | "whatsapp" | "email", distributions: Distribution[]) => void;
+  onCopy?: (distribution: Distribution) => void;
   onChangeStatus: (id: string, status: DistributionStatus) => void;
   onToggleSelectedDistribution: (id: string, checked: boolean) => void;
   onToggleSelectAll: (checked: boolean) => void;

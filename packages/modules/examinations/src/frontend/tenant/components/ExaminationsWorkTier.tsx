@@ -36,6 +36,7 @@ export interface ExaminationsWorkTierProps {
   onBulkRestore: (ids: string[]) => Promise<void>;
   onNew: () => void;
   onEdit: (exam: Exam) => void;
+  onCopy?: (exam: Exam) => void;
   onFilteredCountChange: (count: number) => void;
   onRowClick?: (id: string) => void;
 }
@@ -61,6 +62,7 @@ export function ExaminationsWorkTier({
   onBulkRestore,
   onNew,
   onEdit,
+  onCopy,
   onFilteredCountChange,
   onRowClick,
 }: ExaminationsWorkTierProps): React.JSX.Element {
@@ -98,6 +100,7 @@ export function ExaminationsWorkTier({
               onBulkRestore={onBulkRestore}
               onNew={onNew}
               onEdit={onEdit}
+              onCopy={onCopy}
               onFilteredCountChange={onFilteredCountChange}
               isColumnVisible={examColumnLayout.isColumnVisible}
               getColumnWidth={examColumnLayout.getColumnWidth}

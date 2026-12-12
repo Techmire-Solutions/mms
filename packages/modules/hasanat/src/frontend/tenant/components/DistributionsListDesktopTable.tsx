@@ -29,6 +29,7 @@ export function DistributionsListDesktopTable(
     canRestoreRows,
     canDeleteRows,
     onMessage,
+    onCopy,
     onChangeStatus,
     onToggleSelectedDistribution,
     onToggleSelectAll,
@@ -88,6 +89,7 @@ export function DistributionsListDesktopTable(
           canDeleteRows={canDeleteRows}
           triggerClassName={MODULE_ROW_ACTIONS_TRIGGER_CLASS}
           onMessage={onMessage ? (channel, dist) => onMessage(channel, [dist]) : undefined}
+          onCopy={onCopy}
           onChangeStatus={onChangeStatus}
           onTrashAction={onTrashAction}
         />

@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Copy, Plus, Pencil, Trash2 } from "lucide-react";
 import { type WakalaType, type ObligationDistribution } from "../lib/obligationsData";
 import { Button } from "@mms/ui";
 import { Card } from "@mms/ui";
@@ -22,8 +22,10 @@ interface WakalaTypeCardProps {
   distributionTypeConfig: Record<string, StatusBadgeConfigItem>;
   t: TranslationFunction;
   onEdit: () => void;
+  onCopy?: () => void;
   onDelete: () => void;
   onEditDistribution: (distribution: ObligationDistribution) => void;
+  onCopyDistribution?: (distribution: ObligationDistribution) => void;
   onDeleteDistribution: (distributionId: string) => void;
   onAddDistribution: () => void;
 }
@@ -39,8 +41,10 @@ export function WakalaTypeCard({
   distributionTypeConfig,
   t,
   onEdit,
+  onCopy,
   onDelete,
   onEditDistribution,
+  onCopyDistribution,
   onDeleteDistribution,
   onAddDistribution,
 }: WakalaTypeCardProps): React.JSX.Element {
@@ -82,6 +86,18 @@ export function WakalaTypeCard({
               }}
             />
           </span>
+          {onCopy ? (
+            <Button
+              type="button"
+              aria-label={`${t("common.copy")} ${typeName}`}
+              onClick={onCopy}
+              variant="outline"
+              size="icon"
+              className="min-h-11 min-w-11 rounded-lg shadow-none transition-colors"
+            >
+              <Copy className="w-4 h-4" aria-hidden="true" />
+            </Button>
+          ) : null}
           <Button
             type="button"
             aria-label={t("obligations.wakala.editAria", { name: typeName })}
@@ -127,6 +143,7 @@ export function WakalaTypeCard({
             distributionTypeConfig={distributionTypeConfig}
             t={t}
             onEdit={onEditDistribution}
+            onCopy={onCopyDistribution}
             onDelete={onDeleteDistribution}
           />
         )}

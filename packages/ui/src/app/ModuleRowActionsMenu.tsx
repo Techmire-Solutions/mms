@@ -1,5 +1,5 @@
 import React, { type ReactNode } from "react";
-import { Edit2, Eye, RotateCcw, Trash2 } from "lucide-react";
+import { Copy, Edit2, Eye, RotateCcw, Trash2 } from "lucide-react";
 import { ROW_ACTIONS_TRIGGER_CLASS, RowActionsMenu, type RowActionItem } from "./RowActionsMenu";
 
 /**
@@ -17,15 +17,19 @@ export interface ModuleRowActionsMenuProps {
   /** Common item labels (translated by the module). */
   viewLabel?: string;
   editLabel?: string;
+  copyLabel?: string;
   deleteLabel?: string;
   restoreLabel?: string;
   permanentDeleteLabel?: string;
   /** True when the row is soft-deleted (archive view → restore / permanent delete items). */
   archived: boolean;
   canWrite: boolean;
+  /** Defaults to `canWrite`. Set explicitly when Copy is allowed even if Edit is disabled (e.g. posted vouchers). */
+  canCopy?: boolean;
   canDelete: boolean;
   onView?: () => void;
   onEdit?: () => void;
+  onCopy?: () => void;
   onDelete: () => void;
   onRestore?: () => void;
   onPermanentDelete?: () => void;
@@ -47,14 +51,17 @@ export const ModuleRowActionsMenu = function ModuleRowActionsMenu({
   triggerLabel,
   viewLabel,
   editLabel,
+  copyLabel,
   deleteLabel,
   restoreLabel,
   permanentDeleteLabel,
   archived,
   canWrite,
+  canCopy,
   canDelete,
   onView,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onPermanentDelete,
@@ -73,6 +80,10 @@ export const ModuleRowActionsMenu = function ModuleRowActionsMenu({
   if (!archived) {
     if (canWrite && onEdit && editLabel) {
       items.push({ id: "edit", label: editLabel, icon: Edit2, onSelect: onEdit });
+    }
+    const effectiveCanCopy = canCopy ?? canWrite;
+    if (effectiveCanCopy && onCopy && copyLabel) {
+      items.push({ id: "copy", label: copyLabel, icon: Copy, onSelect: onCopy });
     }
     if (canDelete && deleteLabel) {
       items.push({

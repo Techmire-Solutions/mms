@@ -45,6 +45,7 @@ function InvoiceCard({
     statusConfig,
     formatCurrency,
     onView,
+    onCopy,
     onRecord,
     onRequestDelete,
     onRestore,
@@ -96,6 +97,7 @@ function InvoiceCard({
           hideViewItem
           triggerClassName={ENTITY_CARD_OVERFLOW_TRIGGER_CLASS}
           onView={onView}
+          onCopy={onCopy}
           onRecord={onRecord}
           onRequestDelete={onRequestDelete}
           onRestore={onRestore}
