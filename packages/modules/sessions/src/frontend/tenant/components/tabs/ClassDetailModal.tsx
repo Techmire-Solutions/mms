@@ -26,6 +26,7 @@ import { validateClassDraft } from "./class-detail/classDetailValidation";
 interface ClassDetailModalProps {
   open: boolean;
   sessionClass: Class | null;
+  /** Create-mode draft overrides (copy draft, or class-creation defaults). */
   initialDraft?: Partial<Class> | null;
   onClose: () => void;
   onSave: (updatedClass: Class) => boolean | void | Promise<boolean | void>;

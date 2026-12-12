@@ -160,4 +160,35 @@ describe("ClassCard", () => {
     );
     expect(editBtn).toBeUndefined();
   });
+
+  it("keeps the card action's visible label inside its accessible name (WCAG 2.5.3)", async () => {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <ClassCard
+          sessionClass={mockClass}
+          faculty={mockFaculty}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+          canWrite={true}
+        />,
+      );
+    });
+
+    // The card's primary action edits the class, so its accessible name is
+    // `sessions.classes.editNamed` (= "Edit {name}") and the visible label must be the shared
+    // `common.edit` (= "Edit"). English nests "Edit" inside "Edit {name}", satisfying WCAG
+    // 2.5.3 label-in-name; the previous "View" label broke it and axe reported
+    // `label-content-name-mismatch` (serious) on every class card.
+    // The e2e a11y sweep (`sessions-messaging-and-class-defaults.spec.ts`) is the runtime gate.
+    const action = Array.from(container.querySelectorAll("button")).find((btn) =>
+      (btn.getAttribute("aria-label") ?? "").startsWith("sessions.classes.editNamed"),
+    );
+    expect(action).toBeDefined();
+
+    // The visible label is the edit verb, never the generic "View" default that mismatched.
+    expect((action?.textContent ?? "").trim()).toBe("common.edit");
+  });
 });

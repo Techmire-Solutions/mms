@@ -1430,6 +1430,12 @@ export async function closeSessionDrawer(page: Page): Promise<void> {
 /**
  * Opens the session's New Class form. The class form lives on the Classes tab of the
  * detail drawer, so the drawer is opened first and its "Class" action clicked.
+ *
+ * The returned locator is keyed on the modal's stable `data-slot="dialog-content"` and its
+ * form id — never on the dialog's accessible name. The modal retitles itself from
+ * "New Session Class" to "Class: {name}" as soon as `#class-name` is filled, so a
+ * name-based locator captured here stops matching mid-flow and every descendant lookup
+ * silently resolves to zero elements.
  */
 export async function openNewClassModal(page: Page): Promise<Locator> {
   await openSessionDetail(page);
@@ -1442,8 +1448,14 @@ export async function openNewClassModal(page: Page): Promise<Locator> {
     .getByRole("button", { name: /^Class$/ })
     .first()
     .click();
-  const dialog = page.getByRole("dialog", { name: /New Session Class/i }).first();
+  const dialog = page
+    .locator('[data-slot="dialog-content"]')
+    .filter({ has: page.locator("#class-detail-modal-form") })
+    .first();
   await expect(dialog).toBeVisible({ timeout: 20_000 });
+  // The drawer is inert while the class modal is open; wait for the form fields so callers
+  // never race the modal's first paint.
+  await expect(dialog.locator("#class-faculty")).toBeAttached({ timeout: 20_000 });
   return dialog;
 }
 
@@ -1598,13 +1610,20 @@ export async function seedSessionEnrollmentViaApi(
     };
     const sessions = await call("/api/sessions");
     const students = await call("/api/students");
-    const listOf = (value: unknown) =>
-      Array.isArray(value)
-        ? value
-        : ((value as { items?: unknown[]; sessions?: unknown[]; data?: unknown[] })?.items ??
-          (value as { sessions?: unknown[] })?.sessions ??
-          (value as { data?: unknown[] })?.data ??
-          []);
+    // Paginated collection endpoints answer `{ <entity>: [...], total, page, limit, hasMore }`
+    // (`{ students: [...] }`, `{ sessions: [...] }`); accept the array directly, a known
+    // envelope key, or the first array-valued property so a renamed key cannot silently
+    // degrade to an empty list.
+    const listOf = (value: unknown) => {
+      if (Array.isArray(value)) return value;
+      if (!value || typeof value !== "object") return [];
+      const record = value as Record<string, unknown>;
+      for (const key of ["items", "students", "sessions", "data"]) {
+        if (Array.isArray(record[key])) return record[key] as unknown[];
+      }
+      const firstArray = Object.values(record).find((entry) => Array.isArray(entry));
+      return (firstArray as unknown[] | undefined) ?? [];
+    };
     return {
       sessions: listOf(sessions) as Array<Record<string, unknown>>,
       students: listOf(students) as Array<Record<string, unknown>>,
@@ -1628,7 +1647,9 @@ export async function seedSessionEnrollmentViaApi(
     classId: String(klass?.id),
     className,
     enrolledDate: new Date().toISOString().slice(0, 10),
-    status: "active",
+    // Enrollment lifecycle status (ENROLLMENT_STATUSES in @mms/contracts); "confirmed" holds a seat,
+    // so the student is reachable through the session's "students" messaging audience.
+    status: "confirmed",
   });
   expect(created.status, `enrollment create: ${created.text}`).toBeLessThan(300);
 }
