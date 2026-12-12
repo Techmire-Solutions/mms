@@ -60,6 +60,7 @@ vi.mock("@mms/fe-core/hooks/useGlobalShortcut", () => ({
 
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
+  ensureEnglishModulePackForPath: () => Promise.resolve(),
 }));
 
 vi.mock("@mms/fe-core/components/MotionPreferences", () => ({

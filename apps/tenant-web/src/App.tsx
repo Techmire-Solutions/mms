@@ -3,7 +3,7 @@ import { SETTINGS_PREVIEW_EVENT } from "@mms/fe-core/lib/settingsPreview";
 import { useAuth } from "@mms/fe-core/auth/AuthContext";
 import { queryClientInstance } from "@mms/fe-core/query/queryClient";
 import { isEntryPath } from "@mms/fe-core/config/routes";
-import { ensureEnglishModulePackForPath } from "@mms/fe-core/i18n";
+import { useModulePackReady } from "@/hooks/useModulePackReady";
 import { shouldShowUserNotRegisteredOverlay } from "@/lib/contexts/authErrorOverlay";
 import { TenantBootFallback } from "@/components/routing/TenantBootFallback";
 import { AppProviders } from "@/providers/AppProviders";
@@ -37,27 +37,16 @@ const AuthenticatedTenant = (): React.JSX.Element | null => {
   const pathname =
     location?.pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
   const isEntry = pathname !== "" && isEntryPath(pathname, { isApex: false });
-  const [loadedPackPath, setLoadedPackPath] = useState<string | null>(null);
-  const modulePackReady = !isAuthenticated || isEntry || loadedPackPath === pathname;
-
-  // Login/2FA/forgot render from the core English pack. The dashboard landing
-  // route needs only dashboard/reports strings; every other module route loads
-  // the full tenant pack before the shell mounts. Packs merge, so navigating
-  // back and forth never drops keys.
-  useEffect(() => {
-    if (!isAuthenticated || isEntry) return;
-    let active = true;
-    void ensureEnglishModulePackForPath(pathname)
-      .catch(() => {
-        /* keep the core pack usable if the module chunk fails */
-      })
-      .finally(() => {
-        if (active) setLoadedPackPath(pathname);
-      });
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated, isEntry, pathname]);
+  const packReady = useModulePackReady(pathname, isAuthenticated && !isEntry);
+  // Only the first authenticated render waits full-screen for the module pack
+  // (the shell's own labels need it). After that the shell stays mounted and
+  // `ModulePackGate` in AppLayout holds just the page area while the next
+  // module's pack loads, so the sidebar and top bar never re-mount on navigation.
+  const [shellBooted, setShellBooted] = useState(false);
+  if (packReady && isAuthenticated && !isEntry && !shellBooted) {
+    setShellBooted(true);
+  }
+  const modulePackReady = !isAuthenticated || isEntry || shellBooted || packReady;
 
   // Start the module-access snapshot and the current page chunk as soon as the
   // session is known, instead of waiting for the lazy route tree to mount and
