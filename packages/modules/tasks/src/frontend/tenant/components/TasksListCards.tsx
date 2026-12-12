@@ -31,6 +31,7 @@ export interface TasksListCardsProps {
   onToggleSelectAll: (checked: boolean, visibleIds: string[]) => void;
   onView: (task: TaskRecord) => void;
   onEdit: (task: TaskRecord) => void;
+  onCopy?: (task: TaskRecord) => void;
   onDelete: (id: string) => void;
   onRestore?: (id: string) => void;
   onUpdateStatus: (task: TaskRecord, status: TaskStatus) => void;
@@ -53,6 +54,7 @@ export function TasksListCards({
   onToggleSelectAll,
   onView,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onUpdateStatus,
@@ -125,6 +127,7 @@ export function TasksListCards({
               onToggleSelected={onToggleSelected}
               onView={onView}
               onEdit={onEdit}
+              onCopy={onCopy}
               onDelete={onDelete}
               onRestore={onRestore}
               onUpdateStatus={onUpdateStatus}

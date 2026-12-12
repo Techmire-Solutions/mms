@@ -42,6 +42,7 @@ export default function WorkshopsPage(): React.JSX.Element {
   const [activeTab, setActiveTab] = useState<Tier>("work");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<WorkshopEvent | null>(null);
+  const [copyDraft, setCopyDraft] = useState<Partial<WorkshopEvent> | null>(null);
   const [formSession, setFormSession] = useState(0);
   const [search, setSearch] = useState("");
   const [viewingDeleted, setViewingDeleted] = useDirectoryTrashState();
@@ -73,6 +74,7 @@ export default function WorkshopsPage(): React.JSX.Element {
 
   const openCreate = () => {
     if (!canWrite || viewingDeleted) return;
+    setCopyDraft(null);
     setEditing(null);
     setFormSession((n) => n + 1);
     setFormOpen(true);
@@ -215,7 +217,18 @@ export default function WorkshopsPage(): React.JSX.Element {
                   clearSelection();
                 }}
                 onEdit={(workshop) => {
+                  setCopyDraft(null);
                   setEditing(workshop);
+                  setFormSession((n) => n + 1);
+                  setFormOpen(true);
+                }}
+                onCopy={(workshop) => {
+                  setEditing(null);
+                  setCopyDraft({
+                    ...workshop,
+                    id: undefined,
+                    status: "draft",
+                  });
                   setFormSession((n) => n + 1);
                   setFormOpen(true);
                 }}
@@ -234,8 +247,12 @@ export default function WorkshopsPage(): React.JSX.Element {
       <WorkshopFormModal
         key={formSession}
         open={formOpen}
-        onClose={() => setFormOpen(false)}
+        onClose={() => {
+          setFormOpen(false);
+          setCopyDraft(null);
+        }}
         initialData={editing}
+        copyDraft={copyDraft}
         defaults={preferences ?? null}
         onSave={handleSave}
       />

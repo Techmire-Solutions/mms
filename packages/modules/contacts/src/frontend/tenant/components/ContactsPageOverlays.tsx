@@ -21,6 +21,7 @@ export interface ContactsPageOverlaysProps {
   canDelete: boolean;
   showForm: boolean;
   editContact: Contact | null;
+  copyDraft?: Partial<Contact> | null;
   defaultCountry: string;
   defaultCity: string;
   defaultProvince: string;
@@ -78,6 +79,7 @@ export function ContactsPageOverlays({
   canDelete,
   showForm,
   editContact,
+  copyDraft,
   defaultCountry,
   defaultCity,
   defaultProvince,
@@ -128,6 +130,7 @@ export function ContactsPageOverlays({
             <ContactForm
               open={showForm}
               contact={editContact ?? undefined}
+              initialDraft={copyDraft ?? undefined}
               defaultCountry={defaultCountry}
               defaultCity={defaultCity}
               defaultProvince={defaultProvince}

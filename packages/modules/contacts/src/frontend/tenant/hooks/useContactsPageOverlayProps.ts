@@ -83,12 +83,14 @@ export function useContactsPageOverlayProps({
     canDelete,
     showForm: overlay.showForm,
     editContact: overlay.editContact,
+    copyDraft: overlay.copyDraft,
     defaultCountry,
     defaultCity,
     defaultProvince,
     onCloseForm: () => {
       overlay.setShowForm(false);
       overlay.setEditContact(null);
+      overlay.setCopyDraft(null);
     },
     onSave: actions.handleSave,
     showDuplicates: overlay.showDuplicates,

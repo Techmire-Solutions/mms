@@ -10,17 +10,22 @@ export { EMPTY_CLASS } from "./classDetailDraftDefaults";
 export interface UseClassDetailDraftOptions {
   open: boolean;
   sessionClass: Class | null;
+  initialDraft?: Partial<Class> | null;
   allFaculty: FacultyMember[];
 }
 
 export function useClassDetailDraft({
   open,
   sessionClass,
+  initialDraft = null,
   allFaculty,
 }: UseClassDetailDraftOptions) {
-  const [classDraft, setClassDraft] = useState<Class>(() =>
-    sessionClass ? { ...sessionClass } : { ...EMPTY_CLASS, id: crypto.randomUUID() },
-  );
+  const buildSeed = () =>
+    sessionClass
+      ? { ...sessionClass }
+      : { ...EMPTY_CLASS, ...(initialDraft ?? {}), id: crypto.randomUUID() };
+
+  const [classDraft, setClassDraft] = useState<Class>(buildSeed);
 
   // Re-seed only when the modal opens or the edited class identity changes. A parent refetch
   // returns a new object with the same id; that must not wipe the in-progress draft.
@@ -30,9 +35,7 @@ export function useClassDetailDraft({
   if (prevSeed.open !== open || prevSeed.id !== (sessionClass?.id ?? null)) {
     setPrevSeed({ open, id: sessionClass?.id ?? null });
     if (open) {
-      setClassDraft(
-        sessionClass ? { ...sessionClass } : { ...EMPTY_CLASS, id: crypto.randomUUID() },
-      );
+      setClassDraft(buildSeed());
     }
   }
 

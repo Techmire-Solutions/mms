@@ -18,6 +18,7 @@ export interface FacultyListRowActionsProps {
   hideMessagingItems?: boolean;
   triggerClassName?: string;
   onEdit: (faculty: Faculty) => void;
+  onCopy?: (faculty: Faculty) => void;
   onRequestDelete: (id: string) => void;
   onView: (faculty: Faculty) => void;
   onRestore?: (id: string) => void;
@@ -43,6 +44,7 @@ export function FacultyListRowActions(props: FacultyListRowActionsProps): React.
     hideMessagingItems = false,
     triggerClassName,
     onEdit,
+    onCopy,
     onRequestDelete,
     onView,
     onRestore,
@@ -64,6 +66,7 @@ export function FacultyListRowActions(props: FacultyListRowActionsProps): React.
       })}
       viewLabel={t("faculty.list.viewDetails")}
       editLabel={t("common.edit")}
+      copyLabel={t("common.copy")}
       deleteLabel={t("common.delete")}
       restoreLabel={t("faculty.restore")}
       archived={showDeleted}
@@ -71,6 +74,7 @@ export function FacultyListRowActions(props: FacultyListRowActionsProps): React.
       canDelete={canDelete}
       onView={onView ? () => onView(effectiveFaculty) : undefined}
       onEdit={() => onEdit(effectiveFaculty)}
+      onCopy={onCopy ? () => onCopy(effectiveFaculty) : undefined}
       onDelete={() => onRequestDelete(effectiveId)}
       onRestore={onRestore ? () => onRestore(effectiveId) : undefined}
       hideViewItem={hideViewItem}

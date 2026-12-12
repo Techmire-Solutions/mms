@@ -50,7 +50,10 @@ export default function Obligations() {
           canExport={c.canWrite}
           isExporting={isExporting}
           showDeleted={c.showDeleted}
-          onCreate={() => c.setShowForm(true)}
+          onCreate={() => {
+            c.setCopyCollectionDraft(null);
+            c.setShowForm(true);
+          }}
           onImport={() => setImportOpen(true)}
           onExport={handleExport}
         />
@@ -94,8 +97,12 @@ export default function Obligations() {
                   showDeleted={c.showDeleted}
                   canWriteMessaging={c.canWriteMessaging}
                   columnLayout={c.columnLayout}
-                  onAddNew={() => c.setShowForm(true)}
+                  onAddNew={() => {
+                    c.setCopyCollectionDraft(null);
+                    c.setShowForm(true);
+                  }}
                   onView={c.setViewCollection}
+                  onCopy={c.handleCopyCollection}
                   onFilteredCountChange={c.setFilteredCount}
                   onToggleShowDeleted={() => c.setShowDeleted((prev: any) => !prev)}
                   onDelete={c.handleDelete}
@@ -155,6 +162,7 @@ export default function Obligations() {
 
       <ObligationsModalLayer
         showForm={c.showForm}
+        initialDraft={c.copyCollectionDraft}
         canWrite={c.canWrite}
         showDeleted={c.showDeleted}
         canDelete={c.canDelete}
@@ -190,7 +198,10 @@ export default function Obligations() {
             : undefined
         }
         onRestore={c.handleRestore}
-        onCloseForm={() => c.setShowForm(false)}
+        onCloseForm={() => {
+          c.setShowForm(false);
+          c.setCopyCollectionDraft(null);
+        }}
         onCloseDetail={() => c.setViewCollection(null)}
         onCloseComposer={c.closeComposer}
       />

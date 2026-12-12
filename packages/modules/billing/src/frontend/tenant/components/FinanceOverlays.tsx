@@ -61,8 +61,12 @@ export function FinanceOverlays({
           {c.creatingInvoice && c.canWrite && !c.showDeleted && (
             <InvoiceForm
               open={c.creatingInvoice}
+              initialDraft={c.copyInvoiceDraft}
               saving={c.createInvoice.isPending}
-              onClose={() => c.setCreatingInvoice(false)}
+              onClose={() => {
+                c.setCreatingInvoice(false);
+                c.setCopyInvoiceDraft(null);
+              }}
               onSave={c.handleCreateInvoice}
             />
           )}

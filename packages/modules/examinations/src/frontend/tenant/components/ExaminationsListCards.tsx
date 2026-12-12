@@ -42,6 +42,7 @@ function ExaminationCard({
     canTrashRows,
     statusConfig,
     onEdit,
+    onCopy,
     onToggleSelectedExam,
     onTrashAction,
   } = props;
@@ -126,6 +127,7 @@ function ExaminationCard({
           showDeleted={showDeleted}
           triggerClassName={ENTITY_CARD_OVERFLOW_TRIGGER_CLASS}
           onEdit={onEdit}
+          onCopy={onCopy}
           onTrashAction={onTrashAction}
         />
       }

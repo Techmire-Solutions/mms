@@ -33,6 +33,7 @@ export interface ObligationCollectionListContentProps {
   onColumnResize?: (key: string, width: number) => void;
   onAddNew: () => void;
   onView: (collection: ObligationCollection) => void;
+  onCopy?: (collection: ObligationCollection) => void;
   onPrint: (collection: ObligationCollection) => void;
   onToggleSelectAll: (checked: boolean) => void;
   onToggleSelectedCollection: (id: string, checked: boolean) => void;

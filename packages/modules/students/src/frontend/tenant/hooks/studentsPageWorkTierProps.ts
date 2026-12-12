@@ -48,6 +48,7 @@ export type StudentsWorkTierSource = {
   clearSelection: WorkTierProps["onClearSelection"];
   setListPage: WorkTierProps["onPageChange"];
   openEditForm: WorkTierProps["onEdit"];
+  openCopyForm?: WorkTierProps["onCopy"];
   handleRestore: WorkTierProps["onRestore"];
   handleBulkStatusChange: WorkTierProps["onBulkStatusChange"];
   handleBulkEnroll?: WorkTierProps["onBulkEnroll"];
@@ -106,6 +107,7 @@ export function buildStudentsWorkTierProps(source: StudentsWorkTierSource): Stud
     },
     onPageChange: source.setListPage,
     onEdit: source.openEditForm,
+    onCopy: source.openCopyForm,
     onRestore: source.handleRestore,
     onBulkStatusChange: source.handleBulkStatusChange,
     onBulkEnroll: source.handleBulkEnroll,

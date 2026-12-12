@@ -24,6 +24,7 @@ interface DistributionsRowActionsProps {
   canDeleteRows: boolean;
   triggerClassName?: string;
   onMessage?: (channel: "whatsapp" | "sms", distribution: Distribution) => void;
+  onCopy?: (distribution: Distribution) => void;
   onChangeStatus: (id: string, status: DistributionStatus) => void;
   onTrashAction: (id: string) => void;
 }
@@ -45,6 +46,7 @@ export function DistributionsRowActions({
   canDeleteRows,
   triggerClassName,
   onMessage,
+  onCopy,
   onChangeStatus,
   onTrashAction,
 }: DistributionsRowActionsProps): React.JSX.Element {
@@ -61,6 +63,7 @@ export function DistributionsRowActions({
   return (
     <ModuleRowActionsMenu
       triggerLabel={t("common.actionsFor", { name: distribution.recipientName || distribution.id })}
+      copyLabel={t("common.copy")}
       deleteLabel={t("common.delete")}
       restoreLabel={t("hasanat.trash.restore")}
       archived={showDeleted}
@@ -68,6 +71,7 @@ export function DistributionsRowActions({
       canDelete={canDelete && (showDeleted ? canRestoreRows : canDeleteRows)}
       onView={undefined}
       onEdit={undefined}
+      onCopy={onCopy ? () => onCopy(distribution) : undefined}
       onDelete={() => onTrashAction(distribution.id)}
       onRestore={showDeleted ? () => onTrashAction(distribution.id) : undefined}
       hideViewItem

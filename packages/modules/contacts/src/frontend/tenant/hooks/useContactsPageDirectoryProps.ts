@@ -28,7 +28,10 @@ export function useContactsPageDirectoryProps({
   directory: Directory;
   overlay: Pick<Overlay, "setViewContact">;
   messaging: Pick<Messaging, "canWriteMessaging" | "handleWhatsApp" | "handleSms" | "handleEmail">;
-  actions: Pick<Actions, "handleEdit" | "handleDelete" | "handleRestore" | "handlePermanentDelete">;
+  actions: Pick<
+    Actions,
+    "handleEdit" | "handleCopy" | "handleDelete" | "handleRestore" | "handlePermanentDelete"
+  >;
   viewingDeleted: boolean;
   canWrite: boolean;
   canDelete: boolean;
@@ -80,6 +83,7 @@ export function useContactsPageDirectoryProps({
       onSelectAll: handleSelectAll,
       onView: overlay.setViewContact,
       onEdit: actions.handleEdit,
+      onCopy: actions.handleCopy,
       onDelete: actions.handleDelete,
       onRestore: actions.handleRestore,
       onPermanentDelete: actions.handlePermanentDelete,
@@ -99,6 +103,7 @@ export function useContactsPageDirectoryProps({
       handleSelectAll,
       overlay.setViewContact,
       actions.handleEdit,
+      actions.handleCopy,
       actions.handleDelete,
       actions.handleRestore,
       actions.handlePermanentDelete,
@@ -122,6 +127,7 @@ export function useContactsPageDirectoryProps({
       onSelectAll: handleSelectAll,
       onView: overlay.setViewContact,
       onEdit: actions.handleEdit,
+      onCopy: actions.handleCopy,
       onDelete: actions.handleDelete,
       onRestore: actions.handleRestore,
       onPermanentDelete: actions.handlePermanentDelete,
@@ -145,6 +151,7 @@ export function useContactsPageDirectoryProps({
       handleSelectAll,
       overlay.setViewContact,
       actions.handleEdit,
+      actions.handleCopy,
       actions.handleDelete,
       actions.handleRestore,
       actions.handlePermanentDelete,

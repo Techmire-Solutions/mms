@@ -48,6 +48,7 @@ export function StudentsWorkTier({
   onRetry,
   onPageChange,
   onEdit,
+  onCopy,
   onRestore,
   onBulkStatusChange,
   onBulkEnroll,
@@ -173,6 +174,7 @@ export function StudentsWorkTier({
           sortDir={sortDir}
           onServerSort={onServerSort}
           onEdit={onEdit}
+          onCopy={onCopy}
           onRestore={onRestore}
           onViewStudent={workOverlays.setViewStudent}
           openComposer={workOverlays.openComposer}

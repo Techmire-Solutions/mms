@@ -93,6 +93,7 @@ export function buildStudentsWorkSource(
     clearSelection: directory.clearSelection,
     setListPage: directory.setListPage,
     openEditForm: formState.openEditForm,
+    openCopyForm: formState.openCopyForm,
     handleRestore: workActions.handleRestore,
     handleBulkStatusChange: workActions.handleBulkStatusChange,
     handleBulkEnroll: async (payload: StudentsBulkEnrollPlacement) => {

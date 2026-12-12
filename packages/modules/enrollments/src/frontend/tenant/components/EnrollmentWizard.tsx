@@ -26,6 +26,12 @@ import { EnrollmentWizardFooter } from "./EnrollmentWizardFooter";
 import { enrollmentWizardSteps } from "../lib/enrollmentWizardSteps";
 import { canProceedEnrollmentStep } from "../lib/enrollmentWizardCanProceed";
 export interface EnrollmentWizardProps {
+  initialDraft?: {
+    sessionId?: string;
+    classId?: string;
+    sectionId?: string;
+    notes?: string;
+  } | null;
   onComplete: (enrollment: EnrollmentInsert) => void | Promise<void>;
   onCancel: () => void;
   /** Reports draft presence so the hosting FormModal can guard an accidental close. */
@@ -34,6 +40,7 @@ export interface EnrollmentWizardProps {
 }
 
 export const EnrollmentWizard = function EnrollmentWizard({
+  initialDraft = null,
   onComplete,
   onCancel,
   onDirtyChange,
@@ -53,7 +60,28 @@ export const EnrollmentWizard = function EnrollmentWizard({
     setFeeResult(null);
   };
   const [feeResult, setFeeResult] = useState<CalculatedFee | null>(null);
-  const [notes, setNotes] = useState<string>("");
+  const [notes, setNotes] = useState<string>(() => initialDraft?.notes ?? "");
+  const [seededFromCopy, setSeededFromCopy] = useState(false);
+
+  if (initialDraft && !seededFromCopy && sessions.length > 0) {
+    setSeededFromCopy(true);
+    const matchedSession = initialDraft.sessionId
+      ? (sessions.find((s: Session) => s.id === initialDraft.sessionId) ?? null)
+      : null;
+    if (matchedSession) {
+      setSession(matchedSession);
+      const matchedClass = initialDraft.classId
+        ? (matchedSession.classes?.find((c: Class) => c.id === initialDraft.classId) ?? null)
+        : null;
+      if (matchedClass) {
+        setClassInfoState(matchedClass);
+        setPlacement({
+          sectionId: initialDraft.sectionId || defaultSectionId(matchedClass),
+          rollNo: "",
+        });
+      }
+    }
+  }
   const [attempted, setAttempted] = useState(false);
   const [done, setDone] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);

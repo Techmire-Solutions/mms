@@ -10,12 +10,14 @@ export interface SessionsWorkColumnLayout {
 export interface SessionsWorkViewProps {
   sessions: Session[];
   showDeleted: boolean;
+  canWrite?: boolean;
   canDelete: boolean;
   statusConfig: Record<string, StatusBadgeConfigItem>;
   typeConfig: Record<string, StatusBadgeConfigItem>;
   isColumnVisible: (key: string) => boolean;
   columnRegistry: ModuleColumnRegistryEntry[];
   onOpenDetail: (session: Session) => void;
+  onCopy?: (session: Session) => void;
   onRequestDelete: (id: string) => void;
   onRestore: (id: string) => void;
 }

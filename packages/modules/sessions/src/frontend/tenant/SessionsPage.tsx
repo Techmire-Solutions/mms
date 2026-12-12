@@ -118,6 +118,7 @@ export default function Sessions(): React.JSX.Element {
               onRetry={() => void c.refetch()}
               onCreateSession={c.openCreateForm}
               onOpenDetail={c.setDetailSession}
+              onCopy={c.openCopyForm}
               onSort={c.handleSort}
               onToggleSelectAll={c.toggleSelectAll}
               onToggleSelectedSession={c.toggleSelected}
@@ -145,6 +146,7 @@ export default function Sessions(): React.JSX.Element {
         <SessionsDialogLayer
           showForm={c.showForm}
           editSession={c.editSession}
+          copySession={c.copySession}
           detailSession={c.detailSession}
           canDelete={c.canDelete}
           pendingDeleteId={c.pendingDeleteId}

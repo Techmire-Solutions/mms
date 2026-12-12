@@ -32,18 +32,23 @@ import type { QuestionFormDraft, QuestionFormProps } from "../lib/questionFormTy
 
 type QuestionFormValues = QuestionFormDraft & { id: string };
 
-function buildQuestionValues(question: Question | null, language: string): QuestionFormValues {
+function buildQuestionValues(
+  question: Question | null,
+  language: string,
+  initialDraft?: Partial<Question> | null,
+): QuestionFormValues {
+  const seed = question ?? initialDraft ?? null;
   const defaultLang = normalizeAppLanguage(language);
   return {
     id: question?.id ?? `q${crypto.randomUUID()}`,
-    categoryIds: question?.categoryIds ?? [],
-    type: question?.type ?? "mcq",
-    difficulty: (question?.difficulty as QuestionDifficulty) ?? "easy",
-    questionLanguage: (question?.questionLanguage as AppLanguageCode) ?? defaultLang,
-    text: question?.text ?? "",
-    options: question?.options ? [...question.options] : ["", "", "", ""],
-    answer: question?.answer ?? "",
-    sourceCitations: question?.sourceCitations ? [...question.sourceCitations] : [],
+    categoryIds: seed?.categoryIds ?? [],
+    type: seed?.type ?? "mcq",
+    difficulty: (seed?.difficulty as QuestionDifficulty) ?? "easy",
+    questionLanguage: (seed?.questionLanguage as AppLanguageCode) ?? defaultLang,
+    text: seed?.text ?? "",
+    options: seed?.options ? [...seed.options] : ["", "", "", ""],
+    answer: seed?.answer ?? "",
+    sourceCitations: seed?.sourceCitations ? [...seed.sourceCitations] : [],
     version: question?.version,
   } as QuestionFormValues;
 }
@@ -51,6 +56,7 @@ function buildQuestionValues(question: Question | null, language: string): Quest
 export function QuestionForm({
   open,
   question,
+  initialDraft = null,
   questions,
   onClose,
   onSave,
@@ -70,7 +76,7 @@ export function QuestionForm({
     [t],
   );
 
-  const [defaultValues] = useState(() => buildQuestionValues(question, language));
+  const [defaultValues] = useState(() => buildQuestionValues(question, language, initialDraft));
   const { setValue, setError, clearErrors, handleSubmit, reset, control, formState } =
     useForm<QuestionFormValues>({
       resolver,
@@ -90,17 +96,21 @@ export function QuestionForm({
   // Banner cleanup is a render adjustment (React's adjust-state pattern): when the
   // form target changes, the previous server error no longer applies. Keeping it
   // out of effects avoids a cascading setState-in-effect render.
-  const [lastResetTarget, setLastResetTarget] = useState({ open, question });
-  if (lastResetTarget.open !== open || lastResetTarget.question !== question) {
-    setLastResetTarget({ open, question });
+  const [lastResetTarget, setLastResetTarget] = useState({ open, question, initialDraft });
+  if (
+    lastResetTarget.open !== open ||
+    lastResetTarget.question !== question ||
+    lastResetTarget.initialDraft !== initialDraft
+  ) {
+    setLastResetTarget({ open, question, initialDraft });
     setServerError(null);
   }
 
   // Re-sync the draft when editing another question record or reopening.
   useEffect(() => {
     if (!open) return;
-    reset(buildQuestionValues(question, languageRef.current));
-  }, [open, question, reset]);
+    reset(buildQuestionValues(question, languageRef.current, initialDraft));
+  }, [open, question, initialDraft, reset]);
 
   // `useWatch` subscribes through useSyncExternalStore (React-Compiler-safe)
   // where `watch()` would recreate the values object on every render.

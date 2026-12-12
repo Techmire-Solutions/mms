@@ -35,6 +35,7 @@ export function EnrollmentsListDesktopTable(
     getColumnWidth,
     onColumnResize,
     onView,
+    onCopy,
     onCancel,
     onDelete,
     onRestore,
@@ -192,6 +193,7 @@ export function EnrollmentsListDesktopTable(
             showDeleted={showDeleted}
             triggerClassName={MODULE_ROW_ACTIONS_TRIGGER_CLASS}
             onView={onView}
+            onCopy={onCopy}
             onCancel={onCancel}
             onDelete={onDelete}
             onRestore={onRestore}

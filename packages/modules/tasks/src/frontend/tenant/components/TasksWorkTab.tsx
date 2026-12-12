@@ -40,6 +40,7 @@ export interface TasksWorkTabProps {
   onToggleTrash?: (next: boolean) => void;
   onAddNew: () => void;
   onEdit: (task: TaskRecord) => void;
+  onCopy?: (task: TaskRecord) => void;
   onDelete: (id: string) => void;
   onRestore?: (id: string) => void;
   onUpdateStatus: (task: TaskRecord, status: TaskStatus) => void;
@@ -67,6 +68,7 @@ export function TasksWorkTab({
   onToggleTrash,
   onAddNew,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onUpdateStatus,
@@ -238,6 +240,7 @@ export function TasksWorkTab({
         onToggleSelectAll={onToggleSelectAll}
         onView={(task) => setViewingTaskId(task.id)}
         onEdit={onEdit}
+        onCopy={onCopy}
         onDelete={onDelete}
         onRestore={onRestore}
         onUpdateStatus={onUpdateStatus}

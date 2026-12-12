@@ -97,9 +97,23 @@ export function WakalaTypeManager(props: WakalaTypeManagerProps) {
               distributionTypeConfig={distributionTypeConfig}
               t={t}
               onEdit={() => setModal({ mode: "edit", data: { ...wakalaType } })}
+              onCopy={() =>
+                setModal({
+                  mode: "add",
+                  data: { ...wakalaType, id: undefined },
+                  copySourceId: wakalaType.id,
+                } as any)
+              }
               onDelete={() => setDeleteWakalaTargetId(wakalaType.id)}
               onEditDistribution={(distribution: any) =>
                 setModal({ mode: "edit-dist", distMode: "edit", data: { ...distribution } })
+              }
+              onCopyDistribution={(distribution: any) =>
+                setModal({
+                  mode: "add-dist",
+                  distMode: "add",
+                  data: { ...distribution, id: undefined },
+                })
               }
               onDeleteDistribution={(distributionId: any) => setDeleteDistTargetId(distributionId)}
               onAddDistribution={() =>
@@ -128,9 +142,14 @@ export function WakalaTypeManager(props: WakalaTypeManagerProps) {
           }
           initial={modal.data}
           initialDistributions={
-            modal.mode === "edit" && typeof modal.data.id === "string"
-              ? getDistributions(modal.data.id).map((distribution: any) => ({
-                  id: distribution.id,
+            (modal.mode === "edit" && typeof modal.data.id === "string") ||
+            typeof (modal as { copySourceId?: string }).copySourceId === "string"
+              ? getDistributions(
+                  modal.mode === "edit"
+                    ? (modal.data.id as string)
+                    : ((modal as { copySourceId?: string }).copySourceId as string),
+                ).map((distribution: any) => ({
+                  id: modal.mode === "edit" ? distribution.id : crypto.randomUUID(),
                   name: distribution.name,
                   percentage: distribution.percentage,
                   type: distribution.type as "Income" | "Liability",

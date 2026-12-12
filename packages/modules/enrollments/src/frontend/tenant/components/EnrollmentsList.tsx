@@ -40,6 +40,7 @@ export interface EnrollmentListProps {
   onClearFilters: () => void;
   onPageChange: (page: number) => void;
   onView: (enrollment: Enrollment) => void;
+  onCopy?: (enrollment: Enrollment) => void;
   onCancel: (id: string) => void;
   onDelete?: (id: string) => void;
   onRestore?: (id: string) => void;
@@ -76,6 +77,7 @@ export function EnrollmentsList({
   onClearFilters,
   onPageChange,
   onView,
+  onCopy,
   onCancel,
   onDelete,
   onRestore,
@@ -143,6 +145,7 @@ export function EnrollmentsList({
         onColumnResize={onColumnResize}
         onPageChange={onPageChange}
         onView={onView}
+        onCopy={onCopy}
         onCancel={onCancel}
         onDelete={onDelete}
         onRestore={onRestore}

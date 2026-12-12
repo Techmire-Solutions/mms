@@ -30,6 +30,7 @@ interface QuestionBankWorkTierProps {
   onUpdateQuestions: (questions: QuestionBankQuestion[]) => void | Promise<void>;
   onQuestionModalOpenChange: (open: boolean) => void;
   onEditQuestionChange: (question: QuestionBankQuestion | null) => void;
+  onCopyQuestionChange?: (question: Partial<QuestionBankQuestion> | null) => void;
   onDelete: (id: string) => Promise<void>;
   onRestore: (id: string) => Promise<void>;
   onBulkDelete: (ids: string[]) => Promise<void>;
@@ -60,6 +61,7 @@ export function QuestionBankWorkTier({
   onUpdateQuestions,
   onQuestionModalOpenChange,
   onEditQuestionChange,
+  onCopyQuestionChange,
   onDelete,
   onRestore,
   onBulkDelete,
@@ -100,6 +102,7 @@ export function QuestionBankWorkTier({
           editQuestion={editQuestion}
           onModalOpenChange={onQuestionModalOpenChange}
           onEditQuestionChange={onEditQuestionChange}
+          onCopyQuestionChange={onCopyQuestionChange}
           hideToolbarAdd
           canWrite={canWrite}
           canDelete={canDelete}

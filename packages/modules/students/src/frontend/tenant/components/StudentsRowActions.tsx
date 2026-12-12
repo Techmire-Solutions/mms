@@ -18,6 +18,7 @@ export interface StudentsRowActionsProps {
   iconClassName: string;
   onViewStudent: (student: Student) => void;
   onEdit: (student: Student) => void;
+  onCopy?: (student: Student) => void;
   onDelete: (id: string, deletionReason?: string) => void;
   onRestore?: (id: string) => void;
   onOpenComposer?: (
@@ -43,6 +44,7 @@ export function StudentsRowActions({
   iconClassName,
   onViewStudent,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onOpenComposer,
@@ -54,6 +56,7 @@ export function StudentsRowActions({
       triggerLabel={t("common.actionsFor", { name: student.name ?? studentId })}
       viewLabel={t("students.list.viewProfile")}
       editLabel={t("students.list.editStudent")}
+      copyLabel={t("common.copy")}
       deleteLabel={t("students.list.remove")}
       restoreLabel={t("students.restore")}
       archived={viewingDeleted}
@@ -61,6 +64,7 @@ export function StudentsRowActions({
       canDelete={canDelete}
       onView={() => onViewStudent(student)}
       onEdit={() => onEdit(student)}
+      onCopy={onCopy ? () => onCopy(student) : undefined}
       onDelete={() => onDelete(studentId)}
       onRestore={onRestore ? () => onRestore(studentId) : undefined}
       hideViewItem={hideViewItem}

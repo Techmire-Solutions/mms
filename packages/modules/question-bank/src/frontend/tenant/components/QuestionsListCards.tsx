@@ -28,6 +28,7 @@ export interface QuestionsListCardsProps {
   isColumnVisible: (key: string) => boolean;
   onToggleSelectAll: (checked: boolean) => void;
   onEditQuestion: (question: Question) => void;
+  onCopyQuestion?: (question: Question) => void;
   onTrashAction: (id: string) => void;
   onToggleSelected: (id: string, checked: boolean) => void;
   onRowClick?: (id: string) => void;
@@ -50,6 +51,7 @@ export function QuestionsListCards({
   isColumnVisible,
   onToggleSelectAll,
   onEditQuestion,
+  onCopyQuestion,
   onTrashAction,
   onToggleSelected,
   onRowClick,
@@ -89,6 +91,7 @@ export function QuestionsListCards({
           showSourceCitation={showSourceCitation}
           isColumnVisible={isColumnVisible}
           onEditQuestion={onEditQuestion}
+          onCopyQuestion={onCopyQuestion}
           onTrashAction={onTrashAction}
           onToggleSelected={onToggleSelected}
           onRowClick={onRowClick}

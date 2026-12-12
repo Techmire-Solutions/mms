@@ -35,6 +35,7 @@ export interface WorkshopsWorkTabProps {
   onClearSelection: () => void;
   onToggleTrash: (next: boolean) => void;
   onEdit: (workshop: WorkshopEvent) => void;
+  onCopy?: (workshop: WorkshopEvent) => void;
   onDelete: (ids: string[]) => void;
   onRestore: (id: string) => void;
   /** Publish / unpublish / complete / cancel; resolves true when the transition committed. */
@@ -58,6 +59,7 @@ export function WorkshopsWorkTab({
   onClearSelection,
   onToggleTrash,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onTransition,
@@ -144,6 +146,7 @@ export function WorkshopsWorkTab({
           onToggleSelectAll={onToggleSelectAll}
           onView={setViewing}
           onEdit={onEdit}
+          onCopy={onCopy}
           onDelete={(id) => onDelete([id])}
           onRestore={onRestore}
           onTransition={onTransition}

@@ -127,6 +127,7 @@ export function QuestionBankListContent({
           getColumnWidth={getColumnWidth}
           onColumnResize={onColumnResize}
           onEditQuestion={openEditQuestion}
+          onCopyQuestion={controller.openCopyQuestion}
           onTrashAction={(id: any) => {
             if (showDeleted) void onRestore?.(id);
             else setPendingTrashId(id);

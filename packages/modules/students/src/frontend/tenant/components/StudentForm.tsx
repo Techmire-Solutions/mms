@@ -12,6 +12,7 @@ import type { Student } from "@mms/contracts";
 
 export interface StudentFormProps {
   student?: Partial<Student> | null;
+  initialDraft?: Partial<Student> | null;
   onClose: () => void;
   onSave: (student: Student) => void | Promise<void>;
   priority?: boolean;
@@ -19,11 +20,12 @@ export interface StudentFormProps {
 
 export const StudentForm = function StudentForm({
   student,
+  initialDraft,
   onClose,
   onSave,
   priority = false,
 }: StudentFormProps): React.JSX.Element {
-  const form = useStudentFormState({ student, onClose, onSave });
+  const form = useStudentFormState({ student, initialDraft, onClose, onSave });
   // The avatar lives on the linked contact, so changing it is a second write
   // this form does not own. Hold the picked URL and commit it only on confirm.
   const [pendingAvatarUrl, setPendingAvatarUrl] = useState<string | null>(null);

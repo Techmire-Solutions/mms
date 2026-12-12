@@ -47,7 +47,7 @@ interface JournalEntryActionsRendererDeps {
   canDelete: boolean;
   showDeleted: boolean;
   setSelected: Dispatch<SetStateAction<JournalEntry | null>>;
-  setModal: Dispatch<SetStateAction<"new" | "edit" | "view" | null>>;
+  setModal: Dispatch<SetStateAction<"new" | "edit" | "copy" | "view" | null>>;
   handlePost: (entry: JournalEntry) => void | Promise<void>;
   requestRowTrash: (id: string) => void;
   handleReverse: (entry: JournalEntry) => void | Promise<void>;
@@ -81,6 +81,10 @@ export function createJournalEntryActionsRenderer(
       onEdit={(journalEntry) => {
         deps.setSelected(journalEntry);
         deps.setModal("edit");
+      }}
+      onCopy={(journalEntry) => {
+        deps.setSelected(journalEntry);
+        deps.setModal("copy");
       }}
       onPost={(journalEntry) => {
         void deps.handlePost(journalEntry);

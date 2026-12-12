@@ -23,6 +23,7 @@ export interface TaskFormModalProps {
   open: boolean;
   onClose: () => void;
   initialData?: TaskRecord | null;
+  copyDraft?: Partial<TaskRecord> | null;
   onSave: (data: TaskInsert) => Promise<void>;
   saving?: boolean;
 }
@@ -31,6 +32,7 @@ export function TaskFormModal({
   open,
   onClose,
   initialData,
+  copyDraft = null,
   onSave,
   saving = false,
 }: TaskFormModalProps): React.JSX.Element {
@@ -58,7 +60,7 @@ export function TaskFormModal({
     handleAddAssignee,
     handleRemoveAssignee,
     handleSubmit,
-  } = useTaskFormController({ open, onClose, initialData, onSave, saving });
+  } = useTaskFormController({ open, onClose, initialData, copyDraft, onSave, saving });
 
   const statusOptions = initialData
     ? [initialData.status, ...taskStatusTransitionsFrom(initialData.status)].filter(

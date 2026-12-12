@@ -4,7 +4,7 @@
  */
 
 import React, { useMemo } from "react";
-import { CalendarDays, Pencil, RotateCcw, Trash2, Users } from "lucide-react";
+import { CalendarDays, Copy, Pencil, RotateCcw, Trash2, Users } from "lucide-react";
 import type { WorkshopEvent, WorkshopStatus } from "@mms/contracts";
 import { WorkBatchTable } from "@mms/fe-core/components/WorkBatchTable";
 import { DataTableRowActions } from "@mms/fe-core/components/data-table";
@@ -38,6 +38,7 @@ export interface WorkshopsDirectoryProps {
   onToggleSelectAll: (checked: boolean, visibleIds: string[]) => void;
   onView: (workshop: WorkshopEvent) => void;
   onEdit: (workshop: WorkshopEvent) => void;
+  onCopy?: (workshop: WorkshopEvent) => void;
   onDelete: (id: string) => void;
   onRestore: (id: string) => void;
   onTransition: (workshop: WorkshopEvent, to: WorkshopStatus, reason?: string) => Promise<boolean>;
@@ -58,6 +59,7 @@ export function WorkshopsDirectory({
   onToggleSelectAll,
   onView,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onTransition: _onTransition,
@@ -92,7 +94,19 @@ export function WorkshopsDirectory({
     }
     return [
       ...(canWrite
-        ? [{ id: "edit", label: t("common.edit"), icon: Pencil, onClick: () => onEdit(workshop) }]
+        ? [
+            { id: "edit", label: t("common.edit"), icon: Pencil, onClick: () => onEdit(workshop) },
+            ...(onCopy
+              ? [
+                  {
+                    id: "copy",
+                    label: t("common.copy"),
+                    icon: Copy,
+                    onClick: () => onCopy(workshop),
+                  },
+                ]
+              : []),
+          ]
         : []),
       ...(canDelete
         ? [

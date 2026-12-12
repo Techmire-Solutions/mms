@@ -124,11 +124,25 @@ export default function Examinations(): React.JSX.Element {
                   onBulkDelete={c.handleBulkDelete}
                   onBulkRestore={c.handleBulkRestore}
                   onNew={() => {
+                    c.setCopyExamDraft(null);
                     c.setEditExam(null);
                     c.setShowExamForm(true);
                   }}
                   onEdit={(exam: any) => {
+                    c.setCopyExamDraft(null);
                     c.setEditExam(exam);
+                    c.setShowExamForm(true);
+                  }}
+                  onCopy={(exam: any) => {
+                    c.setEditExam(null);
+                    c.setCopyExamDraft({
+                      ...exam,
+                      id: undefined,
+                      status: "scheduled",
+                      createdAt: undefined,
+                      updatedAt: undefined,
+                      deletedAt: undefined,
+                    });
                     c.setShowExamForm(true);
                   }}
                   onFilteredCountChange={c.setFilteredCount}
@@ -167,11 +181,13 @@ export default function Examinations(): React.JSX.Element {
         showExamForm={c.showExamForm}
         showMarksModal={c.showMarksModal}
         editExam={c.editExam}
+        copyExamDraft={c.copyExamDraft}
         exams={c.exams}
         examResults={c.examResults}
         onCloseExamForm={() => {
           c.setShowExamForm(false);
           c.setEditExam(null);
+          c.setCopyExamDraft(null);
         }}
         onSaveExam={c.handleSaveExam}
         onCloseMarks={() => c.setShowMarksModal(false)}

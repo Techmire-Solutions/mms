@@ -21,6 +21,7 @@ interface ClassCardProps {
   sessionClass: Class;
   faculty?: FacultyMember[];
   onEdit: (sessionClass: Class) => void;
+  onCopy?: (sessionClass: Class) => void;
   onDelete: (id: string) => void;
   onMessage?: (channel: "sms" | "whatsapp" | "email", sessionClass: Class) => void;
   canWrite: boolean;
@@ -31,6 +32,7 @@ export function ClassCard({
   sessionClass,
   faculty,
   onEdit,
+  onCopy,
   onDelete,
   onMessage,
   canWrite,
@@ -96,8 +98,10 @@ export function ClassCard({
             canWrite
             canDelete
             editLabel={t("common.edit")}
+            copyLabel={t("common.copy")}
             deleteLabel={t("common.delete")}
             onEdit={() => onEdit(sessionClass)}
+            onCopy={onCopy ? () => onCopy(sessionClass) : undefined}
             onDelete={() => onDelete(sessionClass.id)}
             extras={
               <>

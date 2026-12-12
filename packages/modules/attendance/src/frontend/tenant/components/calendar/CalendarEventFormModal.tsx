@@ -22,6 +22,7 @@ export interface CalendarEventFormModalProps {
   open: boolean;
   /** Event being edited; null creates a new one. */
   entry: AcademicCalendarEvent | null;
+  initialDraft?: Partial<AcademicCalendarEvent> | null;
   /** Prefill for a new event (e.g. the day clicked in the month view). */
   initialDate?: string;
   isPending: boolean;
@@ -41,6 +42,7 @@ const EMPTY_SCOPE: CalendarEventScopeValue = {
 export function CalendarEventFormModal({
   open,
   entry,
+  initialDraft = null,
   initialDate = "",
   isPending,
   onClose,
@@ -58,26 +60,29 @@ export function CalendarEventFormModal({
 
   const [prevOpen, setPrevOpen] = useState(open);
   const [prevEntry, setPrevEntry] = useState(entry);
+  const [prevInitialDraft, setPrevInitialDraft] = useState(initialDraft);
 
-  if (prevOpen !== open || prevEntry !== entry) {
+  if (prevOpen !== open || prevEntry !== entry || prevInitialDraft !== initialDraft) {
     setPrevOpen(open);
     setPrevEntry(entry);
+    setPrevInitialDraft(initialDraft);
     if (open) {
-      setTitle(entry?.title ?? "");
-      setKind(entry?.kind ?? "holiday");
-      setStartOn(entry?.startOn ?? initialDate);
-      setEndOn(entry?.endOn ?? initialDate);
+      const seed = entry ?? initialDraft;
+      setTitle(seed?.title ?? "");
+      setKind(seed?.kind ?? "holiday");
+      setStartOn(seed?.startOn ?? initialDate);
+      setEndOn(seed?.endOn ?? initialDate);
       setScope(
-        entry
+        seed && seed.scope
           ? {
-              scope: entry.scope,
-              sessionId: entry.sessionId ?? "",
-              classId: entry.classId ?? "",
-              sectionId: entry.sectionId ?? "",
+              scope: seed.scope,
+              sessionId: seed.sessionId ?? "",
+              classId: seed.classId ?? "",
+              sectionId: seed.sectionId ?? "",
             }
           : EMPTY_SCOPE,
       );
-      setNotes(entry?.notes ?? "");
+      setNotes(seed?.notes ?? "");
       setFieldErrors({});
       setFormError("");
     }

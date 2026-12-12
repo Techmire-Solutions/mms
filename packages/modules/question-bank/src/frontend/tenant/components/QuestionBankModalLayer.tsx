@@ -16,6 +16,7 @@ interface QuestionBankModalLayerProps {
   tests: QuestionBankTest[];
   showQuestionModal: boolean;
   editQuestion: QuestionBankQuestion | null;
+  copyQuestionDraft?: Partial<QuestionBankQuestion> | null;
   onClosePaperBuilder: () => void;
   onPaperBuilderTabChange: (tab: PaperBuilderTab) => void;
   onSaveTest: (test: QuestionBankTest) => Promise<void>;
@@ -33,6 +34,7 @@ export function QuestionBankModalLayer({
   tests,
   showQuestionModal,
   editQuestion,
+  copyQuestionDraft = null,
   onClosePaperBuilder,
   onPaperBuilderTabChange,
   onSaveTest,
@@ -83,6 +85,7 @@ export function QuestionBankModalLayer({
         <QuestionForm
           open={showQuestionModal}
           question={editQuestion}
+          initialDraft={copyQuestionDraft}
           questions={questions}
           onClose={onCloseQuestion}
           onSave={onSaveQuestion}

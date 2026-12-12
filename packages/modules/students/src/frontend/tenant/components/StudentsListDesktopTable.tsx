@@ -33,6 +33,7 @@ export type StudentsListDesktopTableProps = Pick<
   | "onSelectOne"
   | "onViewStudent"
   | "onEdit"
+  | "onCopy"
   | "onDelete"
   | "onRestore"
   | "onOpenComposer"
@@ -59,6 +60,7 @@ export function StudentsListDesktopTable({
   onSelectOne,
   onViewStudent,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onOpenComposer,
@@ -147,6 +149,7 @@ export function StudentsListDesktopTable({
             iconClassName="w-4 h-4"
             onViewStudent={onViewStudent}
             onEdit={onEdit}
+            onCopy={onCopy}
             onDelete={onDelete}
             onRestore={onRestore}
             onOpenComposer={onOpenComposer}

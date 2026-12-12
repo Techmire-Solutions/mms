@@ -8,6 +8,7 @@ import { ExaminationFormFields } from "./ExaminationFormFields";
 export interface ExamFormProps {
   open?: boolean;
   exam: Exam | null;
+  initialDraft?: Partial<Exam> | null;
   onClose: () => void;
   onSave: (exam: Exam) => void | Promise<void>;
 }
@@ -17,10 +18,11 @@ export type ExaminationFormProps = ExamFormProps;
 const ExamForm = function ExamForm({
   open = true,
   exam,
+  initialDraft = null,
   onClose,
   onSave,
 }: ExamFormProps): React.JSX.Element {
-  const form = useExaminationForm({ open, exam, onClose, onSave });
+  const form = useExaminationForm({ open, exam, initialDraft, onClose, onSave });
 
   return (
     <FormModal

@@ -52,6 +52,7 @@ export function useDistributionsList({
     [statusLabels],
   );
   const [showModal, setShowModal] = useState(false);
+  const [copyDraft, setCopyDraft] = useState<Partial<Distribution> | null>(null);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<DistributionStatus[]>([]);
   const [listPage, setListPage] = useState(1);
@@ -70,7 +71,10 @@ export function useDistributionsList({
   const [previousCreateRequestKey, setPreviousCreateRequestKey] = useState(0);
   if (previousCreateRequestKey !== createRequestKey) {
     setPreviousCreateRequestKey(createRequestKey);
-    if (createRequestKey > 0 && canWrite && !showDeleted) setShowModal(true);
+    if (createRequestKey > 0 && canWrite && !showDeleted) {
+      setCopyDraft(null);
+      setShowModal(true);
+    }
   }
 
   const pageQuery = useHasanatContractList({
@@ -119,6 +123,8 @@ export function useDistributionsList({
     statusConfig,
     showModal,
     setShowModal,
+    copyDraft,
+    setCopyDraft,
     search,
     setSearch,
     filterStatus,

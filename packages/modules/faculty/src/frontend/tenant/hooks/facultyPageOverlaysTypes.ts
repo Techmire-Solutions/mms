@@ -5,6 +5,7 @@ import type { FacultyDeleteTarget, useFacultyPageOverlayState } from "./useFacul
 export type FacultyPageOverlaysProps = {
   showForm: boolean;
   editFaculty?: Faculty | null;
+  copyFacultyDraft?: Partial<Faculty> | null;
   onCloseForm: () => void;
   onSave: (faculty: Faculty) => void | Promise<void>;
   viewFaculty?: Faculty | null;

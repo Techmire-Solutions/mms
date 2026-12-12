@@ -44,6 +44,7 @@ const EMPTY: ObligationCollectionFormState = {
 };
 
 export interface ObligationCollectionFormProps {
+  initialDraft?: Partial<ObligationCollection> | null;
   onClose: () => void;
   onSave: (collection: ObligationCollection) => void | Promise<void>;
   obligationTypes: ObligationType[];
@@ -58,6 +59,7 @@ export interface ObligationCollectionFormProps {
 }
 
 export function ObligationCollectionForm({
+  initialDraft = null,
   onClose,
   onSave,
   obligationTypes,
@@ -74,11 +76,24 @@ export function ObligationCollectionForm({
   const { user: authUser } = useAuth();
   const { settings } = useObligationsSettings();
   const autoGenerate = settings.autoGenerateReceipt !== false;
-  const [form, setForm] = useState<ObligationCollectionFormState>({
+  const [form, setForm] = useState<ObligationCollectionFormState>(() => ({
     ...EMPTY,
+    ...(initialDraft
+      ? {
+          received_date: initialDraft.received_date || EMPTY.received_date,
+          sender_id: initialDraft.sender_id ?? "",
+          reference_id: initialDraft.reference_id ?? "",
+          amount: initialDraft.amount != null ? String(initialDraft.amount) : "",
+          currency_id: initialDraft.currency_id ?? EMPTY.currency_id,
+          payment_mode: initialDraft.payment_mode ?? EMPTY.payment_mode,
+          debit_account_id: initialDraft.debit_account_id ?? "",
+          obligation_type_id: initialDraft.obligation_type_id ?? "",
+          mujtahid_representative_id: initialDraft.mujtahid_representative_id ?? "",
+        }
+      : {}),
     receipt_no: "",
     received_by: authUser?.id || "",
-  });
+  }));
   const [errors, setErrors] = useState<
     Partial<Record<keyof ObligationCollectionFormState, AppTranslationKey>>
   >({});

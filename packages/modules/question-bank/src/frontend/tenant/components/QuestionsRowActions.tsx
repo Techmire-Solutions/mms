@@ -13,6 +13,7 @@ export interface QuestionsRowActionsProps {
   hideViewItem?: boolean;
   triggerClassName?: string;
   onEditQuestion: (question: Question) => void;
+  onCopyQuestion?: (question: Question) => void;
   onTrashAction: (id: string) => void;
 }
 
@@ -30,6 +31,7 @@ export function QuestionsRowActions({
   hideViewItem = false,
   triggerClassName,
   onEditQuestion,
+  onCopyQuestion,
   onTrashAction,
 }: QuestionsRowActionsProps): JSX.Element {
   const { t } = useTranslation();
@@ -38,6 +40,7 @@ export function QuestionsRowActions({
     <ModuleRowActionsMenu
       triggerLabel={t("common.actionsFor", { name: question.text })}
       editLabel={t("questionBank.editQuestion")}
+      copyLabel={t("common.copy")}
       deleteLabel={t("common.delete")}
       restoreLabel={t("questionBank.trash.restore")}
       archived={showDeleted}
@@ -45,6 +48,9 @@ export function QuestionsRowActions({
       canDelete={canDelete && canTrashRows}
       onView={undefined}
       onEdit={canWrite && !showDeleted ? () => onEditQuestion(question) : undefined}
+      onCopy={
+        canWrite && !showDeleted && onCopyQuestion ? () => onCopyQuestion(question) : undefined
+      }
       onDelete={() => onTrashAction(question.id)}
       onRestore={showDeleted && canTrashRows ? () => onTrashAction(question.id) : undefined}
       hideViewItem={hideViewItem}

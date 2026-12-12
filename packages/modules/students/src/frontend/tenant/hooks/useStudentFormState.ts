@@ -17,11 +17,17 @@ import {
 
 interface UseStudentFormStateOptions {
   student?: Partial<Student> | null;
+  initialDraft?: Partial<Student> | null;
   onClose: () => void;
   onSave: (student: Student) => void | Promise<void>;
 }
 
-export function useStudentFormState({ student, onClose, onSave }: UseStudentFormStateOptions) {
+export function useStudentFormState({
+  student,
+  initialDraft,
+  onClose,
+  onSave,
+}: UseStudentFormStateOptions) {
   const { t, dir } = useTranslation();
   const { language } = useGlobalSettings();
   const { updateContact } = useContactMutations();
@@ -44,11 +50,12 @@ export function useStudentFormState({ student, onClose, onSave }: UseStudentForm
   const [validationErrors, setValidationErrors] = useState<
     import("@mms/contracts").ValidationError[]
   >([]);
+  const seedStudent = student ?? initialDraft;
   const [studentDraft, setStudentDraft] = useState<Partial<Student>>(() =>
-    getInitialStudentDraft({ student, fields }),
+    getInitialStudentDraft({ student: seedStudent, fields }),
   );
   const [baselineSnapshot, setBaselineSnapshot] = useState(() =>
-    studentDraftSnapshot(getInitialStudentDraft({ student, fields })),
+    studentDraftSnapshot(getInitialStudentDraft({ student: seedStudent, fields })),
   );
   const [typedDuplicateReason, setTypedDuplicateReason] = useState<
     import("@mms/contracts").StudentDuplicateReason | null
@@ -83,7 +90,7 @@ export function useStudentFormState({ student, onClose, onSave }: UseStudentForm
     prevFieldsStr.current = currentFieldsStr;
 
     if (studentChanged) {
-      const nextDraft = getInitialStudentDraft({ student, fields });
+      const nextDraft = getInitialStudentDraft({ student: seedStudent, fields });
       setStudentDraft(nextDraft);
       setBaselineSnapshot(studentDraftSnapshot(nextDraft));
       setValidationErrors([]);
@@ -92,12 +99,12 @@ export function useStudentFormState({ student, onClose, onSave }: UseStudentForm
       setContactDobOverride(null);
     } else if (fieldsChanged) {
       setStudentDraft((prev) => {
-        const nextDraft = getInitialStudentDraft({ student, fields });
+        const nextDraft = getInitialStudentDraft({ student: seedStudent, fields });
         const nextMerged = { ...nextDraft, ...prev };
         return nextMerged;
       });
     }
-  }, [student, fields]);
+  }, [student, seedStudent, fields]);
 
   const updateDraft = (patch: Partial<Student>) => {
     setStudentDraft((prev) => ({ ...prev, ...patch }));

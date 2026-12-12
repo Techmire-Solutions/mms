@@ -33,6 +33,7 @@ export function ObligationCollectionsListDesktopTable(
     getColumnWidth,
     onColumnResize,
     onView,
+    onCopy,
     onPrint,
     onToggleSelectAll,
     onToggleSelectedCollection,
@@ -96,6 +97,7 @@ export function ObligationCollectionsListDesktopTable(
           canDelete={canDelete}
           showDeleted={showDeleted}
           onView={onView}
+          onCopy={onCopy}
           onPrint={onPrint}
           onMessage={onMessage}
           onViewVoucher={onViewVoucher}

@@ -18,13 +18,20 @@ import { mapApiFormError } from "@mms/fe-core/forms/serverFormErrors";
 export interface UseExaminationFormOptions {
   open: boolean;
   exam: Exam | null;
+  initialDraft?: Partial<Exam> | null;
   onClose: () => void;
   onSave: (exam: Exam) => void | Promise<void>;
 }
 
 export type UseExaminationFormResult = ReturnType<typeof useExaminationForm>;
 
-export function useExaminationForm({ open, exam, onClose, onSave }: UseExaminationFormOptions) {
+export function useExaminationForm({
+  open,
+  exam,
+  initialDraft = null,
+  onClose,
+  onSave,
+}: UseExaminationFormOptions) {
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<ExamFormField, boolean>>>({});
@@ -32,19 +39,26 @@ export function useExaminationForm({ open, exam, onClose, onSave }: UseExaminati
   const [serverError, setServerError] = useState<string | null>(null);
   const sessions = useSessionsCollection();
 
+  const seedDraft = () =>
+    exam
+      ? { ...exam }
+      : initialDraft
+        ? { ...EXAMINATION_FORM_EMPTY, ...initialDraft }
+        : { ...EXAMINATION_FORM_EMPTY };
+
   const baseline = exam ?? EXAMINATION_FORM_EMPTY;
-  const [examDraft, setExamDraft] = useState<Omit<Exam, "id">>(() => {
-    return exam ? { ...exam } : { ...EXAMINATION_FORM_EMPTY };
-  });
+  const [examDraft, setExamDraft] = useState<Omit<Exam, "id">>(seedDraft);
 
   // Reset the draft to the exam being edited whenever the dialog (re)opens (render-phase reset).
   const [prevOpen, setPrevOpen] = useState(open);
   const [prevExam, setPrevExam] = useState(exam);
-  if (prevOpen !== open || prevExam !== exam) {
+  const [prevInitialDraft, setPrevInitialDraft] = useState(initialDraft);
+  if (prevOpen !== open || prevExam !== exam || prevInitialDraft !== initialDraft) {
     setPrevOpen(open);
     setPrevExam(exam);
+    setPrevInitialDraft(initialDraft);
     if (open) {
-      setExamDraft(exam ? { ...exam } : { ...EXAMINATION_FORM_EMPTY });
+      setExamDraft(seedDraft());
       setTouched({});
       setSubmitAttempted(false);
       setServerError(null);

@@ -6,9 +6,14 @@ import {
   type Contact,
 } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { createCopyDraft } from "@mms/fe-core/forms";
 import { notify } from "@mms/fe-core/notify";
 import { startContactsDuplicateScan } from "@mms/mod-contacts/frontend/tenant/lib/startServerContactsBackgroundJobs";
-import { CONTACTS_DUPLICATES_QUERY_KEY, contactDetailQueryKey } from "./useContacts.js";
+import {
+  CONTACTS_DUPLICATES_QUERY_KEY,
+  contactDetailQueryKey,
+  fetchContactById,
+} from "./useContacts.js";
 import type { useContactsCrudActions } from "./useContactsCrudActions.js";
 
 type CrudActions = ReturnType<typeof useContactsCrudActions>;
@@ -20,6 +25,7 @@ export function useContactsPageWriteActions({
   setSelected,
   editContact,
   setEditContact,
+  setCopyDraft,
   setShowForm,
   setShowDuplicates,
   openingDuplicates,
@@ -32,6 +38,7 @@ export function useContactsPageWriteActions({
   setSelected?: (ids: Array<string | number>) => void;
   editContact: Contact | null;
   setEditContact: (contact: Contact | null) => void;
+  setCopyDraft?: (draft: Partial<Contact> | null) => void;
   setShowForm: (open: boolean) => void;
   setShowDuplicates: (open: boolean) => void;
   openingDuplicates: boolean;
@@ -82,14 +89,45 @@ export function useContactsPageWriteActions({
   const openForm = useCallback(
     (contact: Contact | null = null) => {
       if (!canWrite) return;
+      setCopyDraft?.(null);
       setEditContact(contact);
       setShowForm(true);
     },
-    [canWrite, setEditContact, setShowForm],
+    [canWrite, setCopyDraft, setEditContact, setShowForm],
   );
 
   const handleEdit = openForm;
   const handleCreateContact = useCallback(() => openForm(null), [openForm]);
+  const handleCopy = useCallback(
+    async (contact: Contact) => {
+      if (!canWrite) return;
+      const contactId = String(contact.id);
+      const fullContact =
+        (await queryClient
+          .fetchQuery({
+            queryKey: contactDetailQueryKey(contactId),
+            queryFn: ({ signal }) => fetchContactById(contactId, signal),
+          })
+          .catch(() => contact)) ?? contact;
+      const draft = createCopyDraft(fullContact, {
+        omitKeys: [
+          "cnic",
+          "phones",
+          "emails",
+          "avatar",
+          "avatarUrl",
+          "familyLinks",
+          "relationships",
+          "activities",
+          "attachments",
+        ],
+      });
+      setEditContact(null);
+      setCopyDraft?.(draft);
+      setShowForm(true);
+    },
+    [canWrite, queryClient, setCopyDraft, setEditContact, setShowForm],
+  );
 
   const handleSave = useCallback(
     async (contactDraft: Contact): Promise<void> => {
@@ -179,6 +217,7 @@ export function useContactsPageWriteActions({
   return {
     handleOpenDuplicates,
     handleEdit,
+    handleCopy,
     handleCreateContact,
     handleSave,
     handleUpdateContact,

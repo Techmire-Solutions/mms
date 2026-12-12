@@ -36,6 +36,7 @@ export function useStudentsPageOverlayProps({
   return {
     showStudentForm: formState.showStudentForm,
     editStudent: formState.editStudent,
+    copyStudentDraft: formState.copyStudentDraft,
     onCloseForm: formState.closeStudentForm,
     onSave: async (student: Student) => {
       const savedStudent = await workActions.handleSaveStudent(student);

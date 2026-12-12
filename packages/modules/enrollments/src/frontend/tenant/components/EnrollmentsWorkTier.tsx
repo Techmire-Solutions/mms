@@ -48,6 +48,7 @@ export interface EnrollmentsWorkTierProps {
   onClearFilters: () => void;
   onPageChange: (page: number) => void;
   onView: (enrollment: Enrollment) => void;
+  onCopy?: (enrollment: Enrollment) => void;
   onCancel: (id: string) => void;
   onDeleteRequest: (id: string) => void;
   onRestore: (id: string) => void;
@@ -90,6 +91,7 @@ export const EnrollmentsWorkTier = React.memo(function EnrollmentsWorkTier({
   onClearFilters,
   onPageChange,
   onView,
+  onCopy,
   onCancel,
   onDeleteRequest,
   onRestore,
@@ -158,6 +160,7 @@ export const EnrollmentsWorkTier = React.memo(function EnrollmentsWorkTier({
                 onClearFilters={onClearFilters}
                 onPageChange={onPageChange}
                 onView={onView}
+                onCopy={onCopy}
                 onCancel={onCancel}
                 onDelete={onDeleteRequest}
                 onRestore={onRestore}

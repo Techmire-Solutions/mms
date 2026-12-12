@@ -115,6 +115,7 @@ export default function Finance(): React.JSX.Element {
                     invoices={c.invoices}
                     {...c.invoiceStatusFilter}
                     onView={c.setViewInvoice}
+                    onCopy={c.handleCopyInvoice}
                     onRecord={c.setRecordInvoice}
                     canWrite={c.canWrite}
                     canDelete={c.canDelete}

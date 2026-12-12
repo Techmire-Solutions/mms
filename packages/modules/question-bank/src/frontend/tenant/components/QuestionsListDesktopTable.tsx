@@ -31,6 +31,7 @@ interface QuestionsListDesktopTableProps {
   getColumnWidth?: (key: string) => number | undefined;
   onColumnResize?: (key: string, width: number) => void;
   onEditQuestion: (question: Question) => void;
+  onCopyQuestion?: (question: Question) => void;
   onTrashAction: (id: string) => void;
   onToggleSelectedQuestion: (id: string, checked: boolean) => void;
   onToggleSelectAll: (checked: boolean) => void;
@@ -53,6 +54,7 @@ export function QuestionsListDesktopTable({
   getColumnWidth,
   onColumnResize,
   onEditQuestion,
+  onCopyQuestion,
   onTrashAction,
   onToggleSelectedQuestion,
   onToggleSelectAll,
@@ -190,6 +192,7 @@ export function QuestionsListDesktopTable({
           hideViewItem
           triggerClassName={MODULE_ROW_ACTIONS_TRIGGER_CLASS}
           onEditQuestion={onEditQuestion}
+          onCopyQuestion={onCopyQuestion}
           onTrashAction={onTrashAction}
         />
       )}

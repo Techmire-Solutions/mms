@@ -28,6 +28,7 @@ import { StudentsCsvImportDialog } from "./StudentsCsvImportDialog";
 export const StudentsPageOverlays = function StudentsPageOverlays({
   showStudentForm,
   editStudent,
+  copyStudentDraft,
   onCloseForm,
   onSave,
   viewStudent,
@@ -83,7 +84,12 @@ export const StudentsPageOverlays = function StudentsPageOverlays({
         <Suspense fallback={<ModuleOverlayLoadingFallback />}>
           <AnimatePresence>
             {showStudentForm ? (
-              <StudentForm student={editStudent} onClose={onCloseForm} onSave={onSave} />
+              <StudentForm
+                student={editStudent}
+                initialDraft={copyStudentDraft}
+                onClose={onCloseForm}
+                onSave={onSave}
+              />
             ) : null}
             <TenantMessageComposerLauncher
               messagingTarget={messagingTarget}

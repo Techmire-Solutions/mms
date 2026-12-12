@@ -36,6 +36,7 @@ export function EnrollmentsListCards(props: EnrollmentListCardsProps): React.JSX
     paymentConfig,
     formatCurrency,
     onView,
+    onCopy,
     onCancel,
     onDelete,
     onRestore,
@@ -100,6 +101,7 @@ export function EnrollmentsListCards(props: EnrollmentListCardsProps): React.JSX
             paymentConfig={paymentConfig}
             formatCurrency={formatCurrency}
             onView={onView}
+            onCopy={onCopy}
             onCancel={onCancel}
             onDelete={onDelete}
             onRestore={onRestore}

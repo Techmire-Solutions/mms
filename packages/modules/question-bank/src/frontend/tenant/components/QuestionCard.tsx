@@ -26,6 +26,7 @@ export interface QuestionCardProps {
   showSourceCitation: boolean;
   isColumnVisible: (key: string) => boolean;
   onEditQuestion: (question: Question) => void;
+  onCopyQuestion?: (question: Question) => void;
   onTrashAction: (id: string) => void;
   onToggleSelected: (id: string, checked: boolean) => void;
   onRowClick?: (id: string) => void;
@@ -47,6 +48,7 @@ export function QuestionCard({
   showSourceCitation,
   isColumnVisible,
   onEditQuestion,
+  onCopyQuestion,
   onTrashAction,
   onToggleSelected,
   onRowClick,
@@ -93,6 +95,7 @@ export function QuestionCard({
           hideViewItem
           triggerClassName={ENTITY_CARD_OVERFLOW_TRIGGER_CLASS}
           onEditQuestion={onEditQuestion}
+          onCopyQuestion={onCopyQuestion}
           onTrashAction={onTrashAction}
         />
       }

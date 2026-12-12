@@ -26,6 +26,7 @@ export interface InvoicesListContentProps {
   getColumnWidth?: (key: string) => number | undefined;
   onColumnResize?: (key: string, width: number) => void;
   onView: (invoice: Invoice) => void;
+  onCopy?: (invoice: Invoice) => void;
   onRecord: (invoice: Invoice) => void;
   onRequestDelete?: (id: string) => void;
   onRestore?: (id: string) => void;

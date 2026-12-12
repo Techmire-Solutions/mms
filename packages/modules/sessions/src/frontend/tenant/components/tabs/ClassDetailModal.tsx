@@ -26,6 +26,7 @@ import { validateClassDraft } from "./class-detail/classDetailValidation";
 interface ClassDetailModalProps {
   open: boolean;
   sessionClass: Class | null;
+  initialDraft?: Partial<Class> | null;
   onClose: () => void;
   onSave: (updatedClass: Class) => boolean | void | Promise<boolean | void>;
   saving?: boolean;
@@ -34,6 +35,7 @@ interface ClassDetailModalProps {
 export function ClassDetailModal({
   open,
   sessionClass,
+  initialDraft = null,
   onClose,
   onSave,
   saving = false,
@@ -80,7 +82,7 @@ export function ClassDetailModal({
     activeScholarship,
     updateScholarship,
     updateEligibility,
-  } = useClassDetailDraft({ open, sessionClass, allFaculty: facultyList });
+  } = useClassDetailDraft({ open, sessionClass, initialDraft, allFaculty: facultyList });
   const { isDirty } = useDirtySnapshot(classDraft, `${open}|${sessionClass?.id ?? "new"}`);
 
   // Ensure a faculty member assigned outside the active page is still resolved by id.

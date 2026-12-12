@@ -61,6 +61,9 @@ export function buildJournalEntryDraft({
   if (initial) {
     return {
       ...initial,
+      id: initial.id || generateClientEntityId("je"),
+      ref: initial.ref ?? "",
+      status: initial.status ?? "draft",
       lines: draftLinesFromEntry(initial.lines, functionalCurrency),
     };
   }

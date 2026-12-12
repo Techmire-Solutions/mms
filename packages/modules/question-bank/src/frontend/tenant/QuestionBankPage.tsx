@@ -104,6 +104,7 @@ export default function QuestionBankPage(): JSX.Element {
                   onUpdateQuestions={c.setQuestions}
                   onQuestionModalOpenChange={c.setShowQuestionModal}
                   onEditQuestionChange={c.setEditQuestion}
+                  onCopyQuestionChange={c.setCopyQuestionDraft}
                   onDelete={c.handleDeleteQuestion}
                   onRestore={c.handleRestoreQuestion}
                   onBulkDelete={c.handleBulkDelete}
@@ -155,6 +156,7 @@ export default function QuestionBankPage(): JSX.Element {
         tests={c.tests}
         showQuestionModal={c.showQuestionModal}
         editQuestion={c.editQuestion}
+        copyQuestionDraft={c.copyQuestionDraft}
         onClosePaperBuilder={() => c.setPaperBuilderOpen(false)}
         onPaperBuilderTabChange={c.setPaperBuilderTab}
         onSaveTest={c.handleSaveTest}

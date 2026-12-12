@@ -116,6 +116,7 @@ export function useFacultyWorkPanelProps({
       void workPageQuery.refetch();
     },
     openEditForm: formState.openEdit,
+    openCopyForm: formState.openCopy,
     handleRestore: pageActions.handleRestore,
     handleBulkStatusChange: filters.showDeleted ? undefined : pageActions.handleBulkStatusChange,
     bulkStatusPending: mutations.bulkUpdateFacultyStatus.isPending,

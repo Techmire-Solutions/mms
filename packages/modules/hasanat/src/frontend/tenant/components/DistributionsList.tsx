@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createCopyDraft } from "@mms/fe-core/forms";
 import { useWorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { HasanatTrashDialogs } from "./HasanatTrashDialogs.js";
 import { ModuleWorkListStateShell } from "@mms/fe-core/components/ModuleWorkListStateShell";
@@ -133,6 +134,15 @@ export function DistributionsList(props: DistributionsListProps) {
           canRestoreRows={!!onRestore}
           canDeleteRows={!!onDelete}
           onMessage={onMessage}
+          onCopy={(distribution) => {
+            list.setCopyDraft(
+              createCopyDraft(distribution, {
+                omitKeys: ["cardCode", "redeemedAt"],
+                overrides: { status: "active" },
+              }),
+            );
+            list.setShowModal(true);
+          }}
           onRowClick={
             onRowClick
               ? (id) => {
@@ -163,9 +173,13 @@ export function DistributionsList(props: DistributionsListProps) {
       {canWrite && !showDeleted && (
         <DistributeModal
           open={list.showModal}
+          initialDraft={list.copyDraft}
           denoms={denoms}
           batches={batches}
-          onClose={() => list.setShowModal(false)}
+          onClose={() => {
+            list.setShowModal(false);
+            list.setCopyDraft(null);
+          }}
           onSave={list.handleDistribute}
           onDenomsChange={onDenomsChange}
         />

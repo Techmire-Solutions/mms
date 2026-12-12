@@ -32,6 +32,7 @@ export function ExaminationsListDesktopTable(
     getColumnWidth,
     onColumnResize,
     onEdit,
+    onCopy,
     onToggleSelectAll,
     onToggleSelectedExam,
     onTrashAction,
@@ -179,6 +180,7 @@ export function ExaminationsListDesktopTable(
           showDeleted={showDeleted}
           triggerClassName={MODULE_ROW_ACTIONS_TRIGGER_CLASS}
           onEdit={onEdit}
+          onCopy={onCopy}
           onTrashAction={onTrashAction}
         />
       )}

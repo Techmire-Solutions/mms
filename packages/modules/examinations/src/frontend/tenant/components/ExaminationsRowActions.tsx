@@ -10,6 +10,7 @@ export interface ExaminationsRowActionsProps {
   showDeleted: boolean;
   triggerClassName?: string;
   onEdit: (exam: Exam) => void;
+  onCopy?: (exam: Exam) => void;
   onTrashAction: (id: string) => void;
 }
 
@@ -25,6 +26,7 @@ export function ExaminationsRowActions({
   showDeleted,
   triggerClassName,
   onEdit,
+  onCopy,
   onTrashAction,
 }: ExaminationsRowActionsProps): React.JSX.Element {
   const { t } = useTranslation();
@@ -33,6 +35,7 @@ export function ExaminationsRowActions({
     <ModuleRowActionsMenu
       triggerLabel={t("common.actionsFor", { name: exam.name })}
       editLabel={t("common.edit")}
+      copyLabel={t("common.copy")}
       deleteLabel={t("common.delete")}
       restoreLabel={t("examinations.trash.restore")}
       archived={showDeleted}
@@ -40,6 +43,7 @@ export function ExaminationsRowActions({
       canDelete={canDelete}
       onView={undefined}
       onEdit={canWrite && !showDeleted ? () => onEdit(exam) : undefined}
+      onCopy={canWrite && !showDeleted && onCopy ? () => onCopy(exam) : undefined}
       onDelete={() => onTrashAction(exam.id)}
       onRestore={showDeleted && canDelete ? () => onTrashAction(exam.id) : undefined}
       hideViewItem

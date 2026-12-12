@@ -12,6 +12,7 @@ export interface WorkshopFormModalProps {
   open: boolean;
   onClose: () => void;
   initialData: WorkshopEvent | null;
+  copyDraft?: Partial<WorkshopEvent> | null;
   /** Setup defaults for the completion criteria of a new workshop. */
   defaults?: WorkshopPreferences | null;
   onSave: (input: WorkshopEventCreate) => Promise<void>;
@@ -21,11 +22,13 @@ export function WorkshopFormModal({
   open,
   onClose,
   initialData,
+  copyDraft = null,
   defaults = null,
   onSave,
 }: WorkshopFormModalProps): React.JSX.Element {
   const { t, values, setField, error, saving, isDirty, handleSubmit } = useWorkshopFormController({
     initialData,
+    copyDraft,
     defaults,
     onSave,
     onClose,

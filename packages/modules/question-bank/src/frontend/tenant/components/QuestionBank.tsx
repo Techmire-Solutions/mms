@@ -18,6 +18,7 @@ interface QuestionBankProps {
   editQuestion?: Question | null;
   onModalOpenChange?: (open: boolean) => void;
   onEditQuestionChange?: (question: Question | null) => void;
+  onCopyQuestionChange?: (question: Partial<Question> | null) => void;
   hideToolbarAdd?: boolean;
   canWrite?: boolean;
   canDelete?: boolean;
@@ -46,6 +47,7 @@ export function QuestionBank({
   editQuestion: _controlledEdit,
   onModalOpenChange,
   onEditQuestionChange,
+  onCopyQuestionChange,
   hideToolbarAdd = false,
   canWrite = true,
   canDelete = false,
@@ -106,6 +108,7 @@ export function QuestionBank({
     onBulkRestore,
     onModalOpenChange,
     onEditQuestionChange,
+    onCopyQuestionChange,
     isColumnVisible,
   });
 

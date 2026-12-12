@@ -16,12 +16,14 @@ export interface SessionCardProps {
   selectedIds?: string[];
   canSelectSessions: boolean;
   showDeleted: boolean;
+  canWrite?: boolean;
   canDelete: boolean;
   isColumnVisible: (key: string) => boolean;
   columnRegistry: ModuleColumnRegistryEntry[];
   statusConfig: Record<string, StatusBadgeConfigItem>;
   typeConfig: Record<string, StatusBadgeConfigItem>;
   onView: (session: Session) => void;
+  onCopy?: (session: Session) => void;
   onToggleSelectedSession: (id: string, checked: boolean) => void;
   onRequestDelete: (id: string) => void;
   onRestore: (id: string) => void;
@@ -35,12 +37,14 @@ export function SessionCard({
   selectedIds = [],
   canSelectSessions,
   showDeleted,
+  canWrite = false,
   canDelete,
   isColumnVisible,
   columnRegistry,
   statusConfig,
   typeConfig,
   onView,
+  onCopy,
   onToggleSelectedSession,
   onRequestDelete,
   onRestore,
@@ -83,13 +87,15 @@ export function SessionCard({
         renderSessionWorkColumnValue(session, col.key, { ...columnOptions, emptyFallback: null })
       }
       overflowActions={
-        canDelete ? (
+        canDelete || (canWrite && !showDeleted && onCopy) ? (
           <SessionListRowActions
             session={session}
             showDeleted={showDeleted}
+            canWrite={canWrite}
             canDelete={canDelete}
             hideViewItem
             onView={onView}
+            onCopy={onCopy}
             triggerClassName={ENTITY_CARD_OVERFLOW_TRIGGER_CLASS}
             onRequestDelete={onRequestDelete}
             onRestore={onRestore}

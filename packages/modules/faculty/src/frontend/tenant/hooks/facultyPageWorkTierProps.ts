@@ -64,6 +64,7 @@ export type FacultyWorkTierSource = {
   clearFilters: WorkTierProps["onClearFilters"];
   onRetry: WorkTierProps["onRetry"];
   openEditForm: WorkTierProps["onEdit"];
+  openCopyForm?: WorkTierProps["onCopy"];
   handleRestore: WorkTierProps["onRestore"];
   handleBulkStatusChange: WorkTierProps["onBulkStatusChange"];
   bulkStatusPending: WorkTierProps["bulkStatusPending"];
@@ -137,6 +138,7 @@ export function buildFacultyWorkTierProps(
     onClearFilters: source.clearFilters,
     onRetry: source.onRetry,
     onEdit: source.openEditForm,
+    onCopy: source.openCopyForm,
     onRestore: source.handleRestore,
     onBulkStatusChange: source.handleBulkStatusChange,
     bulkStatusPending: source.bulkStatusPending,

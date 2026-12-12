@@ -70,6 +70,7 @@ export function useContactsPageController() {
     shownCount: directory.shownCount,
     editContact: overlay.editContact,
     setEditContact: overlay.setEditContact,
+    setCopyDraft: overlay.setCopyDraft,
     setShowForm: overlay.setShowForm,
     setShowDuplicates: overlay.setShowDuplicates,
     openingDuplicates: overlay.openingDuplicates,

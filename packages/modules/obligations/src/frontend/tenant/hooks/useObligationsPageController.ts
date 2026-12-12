@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createCopyDraft } from "@mms/fe-core/forms";
 import { usePersistedTabState } from "@mms/fe-core/lib/usePersistedTabState";
 import { useModuleShortcuts } from "@mms/fe-core/lib/useModuleShortcuts";
 import { OBLIGATIONS_WORK_SEARCH_INPUT_ID } from "../components/ObligationCollectionsListFilters";
@@ -89,6 +90,8 @@ export function useObligationsPageController() {
   } = useObligationsMutations();
 
   const [showForm, setShowForm] = useState(false);
+  const [copyCollectionDraft, setCopyCollectionDraft] =
+    useState<Partial<ObligationCollection> | null>(null);
   const [viewCollection, setViewCollection] = useState<ObligationCollection | null>(null);
   const [voucherCollection, setVoucherCollection] = useState<ObligationCollection | null>(null);
   const [reportedFilteredCount, setFilteredCount] = useState<number | null>(null);
@@ -134,6 +137,7 @@ export function useObligationsPageController() {
     canWrite,
     showDeleted,
     onCreate: () => {
+      setCopyCollectionDraft(null);
       setActiveTab("work");
       setShowForm(true);
     },
@@ -152,6 +156,16 @@ export function useObligationsPageController() {
   // empty table during the first load (frontend audit F5).
   const listLoading = collectionsResult.isLoading;
 
+  const handleCopyCollection = (collection: ObligationCollection) => {
+    setCopyCollectionDraft(
+      createCopyDraft(collection, {
+        omitKeys: ["receipt_no", "journal_entry_id", "status", "received_by"],
+        overrides: { receipt_no: "" },
+      }),
+    );
+    setShowForm(true);
+  };
+
   return {
     t,
     canWrite,
@@ -167,6 +181,9 @@ export function useObligationsPageController() {
     setShowDeleted,
     showForm,
     setShowForm,
+    copyCollectionDraft,
+    setCopyCollectionDraft,
+    handleCopyCollection,
     viewCollection,
     setViewCollection,
     voucherCollection,

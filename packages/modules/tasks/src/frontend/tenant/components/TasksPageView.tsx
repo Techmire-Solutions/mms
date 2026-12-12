@@ -45,8 +45,10 @@ export function TasksPageView({
   handleToggleTrash,
   formOpen,
   editingTask,
+  copyTaskDraft,
   handleOpenCreate,
   handleOpenEdit,
+  handleOpenCopy,
   handleCloseForm,
   handleSave,
   importOpen,
@@ -125,6 +127,7 @@ export function TasksPageView({
                 onToggleTrash={handleToggleTrash}
                 onAddNew={handleOpenCreate}
                 onEdit={handleOpenEdit}
+                onCopy={handleOpenCopy}
                 onDelete={handleDelete}
                 onRestore={handleRestore}
                 onUpdateStatus={handleUpdateStatus}
@@ -155,6 +158,7 @@ export function TasksPageView({
         open={formOpen}
         onClose={handleCloseForm}
         initialData={editingTask}
+        copyDraft={copyTaskDraft}
         onSave={handleSave}
         saving={isSaving}
       />

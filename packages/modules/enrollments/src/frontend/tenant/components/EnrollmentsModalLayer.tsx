@@ -14,6 +14,12 @@ export interface EnrollmentsModalLayerProps {
   canManage?: boolean;
   showDeleted: boolean;
   showWizard: boolean;
+  copyDraft?: {
+    sessionId?: string;
+    classId?: string;
+    sectionId?: string;
+    notes?: string;
+  } | null;
   pendingDeleteId: string | null;
   wizardTitle: string;
   onCloseViewing: () => void;
@@ -40,6 +46,7 @@ export function EnrollmentsModalLayer({
   canManage = false,
   showDeleted,
   showWizard,
+  copyDraft = null,
   pendingDeleteId,
   wizardTitle,
   onCloseViewing,
@@ -104,6 +111,7 @@ export function EnrollmentsModalLayer({
       >
         <ErrorBoundary>
           <EnrollmentWizard
+            initialDraft={copyDraft}
             onComplete={onCompleteWizard}
             onCancel={closeWizard}
             onDirtyChange={setWizardDirty}

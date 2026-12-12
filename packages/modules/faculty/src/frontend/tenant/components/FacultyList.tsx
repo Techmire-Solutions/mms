@@ -13,6 +13,7 @@ export function FacultyList(props: FacultyListProps): React.JSX.Element {
   const {
     faculty,
     onEdit,
+    onCopy,
     onRestore,
     onSms,
     onWhatsApp,
@@ -98,6 +99,7 @@ export function FacultyList(props: FacultyListProps): React.JSX.Element {
         onSelectOne={handleSelectOne}
         onView={onView}
         onEdit={onEdit}
+        onCopy={onCopy}
         onRequestDelete={handleRequestDelete}
         onRestore={onRestore}
         onSms={onSms}

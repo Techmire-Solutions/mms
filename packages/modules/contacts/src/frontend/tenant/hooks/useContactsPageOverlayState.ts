@@ -7,6 +7,7 @@ export function useContactsPageOverlayState() {
   const { viewMode, setViewMode } = useWorkDirectoryViewMode();
   const [showForm, setShowForm] = useState(false);
   const [editContact, setEditContact] = useState<Contact | null>(null);
+  const [copyDraft, setCopyDraft] = useState<Partial<Contact> | null>(null);
   const [viewContact, setViewContact] = useState<Contact | null>(null);
   const [showDuplicates, setShowDuplicates] = useState(false);
   const [openingDuplicates, setOpeningDuplicates] = useState(false);
@@ -24,6 +25,8 @@ export function useContactsPageOverlayState() {
     setShowForm,
     editContact,
     setEditContact,
+    copyDraft,
+    setCopyDraft,
     viewContact,
     setViewContact,
     showDuplicates,

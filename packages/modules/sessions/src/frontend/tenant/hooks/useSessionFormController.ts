@@ -29,12 +29,14 @@ import {
 
 export interface UseSessionFormControllerProps {
   session?: Session | null;
+  initialDraft?: Partial<Session> | null;
   onClose: () => void;
   onSave: (session: Session) => void | Promise<void>;
 }
 
 export function useSessionFormController({
   session,
+  initialDraft,
   onClose,
   onSave,
 }: UseSessionFormControllerProps) {
@@ -61,8 +63,12 @@ export function useSessionFormController({
       ?.id ?? "";
 
   const buildDraft = useCallback(
-    () => buildSessionDraftFromRecord(session, defaultCurrency),
-    [session, defaultCurrency],
+    () =>
+      buildSessionDraftFromRecord(
+        (session ?? initialDraft ?? null) as Session | null,
+        defaultCurrency,
+      ),
+    [session, initialDraft, defaultCurrency],
   );
 
   const form = useZodDraftForm<SessionFormDraft, Session>(

@@ -27,6 +27,7 @@ export function StudentsListCards({
   onSelectOne,
   onViewStudent,
   onEdit,
+  onCopy,
   onDelete,
   onRestore,
   onOpenComposer,
@@ -68,6 +69,7 @@ export function StudentsListCards({
           onSelectOne={onSelectOne}
           onViewStudent={onViewStudent}
           onEdit={onEdit}
+          onCopy={onCopy}
           onDelete={onDelete}
           onRestore={onRestore}
           onOpenComposer={onOpenComposer}

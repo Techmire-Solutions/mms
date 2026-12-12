@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { createCopyDraft } from "@mms/fe-core/forms";
 import {
   TASKS_MODULE_MANIFEST,
   tasksTransferSchema,
@@ -38,6 +39,7 @@ export function useTasksPageController() {
   const [formOpen, setFormOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskRecord | null>(null);
+  const [copyTaskDraft, setCopyTaskDraft] = useState<Partial<TaskRecord> | null>(null);
   const [viewingDeleted, setViewingDeleted] = useDirectoryTrashState();
   const [pageIndex, setPageIndex] = useState(0);
   const [serverFilters, setServerFilters] = useState<TaskServerFilters>({});
@@ -97,6 +99,7 @@ export function useTasksPageController() {
 
   const handleOpenCreate = useCallback(() => {
     if (viewingDeleted) return;
+    setCopyTaskDraft(null);
     setEditingTask(null);
     setFormOpen(true);
   }, [viewingDeleted]);
@@ -104,13 +107,32 @@ export function useTasksPageController() {
   const handleOpenEdit = useCallback(
     (task: TaskRecord) => {
       if (viewingDeleted) return;
+      setCopyTaskDraft(null);
       setEditingTask(task);
       setFormOpen(true);
     },
     [viewingDeleted],
   );
 
-  const handleCloseForm = useCallback(() => setFormOpen(false), []);
+  const handleOpenCopy = useCallback(
+    (task: TaskRecord) => {
+      if (viewingDeleted) return;
+      setEditingTask(null);
+      setCopyTaskDraft(
+        createCopyDraft(task, {
+          omitKeys: ["createdBy", "completedAt"],
+          overrides: { status: "todo" },
+        }),
+      );
+      setFormOpen(true);
+    },
+    [viewingDeleted],
+  );
+
+  const handleCloseForm = useCallback(() => {
+    setFormOpen(false);
+    setCopyTaskDraft(null);
+  }, []);
 
   const handleSave = async (data: TaskInsert) => {
     if (editingTask) {
@@ -209,8 +231,10 @@ export function useTasksPageController() {
     handleToggleTrash,
     formOpen,
     editingTask,
+    copyTaskDraft,
     handleOpenCreate,
     handleOpenEdit,
+    handleOpenCopy,
     handleCloseForm,
     handleSave,
     importOpen,

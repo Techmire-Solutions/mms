@@ -26,6 +26,7 @@ interface ObligationsWorkTierProps {
   columnLayout: ReturnType<typeof useObligationColumnLayout>;
   onAddNew: () => void;
   onView: (collection: ObligationCollection) => void;
+  onCopy?: (collection: ObligationCollection) => void;
   onFilteredCountChange: (count: number) => void;
   onToggleShowDeleted: () => void;
   onDelete: (id: string) => Promise<void>;
@@ -55,6 +56,7 @@ export function ObligationsWorkTier({
   columnLayout,
   onAddNew,
   onView,
+  onCopy,
   onFilteredCountChange,
   onToggleShowDeleted,
   onDelete,
@@ -101,6 +103,7 @@ export function ObligationsWorkTier({
           mujtahids={mujtahids}
           onAddNew={onAddNew}
           onView={onView}
+          onCopy={onCopy}
           onFilteredCountChange={onFilteredCountChange}
           canWrite={canWrite}
           canDelete={canDelete}

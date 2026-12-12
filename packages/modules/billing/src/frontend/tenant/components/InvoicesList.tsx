@@ -19,6 +19,7 @@ export interface InvoicesListProps {
   isLoading?: boolean;
   invoices: Invoice[];
   onView: (invoice: Invoice) => void;
+  onCopy?: (invoice: Invoice) => void;
   onRecord: (invoice: Invoice) => void;
   canWrite?: boolean;
   /** Cancelling/status/credit actions need the manage capability, not plain write. */
@@ -50,6 +51,7 @@ export function InvoicesList({
   isLoading = false,
   invoices,
   onView,
+  onCopy,
   onRecord,
   canWrite = true,
   canManage = false,
@@ -194,6 +196,7 @@ export function InvoicesList({
         }
         onToggleSelectedInvoice={(id, checked) => onToggleSelectedInvoice?.(id, checked)}
         onView={onView}
+        onCopy={onCopy}
         onRecord={onRecord}
         onRequestDelete={onDelete ? setPendingDeleteId : undefined}
         onRestore={onRestore}
