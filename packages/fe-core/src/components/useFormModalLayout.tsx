@@ -21,6 +21,8 @@ interface UseFormModalLayoutOptions<K extends string> {
   builderMode: boolean;
   showBuilderToggle: boolean;
   onBuilderModeChange?: (active: boolean) => void;
+  /** Derive the header progress bar from the active tab (default true). */
+  showTabProgress?: boolean;
   panelClassNameProp?: string;
 }
 
@@ -36,6 +38,7 @@ export function useFormModalLayout<K extends string>({
   builderMode,
   showBuilderToggle,
   onBuilderModeChange,
+  showTabProgress = true,
   panelClassNameProp,
 }: UseFormModalLayoutOptions<K>) {
   const { t } = useTranslation();
@@ -63,9 +66,11 @@ export function useFormModalLayout<K extends string>({
     return tabs.findIndex((tab) => tab.key === activeTab);
   })();
 
+  const tabProgressEnabled = showTabProgress && hasTabs && activeIndex !== -1 && Boolean(tabs);
+
   const computedProgress = (() => {
     if (progress !== undefined) return progress;
-    if (hasTabs && activeIndex !== -1 && tabs) {
+    if (tabProgressEnabled && tabs) {
       return Math.round(((activeIndex + 1) / tabs.length) * 100);
     }
     return domProgress;
@@ -73,7 +78,7 @@ export function useFormModalLayout<K extends string>({
 
   const computedProgressLabel = (() => {
     if (progressLabel !== undefined) return progressLabel;
-    if (hasTabs && activeIndex !== -1 && tabs) {
+    if (tabProgressEnabled && tabs) {
       return `${activeIndex + 1}/${tabs.length}`;
     }
     return domLabel;

@@ -15,7 +15,7 @@ describe("SessionFormFooter", () => {
     expect(html).toContain("sessions.form.completeRequired");
   });
 
-  it("uses the lifecycle label and hides the type badge when program is unset", () => {
+  it("uses the lifecycle label and shows the entity name", () => {
     const html = renderToStaticMarkup(
       <SessionFormFooter
         sessionName="Hifz 2027"

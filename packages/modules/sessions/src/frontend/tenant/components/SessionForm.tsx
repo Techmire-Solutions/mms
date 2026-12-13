@@ -1,11 +1,18 @@
-import React from "react";
-import { Calendar } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Calendar, SlidersHorizontal } from "lucide-react";
 import { FormModal } from "@mms/fe-core/components/FormModal";
+import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
+import { Alert } from "@mms/ui";
+import type { SubTab } from "@mms/ui/app/SubTabBar";
 import { type Session } from "../lib/sessionsData";
-import { SessionDetailsSection, SessionFinancialSection } from "./SessionFormSections";
+import {
+  sessionFieldElementId,
+  sessionFieldTabId,
+  type SessionFormTab,
+} from "../lib/sessionFormShared";
+import { SessionFormDetailsTab } from "./SessionFormDetailsTab";
 import { SessionFormFooter } from "./SessionFormFooter";
-import { SessionScheduleSection } from "./SessionScheduleSection";
-import { SessionCompletionCriteriaSection } from "./SessionCompletionCriteriaSection";
+import { SessionFormMoreTab } from "./SessionFormMoreTab";
 import { useSessionFormController } from "../hooks/useSessionFormController";
 
 export interface SessionFormProps {
@@ -25,6 +32,7 @@ export const SessionForm = function SessionForm({
 }: SessionFormProps): React.JSX.Element {
   const {
     t,
+    dir,
     defaultCurrency,
     saving,
     errors,
@@ -34,22 +42,79 @@ export const SessionForm = function SessionForm({
     serverError,
     handleSave,
     statusOptions,
-    structureLocked,
+    readOnly,
+    lockStructure,
+    canOverrideLock,
+    lockLabels,
     defaultCategoryId,
     canCreateCatalog,
     currencyOptions,
+    endDateAuto,
+    defaultDurationMonths,
   } = useSessionFormController({ session, initialDraft, onClose, onSave });
 
+  const [activeTab, setActiveTab] = useState<SessionFormTab>("details");
+
   const errorEntries = Object.entries(errors);
-  const fieldIdForError = (key: string): string => {
-    const ids: Record<string, string> = {
-      name: "session-name",
-      startDate: "session-start-date",
-      endDate: "session-end-date",
-      baseFee: "session-baseFee",
-      minAttendancePct: "session-minAttendancePct",
-    };
-    return ids[key] ?? `session-${key}`;
+  const detailsErrorCount = errorEntries.filter(
+    ([field]) => sessionFieldTabId(field) === "details",
+  ).length;
+  const moreErrorCount = errorEntries.filter(
+    ([field]) => sessionFieldTabId(field) === "more",
+  ).length;
+  const errorMessages = [
+    ...errorEntries.map(([, message]) => message),
+    ...(serverError ? [serverError] : []),
+  ];
+
+  const tabs = useMemo<readonly SubTab<SessionFormTab>[]>(
+    () => [
+      {
+        key: "details",
+        label: t("common.details"),
+        icon: Calendar,
+        ...(detailsErrorCount > 0
+          ? { badge: detailsErrorCount, tone: "destructive" as const }
+          : {}),
+      },
+      {
+        key: "more",
+        label: t("sessions.form.moreOptions"),
+        icon: SlidersHorizontal,
+        ...(moreErrorCount > 0 ? { badge: moreErrorCount, tone: "destructive" as const } : {}),
+      },
+    ],
+    [detailsErrorCount, moreErrorCount, t],
+  );
+
+  const lockNotice =
+    lockLabels.length > 0 ? (
+      <Alert
+        density="compact"
+        title={t("sessions.lock.title")}
+        description={
+          readOnly
+            ? `${t("sessions.lock.readOnlyHint")}${
+                canOverrideLock ? ` ${t("sessions.lock.overrideDescription")}` : ""
+              }`
+            : `${t("sessions.lock.blocked", { fields: lockLabels.join(", ") })}${
+                canOverrideLock
+                  ? ` ${t("sessions.lock.overrideDescription")}`
+                  : ` ${t("sessions.lock.hint")}`
+              }`
+        }
+      />
+    ) : undefined;
+
+  const saveDisabled = saving || (Boolean(session?.id) && !isDirty);
+
+  const handleSelectError = (index: number): void => {
+    const entry = errorEntries[index];
+    if (!entry) return;
+    const [field] = entry;
+    const targetTab = sessionFieldTabId(field);
+    if (targetTab !== activeTab) setActiveTab(targetTab);
+    scrollAndFocusFirstError([sessionFieldElementId(field)]);
   };
 
   return (
@@ -58,31 +123,27 @@ export const SessionForm = function SessionForm({
       onClose={onClose}
       priority
       title={session ? t("sessions.form.editTitle") : t("sessions.form.addTitle")}
-      subtitle={t("sessions.form.subtitle")}
+      subtitle={t("sessions.form.completeRequired")}
       icon={Calendar}
+      size="lg"
+      tabs={tabs}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      saveOnTabChange={false}
+      showTabProgress={false}
+      dir={dir}
+      headerExtra={lockNotice}
       cancelLabel={t("common.cancel")}
       saveLabel={session ? t("sessions.action.update") : t("sessions.action.create")}
       onSave={handleSave}
       isDirty={isDirty}
       saving={saving}
-      error={[...errorEntries.map(([, message]) => message), ...(serverError ? [serverError] : [])]}
-      onSelectError={(index) => {
-        const entry = errorEntries[index];
-        if (!entry) return;
-        const field = document.getElementById(fieldIdForError(entry[0]));
-        field?.scrollIntoView({ block: "center" });
-        (field as HTMLElement | null)?.focus();
-      }}
-      saveDisabled={
-        !sessionDraft.name?.trim() ||
-        !sessionDraft.startDate ||
-        !sessionDraft.endDate ||
-        (Boolean(session?.id) && !isDirty)
-      }
+      error={errorMessages}
+      onSelectError={handleSelectError}
+      saveDisabled={saveDisabled}
       footerStart={
         <SessionFormFooter
           sessionName={sessionDraft.name}
-          sessionType={sessionDraft.type}
           sessionStatus={sessionDraft.status}
           startDate={sessionDraft.startDate}
           endDate={sessionDraft.endDate}
@@ -93,41 +154,38 @@ export const SessionForm = function SessionForm({
       <form
         id="session-form"
         noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (
-            sessionDraft.name?.trim() &&
-            sessionDraft.startDate &&
-            sessionDraft.endDate &&
-            !(Boolean(session?.id) && !isDirty)
-          ) {
-            void handleSave();
-          }
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (saveDisabled) return;
+          void handleSave();
         }}
-        className="space-y-4"
       >
-        <SessionDetailsSection
-          sessionDraft={sessionDraft}
-          errors={errors}
-          defaultCategoryId={defaultCategoryId}
-          structureLocked={structureLocked}
-          canCreateCatalog={canCreateCatalog}
-          statusOptions={statusOptions}
-          onDraftChange={updateDraft}
-        />
-        <SessionScheduleSection sessionDraft={sessionDraft} onDraftChange={updateDraft} />
-        <SessionFinancialSection
-          sessionDraft={sessionDraft}
-          errors={errors}
-          currencyOptions={currencyOptions}
-          defaultCurrency={defaultCurrency}
-          onDraftChange={updateDraft}
-        />
-        <SessionCompletionCriteriaSection
-          sessionDraft={sessionDraft}
-          errors={errors}
-          onDraftChange={updateDraft}
-        />
+        {activeTab === "details" ? (
+          <SessionFormDetailsTab
+            sessionDraft={sessionDraft}
+            errors={errors}
+            statusOptions={statusOptions}
+            defaultCategoryId={defaultCategoryId}
+            canCreateCatalog={canCreateCatalog}
+            lockStructure={lockStructure}
+            readOnly={readOnly}
+            originalEndDate={session?.endDate || undefined}
+            endDateAuto={endDateAuto}
+            defaultDurationMonths={defaultDurationMonths}
+            onDraftChange={updateDraft}
+          />
+        ) : (
+          <SessionFormMoreTab
+            sessionDraft={sessionDraft}
+            errors={errors}
+            canCreateCatalog={canCreateCatalog}
+            lockStructure={lockStructure}
+            readOnly={readOnly}
+            defaultCurrency={defaultCurrency}
+            currencyOptions={currencyOptions}
+            onDraftChange={updateDraft}
+          />
+        )}
       </form>
     </FormModal>
   );

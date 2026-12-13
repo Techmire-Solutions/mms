@@ -219,6 +219,26 @@ describe("useZodDraftForm", () => {
     expect(fin.result.serverError).toBe(overlapMessage);
   });
 
+  it("clears one field's error without disturbing the others", async () => {
+    // Skip the early name rule so both schema issues resolve onto the form together.
+    probeOptions = { ...baseOptions, earlyRules: () => ({}) };
+    mount = mountHook();
+    act(() => mount!.result.updateDraft({ name: "", note: "too-long-note" }));
+    const re = await refresh(mount);
+
+    await act(async () => {
+      expect(await re.result.save(vi.fn())).toBe(false);
+    });
+    const withErrors = await refresh(mount);
+    expect(withErrors.result.errors.name).toBe("msg:common.fieldRequired");
+    expect(withErrors.result.errors.note).toBe("msg:common.tooLong");
+
+    act(() => withErrors.result.clearFieldError("name"));
+    const fin = await refresh(mount);
+    expect(fin.result.errors).toEqual({ note: "msg:common.tooLong" });
+    expect(fin.result.validationErrors.every((entry) => entry.fieldId !== "name")).toBe(true);
+  });
+
   it("resetDraft replaces the draft and clears dirty state", async () => {
     mount = mountHook();
     act(() => mount!.result.updateDraft({ name: "Ali" }));

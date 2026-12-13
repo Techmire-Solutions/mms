@@ -4,6 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@mms/fe-core/api/errors";
 import { SessionForm } from "./SessionForm";
 
+const permissions = vi.hoisted(() => ({
+  canRead: true,
+  canWrite: true,
+  canDelete: false,
+  canEditSetup: false,
+  canOverrideLock: false,
+}));
+
 vi.mock("../host/useAcademicCatalog", () => ({
   useAcademicCatalogItems: () => ({ data: [] }),
   useExaminationSubjects: () => ({ data: [] }),
@@ -16,12 +24,7 @@ vi.mock("../host/useAcademicCatalog", () => ({
 }));
 
 vi.mock("../host/usePermissions", () => ({
-  useModulePermissions: () => ({
-    canRead: true,
-    canWrite: true,
-    canDelete: false,
-    canEditSetup: false,
-  }),
+  useModulePermissions: () => permissions,
 }));
 
 declare global {
@@ -32,13 +35,20 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({
     t: (key: string) => key,
+    isRtl: false,
   }),
 }));
 
-vi.mock("../host/useGlobalSettings", () => ({
-  useGlobalSettings: () => ({
-    language: "en",
+vi.mock("../host/useSessionConfig", () => ({
+  useSessionConfig: () => ({
+    settings: { defaultSessionType: "Hifz", defaultDuration: "12" },
+    types: ["Hifz", "Alimiyyah"],
+    statuses: ["active", "archived", "completed"],
   }),
+}));
+
+vi.mock("../host/useWorkspaceToday", () => ({
+  useWorkspaceToday: () => "2026-01-01",
 }));
 
 vi.mock("../host/useCurrency", () => ({
@@ -47,20 +57,27 @@ vi.mock("../host/useCurrency", () => ({
   }),
 }));
 
-vi.mock("../host/useSessionConfig", () => ({
-  useSessionConfig: () => ({
-    settings: { defaultSessionType: "Hifz" },
-    types: ["Hifz", "Alimiyyah"],
-    statuses: ["active", "archived", "completed"],
-  }),
-}));
-
 vi.mock("@mms/fe-core/components/DatePicker", () => ({
-  DatePicker: ({ value, onChange }: { value: string; onChange: (val: string) => void }) => (
+  DatePicker: ({
+    id,
+    name,
+    value,
+    onChange,
+    disabled,
+  }: {
+    id?: string;
+    name?: string;
+    value?: string;
+    onChange: (value: string) => void;
+    disabled?: boolean;
+  }) => (
     <input
+      id={id}
+      name={name}
       data-testid="datepicker"
       value={value || ""}
-      onChange={(e) => onChange(e.target.value)}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value)}
     />
   ),
 }));
@@ -70,22 +87,62 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
     title,
     error,
     onSave,
+    onSelectError,
+    tabs,
+    activeTab: _activeTab,
+    onTabChange,
+    headerExtra,
     children,
   }: {
     title: React.ReactNode;
-    error?: string;
+    error?: string | readonly string[];
     onSave?: () => void;
+    onSelectError?: (index: number) => void;
+    tabs?: readonly { key: string; label: string; badge?: number | string }[];
+    activeTab?: string;
+    onTabChange?: (key: string) => void;
+    headerExtra?: React.ReactNode;
     children: React.ReactNode;
-  }) => (
-    <div>
-      <h2>{title}</h2>
-      {error ? <div role="alert">{error}</div> : null}
-      {children}
-      <button data-testid="save-session-btn" type="button" onClick={onSave}>
-        Save Session
-      </button>
-    </div>
-  ),
+  }) => {
+    const messages = error ? (Array.isArray(error) ? [...error] : [error]) : [];
+    return (
+      <div>
+        <h2>{title}</h2>
+        {headerExtra}
+        {tabs?.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            data-testid={`session-tab-${tab.key}`}
+            onClick={() => onTabChange?.(tab.key)}
+          >
+            {tab.label}
+            {tab.badge ? (
+              <span data-testid={`session-tab-${tab.key}-badge`}>{tab.badge}</span>
+            ) : null}
+          </button>
+        ))}
+        {messages.length > 0 ? (
+          <div role="alert">
+            {messages.map((message, index) => (
+              <button
+                key={`${message}-${index}`}
+                type="button"
+                data-testid={`session-error-${index}`}
+                onClick={() => onSelectError?.(index)}
+              >
+                {message}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {children}
+        <button data-testid="save-session-btn" type="button" onClick={onSave}>
+          Save Session
+        </button>
+      </div>
+    );
+  },
 }));
 
 function setInputValue(input: HTMLInputElement, value: string) {
@@ -98,11 +155,37 @@ describe("SessionForm Component", () => {
   let container: HTMLDivElement;
   let root: Root;
 
+  const renderForm = async (
+    props: Partial<React.ComponentProps<typeof SessionForm>> = {},
+  ): Promise<void> => {
+    await act(async () => {
+      root.render(<SessionForm open={true} onClose={vi.fn()} onSave={vi.fn()} {...props} />);
+    });
+  };
+
+  const clickTab = async (tab: "details" | "more"): Promise<void> => {
+    const button = container.querySelector(
+      `[data-testid='session-tab-${tab}']`,
+    ) as HTMLButtonElement | null;
+    expect(button).not.toBeNull();
+    await act(async () => {
+      button?.click();
+    });
+  };
+
+  const feeInput = (): HTMLInputElement =>
+    container.querySelector("input[placeholder='0.00']") as HTMLInputElement;
+  const datePickers = (): NodeListOf<HTMLInputElement> =>
+    container.querySelectorAll("[data-testid='datepicker']");
+  const nameInput = (): HTMLInputElement =>
+    container.querySelector("input[class*='ps-10']") as HTMLInputElement;
+
   beforeEach(() => {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
     vi.clearAllMocks();
+    permissions.canOverrideLock = false;
   });
 
   afterEach(async () => {
@@ -113,34 +196,27 @@ describe("SessionForm Component", () => {
   });
 
   it("renders form inputs with inputMode=decimal on baseFee", async () => {
-    await act(async () => {
-      root.render(<SessionForm open={true} onClose={vi.fn()} onSave={vi.fn()} />);
-    });
+    await renderForm();
+    await clickTab("more");
 
-    const feeInput = container.querySelector("input[placeholder='0.00']") as HTMLInputElement;
-    expect(feeInput).not.toBeNull();
-    expect(feeInput.getAttribute("inputmode")).toBe("decimal");
+    const fee = feeInput();
+    expect(fee).not.toBeNull();
+    expect(fee.getAttribute("inputmode")).toBe("decimal");
   });
 
   it("does not show the archived-status hint for a new draft form", async () => {
-    await act(async () => {
-      root.render(<SessionForm open={true} onClose={vi.fn()} onSave={vi.fn()} />);
-    });
+    await renderForm();
 
     expect(container.textContent).not.toContain("sessions.form.statusHint");
   });
 
   it("fails validation if required fields are missing", async () => {
     const onSave = vi.fn();
-
-    await act(async () => {
-      root.render(<SessionForm open={true} onClose={vi.fn()} onSave={onSave} />);
-    });
+    await renderForm({ onSave });
 
     const saveBtn = container.querySelector(
       "[data-testid='save-session-btn']",
     ) as HTMLButtonElement;
-
     await act(async () => {
       saveBtn.click();
     });
@@ -151,25 +227,22 @@ describe("SessionForm Component", () => {
 
   it("submits valid session payload to onSave", async () => {
     const onSave = vi.fn();
+    await renderForm({ onSave });
 
+    const dates = datePickers();
     await act(async () => {
-      root.render(<SessionForm open={true} onClose={vi.fn()} onSave={onSave} />);
+      setInputValue(nameInput(), "Academic Year 2026");
+      setInputValue(dates[0] as HTMLInputElement, "2026-09-01");
+      setInputValue(dates[1] as HTMLInputElement, "2027-06-30");
+    });
+    await clickTab("more");
+    await act(async () => {
+      setInputValue(feeInput(), "350.50");
     });
 
-    const nameInput = container.querySelector("input[class*='ps-10']") as HTMLInputElement;
-    const datePickers = container.querySelectorAll("[data-testid='datepicker']");
-    const feeInput = container.querySelector("input[placeholder='0.00']") as HTMLInputElement;
     const saveBtn = container.querySelector(
       "[data-testid='save-session-btn']",
     ) as HTMLButtonElement;
-
-    await act(async () => {
-      setInputValue(nameInput, "Academic Year 2026");
-      setInputValue(datePickers[0] as HTMLInputElement, "2026-09-01");
-      setInputValue(datePickers[1] as HTMLInputElement, "2027-06-30");
-      setInputValue(feeInput, "350.50");
-    });
-
     await act(async () => {
       saveBtn.click();
     });
@@ -194,23 +267,18 @@ describe("SessionForm Component", () => {
     const overlapMessage =
       'This session overlaps "Hifz 2026" (2026-01-01 – 2026-06-30). Close or archive that session first, or enable "Allow overlapping sessions" in Sessions → Setup → Preferences.';
     const onSave = vi.fn().mockRejectedValue(new ApiError(409, overlapMessage, "conflict"));
+    await renderForm({ onSave });
 
+    const dates = datePickers();
     await act(async () => {
-      root.render(<SessionForm open={true} onClose={vi.fn()} onSave={onSave} />);
+      setInputValue(nameInput(), "Academic Year 2027");
+      setInputValue(dates[0] as HTMLInputElement, "2027-09-01");
+      setInputValue(dates[1] as HTMLInputElement, "2028-06-30");
     });
 
-    const nameInput = container.querySelector("input[class*='ps-10']") as HTMLInputElement;
-    const datePickers = container.querySelectorAll("[data-testid='datepicker']");
     const saveBtn = container.querySelector(
       "[data-testid='save-session-btn']",
     ) as HTMLButtonElement;
-
-    await act(async () => {
-      setInputValue(nameInput, "Academic Year 2027");
-      setInputValue(datePickers[0] as HTMLInputElement, "2027-09-01");
-      setInputValue(datePickers[1] as HTMLInputElement, "2028-06-30");
-    });
-
     await act(async () => {
       saveBtn.click();
     });
@@ -237,20 +305,14 @@ describe("SessionForm Component", () => {
       updatedAt: "2026-01-01T00:00:00.000Z",
     };
 
-    await act(async () => {
-      root.render(
-        <SessionForm open={true} session={existing as never} onClose={vi.fn()} onSave={onSave} />,
-      );
-    });
+    await renderForm({ session: existing as never, onSave });
 
-    const nameInput = container.querySelector("input[class*='ps-10']") as HTMLInputElement;
+    await act(async () => {
+      setInputValue(nameInput(), "Renamed Session");
+    });
     const saveBtn = container.querySelector(
       "[data-testid='save-session-btn']",
     ) as HTMLButtonElement;
-
-    await act(async () => {
-      setInputValue(nameInput, "Renamed Session");
-    });
     await act(async () => {
       saveBtn.click();
     });
@@ -266,23 +328,18 @@ describe("SessionForm Component", () => {
 
   it("fails validation when endDate is before startDate", async () => {
     const onSave = vi.fn();
+    await renderForm({ onSave });
 
+    const dates = datePickers();
     await act(async () => {
-      root.render(<SessionForm open={true} onClose={vi.fn()} onSave={onSave} />);
+      setInputValue(nameInput(), "Summer Session");
+      setInputValue(dates[0] as HTMLInputElement, "2026-09-01");
+      setInputValue(dates[1] as HTMLInputElement, "2026-06-01");
     });
 
-    const nameInput = container.querySelector("input[class*='ps-10']") as HTMLInputElement;
-    const datePickers = container.querySelectorAll("[data-testid='datepicker']");
     const saveBtn = container.querySelector(
       "[data-testid='save-session-btn']",
     ) as HTMLButtonElement;
-
-    await act(async () => {
-      setInputValue(nameInput, "Summer Session");
-      setInputValue(datePickers[0] as HTMLInputElement, "2026-09-01");
-      setInputValue(datePickers[1] as HTMLInputElement, "2026-06-01");
-    });
-
     await act(async () => {
       saveBtn.click();
     });
@@ -305,54 +362,172 @@ describe("SessionForm Component", () => {
       faculty: [],
       updatedAt: "2026-01-01T00:00:00.000Z",
     };
-    await act(async () => {
-      root.render(
-        <SessionForm open={true} session={existing as never} onClose={vi.fn()} onSave={vi.fn()} />,
-      );
-    });
-    const nameInput = container.querySelector("input[class*='ps-10']") as HTMLInputElement;
-    await act(async () => setInputValue(nameInput, "User edit in progress"));
+    await renderForm({ session: existing as never });
+    await act(async () => setInputValue(nameInput(), "User edit in progress"));
 
     // A detail refetch/live push creates a fresh object with the same id.
-    await act(async () => {
-      root.render(
-        <SessionForm
-          open={true}
-          session={{ ...existing, name: "Server refetch" } as never}
-          onClose={vi.fn()}
-          onSave={vi.fn()}
-        />,
-      );
-    });
-    expect((container.querySelector("input[class*='ps-10']") as HTMLInputElement).value).toBe(
-      "User edit in progress",
-    );
+    await renderForm({ session: { ...existing, name: "Server refetch" } as never });
+    expect(nameInput().value).toBe("User edit in progress");
 
     // Switching to a different session id is an explicit new form and does reset.
-    await act(async () => {
-      root.render(
-        <SessionForm
-          open={true}
-          session={{ ...existing, id: "sess-2", name: "Second session" } as never}
-          onClose={vi.fn()}
-          onSave={vi.fn()}
-        />,
-      );
+    await renderForm({
+      session: { ...existing, id: "sess-2", name: "Second session" } as never,
     });
-    expect((container.querySelector("input[class*='ps-10']") as HTMLInputElement).value).toBe(
-      "Second session",
-    );
+    expect(nameInput().value).toBe("Second session");
   });
 
   it("renders compact horizontal weekday labels with full accessible names", async () => {
-    await act(async () => {
-      root.render(<SessionForm open={true} onClose={vi.fn()} onSave={vi.fn()} />);
-    });
+    await renderForm();
+    await clickTab("more");
+
     const schedule = container.querySelector("fieldset");
     expect(schedule?.textContent).toContain("Sun");
     expect(schedule?.textContent).toContain("Sat");
     expect(schedule?.textContent).not.toContain("Sunday");
     expect(schedule?.innerHTML).toContain('aria-label="Sunday"');
     expect(schedule?.innerHTML).toContain("lg:grid-cols-7");
+  });
+
+  it("seeds new sessions from the workspace day and default duration", async () => {
+    await renderForm();
+
+    const dates = datePickers();
+    expect((dates[0] as HTMLInputElement).value).toBe("2026-01-01");
+    expect((dates[1] as HTMLInputElement).value).toBe("2027-01-01");
+  });
+
+  it("moves the suggested end date with the start date until the user edits it", async () => {
+    await renderForm();
+
+    await act(async () => {
+      setInputValue(datePickers()[0] as HTMLInputElement, "2026-09-01");
+    });
+    expect((datePickers()[1] as HTMLInputElement).value).toBe("2027-09-01");
+
+    await act(async () => {
+      setInputValue(datePickers()[1] as HTMLInputElement, "2027-06-30");
+    });
+    await act(async () => {
+      setInputValue(datePickers()[0] as HTMLInputElement, "2026-10-01");
+    });
+    expect((datePickers()[1] as HTMLInputElement).value).toBe("2027-06-30");
+  });
+
+  it("clears a field error as soon as the user corrects that field", async () => {
+    const onSave = vi.fn();
+    await renderForm({ onSave });
+
+    const dates = datePickers();
+    await act(async () => {
+      setInputValue(nameInput(), "Summer Session");
+      setInputValue(dates[0] as HTMLInputElement, "2026-09-01");
+      setInputValue(dates[1] as HTMLInputElement, "2026-12-31");
+    });
+    await clickTab("more");
+    await act(async () => {
+      setInputValue(feeInput(), "not-a-number");
+    });
+
+    const saveBtn = container.querySelector(
+      "[data-testid='save-session-btn']",
+    ) as HTMLButtonElement;
+    await act(async () => {
+      saveBtn.click();
+    });
+    expect(onSave).not.toHaveBeenCalled();
+    expect(container.querySelector("[role='alert']")).not.toBeNull();
+
+    await act(async () => {
+      setInputValue(feeInput(), "10");
+    });
+    expect(container.querySelector("[role='alert']")).toBeNull();
+  });
+
+  it("disables server-locked fields for started sessions without override rights", async () => {
+    const existing = {
+      id: "sess-locked",
+      name: "Started Session",
+      type: "Hifz",
+      status: "in_progress",
+      startDate: "2026-01-01",
+      endDate: "2026-06-30",
+      baseFee: 100,
+      currency: "USD",
+      classes: [],
+      faculty: [],
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    permissions.canOverrideLock = false;
+    await renderForm({ session: existing as never });
+
+    expect(container.textContent).toContain("sessions.lock.title");
+    expect(container.textContent).toContain("sessions.lock.blocked");
+    expect((container.querySelector("#session-start-date") as HTMLInputElement).disabled).toBe(
+      true,
+    );
+
+    await clickTab("more");
+    expect(feeInput().disabled).toBe(true);
+  });
+
+  it("lets override-capable users edit locked fields with the audited-reason notice", async () => {
+    const existing = {
+      id: "sess-locked",
+      name: "Started Session",
+      type: "Hifz",
+      status: "in_progress",
+      startDate: "2026-01-01",
+      endDate: "2026-06-30",
+      baseFee: 100,
+      currency: "USD",
+      classes: [],
+      faculty: [],
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    permissions.canOverrideLock = true;
+    await renderForm({ session: existing as never });
+
+    expect(container.textContent).toContain("sessions.lock.overrideDescription");
+    expect((container.querySelector("#session-start-date") as HTMLInputElement).disabled).toBe(
+      false,
+    );
+
+    await clickTab("more");
+    expect(feeInput().disabled).toBe(false);
+  });
+
+  it("badges hidden-tab errors and jumps to the offending field", async () => {
+    const onSave = vi.fn();
+    await renderForm({ onSave });
+
+    const dates = datePickers();
+    await act(async () => {
+      setInputValue(nameInput(), "Summer Session");
+      setInputValue(dates[0] as HTMLInputElement, "2026-09-01");
+      setInputValue(dates[1] as HTMLInputElement, "2026-12-31");
+    });
+    await clickTab("more");
+    await act(async () => {
+      setInputValue(feeInput(), "not-a-number");
+    });
+    const saveBtn = container.querySelector(
+      "[data-testid='save-session-btn']",
+    ) as HTMLButtonElement;
+    await act(async () => {
+      saveBtn.click();
+    });
+
+    await clickTab("details");
+    expect(container.querySelector("[data-testid='session-tab-more-badge']")?.textContent).toBe(
+      "1",
+    );
+
+    const errorButton = container.querySelector(
+      "[data-testid='session-error-0']",
+    ) as HTMLButtonElement;
+    await act(async () => {
+      errorButton.click();
+    });
+    expect(feeInput()).not.toBeNull();
   });
 });

@@ -7,7 +7,6 @@ import { useTranslation } from "@mms/fe-core/i18n";
 
 export interface SessionFormFooterProps {
   sessionName?: string;
-  sessionType?: string;
   sessionStatus?: string;
   startDate?: string;
   endDate?: string;
@@ -24,7 +23,6 @@ const STATUS_TONE: Record<string, BadgeTone> = {
 
 export function SessionFormFooter({
   sessionName,
-  sessionType,
   sessionStatus,
   startDate,
   endDate,
@@ -43,16 +41,9 @@ export function SessionFormFooter({
   return (
     <div className="flex flex-wrap items-center gap-2.5 text-xs">
       <FormFooterEntityChip>{sessionName}</FormFooterEntityChip>
-      <div className="flex items-center gap-1.5">
-        {sessionType?.trim() ? (
-          <Badge as="span" tone="primary" size="sm">
-            {sessionType}
-          </Badge>
-        ) : null}
-        <Badge as="span" tone={STATUS_TONE[status] ?? "muted"} size="sm">
-          {statusLabel}
-        </Badge>
-      </div>
+      <Badge as="span" tone={STATUS_TONE[status] ?? "muted"} size="sm">
+        {statusLabel}
+      </Badge>
     </div>
   );
 }
