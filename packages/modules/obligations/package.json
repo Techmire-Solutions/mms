@@ -214,7 +214,7 @@
     "@ts-rest/core": "^3.52.1",
     "@ts-rest/fastify": "^3.52.1",
     "drizzle-orm": "catalog:",
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.1",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.87.0",

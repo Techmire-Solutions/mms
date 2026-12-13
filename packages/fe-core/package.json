@@ -413,7 +413,7 @@
     "@tanstack/react-virtual": "^3.14.32",
     "@ts-rest/core": "^3.52.1",
     "@ts-rest/react-query": "catalog:",
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.1",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.87.0",

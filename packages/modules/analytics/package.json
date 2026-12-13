@@ -356,7 +356,7 @@
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-virtual": "^3.14.32",
     "drizzle-orm": "catalog:",
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.1",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
