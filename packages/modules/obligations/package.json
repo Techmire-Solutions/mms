@@ -217,7 +217,7 @@
     "framer-motion": "^15.0.1",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
-    "lucide-react": "^1.87.0",
+    "lucide-react": "^1.88.0",
     "recharts": "^3.11.3",
     "zod": "catalog:"
   },
