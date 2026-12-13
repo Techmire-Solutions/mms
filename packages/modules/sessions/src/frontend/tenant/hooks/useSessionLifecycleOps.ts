@@ -12,6 +12,7 @@ import {
   type SessionOperationToken,
 } from "../hooks/sessionLifecycleOpsQueries.js";
 import { invalidateSessionDependents } from "./invalidateSessionDependents";
+import { useSessionTerm } from "./useSessionTerm";
 
 export function useSessionActivity(sessionId: string) {
   const { isAuthenticated } = useAuth();
@@ -24,6 +25,7 @@ const detail = (error: unknown) =>
 /** Cancel / postpone with call-site toasts; each resolves true when saved. */
 export function useSessionLifecycleActions() {
   const { t } = useTranslation();
+  const sessionTerm = useSessionTerm();
   const queryClient = useQueryClient();
   const onSettled = () => {
     invalidateSessionDependents(queryClient, { enrollments: true });
@@ -39,7 +41,7 @@ export function useSessionLifecycleActions() {
   ): Promise<boolean> => {
     try {
       const { ended, billing } = await cancelMutation.mutateAsync({ id, body, token });
-      notify.success(t("sessions.lifecycleOps.cancelled", { count: ended }), {
+      notify.success(t("sessions.lifecycleOps.cancelled", { count: ended, term: sessionTerm }), {
         description:
           billing.cancelled.length > 0
             ? t("enrollments.ops.invoicesCancelled", { count: billing.cancelled.length })
@@ -65,7 +67,7 @@ export function useSessionLifecycleActions() {
   ): Promise<boolean> => {
     try {
       await postponeMutation.mutateAsync({ id, body, token });
-      notify.success(t("sessions.lifecycleOps.postponed"));
+      notify.success(t("sessions.lifecycleOps.postponed", { term: sessionTerm }));
       return true;
     } catch (error) {
       notify.error(t("sessions.lifecycleOps.postponeFailed"), { description: detail(error) });

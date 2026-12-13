@@ -2,7 +2,7 @@ import React, { useId } from "react";
 import { ModalHeader } from "./ModalHeader";
 import { FormModalTabs } from "./FormModalTabs";
 import { FormModalFooter } from "./FormModalFooter";
-import { FormErrorBanner } from "./FormErrorBanner";
+import { FormErrorBanner, type FormError } from "./FormErrorBanner";
 import type { SubTab } from "@mms/ui/app/SubTabBar";
 import { useTranslation } from "../i18n/index.js";
 import { cn, Dialog, DialogContent, DialogTitle } from "@mms/ui";
@@ -28,8 +28,8 @@ export interface ModalProps<K extends string = string> {
   // Consolidated FormModal capabilities
   progress?: number;
   progressLabel?: React.ReactNode;
-  error?: string | readonly string[];
-  /** Turns each banner message into a button that focuses the offending field. */
+  error?: string | readonly FormError[];
+  /** Legacy index-based jump for plain string errors. */
   onSelectError?: (index: number) => void;
   tabs?: readonly SubTab<K>[];
   activeTab?: K;

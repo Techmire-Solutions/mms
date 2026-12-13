@@ -314,7 +314,7 @@ describe("sessions use-cases (DI with fake repository)", () => {
     const useCases = createTestUseCases(repo);
 
     await expect(runWithTenant("demo", () => useCases.deleteSessionById("s1"))).rejects.toThrow(
-      new NotFoundError("Session is already archived"),
+      new NotFoundError("Record is already archived"),
     );
   });
 
@@ -325,7 +325,7 @@ describe("sessions use-cases (DI with fake repository)", () => {
     const useCases = createTestUseCases(repo);
 
     await expect(runWithTenant("demo", () => useCases.deleteSessionById("s1"))).rejects.toThrow(
-      new NotFoundError("Session not found"),
+      new NotFoundError("Record not found"),
     );
   });
 
@@ -336,7 +336,7 @@ describe("sessions use-cases (DI with fake repository)", () => {
     const useCases = createTestUseCases(repo);
 
     await expect(runWithTenant("demo", () => useCases.restoreSessionById("s1"))).rejects.toThrow(
-      new NotFoundError("Session is already active"),
+      new NotFoundError("Record is already active"),
     );
   });
 
@@ -347,7 +347,7 @@ describe("sessions use-cases (DI with fake repository)", () => {
     const useCases = createTestUseCases(repo);
 
     await expect(runWithTenant("demo", () => useCases.restoreSessionById("s1"))).rejects.toThrow(
-      new NotFoundError("Session not found"),
+      new NotFoundError("Record not found"),
     );
   });
 

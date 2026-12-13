@@ -18,6 +18,7 @@ import { useEnrollmentsCollection } from "../host/enrollmentsCollection";
 import { NotifyGuardiansButton } from "../host/NotifyGuardiansButton";
 import { useSessionLifecycleActions } from "../hooks/useSessionLifecycleOps";
 import { useSessionRolloverRuns } from "../hooks/useSessionRollover";
+import { useSessionTerm } from "../hooks/useSessionTerm";
 import { SessionRolloverModal } from "./SessionRolloverModal";
 
 type Action = "cancel" | "postpone";
@@ -25,6 +26,7 @@ type Action = "cancel" | "postpone";
 /** Session-level actions: postpone (before start), cancel, and a guardian notice after cancel. */
 export function SessionLifecycleBar({ session }: { session: Session }): React.JSX.Element | null {
   const { t } = useTranslation();
+  const sessionTerm = useSessionTerm();
   const [action, setAction] = useState<Action | null>(null);
   const [day, setDay] = useState("");
   const [reason, setReason] = useState("");
@@ -87,7 +89,7 @@ export function SessionLifecycleBar({ session }: { session: Session }): React.JS
           onClick={() => open("cancel")}
         >
           <Ban className="size-4" aria-hidden />
-          {t("sessions.lifecycleOps.cancel")}
+          {t("sessions.lifecycleOps.cancel", { term: sessionTerm })}
         </Button>
       ) : null}
       <Button
@@ -134,7 +136,7 @@ export function SessionLifecycleBar({ session }: { session: Session }): React.JS
         cancelLabel={t("common.cancel")}
         saveLabel={
           action === "cancel"
-            ? t("sessions.lifecycleOps.cancel")
+            ? t("sessions.lifecycleOps.cancel", { term: sessionTerm })
             : t("sessions.lifecycleOps.postpone")
         }
         saving={isPending}

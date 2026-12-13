@@ -25,9 +25,9 @@ async function loadOpenSection(tenant: string, sectionId: string, effectiveOn: s
   if (!roster) throw new NotFoundError("Section not found");
   if (roster.section.status !== "active") throw new ConflictError("The section is already closed");
   const session = await repo.findSessionById(tenant, roster.section.sessionId);
-  if (!session) throw new NotFoundError("Session not found");
+  if (!session) throw new NotFoundError("Record not found");
   if (isSessionReadOnly(session.status))
-    throw new ConflictError("The session is closed; its sections are read-only");
+    throw new ConflictError("This record is closed; its sections are read-only");
   if (effectiveOn > (await workspaceToday(tenant)))
     throw new ValidationError("The effective date cannot be in the future");
   return { ...roster, session };

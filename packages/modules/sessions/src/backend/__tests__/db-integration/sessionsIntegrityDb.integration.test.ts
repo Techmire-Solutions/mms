@@ -74,7 +74,7 @@ describe("sessions_no_overlap_excl (migration 0206)", () => {
 
     // Assert — the boundary day is inclusive, so this is a real overlap.
     await expect(act).rejects.toThrow(ConflictError);
-    await expect(act).rejects.toThrow(/overlap another live session/i);
+    await expect(act).rejects.toThrow(/overlap another live record/i);
   });
 
   it("allows back-to-back ranges on adjacent days", async () => {

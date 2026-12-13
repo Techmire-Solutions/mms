@@ -58,8 +58,7 @@ export const sessionTimetableImportRoutes: FastifyPluginAsync = async (fastify) 
 
     const { id } = request.params as { id: string };
     const [session] = await sessionsUseCases.loadSessionsByIds([id]);
-    if (!session)
-      return reply.status(404).send({ type: "not_found", message: "Session not found" });
+    if (!session) return reply.status(404).send({ type: "not_found", message: "Record not found" });
 
     const classes: Class[] = (session.classes ?? []).map((cls) => ({
       ...cls,
@@ -77,7 +76,7 @@ export const sessionTimetableImportRoutes: FastifyPluginAsync = async (fastify) 
         (session.startDate && row.date < session.startDate) ||
         (session.endDate && row.date > session.endDate)
       ) {
-        fail("Date is outside the session range");
+        fail("Date is outside the record range");
         continue;
       }
       if (row.startTime >= row.endTime) {
@@ -90,7 +89,7 @@ export const sessionTimetableImportRoutes: FastifyPluginAsync = async (fastify) 
       }
       const cls = resolveClass({ ...session, classes }, row);
       if (!cls) {
-        fail("Class not found in this session");
+        fail("Class not found in this record");
         continue;
       }
       if (row.sectionId || row.sectionName) {
@@ -169,8 +168,7 @@ export const sessionTimetableImportRoutes: FastifyPluginAsync = async (fastify) 
       session.updatedAt,
       session.version,
     );
-    if (!updated)
-      return reply.status(404).send({ type: "not_found", message: "Session not found" });
+    if (!updated) return reply.status(404).send({ type: "not_found", message: "Record not found" });
     await recordModernAuditEvent({
       workspaceSubdomain: getRequestTenant() ?? "unknown",
       tableName: "sessions",

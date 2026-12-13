@@ -23,6 +23,7 @@ import { useAcademicCatalogItems } from "../host/useAcademicCatalog";
 import { useModulePermissions } from "../host/usePermissions";
 import { useZodDraftForm } from "@mms/fe-core/forms/useZodDraftForm";
 import type { SessionSelectOption } from "../components/SessionFormSections";
+import { useSessionTerm } from "./useSessionTerm";
 import {
   SESSION_CURRENCIES,
   addMonthsIso,
@@ -56,6 +57,7 @@ export function useSessionFormController({
   const today = useWorkspaceToday();
   const { settings } = useSessionConfig();
   const defaultDurationMonths = normalizeDefaultDuration(settings?.defaultDuration);
+  const sessionTerm = useSessionTerm();
 
   // Lifecycle: new sessions start as draft/open; existing ones offer only allowed transitions.
   // Cancelling stays on the dedicated action (it records a reason and ends enrollments), so the
@@ -125,7 +127,7 @@ export function useSessionFormController({
       earlyRules: (draft) => {
         const newErrors: Record<string, string> = {};
         if (!draft.name?.trim()) {
-          newErrors.name = t("sessions.form.nameRequired");
+          newErrors.name = t("sessions.form.nameRequired", { term: sessionTerm });
         }
         if (!draft.startDate) {
           newErrors.startDate = t("sessions.form.startDateRequired");
@@ -257,6 +259,7 @@ export function useSessionFormController({
   return {
     t,
     dir,
+    sessionTerm,
     defaultCurrency,
     saving: isSaving,
     errors,

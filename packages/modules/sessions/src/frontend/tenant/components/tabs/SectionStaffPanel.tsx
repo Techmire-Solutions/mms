@@ -16,6 +16,7 @@ import { AcademicCatalogSelect } from "../../../components/AcademicCatalogSelect
 import { notify } from "@mms/fe-core/notify";
 import { Alert } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { useWorkspaceToday } from "../../host/useWorkspaceToday";
 import { useSectionStaff, useSectionStaffMutations } from "../../hooks/useSectionStaff";
 import { SectionAssignmentRow } from "./SectionAssignmentRow";
@@ -44,12 +45,18 @@ export function SectionStaffPanel({
   const rows: SectionStaffAssignment[] = staff.data ?? [];
   const current = rows.filter((row: any) => row.endOn === null);
   const history = rows.filter((row: any) => row.endOn !== null);
-  const canSubmit =
-    Boolean(facultyId && startOn && (role !== "subject_teacher" || subjectId)) && !assign.isPending;
 
   const submit = async () => {
     setAttempted(true);
     setFormError(null);
+    const firstInvalid = !facultyId
+      ? "staff-faculty"
+      : role === "subject_teacher" && !subjectId
+        ? "staff-subject"
+        : !startOn
+          ? "staff-start"
+          : null;
+    if (firstInvalid) scrollAndFocusFirstError([firstInvalid]);
     // Shared write schema for the structural checks; the subject_teacher business rule stays
     // inline because the schema treats `subjectId` as nullish for any role.
     const parsed = sectionStaffAssignBodySchema.safeParse({
@@ -112,7 +119,10 @@ export function SectionStaffPanel({
           <FormSelect
             id="staff-faculty"
             value={facultyId}
-            onChange={setFacultyId}
+            onChange={(value) => {
+              setFacultyId(value);
+              setFormError(null);
+            }}
             placeholder={t("sessions.staff.faculty")}
             options={allFaculty.map((member) => ({
               value: String(member.id),
@@ -124,7 +134,10 @@ export function SectionStaffPanel({
           <FormSelect
             id="staff-role"
             value={role}
-            onChange={(value) => setRole(value as SectionStaffRole)}
+            onChange={(value) => {
+              setRole(value as SectionStaffRole);
+              setFormError(null);
+            }}
             options={SECTION_STAFF_ROLES.map((value) => ({
               value,
               label: t(`sessions.staff.role.${value}`),
@@ -146,7 +159,10 @@ export function SectionStaffPanel({
               kind="subjects"
               id="staff-subject"
               value={subjectId}
-              onChange={(id: any) => setSubjectId(id)}
+              onChange={(id: any) => {
+                setSubjectId(id);
+                setFormError(null);
+              }}
               allowNone={role === "assistant"}
             />
           </Field>
@@ -157,14 +173,25 @@ export function SectionStaffPanel({
           required
           error={attempted && !startOn ? t("common.formPleaseFixErrors") : undefined}
         >
-          <DatePicker id="staff-start" value={startOn} onChange={setStartOn} required />
+          <DatePicker
+            id="staff-start"
+            value={startOn}
+            onChange={(value) => {
+              setStartOn(value);
+              setFormError(null);
+            }}
+            required
+          />
         </Field>
         <Field id="staff-reason" label={t("sessions.staff.reason")}>
           <Input
             id="staff-reason"
             value={reason}
             maxLength={500}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setFormError(null);
+            }}
           />
         </Field>
       </div>
@@ -172,7 +199,7 @@ export function SectionStaffPanel({
         <Button
           type="button"
           className="min-h-11"
-          disabled={!canSubmit}
+          disabled={assign.isPending}
           onClick={() => void submit()}
         >
           {t("sessions.staff.assign")}

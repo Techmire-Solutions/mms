@@ -37,7 +37,7 @@ export function SessionsListCards({
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
   const pageCountLabel = formatDirectoryPageCountLabel(sessions.length, t, {
-    singular: "sessions.form.session",
+    singular: "sessions.table.record",
     plural: "sessions.table.sessions",
   });
 

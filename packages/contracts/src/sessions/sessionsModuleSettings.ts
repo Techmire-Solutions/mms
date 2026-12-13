@@ -68,8 +68,8 @@ export const DEFAULT_SESSIONS_SETTINGS: SessionsSettings = {
 };
 
 export const DEFAULT_SESSIONS_FIELD_DEFS: ModuleFieldDef[] = [
-  { id: "name", label: "Session Name", required: true },
-  { id: "type", label: "Session Type" },
+  { id: "name", label: "Name", required: true },
+  { id: "type", label: "Type" },
   { id: "status", label: "Status" },
   { id: "startDate", label: "Start Date", required: true },
   { id: "endDate", label: "End Date", required: true },

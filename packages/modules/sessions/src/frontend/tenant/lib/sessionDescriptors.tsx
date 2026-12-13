@@ -4,14 +4,14 @@ import { createEntityDescriptor } from "@mms/fe-core/components/entityDescriptor
 
 export const sessionsEntityDescriptor: EntityDescriptor<Session> = createEntityDescriptor<Session>({
   entityType: "sessions",
-  singularLabel: "Academic Session",
-  pluralLabel: "Academic Sessions",
+  singularLabel: "Session",
+  pluralLabel: "Sessions",
   idField: "id",
   titleField: "name",
   fields: [
     {
       key: "name",
-      label: "Session Name",
+      label: "Name",
       labelKey: "sessions.columns.name",
       type: "text",
       sortable: true,
@@ -24,7 +24,7 @@ export const sessionsEntityDescriptor: EntityDescriptor<Session> = createEntityD
     },
     {
       key: "code",
-      label: "Session Code",
+      label: "Code",
       labelKey: "sessions.columns.code",
       type: "text",
       sortable: true,

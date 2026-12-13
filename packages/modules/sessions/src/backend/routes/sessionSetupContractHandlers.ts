@@ -67,7 +67,7 @@ export const sessionSetupContractHandlers = {
     } catch (error) {
       return handleContractError(request, error, {
         status: 500,
-        body: { type: "database_error", message: "Failed to load sessions report aggregates" },
+        body: { type: "database_error", message: "Failed to load report aggregates" },
       });
     }
   },
@@ -92,7 +92,7 @@ export const sessionSetupContractHandlers = {
     } catch (error) {
       return handleContractError(request, error, {
         status: 500,
-        body: { type: "database_error", message: "Failed to load session field config" },
+        body: { type: "database_error", message: "Failed to load field configuration" },
       });
     }
   },
@@ -117,7 +117,7 @@ export const sessionSetupContractHandlers = {
         await auditSession(
           user,
           "session.field-config",
-          "Updated session field configuration",
+          "Updated field configuration",
           "field-config",
           { oldState: before ?? null, newState: next },
         );
@@ -127,7 +127,7 @@ export const sessionSetupContractHandlers = {
     } catch (error) {
       return handleContractError(request, error, {
         status: 500,
-        body: { type: "database_error", message: "Failed to save session field config" },
+        body: { type: "database_error", message: "Failed to save field configuration" },
       });
     }
   },
@@ -150,7 +150,7 @@ export const sessionSetupContractHandlers = {
     } catch (error) {
       return handleContractError(request, error, {
         status: 500,
-        body: { type: "database_error", message: "Failed to load session preferences" },
+        body: { type: "database_error", message: "Failed to load preferences" },
       });
     }
   },
@@ -175,7 +175,7 @@ export const sessionSetupContractHandlers = {
         await auditSession(
           user,
           "session.preferences",
-          "Updated session module preferences",
+          "Updated module preferences",
           "preferences",
           { oldState: before ?? null, newState: next },
         );
@@ -185,7 +185,7 @@ export const sessionSetupContractHandlers = {
     } catch (error) {
       return handleContractError(request, error, {
         status: 500,
-        body: { type: "database_error", message: "Failed to save session preferences" },
+        body: { type: "database_error", message: "Failed to save preferences" },
       });
     }
   },
@@ -210,7 +210,7 @@ export const sessionSetupContractHandlers = {
     } catch (error) {
       return handleContractError(request, error, {
         status: 500,
-        body: { type: "database_error", message: "Failed to load session lookups" },
+        body: { type: "database_error", message: "Failed to load lookups" },
       });
     }
   },
@@ -238,7 +238,7 @@ export const sessionSetupContractHandlers = {
     } catch (error) {
       return handleContractError(request, error, {
         status: 500,
-        body: { type: "database_error", message: "Failed to load session lookup kind" },
+        body: { type: "database_error", message: "Failed to load lookup kind" },
       });
     }
   },

@@ -12,6 +12,8 @@ export interface ModuleTierTab {
 export interface ModuleTierTabsOptions {
   /** Product label for the primary operational tab (`nav.*` / entity key — not `module.work`). */
   workLabelKey: AppTranslationKey;
+  /** Optional explicit label override (e.g. tenant terminology) for the work tab. */
+  workLabel?: string;
 }
 
 export interface FilterTabsOptions extends ModuleTierTabsOptions {
@@ -25,7 +27,7 @@ export function useModuleTierTabs(options: ModuleTierTabsOptions): ModuleTierTab
   return [
     {
       id: "work",
-      label: t(options.workLabelKey),
+      label: options.workLabel ?? t(options.workLabelKey),
       description: t("module.workHint"),
       icon: LayoutDashboard,
     },
@@ -48,7 +50,10 @@ export function useModuleTierTabs(options: ModuleTierTabsOptions): ModuleTierTab
  * Encapsulates the tier tab visibility logic for standard module pages.
  */
 export function useFilteredModuleTierTabs(options: FilterTabsOptions): ModuleTierTab[] {
-  const tabs = useModuleTierTabs({ workLabelKey: options.workLabelKey });
+  const tabs = useModuleTierTabs({
+    workLabelKey: options.workLabelKey,
+    workLabel: options.workLabel,
+  });
   const canViewSetup = options.canViewSetup ?? true;
   const canViewReports = options.canViewReports ?? true;
 

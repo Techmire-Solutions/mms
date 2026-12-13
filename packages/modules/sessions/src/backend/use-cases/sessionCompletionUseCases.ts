@@ -56,7 +56,7 @@ function toCompletionRow(
 
 async function loadSession(tenant: string, sessionId: string): Promise<Session> {
   const session = await sessionsRepository.findSessionById(tenant, sessionId);
-  if (!session || session.deletedAt) throw new NotFoundError("Session not found");
+  if (!session || session.deletedAt) throw new NotFoundError("Record not found");
   return session;
 }
 
@@ -201,11 +201,11 @@ function assertCompletionWindow(
   const window = { status: session.status, endDate: session.endDate, today };
   if (action === "evaluate" && !canEvaluateSessionCompletion(window))
     throw new ConflictError(
-      "Completion can only be evaluated on or after the session's last day (or once it is completed)",
+      "Completion can only be evaluated on or after the record's last day (or once it is completed)",
     );
   if (action === "certificates" && !canIssueSessionCertificates(window))
     throw new ConflictError(
-      "Certificates can only be issued after a completed session has reached its end date",
+      "Certificates can only be issued after a completed record has reached its end date",
     );
 }
 

@@ -4,6 +4,7 @@ import { ModuleWorkToolbar } from "@mms/fe-core/components/ModuleWorkToolbar";
 import type { ModuleColumnCustomizerLabels } from "@mms/fe-core/components/ModuleColumnCustomizer";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useSessionTerms } from "../hooks/useSessionTerm";
 import type { SessionStatus, SessionType } from "../lib/sessionPageTypes";
 import { SESSIONS_WORK_SEARCH_INPUT_ID } from "../hooks/useSessionsKeyboardShortcuts";
 import { SessionsFiltersMenuButton } from "./SessionsFiltersMenuButton";
@@ -57,10 +58,11 @@ export function SessionsListFilters({
   onToggleDeleted,
 }: SessionsListFiltersProps) {
   const { t } = useTranslation();
+  const { plural: sessionPlural } = useSessionTerms();
 
   return (
     <ModuleWorkToolbar
-      regionLabel={t("nav.sessions")}
+      regionLabel={sessionPlural}
       search={search}
       onSearchChange={onSearchChange}
       searchPlaceholder={t("sessions.searchPlaceholder")}

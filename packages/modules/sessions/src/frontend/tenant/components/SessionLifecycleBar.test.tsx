@@ -15,7 +15,17 @@ const activity = vi.hoisted(() => ({
   }[],
 }));
 
-vi.mock("@mms/fe-core/i18n", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("@mms/fe-core/i18n", () => ({
+  useTranslation: () => ({
+    t: (key: string, vars?: Record<string, unknown>) =>
+      vars?.term ? `${key}:${String(vars.term)}` : key,
+  }),
+}));
+vi.mock("../host/useAcademicTerms", () => ({
+  useAcademicTerms: () => ({
+    session: { singular: "Academic Year", plural: "Academic Years" },
+  }),
+}));
 vi.mock("../host/enrollmentsCollection", () => ({
   useEnrollmentsCollection: () => [{ studentId: "s1" }],
 }));
@@ -42,7 +52,7 @@ describe("SessionLifecycleBar", () => {
 
     // Assert
     expect(html).toContain("sessions.lifecycleOps.postpone");
-    expect(html).toContain("sessions.lifecycleOps.cancel");
+    expect(html).toContain("sessions.lifecycleOps.cancel:Academic Year");
   });
 
   it("given a started session, should offer cancel but not postpone", () => {

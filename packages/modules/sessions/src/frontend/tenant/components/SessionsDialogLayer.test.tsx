@@ -15,6 +15,9 @@ const h = vi.hoisted(() => ({
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({ t: (key: string) => key, isRtl: false }),
 }));
+vi.mock("../host/useAcademicTerms", () => ({
+  useAcademicTerms: () => ({ session: { singular: "Session", plural: "Sessions" } }),
+}));
 vi.mock("../hooks/useSessions", () => ({
   useSessionDetailState: (summary: unknown) => ({
     session: summary ? (summary === h.detail ? h.detail : h.edit) : null,

@@ -119,7 +119,7 @@ describe("EnrollmentsCsvImportDialog", () => {
     expect(document.body.textContent).toContain("1 valid record(s) ready to import");
 
     const importBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
-      btn.textContent?.includes("Import 1 Records"),
+      btn.textContent?.includes("Import 1 record(s)"),
     );
     expect(importBtn).toBeDefined();
 

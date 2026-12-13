@@ -13,7 +13,7 @@ import { sessionsUseCases } from "./sessionsUseCases.js";
 export function registerSessionImportJobRunner(): void {
   registerModuleCsvImportJobRunner<SessionTransferEntity>({
     moduleId: "sessions",
-    entityNounPlural: "sessions",
+    entityNounPlural: "records",
     importBatch: async (rows, ctx) => {
       let imported = 0;
       let failed = 0;
@@ -73,7 +73,7 @@ export function registerSessionImportJobRunner(): void {
           });
         } else if (!name) {
           failed += 1;
-          errors.push({ row: index + 1, reason: "Session name is required" });
+          errors.push({ row: index + 1, reason: "Record name is required" });
         } else {
           try {
             const sessionId = importIdForRow(index);

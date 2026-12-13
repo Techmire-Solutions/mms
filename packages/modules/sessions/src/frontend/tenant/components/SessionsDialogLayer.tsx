@@ -9,6 +9,7 @@ import { ErrorState } from "@mms/fe-core/components/ErrorState";
 import { Modal } from "@mms/fe-core/components/Modal";
 import { Skeleton } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useSessionTerm } from "../hooks/useSessionTerm";
 
 const SessionDetail = lazy(() =>
   import("./SessionDetail").then((m) => ({
@@ -96,11 +97,12 @@ function SessionDetailSkeleton({
   onRetry: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const sessionTerm = useSessionTerm();
   return (
     <DetailDrawerShell
       onClose={onClose}
       title={summary.name}
-      ariaLabel={t("sessions.detail.ariaLabel")}
+      ariaLabel={t("sessions.detail.ariaLabel", { term: sessionTerm })}
       size="2xl"
     >
       {isError ? (
@@ -143,11 +145,12 @@ function DialogDetailErrorFallback({
   onClose: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const sessionTerm = useSessionTerm();
   return (
     <DetailDrawerShell
       onClose={onClose}
       title={title}
-      ariaLabel={t("sessions.detail.ariaLabel")}
+      ariaLabel={t("sessions.detail.ariaLabel", { term: sessionTerm })}
       size="2xl"
     >
       <ErrorState
@@ -186,6 +189,7 @@ export function SessionsDialogLayer({
   onConfirmBulkRestore,
 }: SessionsDialogLayerProps): React.JSX.Element {
   const { t } = useTranslation();
+  const sessionTerm = useSessionTerm();
   // List rows are summary-shaped; detail and edit must only render the full record. Loading/error
   // states stay visible so a slow fetch never looks like a dead click.
   const detailState = useSessionDetailState(detailSession);
@@ -213,7 +217,11 @@ export function SessionsDialogLayer({
       <AnimatePresence>
         {(isEditing && !editResolved) || (isCopying && !copyResolved) ? (
           <SessionEditingSkeleton
-            title={isCopying ? t("sessions.form.addTitle") : t("sessions.form.editTitle")}
+            title={
+              isCopying
+                ? t("sessions.form.addTitle", { term: sessionTerm })
+                : t("sessions.form.editTitle", { term: sessionTerm })
+            }
             onClose={onCloseForm}
             isError={isCopying ? copyState.isError : editState.isError}
             onRetry={isCopying ? copyState.refetch : editState.refetch}
@@ -224,7 +232,11 @@ export function SessionsDialogLayer({
             <Suspense
               fallback={
                 <SessionEditingSkeleton
-                  title={isEditing ? t("sessions.form.editTitle") : t("sessions.form.addTitle")}
+                  title={
+                    isEditing
+                      ? t("sessions.form.editTitle", { term: sessionTerm })
+                      : t("sessions.form.addTitle", { term: sessionTerm })
+                  }
                   onClose={onCloseForm}
                   isError={false}
                   onRetry={() => undefined}

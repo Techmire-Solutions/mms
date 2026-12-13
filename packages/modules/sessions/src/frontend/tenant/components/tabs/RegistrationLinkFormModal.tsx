@@ -96,13 +96,16 @@ export function RegistrationLinkFormModal({
     classIds,
   });
   const isDirty = baseline !== null && snapshot !== baseline;
+  const displayedError = localError ?? (isDirty ? null : serverError);
   const cap = maxSubmissions.trim() ? Number(maxSubmissions) : null;
   const capInvalid = cap !== null && (!Number.isInteger(cap) || cap < 1);
   const windowInvalid = Boolean(opensOn && closesOn && closesOn < opensOn);
-  const toggleClass = (classId: string, checked: boolean) =>
+  const toggleClass = (classId: string, checked: boolean) => {
+    setLocalError(null);
     setClassIds((current) =>
       checked ? [...current, classId] : current.filter((id: any) => id !== classId),
     );
+  };
 
   return (
     <FormModal
@@ -115,13 +118,13 @@ export function RegistrationLinkFormModal({
       cancelLabel={t("common.cancel")}
       saveLabel={t("common.save")}
       saving={isPending}
-      saveDisabled={isPending || capInvalid || windowInvalid}
+      saveDisabled={isPending || capInvalid || windowInvalid || (Boolean(entry) && !isDirty)}
       isDirty={isDirty}
       discardUnsavedTitle={t("settings.unsavedChanges")}
       discardUnsavedDescription={t("sessions.registration.discardDescription")}
       discardConfirmLabel={t("common.yes")}
       discardCancelLabel={t("common.cancel")}
-      error={localError ?? serverError ?? undefined}
+      error={displayedError ?? undefined}
       onSave={() =>
         void (async () => {
           setLocalError(null);
@@ -162,7 +165,10 @@ export function RegistrationLinkFormModal({
             maxLength={150}
             placeholder={session.name}
             disabled={isPending}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => {
+              setTitle(event.target.value);
+              setLocalError(null);
+            }}
           />
         </Field>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -172,7 +178,10 @@ export function RegistrationLinkFormModal({
               name="opensOn"
               value={opensOn}
               disabled={isPending}
-              onChange={setOpensOn}
+              onChange={(value) => {
+                setOpensOn(value);
+                setLocalError(null);
+              }}
             />
           </Field>
           <Field
@@ -186,7 +195,10 @@ export function RegistrationLinkFormModal({
               value={closesOn}
               min={opensOn || undefined}
               disabled={isPending}
-              onChange={setClosesOn}
+              onChange={(value) => {
+                setClosesOn(value);
+                setLocalError(null);
+              }}
             />
           </Field>
           <Field
@@ -201,7 +213,10 @@ export function RegistrationLinkFormModal({
               className={FORM_INPUT}
               value={maxSubmissions}
               disabled={isPending}
-              onChange={(event) => setMaxSubmissions(event.target.value.replace(/[^0-9]/g, ""))}
+              onChange={(event) => {
+                setMaxSubmissions(event.target.value.replace(/[^0-9]/g, ""));
+                setLocalError(null);
+              }}
             />
           </Field>
         </div>
@@ -228,13 +243,19 @@ export function RegistrationLinkFormModal({
           label={t("sessions.registration.requiresReview")}
           description={t("sessions.registration.requiresReviewHint")}
           value={requiresReview}
-          onChange={setRequiresReview}
+          onChange={(value) => {
+            setRequiresReview(value);
+            setLocalError(null);
+          }}
         />
         <ToggleRow
           label={t("sessions.registration.active")}
           description={t("sessions.registration.activeHint")}
           value={isActive}
-          onChange={setIsActive}
+          onChange={(value) => {
+            setIsActive(value);
+            setLocalError(null);
+          }}
         />
       </div>
     </FormModal>

@@ -33,6 +33,7 @@ export const SessionForm = function SessionForm({
   const {
     t,
     dir,
+    sessionTerm,
     defaultCurrency,
     saving,
     errors,
@@ -62,9 +63,17 @@ export const SessionForm = function SessionForm({
   const moreErrorCount = errorEntries.filter(
     ([field]) => sessionFieldTabId(field) === "more",
   ).length;
+  const handleSelectError = (field: string): void => {
+    const targetTab = sessionFieldTabId(field);
+    if (targetTab !== activeTab) setActiveTab(targetTab);
+    scrollAndFocusFirstError([sessionFieldElementId(field)]);
+  };
   const errorMessages = [
-    ...errorEntries.map(([, message]) => message),
-    ...(serverError ? [serverError] : []),
+    ...errorEntries.map(([field, message]) => ({
+      message,
+      onSelect: () => handleSelectError(field),
+    })),
+    ...(serverError ? [{ message: serverError }] : []),
   ];
 
   const tabs = useMemo<readonly SubTab<SessionFormTab>[]>(
@@ -108,21 +117,16 @@ export const SessionForm = function SessionForm({
 
   const saveDisabled = saving || (Boolean(session?.id) && !isDirty);
 
-  const handleSelectError = (index: number): void => {
-    const entry = errorEntries[index];
-    if (!entry) return;
-    const [field] = entry;
-    const targetTab = sessionFieldTabId(field);
-    if (targetTab !== activeTab) setActiveTab(targetTab);
-    scrollAndFocusFirstError([sessionFieldElementId(field)]);
-  };
-
   return (
     <FormModal
       open={open}
       onClose={onClose}
       priority
-      title={session ? t("sessions.form.editTitle") : t("sessions.form.addTitle")}
+      title={
+        session
+          ? t("sessions.form.editTitle", { term: sessionTerm })
+          : t("sessions.form.addTitle", { term: sessionTerm })
+      }
       subtitle={t("sessions.form.completeRequired")}
       icon={Calendar}
       size="lg"
@@ -134,12 +138,13 @@ export const SessionForm = function SessionForm({
       dir={dir}
       headerExtra={lockNotice}
       cancelLabel={t("common.cancel")}
-      saveLabel={session ? t("sessions.action.update") : t("sessions.action.create")}
+      saveLabel={
+        session ? t("sessions.action.update") : t("sessions.action.create", { term: sessionTerm })
+      }
       onSave={handleSave}
       isDirty={isDirty}
       saving={saving}
       error={errorMessages}
-      onSelectError={handleSelectError}
       saveDisabled={saveDisabled}
       footerStart={
         <SessionFormFooter
@@ -163,6 +168,7 @@ export const SessionForm = function SessionForm({
         {activeTab === "details" ? (
           <SessionFormDetailsTab
             sessionDraft={sessionDraft}
+            sessionTerm={sessionTerm}
             errors={errors}
             statusOptions={statusOptions}
             defaultCategoryId={defaultCategoryId}

@@ -31,7 +31,7 @@ const sessionFieldConfig = createModuleFieldConfigService<
     return composeSessionsSettings(raw, prefs);
   },
   stripForPersist: stripSessionFieldConfigForPersist,
-  reloadFailedMessage: "Failed to reload session field config after save",
+  reloadFailedMessage: "Failed to reload field configuration after save",
 });
 
 export const loadSessionFieldConfig = sessionFieldConfig.load;

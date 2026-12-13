@@ -79,7 +79,7 @@ export const sessionContractRouter: FastifyPluginAsync = async (fastify) => {
         } catch (error) {
           return handleContractError(request, error, {
             status: 500,
-            body: { type: "database_error", message: "Failed to list sessions" },
+            body: { type: "database_error", message: "Failed to list records" },
           });
         }
       },
@@ -106,7 +106,7 @@ export const sessionContractRouter: FastifyPluginAsync = async (fastify) => {
         } catch (error) {
           return handleContractError(request, error, {
             status: 500,
-            body: { type: "database_error", message: "Failed to create session" },
+            body: { type: "database_error", message: "Failed to create record" },
           });
         }
       },
@@ -139,13 +139,13 @@ export const sessionContractRouter: FastifyPluginAsync = async (fastify) => {
           if (!item)
             return {
               status: 404 as const,
-              body: { type: "not_found", message: "Session not found" },
+              body: { type: "not_found", message: "Record not found" },
             };
           return { status: 200 as const, body: { session: item } };
         } catch (error) {
           return handleContractError(request, error, {
             status: 500,
-            body: { type: "database_error", message: "Failed to load session" },
+            body: { type: "database_error", message: "Failed to load record" },
           });
         }
       },
@@ -183,13 +183,13 @@ export const sessionContractRouter: FastifyPluginAsync = async (fastify) => {
           if (!updated)
             return {
               status: 404 as const,
-              body: { type: "not_found", message: "Session not found" },
+              body: { type: "not_found", message: "Record not found" },
             };
           return { status: 200 as const, body: { session: updated } };
         } catch (error) {
           return handleContractError(request, error, {
             status: 500,
-            body: { type: "database_error", message: "Failed to update session" },
+            body: { type: "database_error", message: "Failed to update record" },
           });
         }
       },
@@ -225,7 +225,7 @@ export const sessionContractRouter: FastifyPluginAsync = async (fastify) => {
         } catch (error) {
           return handleContractError(request, error, {
             status: 500,
-            body: { type: "database_error", message: "Failed to delete session" },
+            body: { type: "database_error", message: "Failed to delete record" },
           });
         }
       },
@@ -252,7 +252,7 @@ export const sessionContractRouter: FastifyPluginAsync = async (fastify) => {
         } catch (error) {
           return handleContractError(request, error, {
             status: 500,
-            body: { type: "database_error", message: "Failed to restore session" },
+            body: { type: "database_error", message: "Failed to restore record" },
           });
         }
       },

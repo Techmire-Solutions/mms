@@ -42,7 +42,7 @@ export interface SessionOperationToken {
 
 async function loadSession(tenant: string, id: string): Promise<Session> {
   const session = await sessionsRepository.findSessionById(tenant, id);
-  if (!session || session.deletedAt) throw new NotFoundError("Session not found");
+  if (!session || session.deletedAt) throw new NotFoundError("Record not found");
   return session;
 }
 
@@ -87,7 +87,7 @@ export const sessionLifecycleOpsUseCases = {
       expectedVersion: token.expectedVersion,
       expectedUpdatedAt: token.expectedUpdatedAt,
     });
-    if (transition.noop) throw new ConflictError("The session is already cancelled");
+    if (transition.noop) throw new ConflictError("The record is already cancelled");
     return {
       ended: transition.ended,
       billing: transition.billing ?? { cancelled: [], review: [] },
@@ -122,7 +122,7 @@ export const sessionLifecycleOpsUseCases = {
       const state = normalizeSessionStatus(session.status);
       if (state !== "draft" && state !== "open")
         throw new ConflictError(
-          "Only a session that has not started can be postponed; extend its end date instead",
+          "Only a record that has not started can be postponed; extend its end date instead",
         );
       const today = await workspaceToday(tenant);
       if (input.startDate < today)
@@ -130,7 +130,7 @@ export const sessionLifecycleOpsUseCases = {
       const liveEnrollments = await countLiveEnrollmentsTx(tx, tenant, id);
       if (liveEnrollments > 0)
         throw new ConflictError(
-          "This session already has enrollments; move or withdraw them before postponing it",
+          "This record already has enrollments; move or withdraw them before postponing it",
         );
       const dates = postponedSessionDates(session, input.startDate);
       assertSessionDateRange({
@@ -150,7 +150,7 @@ export const sessionLifecycleOpsUseCases = {
             : {}),
         },
       );
-      if (!updated) throw new NotFoundError("Session not found");
+      if (!updated) throw new NotFoundError("Record not found");
       if (delta !== 0) await shiftSessionDependentDatesTx(tx, tenant, id, delta);
       await recordModernAuditEvent(tx, {
         workspaceSubdomain: tenant,

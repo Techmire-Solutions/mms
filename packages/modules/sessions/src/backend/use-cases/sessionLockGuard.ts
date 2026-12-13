@@ -27,7 +27,7 @@ export class SessionLockedError extends HttpDomainError {
     super(
       409,
       "session_locked",
-      `This session has started; locked changes: ${violations.join(", ")}`,
+      `This record has started; locked changes: ${violations.join(", ")}`,
     );
   }
 }
@@ -47,7 +47,7 @@ export function assertSessionEditable(
 ): SessionEditViolation[] {
   if (after.status !== undefined && !canTransitionSession(before.status, after.status)) {
     throw new ValidationError(
-      `Cannot move a session from ${normalizeSessionStatus(before.status)} to ${normalizeSessionStatus(after.status)}`,
+      `Cannot move a record from ${normalizeSessionStatus(before.status)} to ${normalizeSessionStatus(after.status)}`,
     );
   }
   const violations = [

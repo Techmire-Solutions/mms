@@ -7,7 +7,7 @@ import { HttpDomainError } from "@mms/be-core/http/errors";
 export class SessionTransitionBlockedError extends HttpDomainError {
   constructor(
     readonly violations: readonly string[],
-    message = `This session cannot change to that state: ${violations.join(", ")}`,
+    message = `This record cannot change to that state: ${violations.join(", ")}`,
   ) {
     super(409, "session_transition_blocked", message);
     this.name = "SessionTransitionBlockedError";

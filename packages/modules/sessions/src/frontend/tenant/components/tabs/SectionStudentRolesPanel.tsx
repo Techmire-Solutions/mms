@@ -11,6 +11,7 @@ import { Field, FormSelect } from "@mms/fe-core/components/FormPrimitives";
 import { notify } from "@mms/fe-core/notify";
 import { Alert } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { useWorkspaceToday } from "../../host/useWorkspaceToday";
 import { useEnrollmentsCollection } from "../../host/enrollmentsCollection";
 import { useSectionStaffMutations, useSectionStudentRoles } from "../../hooks/useSectionStaff";
@@ -53,6 +54,12 @@ export function SectionStudentRolesPanel({
   const add = async () => {
     setAttempted(true);
     setFormError(null);
+    const firstInvalid = !enrollmentId
+      ? "student-role-enrollment"
+      : !startOn
+        ? "student-role-start"
+        : null;
+    if (firstInvalid) scrollAndFocusFirstError([firstInvalid]);
     // Shared write schema (single source of truth) instead of hand-rolled presence checks.
     const parsed = sectionStudentRoleBodySchema.safeParse({ enrollmentId, role, startOn });
     if (!parsed.success) {
@@ -82,7 +89,10 @@ export function SectionStudentRolesPanel({
           <FormSelect
             id="student-role-enrollment"
             value={enrollmentId}
-            onChange={setEnrollmentId}
+            onChange={(value) => {
+              setEnrollmentId(value);
+              setFormError(null);
+            }}
             placeholder={t("sessions.studentRoles.student")}
             options={enrolled.map((enrollment: any) => ({
               value: String(enrollment.id),
@@ -94,7 +104,10 @@ export function SectionStudentRolesPanel({
           <FormSelect
             id="student-role-role"
             value={role}
-            onChange={(value) => setRole(value as SectionStudentRoleKind)}
+            onChange={(value) => {
+              setRole(value as SectionStudentRoleKind);
+              setFormError(null);
+            }}
             options={SECTION_STUDENT_ROLES.map((value) => ({ value, label: roleLabel(value) }))}
           />
         </Field>
@@ -104,14 +117,22 @@ export function SectionStudentRolesPanel({
           required
           error={attempted && !startOn ? t("common.formPleaseFixErrors") : undefined}
         >
-          <DatePicker id="student-role-start" value={startOn} onChange={setStartOn} required />
+          <DatePicker
+            id="student-role-start"
+            value={startOn}
+            onChange={(value) => {
+              setStartOn(value);
+              setFormError(null);
+            }}
+            required
+          />
         </Field>
       </div>
       <div className="flex justify-end">
         <Button
           type="button"
           className="min-h-11"
-          disabled={!enrollmentId || !startOn || addRole.isPending}
+          disabled={addRole.isPending}
           onClick={() => void add()}
         >
           {t("sessions.studentRoles.add")}

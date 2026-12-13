@@ -482,7 +482,7 @@ export const APP_TRANSLATIONS_EN_CORE = {
   "module.import.formattingWarnings": "Formatting warnings ({count})",
   "module.import.importedOfTotal": "{imported} of {total} rows imported",
   "module.import.importAnother": "Import Another File",
-  "module.import.importRecords": "Import {count} Records",
+  "module.import.importRecords": "Import {count} record(s)",
   "module.import.importing": "Importing...",
   "module.import.inputAria": "Upload CSV file",
   "module.import.missingColumns": "Missing required columns",

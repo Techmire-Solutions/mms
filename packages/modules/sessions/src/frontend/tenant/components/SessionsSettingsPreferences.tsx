@@ -1,31 +1,26 @@
 import React from "react";
-import {
-  formatMonthName,
-  normalizeSessionsViewLayout,
-  type SessionsSettings,
-} from "@mms/contracts";
+import { normalizeSessionsViewLayout, type SessionsSettings } from "@mms/contracts";
 import { FORM_INPUT } from "@mms/ui";
 import { Input } from "@mms/ui";
-import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { ToggleRow } from "@mms/ui";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
 import { CompactSegmentedControl } from "@mms/ui/app/CompactSegmentedControl";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useSessionTerms } from "../hooks/useSessionTerm";
 
 export interface SessionsSettingsPreferencesProps {
   settingsDraft: SessionsSettings;
-  typeOptions: string[];
   upd: <K extends keyof SessionsSettings>(field: K, value: SessionsSettings[K]) => void;
   durationError?: string;
 }
 
 export function SessionsSettingsPreferences({
   settingsDraft,
-  typeOptions,
   upd,
   durationError,
 }: SessionsSettingsPreferencesProps): React.JSX.Element {
   const { t } = useTranslation();
+  const { singular: sessionTerm, plural: sessionPlural } = useSessionTerms();
 
   return (
     <div className="space-y-4 text-start">
@@ -47,16 +42,6 @@ export function SessionsSettingsPreferences({
             onChange={(event) => upd("defaultDuration", event.target.value)}
           />
         </Field>
-        <Field label={t("sessions.settings.defaultSessionType")} id="defaultSessionType">
-          <FormSelect
-            id="defaultSessionType"
-            name="defaultSessionType"
-            value={settingsDraft.defaultSessionType}
-            onChange={(value) => upd("defaultSessionType", value)}
-            options={typeOptions}
-            className="w-full"
-          />
-        </Field>
         <Field label={t("sessions.settings.academicYear")} id="academicYear">
           <Input
             id="academicYear"
@@ -68,50 +53,24 @@ export function SessionsSettingsPreferences({
             placeholder={t("sessions.settings.academicYearPlaceholder")}
           />
         </Field>
-        <Field label={t("sessions.settings.sessionStart")} id="sessionStart">
-          <FormSelect
-            id="sessionStart"
-            name="sessionStart"
-            value={settingsDraft.sessionStart}
-            onChange={(value) => upd("sessionStart", value)}
-            options={[
-              "january",
-              "february",
-              "march",
-              "april",
-              "may",
-              "june",
-              "july",
-              "august",
-              "september",
-              "october",
-              "november",
-              "december",
-            ].map((month, idx) => ({
-              value: month,
-              label: formatMonthName(new Date(2000, idx, 1)),
-            }))}
-            className="w-full"
-          />
-        </Field>
       </div>
 
       <div className="space-y-2 pt-2 border-t border-border/60">
         <ToggleRow
-          label={t("sessions.settings.allowOverlap")}
-          description={t("sessions.settings.allowOverlapHint")}
+          label={t("sessions.settings.allowOverlap", { terms: sessionPlural })}
+          description={t("sessions.settings.allowOverlapHint", { terms: sessionPlural })}
           value={settingsDraft.allowOverlap}
           onChange={(value) => upd("allowOverlap", value)}
         />
         <ToggleRow
-          label={t("sessions.settings.archiveOld")}
-          description={t("sessions.settings.archiveOldHint")}
+          label={t("sessions.settings.archiveOld", { terms: sessionPlural })}
+          description={t("sessions.settings.archiveOldHint", { terms: sessionPlural })}
           value={settingsDraft.archiveOldSessions}
           onChange={(value) => upd("archiveOldSessions", value)}
         />
         <ToggleRow
           label={t("sessions.settings.requireBudget")}
-          description={t("sessions.settings.requireBudgetHint")}
+          description={t("sessions.settings.requireBudgetHint", { term: sessionTerm })}
           value={settingsDraft.requireBudget}
           onChange={(value) => upd("requireBudget", value)}
         />
@@ -122,8 +81,8 @@ export function SessionsSettingsPreferences({
           onChange={(value) => upd("timetableConflictCheck", value)}
         />
         <ToggleRow
-          label={t("sessions.settings.notifyOnStart")}
-          description={t("sessions.settings.notifyOnStartHint")}
+          label={t("sessions.settings.notifyOnStart", { term: sessionTerm })}
+          description={t("sessions.settings.notifyOnStartHint", { term: sessionTerm })}
           value={settingsDraft.notifyOnSessionStart}
           onChange={(value) => upd("notifyOnSessionStart", value)}
         />
@@ -134,7 +93,7 @@ export function SessionsSettingsPreferences({
               {t("sessions.settings.defaultViewLayout")}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {t("sessions.settings.defaultViewLayoutHint")}
+              {t("sessions.settings.defaultViewLayoutHint", { terms: sessionPlural })}
             </p>
           </div>
           <CompactSegmentedControl

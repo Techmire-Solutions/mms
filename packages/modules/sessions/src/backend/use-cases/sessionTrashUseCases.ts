@@ -29,8 +29,8 @@ export function createSessionTrashUseCases(repo: SessionsRepository) {
       const tenant = getRequestTenant();
       if (!tenant) return false;
       const existing = await repo.findSessionById(tenant, id);
-      if (!existing) throw new NotFoundError("Session not found");
-      if (existing.deletedAt) throw new NotFoundError("Session is already archived");
+      if (!existing) throw new NotFoundError("Record not found");
+      if (existing.deletedAt) throw new NotFoundError("Record is already archived");
       const state = normalizeSessionStatus(existing.status);
       const terminal = state === "completed" || state === "cancelled" || state === "archived";
       // A live session still owns seats/billing: trashing it leaves its lifecycle unfinished and
@@ -43,7 +43,7 @@ export function createSessionTrashUseCases(repo: SessionsRepository) {
           );
       }
       const ok = await repo.softDeleteSessionWithCascade(tenant, id, deletedBy, deletionReason);
-      if (!ok) throw new NotFoundError("Session not found");
+      if (!ok) throw new NotFoundError("Record not found");
       runAfterCommit(() => broadcastCollection("sessions"));
       runAfterCommit(() => broadcastCollection("enrollments"));
       runAfterCommit(() => invalidateMultiTierCache({ tenantId: tenant, domain: "sessions" }));
@@ -56,9 +56,9 @@ export function createSessionTrashUseCases(repo: SessionsRepository) {
       if (!ok) {
         const existing = await repo.findSessionById(tenant, id);
         if (existing && !existing.deletedAt) {
-          throw new NotFoundError("Session is already active");
+          throw new NotFoundError("Record is already active");
         }
-        throw new NotFoundError("Session not found");
+        throw new NotFoundError("Record not found");
       }
       runAfterCommit(() => broadcastCollection("sessions"));
       runAfterCommit(() => broadcastCollection("enrollments"));

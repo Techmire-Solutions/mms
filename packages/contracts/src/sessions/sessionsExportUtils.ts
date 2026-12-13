@@ -15,7 +15,7 @@ export interface SessionExportColumn {
 const SESSION_EXPORT_ALWAYS_VISIBLE = new Set(["name", "type", "status", "startDate", "endDate"]);
 
 export const DEFAULT_SESSION_EXPORT_COLUMNS: readonly SessionExportColumn[] = [
-  { id: "name", label: "Session Name" },
+  { id: "name", label: "Name" },
   { id: "type", label: "Type" },
   { id: "status", label: "Status" },
   { id: "startDate", label: "Start Date" },

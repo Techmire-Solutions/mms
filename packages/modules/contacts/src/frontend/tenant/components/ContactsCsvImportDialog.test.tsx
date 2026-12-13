@@ -160,7 +160,7 @@ describe("ContactsCsvImportDialog", () => {
     await selectCsv(twoRowCsv, "two_contacts.csv");
 
     expect(document.body.textContent).toContain("2 valid record(s) ready to import");
-    await clickImport("Import 2 Records");
+    await clickImport("Import 2 record(s)");
 
     expect(mockStartServerImport).toHaveBeenCalledTimes(1);
     const request = mockStartServerImport.mock.calls[0]?.[0] as ContactsImportRequest;
@@ -199,7 +199,7 @@ describe("ContactsCsvImportDialog", () => {
     await selectCsv(csv, "large_contacts.csv");
 
     expect(document.body.textContent).toContain("501 valid record(s) ready to import");
-    await clickImport("Import 501 Records");
+    await clickImport("Import 501 record(s)");
 
     expect(mockStartServerImport).toHaveBeenCalledTimes(2);
     const first = mockStartServerImport.mock.calls[0]?.[0] as ContactsImportRequest;
@@ -220,13 +220,13 @@ describe("ContactsCsvImportDialog", () => {
     await selectCsv(twoRowCsv, "two_contacts.csv");
     mockStartServerImport.mockRejectedValueOnce(new Error("network down"));
 
-    await clickImport("Import 2 Records");
+    await clickImport("Import 2 record(s)");
 
     expect(notify.error).toHaveBeenCalledWith("Import failed", { description: "network down" });
     expect(notify.success).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain("two_contacts.csv");
-    expect(findButton("Import 2 Records")).not.toBeNull();
+    expect(findButton("Import 2 record(s)")).not.toBeNull();
     expect(document.body.textContent).not.toContain("Imported 2 of 2 contacts");
   });
 
@@ -266,7 +266,7 @@ describe("ContactsCsvImportDialog", () => {
     expect(document.body.textContent).toContain("browse_selected_contacts.csv");
     expect(document.body.textContent).toContain("2 valid record(s) ready to import");
 
-    await clickImport("Import 2 Records");
+    await clickImport("Import 2 record(s)");
 
     expect(mockStartServerImport).toHaveBeenCalledTimes(1);
     expect(document.body.textContent).toContain("Imported 2 of 2 contacts");

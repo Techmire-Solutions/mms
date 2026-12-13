@@ -36,7 +36,7 @@ describe("assertSessionOverlapFree", () => {
     await expect(act()).rejects.toThrow(ConflictError);
     await expect(act()).rejects.toThrow("Hifz 2026");
     await expect(act()).rejects.toThrow(/ask a workspace admin to enable/);
-    await expect(act()).rejects.toThrow(/Sessions → Setup → Preferences/);
+    await expect(act()).rejects.toThrow(/Setup → Preferences/);
     expect(repo.findOverlappingSessions).toHaveBeenCalledWith("demo", {
       startDate: "2026-03-01",
       endDate: "2026-09-30",

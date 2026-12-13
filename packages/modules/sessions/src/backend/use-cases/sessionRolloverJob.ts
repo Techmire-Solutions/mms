@@ -91,7 +91,7 @@ export async function executeSessionRollover(
   try {
     throwIfBackgroundJobAborted(options.signal);
     const source = await sessionsRepository.findSessionByIdPrimary(tenant, payload.sourceSessionId);
-    if (!source) throw new NotFoundError("Session not found");
+    if (!source) throw new NotFoundError("Record not found");
     throwIfBackgroundJobAborted(options.signal);
     const { target, ids } = await ensureTarget(
       tenant,

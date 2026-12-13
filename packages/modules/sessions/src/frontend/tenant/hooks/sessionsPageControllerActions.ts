@@ -33,6 +33,8 @@ interface SessionMutationHandlersDeps {
   setSelectedIds: Dispatch<SetStateAction<string[]>>;
   /** Sessions setup rights: may override the post-start edit lock with a reason. */
   canOverrideLock?: boolean;
+  /** Tenant's singular Session label (e.g. "Academic Year") for success toasts. */
+  sessionTerm: string;
 }
 
 export function createSessionSaveHandler(
@@ -45,6 +47,7 @@ export function createSessionSaveHandler(
     | "createSession"
     | "updateSession"
     | "canOverrideLock"
+    | "sessionTerm"
   >,
 ) {
   return async (sessionToSave: Session) => {
@@ -57,11 +60,11 @@ export function createSessionSaveHandler(
             session: withReason(sessionToSave, lockOverrideReason),
           }),
       );
-      notify.success(deps.t("sessions.toast.updated"));
+      notify.success(deps.t("sessions.toast.updated", { term: deps.sessionTerm }));
       if (deps.detailSession?.id === sessionToSave.id) deps.setDetailSession(updated);
     } else {
       const created = await deps.createSession.mutateAsync(sessionToSave);
-      notify.success(deps.t("sessions.toast.created"));
+      notify.success(deps.t("sessions.toast.created", { term: deps.sessionTerm }));
       deps.setDetailSession(created);
     }
   };
@@ -70,7 +73,7 @@ export function createSessionSaveHandler(
 export function createSessionUpdateHandler(
   deps: Pick<
     SessionMutationHandlersDeps,
-    "t" | "setDetailSession" | "updateSession" | "canOverrideLock"
+    "t" | "setDetailSession" | "updateSession" | "canOverrideLock" | "sessionTerm"
   >,
 ) {
   return async (updatedSession: Session) => {
@@ -84,7 +87,7 @@ export function createSessionUpdateHandler(
           }),
       );
       deps.setDetailSession(response);
-      notify.success(deps.t("sessions.toast.updated"));
+      notify.success(deps.t("sessions.toast.updated", { term: deps.sessionTerm }));
     } catch (error) {
       notify.error(deps.t("sessions.toast.saveFailed"), {
         description: error instanceof Error ? error.message : String(error),
@@ -97,18 +100,20 @@ export function createSessionUpdateHandler(
 export function createSessionDeleteHandler(
   deps: Pick<
     SessionMutationHandlersDeps,
-    "t" | "detailSession" | "setDetailSession" | "deleteSession" | "restoreSession"
+    "t" | "detailSession" | "setDetailSession" | "deleteSession" | "restoreSession" | "sessionTerm"
   >,
 ) {
   return async (id: string, deletionReason?: string) => {
     try {
       await deps.deleteSession.mutateAsync({ id, deletionReason });
       notify.archivedWithUndo(
-        deps.t("sessions.toast.deleted"),
+        deps.t("sessions.toast.deleted", { term: deps.sessionTerm }),
         () => {
           void deps.restoreSession
             .mutateAsync(id)
-            .then(() => notify.success(deps.t("sessions.toast.restored")))
+            .then(() =>
+              notify.success(deps.t("sessions.toast.restored", { term: deps.sessionTerm })),
+            )
             .catch((err: unknown) =>
               notify.error(deps.t("settings.serverSaveFailed"), {
                 description: err instanceof Error ? err.message : String(err),
@@ -127,12 +132,12 @@ export function createSessionDeleteHandler(
 }
 
 export function createSessionRestoreHandler(
-  deps: Pick<SessionMutationHandlersDeps, "t" | "restoreSession">,
+  deps: Pick<SessionMutationHandlersDeps, "t" | "restoreSession" | "sessionTerm">,
 ) {
   return async (id: string) => {
     try {
       await deps.restoreSession.mutateAsync(id);
-      notify.success(deps.t("sessions.toast.restored"));
+      notify.success(deps.t("sessions.toast.restored", { term: deps.sessionTerm }));
     } catch (err) {
       notify.error(deps.t("settings.serverSaveFailed"), {
         description: err instanceof Error ? err.message : String(err),
@@ -144,7 +149,7 @@ export function createSessionRestoreHandler(
 export function createSessionBulkDeleteHandler(
   deps: Pick<
     SessionMutationHandlersDeps,
-    "t" | "bulkDeleteSessions" | "selectedIds" | "setSelectedIds"
+    "t" | "bulkDeleteSessions" | "selectedIds" | "setSelectedIds" | "sessionTerm"
   >,
 ) {
   return async (deletionReason?: string) => {
@@ -161,7 +166,7 @@ export function createSessionBulkDeleteHandler(
           }),
         );
       } else {
-        notify.success(deps.t("sessions.toast.deleted"));
+        notify.success(deps.t("sessions.toast.deleted", { term: deps.sessionTerm }));
       }
       deps.setSelectedIds([]);
     } catch (error) {
@@ -175,7 +180,7 @@ export function createSessionBulkDeleteHandler(
 export function createSessionBulkRestoreHandler(
   deps: Pick<
     SessionMutationHandlersDeps,
-    "t" | "bulkRestoreSessions" | "selectedIds" | "setSelectedIds"
+    "t" | "bulkRestoreSessions" | "selectedIds" | "setSelectedIds" | "sessionTerm"
   >,
 ) {
   return async () => {
@@ -189,7 +194,7 @@ export function createSessionBulkRestoreHandler(
           }),
         );
       } else {
-        notify.success(deps.t("sessions.toast.restored"));
+        notify.success(deps.t("sessions.toast.restored", { term: deps.sessionTerm }));
       }
       deps.setSelectedIds([]);
     } catch (error) {
@@ -201,7 +206,7 @@ export function createSessionBulkRestoreHandler(
 }
 
 export function createSessionBulkStatusHandler(
-  deps: Pick<SessionMutationHandlersDeps, "t" | "setSelectedIds"> & {
+  deps: Pick<SessionMutationHandlersDeps, "t" | "setSelectedIds" | "sessionTerm"> & {
     bulkUpdateSessionStatus: {
       mutateAsync: (payload: {
         ids: string[];
@@ -229,7 +234,7 @@ export function createSessionBulkStatusHandler(
       }
       deps.setSelectedIds([]);
     } catch (error) {
-      notify.error(deps.t("sessions.toast.bulkStatusFailed"), {
+      notify.error(deps.t("sessions.toast.bulkStatusFailed", { term: deps.sessionTerm }), {
         description: error instanceof Error ? error.message : String(error),
       });
       throw error;
