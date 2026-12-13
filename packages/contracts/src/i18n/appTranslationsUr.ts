@@ -8717,6 +8717,10 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "sessions.form.endDateRequired": "اختتام کی تاریخ لازمی ہے",
   "sessions.form.endDateAfterStartDate":
     "اختتام کی تاریخ آغاز کی تاریخ کے بعد یا اسی دن ہونی چاہیے",
+  "sessions.form.endDateSuggested":
+    "پیش فرض مدت ({duration} ماہ) کی بنیاد پر تجویز کردہ اختتامی تاریخ۔ آپ اسے تبدیل کر سکتے ہیں۔",
+  "sessions.form.feeHint": "فی طالب ماہانہ فیس۔ اگر کوئی فیس نہیں ہے تو خالی چھوڑ دیں۔",
+  "sessions.form.moreOptions": "مزید اختیارات",
   "sessions.form.name": "سیشن کا نام",
   "sessions.form.namePlaceholder": "مثلاً: حفظ صبح سیشن 2026",
   "sessions.form.completeRequired": "محفوظ کرنے کے لیے نام، آغاز اور اختتام کی تاریخ لازمی ہے۔",
@@ -8724,10 +8728,12 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "sessions.form.perMonth": "{amount} / ماہ",
   "sessions.form.sectionDetails": "سیشن کی تفصیلات",
   "sessions.form.sectionFinancial": "مالی ترتیبات",
+  "sessions.form.sectionOptional": "اضافی تفصیلات",
   "sessions.form.session": "سیشن",
   "sessions.form.startDate": "آغاز کی تاریخ",
   "sessions.form.startDateRequired": "آغاز کی تاریخ لازمی ہے",
   "sessions.form.status": "حیثیت",
+  "sessions.form.statusHelp": "مسودہ داخلے کے لیے کھلا نہیں ہے۔ جب آپ طلباء قبول کرنے کے لیے تیار ہوں تو «داخلے کے لیے کھلا» منتخب کریں۔",
   "sessions.form.statusHint": "آرکائیو شدہ حتمی حیثیت ہے۔ سیشن کو فہرست سے ہٹانے کے لیے حذف استعمال کریں۔",
   "sessions.form.subtitle": "نیچے سیشن کی تفصیلات بھریں",
   "sessions.form.type": "سیشن کی قسم",

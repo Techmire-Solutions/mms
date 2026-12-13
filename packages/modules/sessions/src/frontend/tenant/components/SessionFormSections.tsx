@@ -1,17 +1,14 @@
 import type React from "react";
-import { Calendar, Wallet } from "lucide-react";
-import { DatePicker } from "@mms/fe-core/components/DatePicker";
+import { Info, Wallet } from "lucide-react";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { AcademicCatalogSelect } from "../../components/AcademicCatalogSelect.js";
 import { SectionCard } from "@mms/ui";
-import { Alert } from "@mms/ui";
 import { FORM_INPUT, FORM_TEXTAREA } from "@mms/ui";
 import { Input } from "@mms/ui";
 import { Textarea } from "@mms/ui";
 import { cn } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
-import type { Session } from "../lib/sessionsData";
 import type { SessionFormDraft } from "../lib/sessionFormShared";
 
 export interface SessionSelectOption {
@@ -25,153 +22,78 @@ interface SessionSectionBaseProps {
   onDraftChange: (patch: Partial<SessionFormDraft>) => void;
 }
 
-interface SessionDetailsSectionProps extends SessionSectionBaseProps {
-  statusOptions: SessionSelectOption[];
+interface SessionOptionalDetailsSectionProps extends SessionSectionBaseProps {
   /** Show inline quick-create on catalog pickers (Sessions setup permission). */
   canCreateCatalog: boolean;
-  /** Pre-selected "Academic Year" category for new sessions. */
-  defaultCategoryId: string;
-  /** Session has started: start date, category and program are locked. */
-  structureLocked?: boolean;
+  /** Program is structural: locked after the session starts without an override. */
+  disabled: boolean;
+  descriptionDisabled: boolean;
 }
 
-export function SessionDetailsSection({
+/** Optional classification/description fields, grouped on the second form tab. */
+export function SessionOptionalDetailsSection({
   canCreateCatalog,
-  defaultCategoryId,
-  structureLocked = false,
+  disabled,
+  descriptionDisabled,
   errors,
   sessionDraft,
-  statusOptions,
   onDraftChange,
-}: SessionDetailsSectionProps): React.JSX.Element {
+}: SessionOptionalDetailsSectionProps): React.JSX.Element {
   const { t } = useTranslation();
 
   return (
-    <div className="space-y-4 text-start">
-      <SectionCard
-        accentColor="primary"
-        icon={Calendar}
-        title={t("sessions.form.sectionDetails")}
-        className="shadow-sm text-start"
-      >
-        {structureLocked ? (
-          <Alert
-            density="banner"
-            title={t("sessions.lock.title")}
-            description={t("sessions.lock.hint")}
+    <SectionCard
+      accentColor="primary"
+      icon={Info}
+      title={t("sessions.form.sectionOptional")}
+      className="shadow-sm text-start"
+    >
+      <div className="space-y-4">
+        <Field label={t("sessions.form.program")} id="session-program" error={errors.programId}>
+          <AcademicCatalogSelect
+            kind="programs"
+            id="session-program"
+            name="programId"
+            value={sessionDraft.programId || ""}
+            onChange={(id: any) => onDraftChange({ programId: id })}
+            canCreate={canCreateCatalog}
+            disabled={disabled}
+            allowNone
           />
-        ) : null}
-        <Field label={t("sessions.form.name")} id="session-name" required error={errors.name}>
-          <div className="relative flex items-center group/input">
-            <Calendar className="absolute start-3.5 w-4 h-4 text-muted-foreground/60 group-focus-within/input:text-primary transition-colors pointer-events-none" />
-            <Input
-              id="session-name"
-              name="name"
-              value={sessionDraft.name || ""}
-              onChange={(event) => onDraftChange({ name: event.target.value })}
-              placeholder={t("sessions.form.namePlaceholder")}
-              className={cn(FORM_INPUT, "ps-10")}
-            />
-          </div>
         </Field>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={t("sessions.form.category")} id="session-category">
-            <AcademicCatalogSelect
-              kind="categories"
-              id="session-category"
-              name="categoryId"
-              value={sessionDraft.categoryId || defaultCategoryId}
-              onChange={(id: any) => onDraftChange({ categoryId: id })}
-              canCreate={canCreateCatalog}
-              disabled={structureLocked}
-            />
-          </Field>
-
-          <Field label={t("sessions.form.program")} id="session-program">
-            <AcademicCatalogSelect
-              kind="programs"
-              id="session-program"
-              name="programId"
-              value={sessionDraft.programId || ""}
-              onChange={(id: any) => onDraftChange({ programId: id })}
-              canCreate={canCreateCatalog}
-              disabled={structureLocked}
-              allowNone
-            />
-          </Field>
-
-          <Field label={t("sessions.form.status")} id="session-status">
-            <FormSelect
-              id="session-status"
-              name="status"
-              value={sessionDraft.status || "active"}
-              onChange={(val) => onDraftChange({ status: val as Session["status"] })}
-              options={statusOptions}
-            />
-          </Field>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field
-            label={t("sessions.form.startDate")}
-            required
-            error={errors.startDate}
-            id="session-start-date"
-          >
-            <DatePicker
-              id="session-start-date"
-              name="startDate"
-              value={sessionDraft.startDate || undefined}
-              onChange={(dateStr) => onDraftChange({ startDate: dateStr })}
-              max={sessionDraft.endDate || undefined}
-              disabled={structureLocked}
-              required
-              allowManualInput
-            />
-          </Field>
-
-          <Field
-            label={t("sessions.form.endDate")}
-            required
-            error={errors.endDate}
-            id="session-end-date"
-          >
-            <DatePicker
-              id="session-end-date"
-              name="endDate"
-              value={sessionDraft.endDate || undefined}
-              onChange={(dateStr) => onDraftChange({ endDate: dateStr })}
-              min={sessionDraft.startDate || undefined}
-              required
-              allowManualInput
-            />
-          </Field>
-        </div>
-
-        <Field label={t("sessions.form.description")} id="session-description">
+        <Field
+          label={t("sessions.form.description")}
+          id="session-description"
+          error={errors.description}
+        >
           <Textarea
             id="session-description"
             name="description"
             value={sessionDraft.description || ""}
             onChange={(event) => onDraftChange({ description: event.target.value })}
             placeholder={t("sessions.form.descriptionPlaceholder")}
+            maxLength={2000}
+            disabled={descriptionDisabled}
             className={cn(FORM_TEXTAREA, "min-h-textarea-lg")}
           />
         </Field>
-      </SectionCard>
-    </div>
+      </div>
+    </SectionCard>
   );
 }
 
 interface SessionFinancialSectionProps extends SessionSectionBaseProps {
   currencyOptions: string[];
   defaultCurrency: string;
+  /** Fee changes after start require an audited override. */
+  disabled: boolean;
 }
 
 export function SessionFinancialSection({
   currencyOptions,
   defaultCurrency,
+  disabled,
   errors,
   sessionDraft,
   onDraftChange,
@@ -179,14 +101,19 @@ export function SessionFinancialSection({
   const { t } = useTranslation();
 
   return (
-    <div className="space-y-4 text-start">
-      <SectionCard
-        accentColor="primary"
-        icon={Wallet}
-        title={t("sessions.form.sectionFinancial")}
-        className="shadow-sm text-start"
-      >
-        <Field label={t("sessions.form.baseFee")} id="session-baseFee" error={errors.baseFee}>
+    <SectionCard
+      accentColor="primary"
+      icon={Wallet}
+      title={t("sessions.form.sectionFinancial")}
+      className="shadow-sm text-start"
+    >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Field
+          label={t("sessions.form.baseFee")}
+          id="session-baseFee"
+          error={errors.baseFee}
+          hint={t("sessions.form.feeHint")}
+        >
           <div className="relative flex items-center group/input">
             <Wallet className="absolute start-3.5 w-4 h-4 text-muted-foreground/60 group-focus-within/input:text-primary transition-colors pointer-events-none" />
             <Input
@@ -197,21 +124,23 @@ export function SessionFinancialSection({
               placeholder="0.00"
               value={sessionDraft.baseFee || ""}
               onChange={(event) => onDraftChange({ baseFee: event.target.value })}
+              disabled={disabled}
               className={cn(FORM_INPUT, "ps-10")}
             />
           </div>
         </Field>
 
-        <Field label={t("sessions.form.currency")} id="session-currency">
+        <Field label={t("sessions.form.currency")} id="session-currency" error={errors.currency}>
           <FormSelect
             id="session-currency"
             name="currency"
             value={sessionDraft.currency || defaultCurrency}
             onChange={(val) => onDraftChange({ currency: val })}
             options={currencyOptions}
+            disabled={disabled}
           />
         </Field>
-      </SectionCard>
-    </div>
+      </div>
+    </SectionCard>
   );
 }

@@ -30,6 +30,7 @@ export interface AcademicCatalogSelectProps {
   required?: boolean;
   "aria-invalid"?: boolean;
   "aria-label"?: string;
+  "aria-describedby"?: string;
 }
 
 /** Catalog picker (session category / program / subject) with quick-create when an entry is missing. */
@@ -78,6 +79,7 @@ export function AcademicCatalogSelect({
         disabled={disabled}
         aria-invalid={aria["aria-invalid"]}
         aria-label={aria["aria-label"]}
+        aria-describedby={aria["aria-describedby"]}
         placeholder={t("academicCatalog.select", { item })}
         options={options}
         onChange={(next) => onChange(next, rows.find((row: any) => row.id === next) ?? null)}

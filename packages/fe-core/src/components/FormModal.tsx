@@ -14,6 +14,11 @@ export interface FormModalProps<K extends string = string> extends ModalProps<K>
   builderMode?: boolean;
   onBuilderModeChange?: (active: boolean) => void;
   saveOnTabChange?: boolean;
+  /**
+   * Derive the header progress bar from the active tab (default true). Set false for
+   * forms whose later tabs are optional, so "1/2" does not imply a required wizard.
+   */
+  showTabProgress?: boolean;
   /** When set with isDirty, close is intercepted by a discard confirm dialog. */
   discardUnsavedTitle?: string;
   discardUnsavedDescription?: string;
@@ -61,6 +66,7 @@ export function FormModal<K extends string = string>({
   onBuilderModeChange,
   priority = false,
   saveOnTabChange = true,
+  showTabProgress = true,
   formId,
   discardUnsavedTitle,
   discardUnsavedDescription,
@@ -113,6 +119,7 @@ export function FormModal<K extends string = string>({
     builderMode,
     showBuilderToggle,
     onBuilderModeChange,
+    showTabProgress,
     panelClassNameProp,
   });
 

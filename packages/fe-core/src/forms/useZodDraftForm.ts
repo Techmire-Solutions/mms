@@ -34,6 +34,11 @@ export interface UseZodDraftFormApi<TDraft, TRecord> {
   updateDraft: (patch: Partial<TDraft>) => void;
   /** Replaces the draft and re-baselines its snapshot (external record change). */
   resetDraft: (nextDraft: TDraft) => void;
+  /**
+   * Clears one field's resolved error after the user edits it, leaving every other
+   * field's error untouched (non-punitive validation UX).
+   */
+  clearFieldError: (field: string) => void;
   isDirty: boolean;
   /** First-issue-per-field display errors. */
   errors: Record<string, string>;
@@ -49,8 +54,8 @@ export interface UseZodDraftFormApi<TDraft, TRecord> {
 /**
  * Shared draft-form state machine for the hand-rolled form stack:
  * early rules → Zod schema validation → save with notification + dirty
- * baseline. Mirrors `useSessionFormController` 1:1; all phrasing goes through
- * `resolveMessage` so callers keep their own `t()`.
+ * baseline. All phrasing goes through `resolveMessage` so callers keep their
+ * own `t()`.
  */
 export function useZodDraftForm<TDraft extends object, TRecord>(
   initialDraft: TDraft,
@@ -93,6 +98,19 @@ export function useZodDraftForm<TDraft extends object, TRecord>(
     },
     [takeSnapshot],
   );
+
+  const clearFieldError = useCallback((field: string) => {
+    setErrors((previous) => {
+      if (!(field in previous)) return previous;
+      const next = { ...previous };
+      delete next[field];
+      return next;
+    });
+    setValidationErrors((previous) => {
+      const next = previous.filter((entry) => entry.fieldId !== field);
+      return next.length === previous.length ? previous : next;
+    });
+  }, []);
 
   const isDirty = useMemo(() => takeSnapshot(draft) !== baseline, [draft, baseline, takeSnapshot]);
 
@@ -191,6 +209,7 @@ export function useZodDraftForm<TDraft extends object, TRecord>(
     draft,
     updateDraft,
     resetDraft,
+    clearFieldError,
     isDirty,
     errors,
     validationErrors,
