@@ -357,7 +357,7 @@
     "test:db:coverage:finance": "vitest run --config vitest.db.config.ts --coverage --coverage.include='src/backend/repository/**' --coverage.include='src/backend/routes/**' --coverage.include='src/backend/ledgerPosting/**' --coverage.include='src/backend/accounting.service.ts' --coverage.reportsDirectory=coverage-finance-db --coverage.reporter=json"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.10",
+    "@hookform/resolvers": "^7.0.12",
     "@mms/be-core": "workspace:*",
     "@mms/contracts": "workspace:*",
     "@mms/db": "workspace:*",
@@ -371,8 +371,8 @@
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "lru-cache": "^11.5.4",
-    "lucide-react": "^1.87.0",
-    "react-hook-form": "^7.92.0",
+    "lucide-react": "^1.88.0",
+    "react-hook-form": "^7.93.0",
     "react-router-dom": "catalog:",
     "recharts": "^3.11.3",
     "zod": "catalog:"
