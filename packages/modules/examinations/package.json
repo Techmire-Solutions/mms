@@ -185,7 +185,7 @@
     "test": "vitest run --config vitest.backend.config.ts --passWithNoTests && vitest run --config vitest.frontend.config.ts --passWithNoTests"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.10",
+    "@hookform/resolvers": "^7.0.12",
     "@mms/be-core": "workspace:*",
     "@mms/contracts": "workspace:*",
     "@mms/db": "workspace:*",
@@ -197,8 +197,8 @@
     "@ts-rest/fastify": "^3.52.1",
     "drizzle-orm": "catalog:",
     "framer-motion": "^14.14.0",
-    "lucide-react": "^1.87.0",
-    "react-hook-form": "^7.92.0",
+    "lucide-react": "^1.88.0",
+    "react-hook-form": "^7.93.0",
     "react-router-dom": "catalog:",
     "recharts": "^3.11.3",
     "zod": "catalog:"

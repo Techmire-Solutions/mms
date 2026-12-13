@@ -402,7 +402,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.10",
+    "@hookform/resolvers": "^7.0.12",
     "@jsquash/webp": "1.5.0",
     "@mms/contracts": "workspace:*",
     "@mms/ui": "workspace:*",
@@ -416,9 +416,9 @@
     "framer-motion": "^14.14.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
-    "lucide-react": "^1.87.0",
+    "lucide-react": "^1.88.0",
     "react-day-picker": "^10.0.2",
-    "react-hook-form": "^7.92.0",
+    "react-hook-form": "^7.93.0",
     "react-router-dom": "catalog:",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "catalog:",
