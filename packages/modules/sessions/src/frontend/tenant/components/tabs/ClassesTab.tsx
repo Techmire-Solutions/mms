@@ -136,6 +136,12 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
     }
   };
 
+  const createClass = () => {
+    setClassBeingEdited(null);
+    setCopyClassDraft(buildNewClassDraft(session.classes ?? []));
+    setShowModal(true);
+  };
+
   const handleEdit = (sessionClass: Class) => {
     setCopyClassDraft(null);
     setClassBeingEdited(sessionClass);
@@ -162,11 +168,7 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
         actions={
           canWrite && (
             <Button
-              onClick={() => {
-                setClassBeingEdited(null);
-                setCopyClassDraft(buildNewClassDraft(session.classes ?? []));
-                setShowModal(true);
-              }}
+              onClick={createClass}
               className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" /> {terms.class.singular}
@@ -181,6 +183,13 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
           icon={GraduationCap}
           title={t("sessions.classes.emptyTitle", { classes: terms.class.plural })}
           description={t("sessions.classes.emptySubtitle", { class: terms.class.singular })}
+          action={
+            canWrite ? (
+              <Button type="button" size="sm" className="min-h-11" onClick={createClass}>
+                <Plus className="size-4" aria-hidden="true" /> {terms.class.singular}
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -200,6 +209,7 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
               }
               onMessage={handleClassMessage}
               canWrite={canWrite}
+              canDelete={!locked}
             />
           ))}
         </div>

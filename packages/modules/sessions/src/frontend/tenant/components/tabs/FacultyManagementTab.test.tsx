@@ -135,6 +135,7 @@ describe("FacultyManagementTab", () => {
     await act(async () => {
       deleteBtn?.click();
     });
+    expect(onUpdate).not.toHaveBeenCalled();
 
     const confirmBtn = Array.from(document.body.querySelectorAll("button")).find((button) =>
       button.textContent?.includes("sessions.faculty.removeAction"),

@@ -16,4 +16,5 @@ export interface BudgetTabProps {
   onUpdate: (session: Session) => void | Promise<void>;
   canMutate?: boolean;
   canWrite?: boolean;
+  onNavigateTab?: (tab: string) => void;
 }

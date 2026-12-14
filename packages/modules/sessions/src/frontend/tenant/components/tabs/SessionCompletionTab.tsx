@@ -20,6 +20,7 @@ import { SEMANTIC_BADGE } from "@mms/fe-core/ui/semanticTone";
 import { printHtmlDocument } from "../../host/printHtmlDocument";
 import { useBrandPalette } from "../../host/BrandingPaletteContext.js";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useAcademicTerms } from "../../host/useAcademicTerms";
 import { Badge } from "@mms/ui";
 import {
   useSessionCompletion,
@@ -47,6 +48,8 @@ export function SessionCompletionTab({
   onEdit?: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const terms = useAcademicTerms();
+  const classTerm = terms.class?.singular || t("sessions.classes.fallbackName");
   const { primary } = useBrandPalette();
   const query = useSessionCompletion(String(session.id));
   const actions = useSessionCompletionActions(String(session.id));
@@ -109,7 +112,7 @@ export function SessionCompletionTab({
     },
     {
       id: "class",
-      label: t("sessions.completion.class"),
+      label: classTerm,
       width: 140,
       render: (row: any) => row.className,
     },

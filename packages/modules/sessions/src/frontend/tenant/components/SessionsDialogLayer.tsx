@@ -278,6 +278,7 @@ export function SessionsDialogLayer({
               }
             >
               <SessionDetail
+                key={fullDetailSession.id}
                 session={fullDetailSession}
                 onClose={onCloseDetail}
                 onUpdate={onUpdate}

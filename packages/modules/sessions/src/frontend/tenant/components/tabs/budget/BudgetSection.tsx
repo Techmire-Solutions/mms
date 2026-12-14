@@ -14,6 +14,7 @@ interface BudgetSectionProps {
   items: BudgetItemWithClass[];
   emptyTitle: string;
   currency?: string;
+  classTerm: string;
   isWritable: boolean;
   canAdd: boolean;
   onAdd: () => void;
@@ -27,6 +28,7 @@ export function BudgetSection({
   items,
   emptyTitle,
   currency,
+  classTerm,
   isWritable,
   canAdd,
   onAdd,
@@ -74,7 +76,10 @@ export function BudgetSection({
               <div className="min-w-0 flex-1">
                 <p className="m-0 text-sm font-medium text-foreground">{item.detail}</p>
                 <p className="m-0 truncate text-xs text-muted-foreground">
-                  {t("sessions.budget.classPrefix", { className: item.className })}
+                  {t("sessions.budget.classPrefix", {
+                    className: item.className,
+                    class: classTerm,
+                  })}
                 </p>
               </div>
               <div className="flex items-center justify-between gap-3 sm:contents">

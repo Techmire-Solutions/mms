@@ -63,6 +63,36 @@ describe("SubTabBar", () => {
     expect(selectedTab?.textContent).toContain("Billing");
   });
 
+  it("associates underline tabs with panels and supports arrow navigation", async () => {
+    const handleChange = vi.fn();
+    await act(async () => {
+      root.render(
+        <SubTabBar
+          tabs={mockTabs}
+          value="general"
+          onChange={handleChange}
+          variant="underline"
+          panelIdPrefix="drawer"
+          linkPanels
+        />,
+      );
+    });
+
+    const tabs = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    expect(tabs[0]?.id).toBe("drawer-tab-general");
+    expect(tabs[0]?.getAttribute("aria-controls")).toBe("drawer-panel-general");
+    expect(tabs[0]?.tabIndex).toBe(0);
+    expect(tabs[1]?.tabIndex).toBe(-1);
+
+    const tablist = container.querySelector<HTMLElement>('[role="tablist"]');
+    await act(async () => {
+      tablist?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+
+    expect(handleChange).toHaveBeenCalledWith("security");
+    expect(document.activeElement?.textContent).toContain("Security");
+  });
+
   it("renders accordion variant when children are provided", async () => {
     const handleChange = vi.fn();
 

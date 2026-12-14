@@ -10,6 +10,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const h = vi.hoisted(() => ({
   detail: null as unknown,
   edit: null as unknown,
+  mounts: [] as string[],
 }));
 
 vi.mock("@mms/fe-core/i18n", () => ({
@@ -30,7 +31,14 @@ vi.mock("./SessionForm", () => ({
   SessionForm: () => <div data-testid="session-form" />,
 }));
 vi.mock("./SessionDetail", () => ({
-  SessionDetail: () => <div data-testid="session-detail" />,
+  SessionDetail: ({ session }: { session: { id: string } }) => {
+    React.useEffect(() => {
+      h.mounts.push(session.id);
+      // Mount-only probe: the parent key changes per session id.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    return <div data-testid="session-detail" />;
+  },
 }));
 vi.mock("./SessionLockOverrideDialog", () => ({
   SessionLockOverrideDialog: () => null,
@@ -78,6 +86,38 @@ describe("SessionsDialogLayer", () => {
   afterEach(async () => {
     await act(async () => root.unmount());
     container.remove();
+  });
+
+  it("remounts the detail drawer when the selected session changes", async () => {
+    h.mounts = [];
+    h.detail = { id: "s-1", name: "One" };
+
+    await act(async () => {
+      root.render(
+        <SessionsDialogLayer
+          {...props}
+          showForm={false}
+          editSession={null}
+          detailSession={h.detail as never}
+        />,
+      );
+      await Promise.resolve();
+    });
+
+    h.detail = { id: "s-2", name: "Two" };
+    await act(async () => {
+      root.render(
+        <SessionsDialogLayer
+          {...props}
+          showForm={false}
+          editSession={null}
+          detailSession={h.detail as never}
+        />,
+      );
+      await Promise.resolve();
+    });
+
+    expect(h.mounts).toEqual(["s-1", "s-2"]);
   });
 
   it("renders the create form when there is no edit session", async () => {

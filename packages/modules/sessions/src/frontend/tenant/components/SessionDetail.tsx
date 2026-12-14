@@ -159,19 +159,24 @@ export const SessionDetail = function SessionDetail({
       }
       icon={GraduationCap}
       ariaLabel={t("sessions.detail.ariaLabel", { term: sessionTerm })}
-      className="max-w-2xl"
+      size="2xl"
       headerActions={headerActions}
+      archiveBanner={isArchived ? <SessionArchivedBanner session={session} /> : undefined}
       headerExtra={
         <>
-          <SessionArchivedBanner session={session} />
-          {!isArchived ? (
-            <div className="flex items-center gap-2 flex-wrap">
-              <StatusBadge status={session.status} config={statusConfig} />
-              {sessionTypeLabel ? (
-                <span className="text-xs text-muted-foreground">{sessionTypeLabel}</span>
-              ) : null}
-            </div>
-          ) : null}
+          <div className="flex items-center gap-2 flex-wrap">
+            {isArchived ? (
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                {formatSessionDate(session.startDate)}
+                <ArrowRight className="size-3 rtl:rotate-180" aria-hidden="true" />
+                {formatSessionDate(session.endDate)}
+              </span>
+            ) : null}
+            <StatusBadge status={session.status} config={statusConfig} />
+            {sessionTypeLabel ? (
+              <span className="text-xs text-muted-foreground">{sessionTypeLabel}</span>
+            ) : null}
+          </div>
           {canWrite && !isArchived ? <SessionLifecycleBar session={session} /> : null}
         </>
       }
@@ -183,50 +188,40 @@ export const SessionDetail = function SessionDetail({
         />
       }
     >
-      {!isArchived ? (
-        <div className="flex flex-shrink-0 -mx-1 px-1 overflow-x-auto">
-          <SubTabBar
-            tabs={tabs}
-            value={tab}
-            onChange={setTab}
-            variant="underline"
-            panelIdPrefix="session-detail-subtab"
-            resetScrollOnChange={false}
-          />
-        </div>
-      ) : null}
+      <div className="sticky top-0 z-10 -mx-1 flex flex-shrink-0 overflow-x-auto bg-card px-1 pt-1">
+        <SubTabBar
+          tabs={tabs}
+          value={tab}
+          onChange={setTab}
+          variant="underline"
+          panelIdPrefix="session-detail-subtab"
+          linkPanels
+          resetScrollOnChange={false}
+        />
+      </div>
 
       <div className="flex-1">
-        {isArchived ? (
-          <div className="space-y-3 text-sm text-muted-foreground">
-            <p className="inline-flex items-center gap-1">
-              {formatSessionDate(session.startDate)}
-              <ArrowRight className="size-3 rtl:rotate-180" aria-hidden="true" />
-              {formatSessionDate(session.endDate)}
-            </p>
-            {sessionTypeLabel ? <p>{sessionTypeLabel}</p> : null}
-            <StatusBadge status={session.status} config={statusConfig} />
-          </div>
-        ) : (
-          <AnimatePresence mode="wait">
-            <m.section
-              key={tab}
-              initial={reducedMotion ? false : { opacity: 0, x: isRtl ? -8 : 8 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={reducedMotion ? undefined : { opacity: 0, x: isRtl ? 8 : -8 }}
-              transition={reducedMotion ? { duration: 0 } : { duration: 0.18 }}
-              aria-label={tabs.find((tabDefinition) => tabDefinition.key === tab)?.label}
-            >
-              <TabContent
-                session={session}
-                onUpdate={onUpdate}
-                canWrite={canMutate}
-                canMutate={canMutate}
-                onEdit={() => onEdit(session)}
-              />
-            </m.section>
-          </AnimatePresence>
-        )}
+        <AnimatePresence mode="wait">
+          <m.section
+            key={tab}
+            role="tabpanel"
+            id={`session-detail-subtab-panel-${tab}`}
+            aria-labelledby={`session-detail-subtab-tab-${tab}`}
+            initial={reducedMotion ? false : { opacity: 0, x: isRtl ? -8 : 8 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reducedMotion ? undefined : { opacity: 0, x: isRtl ? 8 : -8 }}
+            transition={reducedMotion ? { duration: 0 } : { duration: 0.18 }}
+          >
+            <TabContent
+              session={session}
+              onUpdate={onUpdate}
+              canWrite={canMutate}
+              canMutate={canMutate}
+              onEdit={() => onEdit(session)}
+              onNavigateTab={setTab}
+            />
+          </m.section>
+        </AnimatePresence>
       </div>
     </DetailDrawerShell>
   );

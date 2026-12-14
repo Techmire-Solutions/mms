@@ -8,8 +8,12 @@ import type { Session } from "../../lib/sessionsData";
 
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, vars?: Record<string, unknown>) =>
+      vars ? `${key}:${Object.values(vars).join(",")}` : key,
   }),
+}));
+vi.mock("../../host/useAcademicTerms", () => ({
+  useAcademicTerms: () => ({ class: { singular: "Halaqa", plural: "Halaqas" } }),
 }));
 
 vi.mock("../../host/useCurrency", () => ({
@@ -100,6 +104,29 @@ describe("BudgetTab", () => {
     expect(document.body.textContent).toContain("Book Sales");
     expect(document.body.textContent).toContain("Stationery");
     expect(document.body.textContent).toContain("sessions.budget.classPrefix");
+    expect(document.body.textContent).toContain("Halaqa");
+  });
+
+  it("guides the user to classes when the session has no classes", async () => {
+    const onNavigateTab = vi.fn();
+    const root = createRoot(container!);
+    await act(async () => {
+      root.render(
+        <BudgetTab
+          session={{ ...mockSession, classes: [] }}
+          onUpdate={vi.fn()}
+          canMutate={true}
+          onNavigateTab={onNavigateTab}
+        />,
+      );
+    });
+
+    expect(document.body.textContent).toContain("sessions.budget.noClassesHint:Halaqa");
+    const action = Array.from(document.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("sessions.budget.noClassesAction"),
+    );
+    await act(async () => action?.click());
+    expect(onNavigateTab).toHaveBeenCalledWith("classes");
   });
 
   it("opens delete confirmation and triggers onUpdate when confirmed", async () => {
@@ -111,7 +138,7 @@ describe("BudgetTab", () => {
     });
 
     const deleteBtn = document.body.querySelector<HTMLButtonElement>(
-      'button[aria-label="sessions.budget.deleteIncomeNamed"]',
+      'button[aria-label^="sessions.budget.deleteIncomeNamed"]',
     );
     expect(deleteBtn).not.toBeNull();
 

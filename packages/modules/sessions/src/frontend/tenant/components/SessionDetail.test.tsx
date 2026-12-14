@@ -29,13 +29,15 @@ vi.mock("@mms/fe-core/components/DetailDrawerShell", () => ({
     subtitle,
     headerActions,
     headerExtra,
+    size,
   }: {
     children: React.ReactNode;
     subtitle?: React.ReactNode;
     headerActions?: React.ReactNode;
     headerExtra?: React.ReactNode;
+    size?: string;
   }) => (
-    <div>
+    <div data-testid="drawer" data-size={size}>
       {subtitle}
       {headerActions}
       {headerExtra}
@@ -49,7 +51,31 @@ vi.mock("@mms/fe-core/components/DetailDrawerArchiveChrome", () => ({
   DrawerSyncStatusFooter: () => null,
 }));
 vi.mock("@mms/fe-core/components/StatusBadge", () => ({ StatusBadge: () => null }));
-vi.mock("@mms/ui/app/SubTabBar", () => ({ SubTabBar: () => null }));
+vi.mock("@mms/ui/app/SubTabBar", () => ({
+  SubTabBar: ({
+    tabs,
+    value,
+    onChange,
+  }: {
+    tabs: readonly { key: string; label: string }[];
+    value: string;
+    onChange: (key: string) => void;
+  }) => (
+    <div role="tablist">
+      {tabs.map((tab) => (
+        <button
+          key={tab.key}
+          type="button"
+          role="tab"
+          aria-selected={value === tab.key}
+          onClick={() => onChange(tab.key)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  ),
+}));
 vi.mock("./SessionArchivedBanner", () => ({
   SessionArchivedBanner: () => null,
 }));
@@ -94,6 +120,20 @@ const described = {
   description: "Evening Hifz program for working students.",
 };
 
+const archived = {
+  id: "sess-archived",
+  name: "Archived Hifz",
+  type: "Hifz",
+  status: "completed",
+  startDate: "2024-01-01",
+  endDate: "2024-12-31",
+  baseFee: 100,
+  currency: "PKR",
+  classes: [],
+  faculty: [],
+  deletedAt: "2026-01-01T00:00:00Z",
+} as unknown as Session;
+
 const completed = {
   id: "sess-1",
   name: "Completed Hifz",
@@ -130,6 +170,49 @@ describe("SessionDetail terminal-session permissions", () => {
       );
     });
     expect(container.textContent).toContain("Evening Hifz program for working students.");
+  });
+
+  it("uses the 2xl drawer width", async () => {
+    h.permissions = { canWrite: true, canOverrideLock: false };
+    await act(async () => {
+      root.render(
+        <SessionDetail session={described} onClose={vi.fn()} onUpdate={vi.fn()} onEdit={vi.fn()} />,
+      );
+    });
+    expect(container.querySelector("[data-testid='drawer']")?.getAttribute("data-size")).toBe(
+      "2xl",
+    );
+  });
+
+  it("switches tabs and associates the panel with the selected tab", async () => {
+    h.permissions = { canWrite: true, canOverrideLock: false };
+    await act(async () => {
+      root.render(
+        <SessionDetail session={described} onClose={vi.fn()} onUpdate={vi.fn()} onEdit={vi.fn()} />,
+      );
+    });
+    const facultyTab = Array.from(container.querySelectorAll('[role="tab"]')).find(
+      (tab) => tab.textContent === "sessions.detail.tab.faculty",
+    );
+    await act(async () => (facultyTab as HTMLButtonElement | undefined)?.click());
+
+    expect(container.querySelector('[role="tabpanel"]')?.getAttribute("aria-labelledby")).toBe(
+      "session-detail-subtab-tab-faculty",
+    );
+  });
+
+  it("keeps archived sessions inspectable with read-only tabs", async () => {
+    h.permissions = { canWrite: true, canOverrideLock: false };
+    await act(async () => {
+      root.render(
+        <SessionDetail session={archived} onClose={vi.fn()} onUpdate={vi.fn()} onEdit={vi.fn()} />,
+      );
+    });
+
+    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(6);
+    expect(container.querySelector('[data-testid="edit-session"]')).toBeNull();
+    expect(h.tabCanWrite).toBe(false);
+    expect(container.textContent).toContain("2024");
   });
 
   it("hides edit and nested editors for a completed session without override rights", async () => {

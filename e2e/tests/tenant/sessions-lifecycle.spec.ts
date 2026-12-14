@@ -83,5 +83,19 @@ test.describe.serial("Sessions lifecycle E2E", { tag: "@local-only" }, () => {
     await expect(
       page.getByRole("heading", { name: /Afternoon Tajweed 2026 Edited/i }).first(),
     ).toBeVisible({ timeout: 20_000 });
+
+    const drawer = page.getByRole("dialog", { name: /details$/i }).filter({
+      has: page.getByRole("tab", { name: /Classes/i }),
+    });
+    await expect(drawer).toBeVisible({ timeout: 20_000 });
+    await expect(drawer.getByRole("tab")).toHaveCount(6);
+    await drawer.getByRole("tab", { name: /Faculty/i }).click();
+    await expect(drawer.getByRole("tab", { name: /Faculty/i })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(drawer.getByRole("tabpanel")).toBeVisible();
+    const drawerBox = await drawer.boundingBox();
+    expect(drawerBox?.width ?? 0).toBeGreaterThan(600);
   });
 });

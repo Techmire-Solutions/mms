@@ -63,6 +63,9 @@ vi.mock("@mms/fe-core/i18n", () => ({
       vars ? `${key}:${Object.values(vars).join(",")}` : key,
   }),
 }));
+vi.mock("../../host/useAcademicTerms", () => ({
+  useAcademicTerms: () => ({ class: { singular: "Halaqa", plural: "Halaqas" } }),
+}));
 vi.mock("../../host/BrandingPaletteContext.js", () => ({
   useBrandPalette: () => ({ primary: "hsl(var(--primary))", secondary: "" }),
 }));
@@ -92,6 +95,7 @@ describe("SessionCompletionTab", () => {
     expect(html).toContain("92.5%");
     expect(html).toContain("sessions.completion.shortfall.attendanceBelow");
     expect(html).toContain("sessions.completion.shortfall.examNotPassed");
+    expect(html).toContain("Halaqa");
   });
 
   it("given a writer, should offer evaluation and certificates for completed students only", () => {
