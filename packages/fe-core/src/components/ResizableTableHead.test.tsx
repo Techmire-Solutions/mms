@@ -132,6 +132,80 @@ describe("ResizableTableHead", () => {
       expect(onResize).toHaveBeenCalledWith("title", 160);
     });
 
+    it("given a table with a min-width, should shrink the table live while the column is dragged narrower", async () => {
+      // Arrange
+      const onResize = vi.fn();
+      await act(async () => {
+        root.render(
+          <table style={{ minWidth: 900 }}>
+            <thead>
+              <tr>
+                <ResizableTableHead columnKey="email" width={240} onResize={onResize}>
+                  Email
+                </ResizableTableHead>
+              </tr>
+            </thead>
+          </table>,
+        );
+      });
+      const table = container.querySelector("table") as HTMLTableElement;
+      const handle = container.querySelector('[role="separator"]') as HTMLElement;
+
+      // Act
+      await act(async () => {
+        handle.dispatchEvent(
+          Object.assign(new Event("pointerdown", { bubbles: true }), { clientX: 300 }),
+        );
+      });
+      await act(async () => {
+        window.dispatchEvent(Object.assign(new Event("pointermove"), { clientX: 200 }));
+      });
+
+      // Assert — without the live sync the stale 900px min-width re-stretches the other columns.
+      expect(table.style.minWidth).toBe("800px");
+    });
+
+    it("given a touch drag the browser cancels, should end the drag without persisting a width", async () => {
+      // Arrange
+      const onResize = vi.fn();
+      await act(async () => {
+        root.render(
+          <table style={{ minWidth: 900 }}>
+            <thead>
+              <tr>
+                <ResizableTableHead columnKey="email" width={240} onResize={onResize}>
+                  Email
+                </ResizableTableHead>
+              </tr>
+            </thead>
+          </table>,
+        );
+      });
+      const table = container.querySelector("table") as HTMLTableElement;
+      const handle = container.querySelector('[role="separator"]') as HTMLElement;
+      await act(async () => {
+        handle.dispatchEvent(
+          Object.assign(new Event("pointerdown", { bubbles: true }), { clientX: 300 }),
+        );
+      });
+      await act(async () => {
+        window.dispatchEvent(Object.assign(new Event("pointermove"), { clientX: 360 }));
+      });
+
+      // Act
+      await act(async () => {
+        window.dispatchEvent(new Event("pointercancel"));
+      });
+      await act(async () => {
+        window.dispatchEvent(Object.assign(new Event("pointermove"), { clientX: 420 }));
+      });
+
+      // Assert
+      expect(onResize).not.toHaveBeenCalled();
+      expect(table.style.minWidth).toBe("900px");
+      expect(container.querySelector("th")?.style.width).toBe("240px");
+    });
+
     it("handles double click for column auto-fit", async () => {
       const onResize = vi.fn();
 

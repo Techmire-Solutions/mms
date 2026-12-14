@@ -64,8 +64,10 @@ export function CustomReportBuilderPreviewVisualizer({
               </article>
             ))}
           </div>
-          <div className="hidden overflow-auto max-h-72 custom-scrollbar md:block">
-            <Table>
+          <div className="hidden md:block">
+            {/* The table's own scroll container carries both axes, so the horizontal
+                scrollbar stays visible instead of sitting below a clipped outer box. */}
+            <Table stickyHeader containerClassName="max-h-72 overflow-auto custom-scrollbar">
               <caption className="sr-only">
                 {t("reports.builder.liveVisualizer", { count: previewData.length })}
               </caption>

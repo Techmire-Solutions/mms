@@ -11,6 +11,7 @@ import { ConflictError } from "../../lib/httpErrors.js";
 import { updateStudentById } from "@mms/mod-students/backend/use-cases";
 import { updateTask } from "@mms/mod-tasks/backend/repository";
 import { requireDatabaseConnection } from "./dbTestSupport.js";
+import { saveDashboardPreferencesCas } from "../../db/repositories/dashboardPreferencesRepository.js";
 import { configureAttendanceAdapters } from "../../modules/attendance/adapters.js";
 import { configureTasksAdapters } from "../../modules/tasks/adapters.js";
 
@@ -29,6 +30,7 @@ async function purge(): Promise<void> {
     await tx.execute(sql`SET LOCAL app.allow_hard_purge = 'true'`);
     await tx.execute(sql`DELETE FROM students WHERE workspace_subdomain = ${TENANT}`);
     await tx.execute(sql`DELETE FROM tasks WHERE workspace_subdomain = ${TENANT}`);
+    await tx.execute(sql`DELETE FROM dashboard_preferences WHERE workspace_subdomain = ${TENANT}`);
     await tx.execute(sql`DELETE FROM workspaces WHERE subdomain = ${TENANT}`);
   });
 }
@@ -136,5 +138,40 @@ describe("Tasks optimistic concurrency", () => {
       token,
     );
     expect(updated?.title).toBe("Fresh title");
+  });
+});
+
+describe("Dashboard preferences optimistic concurrency", () => {
+  it("given the token returned by the previous save, should accept repeated saves despite the microsecond trigger stamp", async () => {
+    // Arrange
+    const first = await saveDashboardPreferencesCas(TENANT, { gridMode: "compact" }, null);
+
+    // Act — each save echoes the token the previous save returned (what the client does).
+    const second = await saveDashboardPreferencesCas(
+      TENANT,
+      { gridMode: "cozy" },
+      first?.updatedAt ?? null,
+    );
+    const third = await saveDashboardPreferencesCas(
+      TENANT,
+      { gridMode: "compact" },
+      second?.updatedAt ?? null,
+    );
+
+    // Assert
+    expect(first?.preferences).toEqual({ gridMode: "compact" });
+    expect(second?.preferences).toEqual({ gridMode: "cozy" });
+    expect(third?.preferences).toEqual({ gridMode: "compact" });
+  });
+
+  it("given a stale token, should return null and leave the stored preferences unchanged", async () => {
+    // Arrange
+    const stale = new Date(Date.now() - 60_000);
+
+    // Act
+    const result = await saveDashboardPreferencesCas(TENANT, { gridMode: "stale" }, stale);
+
+    // Assert
+    expect(result).toBeNull();
   });
 });

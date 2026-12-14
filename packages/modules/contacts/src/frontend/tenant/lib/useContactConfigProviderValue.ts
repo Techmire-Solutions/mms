@@ -1,3 +1,4 @@
+import { getScopedBrandingSettings } from "@mms/fe-core/lib/settingsPreviewStore";
 import React from "react";
 import {
   applyRelationshipOptionOrder,
@@ -101,7 +102,13 @@ export function useContactConfigProviderValue(
   });
 
   const defaultPhoneCountryCode = React.useMemo(
-    () => getFallbackCountryCode(prefs, countryCodesMap, countryCodes),
+    () =>
+      getFallbackCountryCode(
+        prefs,
+        countryCodesMap,
+        countryCodes,
+        getScopedBrandingSettings().country,
+      ),
     [prefs, countryCodesMap, countryCodes],
   );
 

@@ -2,7 +2,7 @@ import React, { useRef, useState, type ChangeEvent } from "react";
 import { Download, Eye, FileText, Trash2 } from "lucide-react";
 import { formatDate, todayISO, type Contact } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { uploadAttachmentFile } from "@mms/fe-core/lib/attachmentUpload";
+import { attachmentViewUrl, uploadAttachmentFile } from "@mms/fe-core/lib/attachmentUpload";
 import { notify } from "@mms/fe-core/notify";
 import { Button, Card, cn } from "@mms/ui";
 import { DashedFileDropZone } from "@mms/ui/app/DashedFileDropZone";
@@ -145,7 +145,7 @@ export function ContactFormFilesTab({
               </div>
               <div className="flex items-center gap-1">
                 <a
-                  href={file.url}
+                  href={attachmentViewUrl(file.url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t("contacts.detail.viewFile", { name: file.name })}

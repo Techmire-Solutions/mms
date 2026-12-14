@@ -30,7 +30,38 @@ const TENANT_UPLOAD_PREFIX = "tenants/";
  * - Application shell entry files (index.html, site.webmanifest): Cache-Control: no-cache, no-store, must-revalidate
  * - Attachments: Content-Type: application/octet-stream, Content-Disposition: attachment
  */
-export function setStaticAssetHeaders(reply: HeaderTarget, filePath: string): void {
+/**
+ * Attachment types a browser renders without executing markup. Anything else
+ * (HTML, SVG, Office files) keeps the forced-download contract even when an
+ * inline view is requested.
+ */
+const INLINE_VIEWABLE_ATTACHMENT_TYPES: Readonly<Record<string, string>> = {
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  txt: "text/plain; charset=utf-8",
+  csv: "text/plain; charset=utf-8",
+};
+
+function inlineAttachmentType(cleanPath: string): string | null {
+  const extension = /\.([a-z0-9]+)$/i.exec(cleanPath)?.[1]?.toLowerCase() ?? "";
+  return INLINE_VIEWABLE_ATTACHMENT_TYPES[extension] ?? null;
+}
+
+/** `?inline=1` on an `/uploads/` request asks to view rather than download. */
+export function wantsInlineView(url: string): boolean {
+  const query = url.split("?")[1];
+  return query ? new URLSearchParams(query).get("inline") === "1" : false;
+}
+
+export function setStaticAssetHeaders(
+  reply: HeaderTarget,
+  filePath: string,
+  options: { inlineView?: boolean } = {},
+): void {
   const normalized = filePath.replace(/\\/g, "/");
   // Strip .br or .gz extension if preCompressed served a compressed artifact
   const cleanPath = normalized.replace(/\.(?:br|gz)$/i, "");
@@ -45,8 +76,10 @@ export function setStaticAssetHeaders(reply: HeaderTarget, filePath: string): vo
   }
 
   if (cleanPath.includes("/attachments/")) {
-    reply.header("Content-Type", "application/octet-stream");
-    reply.header("Content-Disposition", "attachment");
+    const inlineType = options.inlineView ? inlineAttachmentType(cleanPath) : null;
+    reply.header("Content-Type", inlineType ?? "application/octet-stream");
+    reply.header("Content-Disposition", inlineType ? "inline" : "attachment");
+    reply.header("X-Content-Type-Options", "nosniff");
     // Attachments are pupil/finance documents even at the root level (no
     // `tenants/<t>/` segment). This branch returns before the tenant rule, so
     // the private cache contract must be applied HERE explicitly — otherwise
@@ -254,8 +287,8 @@ export async function registerStaticAssets(app: FastifyInstance): Promise<void> 
       // Never serve dotfiles (.env, editor leftovers): a stray dotfile in the
       // uploads root must not become downloadable.
       dotfiles: "deny",
-      setHeaders(res, path) {
-        setStaticAssetHeaders(res, path);
+      setHeaders(reply, path) {
+        setStaticAssetHeaders(reply, path, { inlineView: wantsInlineView(reply.request.url) });
       },
     });
   });

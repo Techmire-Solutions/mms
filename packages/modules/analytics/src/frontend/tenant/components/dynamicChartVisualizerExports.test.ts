@@ -145,4 +145,24 @@ describe("dynamicChartVisualizerExports", () => {
     expect(html).toContain("active");
     expect(html).toContain("13");
   });
+
+  it("given a pre-opened print window, should print into it instead of opening one after the await", async () => {
+    // Arrange
+    const targetWindow = { close: vi.fn() } as unknown as Window;
+
+    // Act
+    await printVisualizerReport({
+      chartElement: chartEl,
+      title: "Live Metrics Distribution",
+      processedData: [{ name: "active", value: 13, count: 13 }],
+      operation: "count",
+      xAxisField: "status",
+      collectionLabel: "Students",
+      targetWindow,
+    });
+
+    // Assert
+    const options = mocks.printHtmlDocument.mock.calls[0]?.[2] as { targetWindow?: Window };
+    expect(options.targetWindow).toBe(targetWindow);
+  });
 });

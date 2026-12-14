@@ -100,6 +100,33 @@ describe("Contact Phone Country-Specific Digit Length Validation", () => {
     expect(errors[0].message).toBe("Pakistan (+92) phone number must be exactly 10 digits");
   });
 
+  it("given the same social link twice, should block save on the repeated row", () => {
+    // Arrange
+    const draft: Partial<Contact> = {
+      firstName: "Ali",
+      lastName: "Raza",
+      socials: [
+        { platform: "Facebook", url: "https://www.facebook.com/duquran" },
+        { platform: "Facebook", url: "https://www.facebook.com/duquran" },
+      ],
+    };
+
+    // Act
+    const errors = validateContactDraftErrors({
+      cleanedDraft: draft,
+      fields: {},
+      language: "en",
+      isFieldRequired,
+      validateBase,
+      t: t as unknown as Parameters<typeof validateContactDraftErrors>[0]["t"],
+      defaultCountryCode: "+92",
+    });
+
+    // Assert
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatchObject({ tabId: "socials", fieldId: "url", index: 1 });
+  });
+
   it("allows saving contact when phone number has exact valid digits", () => {
     const validDraft: Partial<Contact> = {
       firstName: "Ali",

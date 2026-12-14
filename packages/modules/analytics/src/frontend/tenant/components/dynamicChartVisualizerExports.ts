@@ -143,9 +143,17 @@ export async function printVisualizerReport(options: {
   operation: ChartOperation;
   xAxisField: string;
   collectionLabel: string;
+  /** Popup opened synchronously by the click handler (see `openPrintWindow`). */
+  targetWindow?: Window | null;
 }): Promise<void> {
-  const canvas = await renderChartToCanvas(options.chartElement);
-  const dataUrl = canvas.toDataURL("image/png");
+  let dataUrl: string;
+  try {
+    const canvas = await renderChartToCanvas(options.chartElement);
+    dataUrl = canvas.toDataURL("image/png");
+  } catch (error) {
+    options.targetWindow?.close();
+    throw error;
+  }
   const rowsHtml = options.processedData
     .map(
       (row) => `
@@ -178,7 +186,7 @@ export async function printVisualizerReport(options: {
       </table>
     </div>
   `;
-  printHtmlDocument(options.title, html);
+  printHtmlDocument(options.title, html, { targetWindow: options.targetWindow });
 }
 
 export async function exportVisualizerExcel(options: {
