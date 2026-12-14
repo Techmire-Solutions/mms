@@ -12,6 +12,7 @@ import { formatContactPhoneDisplay } from "@mms/fe-core/lib/contactI18n";
 import { prepareAvatarPreview } from "@mms/mod-contacts/frontend/tenant/lib/avatarPreview";
 import { notify } from "@mms/fe-core/notify";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useIdentityReset } from "@mms/fe-core/forms/useIdentityReset";
 import { imageUploadErrorDetail, imageUploadErrorKey } from "@mms/fe-core/lib/imageUploadErrors";
 import {
   isContactCustomCollectionTab,
@@ -24,6 +25,8 @@ import {
 
 export function useContactFormDraftHelpers({
   formInstanceId: _formInstanceId,
+  open,
+  contactId,
   defaultCountryCode,
   validationErrors,
   setValidationErrors,
@@ -34,6 +37,8 @@ export function useContactFormDraftHelpers({
   fields,
 }: {
   formInstanceId: string;
+  open: boolean;
+  contactId?: string;
   defaultCountryCode: string;
   validationErrors: ValidationError[];
   setValidationErrors?: Dispatch<SetStateAction<ValidationError[]>>;
@@ -55,6 +60,12 @@ export function useContactFormDraftHelpers({
     }
     setCropSrcState(next);
   }, []);
+
+  // An unfinished avatar crop belongs to one form session; reopening (or
+  // switching record) must not resurrect the previous cropper.
+  useIdentityReset(`${open}:${contactId ?? "new"}`, () => {
+    setCropSrc(null);
+  });
 
   useEffect(
     () => () => {

@@ -5,6 +5,8 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { useContactDetailAttachments } from "../hooks/useContactDetailAttachments";
 import { useContactDetailViewModel } from "../hooks/useContactDetailViewModel";
 import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
+import { ErrorState } from "@mms/fe-core/components/ErrorState";
+import { Skeleton } from "@mms/ui";
 import { ContactDetailDrawerContent } from "./detail/ContactDetailDrawerContent.js";
 import {
   ContactDetailDrawerArchivedBanner,
@@ -63,6 +65,9 @@ export function ContactDetail({
     primaryEmail,
     handleAddNote,
     handleNavigateToContact,
+    isHydrating,
+    hydrationFailed,
+    retryHydration,
   } = useContactDetailViewModel({
     initialContact,
     allContacts,
@@ -125,30 +130,45 @@ export function ContactDetail({
       headerExtra={headerExtraNode}
       footer={footerNode}
     >
-      <ContactDetailDrawerContent
-        activeTab={activeTab}
-        contactState={contactState}
-        allContacts={allContacts}
-        grouped={grouped}
-        formatFieldValue={formatFieldValue}
-        visibleCollectionFields={visibleCollectionFields}
-        primaryPhone={primaryPhone}
-        primaryEmail={primaryEmail}
-        onWhatsApp={!isArchived ? onWhatsApp : undefined}
-        onSms={!isArchived ? onSms : undefined}
-        onEmail={!isArchived ? onEmail : undefined}
-        onNavigateToContact={handleNavigateToContact}
-        activities={combinedActivities}
-        canPersistContact={!isArchived && canPersistContact}
-        onAddNote={handleAddNote}
-        isDragging={isDragging}
-        isUploading={isUploading}
-        fileInputRef={fileInputRef}
-        onDraggingChange={setIsDragging}
-        onFiles={handleFiles}
-        onFileChange={handleFileChange}
-        onRequestDelete={setPendingAttachmentDelete}
-      />
+      {isHydrating ? (
+        <div role="status" aria-live="polite" aria-busy="true" className="space-y-3">
+          <span className="sr-only">{t("common.loading")}</span>
+          <Skeleton className="h-24 w-full rounded-2xl" aria-hidden="true" />
+          <Skeleton className="h-11 w-full rounded-xl" aria-hidden="true" />
+          <Skeleton className="h-24 w-full rounded-2xl" aria-hidden="true" />
+        </div>
+      ) : hydrationFailed ? (
+        <ErrorState
+          title={t("contacts.detail.loadFailed")}
+          description={t("contacts.loadFailedHint")}
+          onRetry={() => void retryHydration()}
+        />
+      ) : (
+        <ContactDetailDrawerContent
+          activeTab={activeTab}
+          contactState={contactState}
+          allContacts={allContacts}
+          grouped={grouped}
+          formatFieldValue={formatFieldValue}
+          visibleCollectionFields={visibleCollectionFields}
+          primaryPhone={primaryPhone}
+          primaryEmail={primaryEmail}
+          onWhatsApp={!isArchived ? onWhatsApp : undefined}
+          onSms={!isArchived ? onSms : undefined}
+          onEmail={!isArchived ? onEmail : undefined}
+          onNavigateToContact={handleNavigateToContact}
+          activities={combinedActivities}
+          canPersistContact={!isArchived && canPersistContact}
+          onAddNote={handleAddNote}
+          isDragging={isDragging}
+          isUploading={isUploading}
+          fileInputRef={fileInputRef}
+          onDraggingChange={setIsDragging}
+          onFiles={handleFiles}
+          onFileChange={handleFileChange}
+          onRequestDelete={setPendingAttachmentDelete}
+        />
+      )}
       <ConfirmAlertDialog
         open={pendingAttachmentDelete !== null}
         onOpenChange={(open) => {

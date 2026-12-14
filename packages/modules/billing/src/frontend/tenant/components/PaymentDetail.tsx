@@ -1,6 +1,6 @@
 import React from "react";
 import { Banknote } from "lucide-react";
-import type { Payment } from "@mms/contracts";
+import { formatDate, type Payment } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
 import {
@@ -9,6 +9,8 @@ import {
 } from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { DetailSectionCard } from "@mms/fe-core/components/DetailSectionCard";
 import { DetailAttributeRow } from "@mms/fe-core/components/DetailAttributeRow";
+import { useFinanceCurrency } from "../host/useCurrency.js";
+import { formatDocumentAmount } from "../lib/documentAmount";
 
 export interface PaymentDetailProps {
   payment: Payment;
@@ -26,6 +28,7 @@ export const PaymentDetail = function PaymentDetail({
   onRestore,
 }: PaymentDetailProps): React.JSX.Element {
   const { t } = useTranslation();
+  const { formatCurrency } = useFinanceCurrency();
   const isArchived = !!payment.deletedAt;
 
   return (
@@ -33,7 +36,7 @@ export const PaymentDetail = function PaymentDetail({
       open
       onClose={onClose}
       title={t("finance.payments.detail.title")}
-      subtitle={payment.studentName || "Student"}
+      subtitle={payment.studentName || "—"}
       icon={Banknote}
       headerExtra={isArchived && <DetailDrawerArchivedBanner deletedAt={payment.deletedAt} />}
       headerActions={
@@ -63,9 +66,12 @@ export const PaymentDetail = function PaymentDetail({
           />
           <DetailAttributeRow
             label={t("finance.fields.payment.amount")}
-            value={payment.amount.toString()}
+            value={formatDocumentAmount(payment, payment.amount, formatCurrency)}
           />
-          <DetailAttributeRow label={t("finance.fields.payment.date")} value={payment.date} />
+          <DetailAttributeRow
+            label={t("finance.fields.payment.date")}
+            value={payment.date ? formatDate(payment.date) : "—"}
+          />
           <DetailAttributeRow label={t("finance.fields.payment.method")} value={payment.method} />
           <DetailAttributeRow
             label={t("finance.fields.payment.receivedBy")}

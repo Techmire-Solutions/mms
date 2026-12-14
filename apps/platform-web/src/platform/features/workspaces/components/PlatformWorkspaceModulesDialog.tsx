@@ -77,6 +77,10 @@ export function PlatformWorkspaceModulesDialog({
   })();
 
   const selectedModuleSet = new Set(selectedModules);
+  const isDirty =
+    currentModules !== undefined &&
+    (selectedModules.length !== currentModules.length ||
+      selectedModules.some((id) => !currentModules.includes(id)));
 
   const disabledActiveModules = (() => {
     if (!currentModules || currentModules.length === 0) return [];
@@ -96,6 +100,7 @@ export function PlatformWorkspaceModulesDialog({
       onSave={handleSave}
       saving={isPending}
       saveDisabled={isPending || isLoading}
+      isDirty={isDirty}
       error={formError ?? undefined}
       dir="ltr"
       formId="platform-workspace-modules-form"

@@ -37,16 +37,19 @@ export function ContactsSyncConflictPanel({
   const [conflicts, setConflicts] = useState<ContactsSyncConflict[]>(() =>
     getContactsSyncConflicts(),
   );
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [dismissTargetId, setDismissTargetId] = useState<string | null>(null);
+  const [retryError, setRetryError] = useState<string | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
   if (prevOpen !== open) {
     setPrevOpen(open);
     if (open) {
       setConflicts(getContactsSyncConflicts());
+      // A banner from the previous retry attempt must not greet the next review.
+      setRetryError(null);
+      setRetryingId(null);
     }
   }
-  const [retryingId, setRetryingId] = useState<string | null>(null);
-  const [dismissTargetId, setDismissTargetId] = useState<string | null>(null);
-  const [retryError, setRetryError] = useState<string | null>(null);
 
   const refreshList = useCallback(() => {
     setConflicts(getContactsSyncConflicts());

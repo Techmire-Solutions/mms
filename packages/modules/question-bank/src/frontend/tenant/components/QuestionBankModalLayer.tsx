@@ -83,6 +83,11 @@ export function QuestionBankModalLayer({
 
       {canWrite && !showDeleted && (
         <QuestionForm
+          key={
+            showQuestionModal
+              ? (editQuestion?.id ?? (copyQuestionDraft ? "copy" : "new"))
+              : "closed"
+          }
           open={showQuestionModal}
           question={editQuestion}
           initialDraft={copyQuestionDraft}

@@ -64,6 +64,8 @@ export function useContactFormSave({
   // Non-field failures (500/network/409 without field keys) belong in the modal banner,
   // not only in a toast the user can miss.
   const [formError, setFormError] = useState<string | null>(null);
+  // A banner from a failed save must not greet the next form open.
+  const clearFormError = useCallback(() => setFormError(null), []);
 
   const performSave = useCallback(
     async (options?: { keepOpen?: boolean }): Promise<boolean> => {
@@ -248,5 +250,5 @@ export function useContactFormSave({
     });
   }, [submitErrors, serverErrors, contactDraft, fields, language, isTabFieldRequired, validate, t]);
 
-  return { saving, validationErrors, setValidationErrors, formError, handleSave };
+  return { saving, validationErrors, setValidationErrors, formError, clearFormError, handleSave };
 }

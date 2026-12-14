@@ -22,6 +22,7 @@ import { apiContract } from "@/lib/api";
 import { useLlmModelFetch, type LlmModelFetchRequest } from "@/hooks/useLlmModelFetch";
 import {
   EMPTY_PLATFORM_LLM_FORM,
+  toPlatformLlmModalForm,
   type PlatformLlmHealthStatus,
   type PlatformLlmModalForm,
 } from "@/platform/features/settings/lib/platformLlmSettingsTypes";
@@ -92,17 +93,7 @@ export function usePlatformLlmSettingsController(settings: PlatformSettings | un
 
   const openEditModal = (config: LlmConfig): void => {
     setEditingConfig(config);
-    setForm({
-      name: config.name,
-      provider: config.provider,
-      model: config.model,
-      baseUrl: config.baseUrl ?? "",
-      apiKey: config.apiKey,
-      isDefaultText: config.isDefaultText,
-      temperature: config.temperature ?? 0.7,
-      maxTokens: config.maxTokens ?? 2048,
-      topP: config.topP ?? 0.9,
-    });
+    setForm(toPlatformLlmModalForm(config));
     setModalError(null);
     setModalTestResult(null);
     setShowCustomModelInput(false);
@@ -147,7 +138,8 @@ export function usePlatformLlmSettingsController(settings: PlatformSettings | un
       id: editingConfig?.id ?? `platform-${Date.now()}`,
       name: form.name.trim(),
       provider: form.provider,
-      apiKey: form.apiKey,
+      // Keep the stored secret when the key field was left untouched.
+      apiKey: form.apiKey.trim() === "" && editingConfig ? editingConfig.apiKey : form.apiKey,
       model: resolveLlmModel(form.model, form.provider),
       ...(form.baseUrl.trim() ? { baseUrl: form.baseUrl.trim() } : {}),
       isDefaultText: form.isDefaultText,

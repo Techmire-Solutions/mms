@@ -125,6 +125,10 @@
     "./components/ModuleCommandMetricsGrid": "./src/components/ModuleCommandMetricsGrid.tsx",
     "./components/ModuleDirectoryCards": "./src/components/ModuleDirectoryCards.tsx",
     "./components/ModuleImportDialog": "./src/components/ModuleImportDialog.tsx",
+    "./components/ModuleOverlayBusyFallback": {
+      "import": "./src/components/ModuleOverlayBusyFallback.tsx",
+      "types": "./src/components/ModuleOverlayBusyFallback.tsx"
+    },
     "./components/ModuleOverlayLoadingChrome": {
       "import": "./src/components/ModuleOverlayLoadingChrome.tsx",
       "types": "./src/components/ModuleOverlayLoadingChrome.tsx"

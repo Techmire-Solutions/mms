@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { assertModuleTierSmoke } from "../../helpers/moduleTiers.js";
+import { expectFirstOpenDrawer } from "../../helpers/firstOpenDrawer.js";
 import {
   bootstrapAuthenticatedTenant,
   resetPlatformUsers,
@@ -106,6 +107,11 @@ test.describe.serial("Tenant Operations & Module Flows E2E", { tag: "@local-only
     // 8. Enroll Jane Doe in Afternoon Tajweed 2026
     await navigateTo("/enrollments");
     await createStudentEnrollment(page);
+    await waitForToastOverlayToClear(page, "before enrollment drawer");
+    await expectFirstOpenDrawer(page, {
+      rowText: "Jane Doe",
+      expectedText: "Afternoon Tajweed 2026",
+    });
 
     // 9. Record Invoice Payment
     await navigateTo("/finance");
@@ -115,10 +121,20 @@ test.describe.serial("Tenant Operations & Module Flows E2E", { tag: "@local-only
     await waitForToastOverlayToClear(page, "before messaging navigation");
     await navigateTo("/messaging");
     await createMessagingTemplateAndCampaign(page);
+    await waitForToastOverlayToClear(page, "before messaging drawer");
+    await expectFirstOpenDrawer(page, {
+      rowText: "Jane Doe",
+      expectedText: /fee balance is due/i,
+    });
 
     // 11. Create Chart of Accounts & balanced Journal Entry
     await navigateTo("/accounting");
     await createAccountsAndJournalEntry(page);
+    await waitForToastOverlayToClear(page, "before accounting drawer");
+    await expectFirstOpenDrawer(page, {
+      rowText: /E2E fee collection journal/i,
+      expectedText: /E2E fee collection journal/i,
+    });
 
     // 12. Create User account for John Doe
     await navigateTo("/users");

@@ -90,6 +90,27 @@ describe("TenantImpersonationModal", () => {
     });
   });
 
+  it("starts a fresh form on the next open", () => {
+    render(<TenantImpersonationModal labels={LABELS} onClose={vi.fn()} open target={TARGET} />);
+    const [reason, password] = Array.from(document.querySelectorAll("input"));
+    setInputValue(reason, "support request for abuse");
+    setInputValue(password, "secret");
+
+    act(() =>
+      root.render(
+        <TenantImpersonationModal labels={LABELS} onClose={vi.fn()} open={false} target={TARGET} />,
+      ),
+    );
+    act(() =>
+      root.render(
+        <TenantImpersonationModal labels={LABELS} onClose={vi.fn()} open target={TARGET} />,
+      ),
+    );
+
+    const reopened = Array.from(document.querySelectorAll<HTMLInputElement>("input"));
+    expect(reopened.map((input) => input.value)).toEqual(["", ""]);
+  });
+
   it("shows the one-time handoff link and the expiry instead of closing", () => {
     state.data = {
       handoffUrl: "https://acme.example/login?handoff=abc",

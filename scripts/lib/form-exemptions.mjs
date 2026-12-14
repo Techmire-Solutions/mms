@@ -19,7 +19,7 @@ export const SAVING_EXEMPT = new Map([
     "parent persists theme presets to local storage synchronously",
   ],
   [
-    "tenant/features/sessions/components/SessionLockOverrideDialog.tsx",
+    "modules/sessions/tenant/components/SessionLockOverrideDialog.tsx",
     "resolves an in-memory lock prompt; no mutation",
   ],
   ["components/llm/LlmConfigModal.tsx", "draft edit only; the settings page owns the save"],
@@ -31,7 +31,7 @@ export const SAVING_EXEMPT = new Map([
  */
 export const DIRTY_EXEMPT = new Map([
   [
-    "tenant/features/sessions/components/SessionLockOverrideDialog.tsx",
+    "modules/sessions/tenant/components/SessionLockOverrideDialog.tsx",
     "forced lock prompt; closing abandons the requested action",
   ],
   [

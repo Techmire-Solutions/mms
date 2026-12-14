@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import { Printer, Send } from "lucide-react";
+import { formatDate } from "@mms/contracts";
 import type { Denomination, Distribution } from "../lib/hasanatData";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useBranding } from "../hooks/useBranding";
@@ -41,6 +42,14 @@ export const DistributionDetail = function DistributionDetail({
   const { template } = useDocumentTemplate(HASANAT_TEMPLATE_STORAGE_KEY, DEFAULT_HASANAT_TEMPLATE);
   const printRef = useRef<HTMLDivElement>(null);
   const isArchived = !!distribution.deletedAt;
+  const statusLabel =
+    distribution.status === "active"
+      ? t("hasanat.status.active")
+      : distribution.status === "redeemed"
+        ? t("hasanat.status.redeemed")
+        : distribution.status === "returned"
+          ? t("hasanat.status.returned")
+          : distribution.status;
   const voucherPayload = buildHasanatVoucherPayload({
     distribution,
     denomination,
@@ -52,7 +61,7 @@ export const DistributionDetail = function DistributionDetail({
       open
       onClose={onClose}
       title={t("hasanat.detail.title")}
-      subtitle={distribution.recipientName || "Recipient"}
+      subtitle={distribution.recipientName || "—"}
       icon={Send}
       headerExtra={isArchived && <DetailDrawerArchivedBanner deletedAt={distribution.deletedAt} />}
       headerActions={
@@ -124,10 +133,10 @@ export const DistributionDetail = function DistributionDetail({
             value={distribution.recipientName}
           />
           <DetailAttributeRow label={t("hasanat.fields.quantity")} value={distribution.quantity} />
-          <DetailAttributeRow label={t("hasanat.fields.status")} value={distribution.status} />
+          <DetailAttributeRow label={t("hasanat.fields.status")} value={statusLabel} />
           <DetailAttributeRow
             label={t("hasanat.fields.issuedDate")}
-            value={distribution.issuedDate}
+            value={distribution.issuedDate ? formatDate(distribution.issuedDate) : "—"}
           />
           <DetailAttributeRow
             label={t("hasanat.fields.issuedBy")}

@@ -5,6 +5,7 @@ import { DatePicker } from "@mms/fe-core/components/DatePicker";
 import { FormModal } from "@mms/fe-core/components/FormModal";
 import { useSubmitGuard } from "@mms/fe-core/forms/useSubmitGuard";
 import { useDirtySnapshot } from "@mms/fe-core/forms/useDirtySnapshot";
+import { useIdentityReset } from "@mms/fe-core/forms/useIdentityReset";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { Field } from "@mms/ui";
 import { Input } from "@mms/ui";
@@ -59,12 +60,12 @@ export function AccountingFiscalYearModal({
   // A re-render disables the button too late for a same-frame double click.
   const guardSave = useSubmitGuard();
 
-  React.useEffect(() => {
-    if (open) {
-      setForm(initial || blankFiscalYear);
-      setErrors({});
-    }
-  }, [open, initial]);
+  // Render-phase reseed: the modal is mounted while closed, so an effect reset
+  // would paint the previous fiscal year before correcting it.
+  useIdentityReset(`${open}:${initial?.id ?? "new"}`, () => {
+    setForm(initial || blankFiscalYear);
+    setErrors({});
+  });
 
   const validate = () => {
     const validationErrors: Record<string, string> = {};

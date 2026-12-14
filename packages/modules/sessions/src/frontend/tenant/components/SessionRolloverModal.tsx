@@ -96,7 +96,9 @@ export function SessionRolloverModal({
       error={[
         previewError,
         startError,
-        form.validationError ? translateValidationMessage(form.validationError, t) : null,
+        form.isDirty && form.validationError
+          ? translateValidationMessage(form.validationError, t)
+          : null,
       ].filter((value): value is string => Boolean(value))}
       saveDisabled={isPending || !form.valid || (promote && form.preview === null)}
       isDirty={form.isDirty}

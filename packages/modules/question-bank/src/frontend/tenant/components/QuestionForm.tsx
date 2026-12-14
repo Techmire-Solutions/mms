@@ -2,7 +2,7 @@ import {
   translateApiMessage,
   translateValidationMessage,
 } from "@mms/fe-core/forms/translateValidationMessage";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { BookOpen } from "lucide-react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { FormModal } from "@mms/fe-core/components/FormModal";
@@ -77,21 +77,12 @@ export function QuestionForm({
   );
 
   const [defaultValues] = useState(() => buildQuestionValues(question, language, initialDraft));
-  const { setValue, setError, clearErrors, handleSubmit, reset, control, formState } =
+  const { setValue, setError, clearErrors, handleSubmit, control, formState } =
     useForm<QuestionFormValues>({
       resolver,
       defaultValues,
       mode: "onSubmit",
     });
-
-  // The locale is read through a ref so it is NOT part of the reset identity:
-  // switching language must not discard in-progress edits. The ref updates on
-  // every locale change, so the next open/question change still resets with the
-  // current language.
-  const languageRef = useRef(language);
-  useEffect(() => {
-    languageRef.current = language;
-  }, [language]);
 
   // Banner cleanup is a render adjustment (React's adjust-state pattern): when the
   // form target changes, the previous server error no longer applies. Keeping it
@@ -105,12 +96,6 @@ export function QuestionForm({
     setLastResetTarget({ open, question, initialDraft });
     setServerError(null);
   }
-
-  // Re-sync the draft when editing another question record or reopening.
-  useEffect(() => {
-    if (!open) return;
-    reset(buildQuestionValues(question, languageRef.current, initialDraft));
-  }, [open, question, initialDraft, reset]);
 
   // `useWatch` subscribes through useSyncExternalStore (React-Compiler-safe)
   // where `watch()` would recreate the values object on every render.

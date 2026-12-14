@@ -56,6 +56,14 @@ export default function SavedReports({
   const [pendingDelete, setPendingDelete] = useState<GenericSavedReport | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  /** A cancelled draft must not be prefilled into the next save dialog. */
+  const openSaveDialog = (): void => {
+    setName("");
+    setNameError(undefined);
+    setFormError(null);
+    setSaveOpen(true);
+  };
+
   const handleSave = async () => {
     if (saving) return;
     const trimmedName = name.trim();
@@ -138,7 +146,7 @@ export default function SavedReports({
           <Button
             variant="capsPrimary"
             size="caps"
-            onClick={() => setSaveOpen(true)}
+            onClick={openSaveDialog}
             className="w-full sm:w-auto"
           >
             <Plus className="w-3.5 h-3.5" />

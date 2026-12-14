@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "@mms/fe-core/api/errors";
+import { SESSION_DETAIL_QUERY_KEY } from "@mms/fe-core/lib/sessionQueryKeys";
 import type { Session } from "../lib/sessionsData";
 
 declare global {
@@ -117,6 +118,37 @@ describe("useSessionMutations contract handling", () => {
     });
 
     expect(created).toBe(session);
+  });
+
+  it("seeds the detail cache with the unwrapped session after an update", async () => {
+    const updated = { ...session, name: "Hifz 2026 Edited", version: 2 } as unknown as Session;
+    h.update.mockResolvedValueOnce({ status: 200, body: { session: updated } });
+
+    await act(async () => {
+      await api.updateSession.mutateAsync({ id: "sess-1", session });
+    });
+
+    const cached = queryClient.getQueryData([
+      ...SESSION_DETAIL_QUERY_KEY,
+      "sess-1",
+      "active",
+    ]) as Session;
+    expect(cached).toEqual(updated);
+    expect(cached.id).toBe("sess-1");
+    expect(cached).not.toHaveProperty("session");
+  });
+
+  it("seeds the archived detail key for a soft-deleted session", async () => {
+    const archived = { ...session, deletedAt: "2026-02-01T00:00:00.000Z" } as unknown as Session;
+    h.update.mockResolvedValueOnce({ status: 200, body: { session: archived } });
+
+    await act(async () => {
+      await api.updateSession.mutateAsync({ id: "sess-1", session: archived });
+    });
+
+    expect(queryClient.getQueryData([...SESSION_DETAIL_QUERY_KEY, "sess-1", "deleted"])).toEqual(
+      archived,
+    );
   });
 
   it("rejects a failed archive instead of showing the undo toast path", async () => {

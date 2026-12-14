@@ -11,6 +11,7 @@ import { generateCompletion } from "../deps.js";
 import {
   getPlatformDefaultLlmConfig,
   getPlatformSettings,
+  isMaskedPlatformSecret,
   updatePlatformSettings,
 } from "./platformSettingsService.js";
 
@@ -33,7 +34,16 @@ function findStoredConfig(configId?: string): LlmConfig | null {
 
 /** Resolves a test config from an unsaved modal config, a stored id, or the default. */
 function resolveTestConfig(body: PlatformLlmTestBody): LlmConfig | null {
-  if (body.customConfig) return body.customConfig;
+  if (body.customConfig) {
+    const custom = body.customConfig;
+    // The modal edits an existing config without re-showing its secret: a blank
+    // or masked key must test with the stored secret, never the mask itself.
+    const stored = findStoredConfig(custom.id);
+    const incomingKey = custom.apiKey;
+    const apiKey =
+      incomingKey && !isMaskedPlatformSecret(incomingKey) ? incomingKey : (stored?.apiKey ?? "");
+    return { ...custom, apiKey };
+  }
   return findStoredConfig(body.configId) ?? getPlatformDefaultLlmConfig();
 }
 

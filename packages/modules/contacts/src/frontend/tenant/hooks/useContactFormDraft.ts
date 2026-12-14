@@ -58,7 +58,7 @@ export function useContactFormDraft({
     contactDraftSnapshot(contactDraft),
   );
 
-  const { saving, validationErrors, setValidationErrors, formError, handleSave } =
+  const { saving, validationErrors, setValidationErrors, formError, clearFormError, handleSave } =
     useContactFormSave({
       contact,
       contactDraft,
@@ -97,6 +97,8 @@ export function useContactFormDraft({
     handlePhoneBlur,
   } = useContactFormDraftHelpers({
     formInstanceId,
+    open,
+    contactId: contact?.id != null ? String(contact.id) : undefined,
     defaultCountryCode,
     validationErrors,
     setValidationErrors,
@@ -122,6 +124,7 @@ export function useContactFormDraft({
     setContactDraft,
     setBaselineSnapshot,
     setValidationErrors,
+    clearFormError,
   });
 
   const duplicateCount = useContactDuplicateCheck({

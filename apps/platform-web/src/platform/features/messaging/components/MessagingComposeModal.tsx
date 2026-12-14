@@ -7,6 +7,7 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { usePlatformContacts } from "@/platform/features/contacts/hooks/usePlatformContacts";
 import { usePlatformMessageTemplates } from "@/platform/features/messaging/hooks/usePlatformMessaging";
 import { usePlatformSettingsQuery } from "@/platform/features/settings/hooks/usePlatformSettings";
+import { getPlatformErrorMessage } from "@/platform/features/auth/lib/platformAuthErrors";
 import {
   PLATFORM_MESSAGING_CHANNELS,
   PLATFORM_MESSAGING_CHANNEL_LABEL_KEYS,
@@ -38,7 +39,12 @@ export function MessagingComposeModal({
   }) => Promise<void>;
 }): React.JSX.Element {
   const { t } = useTranslation();
-  const { data: contacts = [] } = usePlatformContacts({ limit: 500 });
+  const {
+    data: contacts = [],
+    isLoading: contactsLoading,
+    isError: contactsError,
+    refetch: refetchContacts,
+  } = usePlatformContacts({ limit: 500 });
   const { data: templates = [] } = usePlatformMessageTemplates();
   const { data: settings } = usePlatformSettingsQuery();
   const [channel, setChannel] = useState<PlatformMessagingChannel>("email");
@@ -47,6 +53,7 @@ export function MessagingComposeModal({
   const [body, setBody] = useState("");
   const [recipientQuery, setRecipientQuery] = useState("");
   const [contactIds, setContactIds] = useState<string[]>([]);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const channelTemplates = useMemo(
     () => templates.filter((tpl) => tpl.channel === channel),
@@ -113,7 +120,29 @@ export function MessagingComposeModal({
 
   const isDirty = Boolean(subject.trim() || body.trim() || contactIds.length > 0);
   const missingSubject = channel === "email" && !subject.trim();
-  const saveDisabled = channelDisabled || contactIds.length === 0 || !body.trim() || missingSubject;
+  const saveDisabled =
+    channelDisabled ||
+    contactsLoading ||
+    contactsError ||
+    contactIds.length === 0 ||
+    !body.trim() ||
+    missingSubject;
+
+  const handleSend = async (): Promise<void> => {
+    setFormError(null);
+    try {
+      await onSend({
+        channel,
+        subject: channel === "email" ? subject.trim() : null,
+        body,
+        contactIds,
+      });
+    } catch (error) {
+      setFormError(
+        getPlatformErrorMessage(error, t, undefined, "platform.messaging.status.failed"),
+      );
+    }
+  };
 
   return (
     <FormModal
@@ -121,15 +150,9 @@ export function MessagingComposeModal({
       onClose={onClose}
       title={t("platform.messaging.compose")}
       saveLabel={t("platform.messaging.send")}
-      onSave={() =>
-        onSend({
-          channel,
-          subject: channel === "email" ? subject.trim() : null,
-          body,
-          contactIds,
-        })
-      }
+      onSave={handleSend}
       isDirty={isDirty}
+      error={formError ?? undefined}
       discardUnsavedTitle={t("settings.unsavedChanges")}
       discardUnsavedDescription={t("settings.unsavedChanges")}
       saving={saving}
@@ -207,27 +230,51 @@ export function MessagingComposeModal({
               ) : null}
             </div>
             <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border border-border p-2">
-              {filteredContacts.map((contact) => {
-                const address = getChannelAddress(contact, channel);
-                const disabled = !address;
-                return (
-                  <div
-                    key={contact.id}
-                    className={`flex items-center gap-2 text-sm ${disabled ? "opacity-50" : ""}`}
+              {contactsLoading ? (
+                <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+                  {t("common.loading")}
+                </p>
+              ) : contactsError ? (
+                <div className="space-y-2 text-sm">
+                  <Alert tone="destructive" density="compact" role="alert">
+                    {t("platform.contacts.loadFailed")}
+                  </Alert>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void refetchContacts()}
                   >
-                    <Checkbox
-                      id={`m-recipient-${contact.id}`}
-                      aria-label={contact.name}
-                      disabled={disabled}
-                      checked={contactIds.includes(contact.id)}
-                      onCheckedChange={(checked) => toggle(contact.id, Boolean(checked))}
-                    />
-                    <span className="truncate">
-                      {contact.name} ({address ?? t("platform.messaging.recipientMissingAddress")})
-                    </span>
-                  </div>
-                );
-              })}
+                    {t("common.tryAgain")}
+                  </Button>
+                </div>
+              ) : filteredContacts.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("platform.contacts.emptyTitle")}</p>
+              ) : null}
+              {!contactsLoading &&
+                !contactsError &&
+                filteredContacts.map((contact) => {
+                  const address = getChannelAddress(contact, channel);
+                  const disabled = !address;
+                  return (
+                    <div
+                      key={contact.id}
+                      className={`flex items-center gap-2 text-sm ${disabled ? "opacity-50" : ""}`}
+                    >
+                      <Checkbox
+                        id={`m-recipient-${contact.id}`}
+                        aria-label={contact.name}
+                        disabled={disabled}
+                        checked={contactIds.includes(contact.id)}
+                        onCheckedChange={(checked) => toggle(contact.id, Boolean(checked))}
+                      />
+                      <span className="truncate">
+                        {contact.name} ({address ?? t("platform.messaging.recipientMissingAddress")}
+                        )
+                      </span>
+                    </div>
+                  );
+                })}
             </div>
           </div>
         </Field>

@@ -1,4 +1,5 @@
 import React from "react";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import { MessageSquare } from "lucide-react";
 import { toMessagingRecipient } from "@mms/contracts";
 import { Button } from "@mms/ui";
@@ -45,7 +46,7 @@ export function NotifyGuardiansButton({
         {label}
       </Button>
       {messagingTarget ? (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModuleOverlayLoadingFallback />}>
           <TenantMessageComposer
             channel={messagingTarget.channel}
             recipients={messagingTarget.recipients}

@@ -4,6 +4,7 @@ import { ModuleImportDialog } from "./ModuleImportDialog";
 import { useModuleCsvImportActions } from "../backgroundJobs/index.js";
 import type { ModuleCsvImportSubmitRows } from "../backgroundJobs/index.js";
 import { useTranslation } from "../i18n/index.js";
+import { useIdentityReset } from "../forms/useIdentityReset";
 
 export interface StandardModuleCsvImportDialogProps<TRow = Record<string, unknown>> {
   open: boolean;
@@ -49,6 +50,14 @@ export function StandardModuleCsvImportDialog<TRow = Record<string, unknown>>({
     // dialog before `ModuleImportDialog` could render `completedJob`, so imported /
     // failed counts were never shown (2026-11-04 review, S-01). The dialog now stays
     // open and the user closes it (or starts another import).
+  });
+
+  // The wrapper stays mounted while the dialog is closed, so hook state survived
+  // and the next open restored the previous file / completed-job panel. Seed a
+  // clean session on each open unless an import is still in flight (reopening
+  // mid-import should keep showing its progress).
+  useIdentityReset(open ? "open" : "closed", () => {
+    if (open && !actions.isImporting) actions.resetState();
   });
 
   if (!open || !canWrite) return null;

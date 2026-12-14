@@ -5,7 +5,8 @@
  * Two jobs:
  *
  *   1. INVENTORY (`--inventory`) — a deterministic manifest of every form surface in
- *      `apps/tenant-web/src` (FormModal consumers, raw modals, drawers, inline form files)
+ *      the console trees and module frontends (FormModal consumers, raw modals,
+ *      drawers, inline form files)
  *      with its lifecycle signals. Written to `docs/forms-inventory.md` and never
  *      hand-edited; a stale snapshot fails the gate.
  *
@@ -36,12 +37,21 @@ assertExemptionReasons(SAVING_EXEMPT, "SAVING_EXEMPT");
 assertExemptionReasons(DIRTY_EXEMPT, "DIRTY_EXEMPT");
 
 const ROOT = process.cwd();
-// Live console trees only. `apps/platform-web/src/tenant/**` (the duplicate tenant copy) was removed
-// on 2026-11-27, so both consoles now audit only their own trees.
+// Live console trees plus every module package's frontend (tenant + platform).
+// `apps/platform-web/src/tenant/**` (the duplicate tenant copy) was removed on
+// 2026-11-27, so both consoles now audit only their own trees.
+const MODULE_FRONTEND_ROOTS = fs
+  .readdirSync(path.join(ROOT, "packages/modules"), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .flatMap((entry) =>
+    ["tenant", "platform"].map((audience) =>
+      path.join("packages/modules", entry.name, "src/frontend", audience),
+    ),
+  );
 const FE_SRC_ROOTS = [
   "apps/tenant-web/src",
   "apps/platform-web/src/platform",
-  "packages/modules/iam/src/frontend/tenant",
+  ...MODULE_FRONTEND_ROOTS,
 ].map((rel) => path.join(ROOT, rel));
 const INVENTORY = path.join(ROOT, "docs/forms-inventory.md");
 const SELF = path.join(ROOT, "scripts/check-form-architecture.mjs");
@@ -57,6 +67,7 @@ const BASELINE = {
   formModalWithoutDirtyGuard: 0,
   formSurfaceWithVoidMutate: 0,
   formSurfaceWithIndexKey: 0,
+  lazyOverlayWithoutFallback: 0,
   inventoryDrift: 0,
 };
 
@@ -91,7 +102,10 @@ const FORM_LIKE = /(Form|Modal|Drawer|Dialog)/;
 
 /** Module owner for reporting: tenant feature, platform area, or shared component area. */
 function moduleOf(rel) {
-  if (rel.startsWith("modules/iam/")) return "modules/iam/tenant";
+  if (rel.startsWith("modules/")) {
+    const [, slice, audience] = rel.split("/");
+    return audience ? `modules/${slice}/${audience}` : `modules/${slice}`;
+  }
   const parts = rel.split("/");
   const at = parts.indexOf("features");
   if (parts[0] === "tenant" && at >= 0) return `tenant/${parts[at + 1]}`;
@@ -211,7 +225,7 @@ const formFiles = allFiles
     file,
     rel: toRel(file)
       .replace(/^apps\/(?:tenant-web|platform-web)\/src\//, "")
-      .replace(/^packages\/modules\/iam\/src\/frontend\//, "modules/iam/"),
+      .replace(/^packages\/modules\/([^/]+)\/src\/frontend\//, "modules/$1/"),
     source: fs.readFileSync(file, "utf8"),
   }))
   .filter(({ rel, source }) => {
@@ -236,11 +250,30 @@ const measured = {
   formModalWithoutDirtyGuard: 0,
   formSurfaceWithVoidMutate: 0,
   formSurfaceWithIndexKey: 0,
+  lazyOverlayWithoutFallback: 0,
   inventoryDrift: 0,
 };
 for (const entry of entries) {
   for (const key of Object.keys(measured)) measured[key] += entry.counts[key] ?? 0;
 }
+
+// A lazy overlay boundary that falls back to nothing looks like a dead click on
+// the first open (cold chunk). Overlay layers must show a visible fallback.
+// Two signals: an overlay-named layer file, and a lazily imported component whose
+// name identifies a dialog/drawer/palette/sheet/overlay/composer/wizard. The
+// name signal is conservative so charts, routes, toasts and devtools keep their
+// null fallbacks.
+const LAZY_OVERLAY_NAME = /Modal|Drawer|Dialog|Palette|Sheet|Overlay|Composer|Wizard/;
+measured.lazyOverlayWithoutFallback = allFiles.filter((file) => {
+  const source = fs.readFileSync(file, "utf8");
+  if (!/fallback=\{null\}/.test(source)) return false;
+  const base = path.basename(file);
+  if (/(Overlays|ModalLayer|DialogLayer)\.tsx$/.test(base) && /\blazy\(/.test(source)) return true;
+  const lazyNames = [...source.matchAll(/const\s+([A-Za-z0-9_]+)\s*=\s*(?:React\.)?lazy\(/g)].map(
+    (match) => match[1],
+  );
+  return lazyNames.some((name) => LAZY_OVERLAY_NAME.test(name));
+}).length;
 
 const modalSurfaces = entries.filter((entry) => entry.isFormModal);
 const modalTags = entries.reduce((sum, entry) => sum + entry.formModalTags, 0);
@@ -394,10 +427,16 @@ if (wantsChanged) {
     await import("./lib/changed-files.mjs");
   const regressions = [];
   for (const rel of changedFiles()) {
-    if (!rel.startsWith("apps/tenant-web/src/") || !/\.tsx$/.test(rel)) continue;
+    const isFrontend =
+      rel.startsWith("apps/tenant-web/src/") ||
+      rel.startsWith("apps/platform-web/src/platform/") ||
+      rel.startsWith("packages/modules/");
+    if (!isFrontend || !/\.tsx$/.test(rel)) continue;
     const current = readCurrent(rel);
     if (current === null) continue;
-    const short = rel.replace(/^apps\/(?:tenant-web|platform-web)\/src\//, "");
+    const short = rel
+      .replace(/^apps\/(?:tenant-web|platform-web)\/src\//, "")
+      .replace(/^packages\/modules\/([^/]+)\/src\/frontend\//, "modules/$1/");
     const now = analyze(short, current);
     const base = analyze(short, readAtBase(rel) ?? "");
     for (const key of Object.keys(measured)) {

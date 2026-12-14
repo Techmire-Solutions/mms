@@ -1,5 +1,9 @@
 import React, { lazy } from "react";
 import { AnimatePresence } from "framer-motion";
+import {
+  ModuleDrawerLoadingSkeleton,
+  ModuleOverlayLoadingFallback,
+} from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import type { MessageComposerProps } from "../host/MessageComposer";
 import type {
   ObligationCollection,
@@ -93,7 +97,7 @@ export function ObligationsModalLayer({
     <>
       <AnimatePresence>
         {showForm && canWrite && !showDeleted && (
-          <React.Suspense fallback={null}>
+          <React.Suspense fallback={<ModuleOverlayLoadingFallback />}>
             <ObligationCollectionForm
               initialDraft={initialDraft}
               obligationTypes={obligationTypes}
@@ -111,7 +115,7 @@ export function ObligationsModalLayer({
           </React.Suspense>
         )}
         {viewCollection && (
-          <React.Suspense fallback={null}>
+          <React.Suspense fallback={<ModuleDrawerLoadingSkeleton />}>
             <ObligationCollectionDetail
               collection={viewCollection}
               obligationTypes={obligationTypes}
@@ -129,7 +133,7 @@ export function ObligationsModalLayer({
       </AnimatePresence>
 
       {voucherCollection && (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModuleDrawerLoadingSkeleton size="3xl" />}>
           <ObligationVoucherModal
             collection={voucherCollection}
             onClose={onCloseVoucher ?? (() => {})}
@@ -138,7 +142,7 @@ export function ObligationsModalLayer({
       )}
 
       {messagingTarget && (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModuleOverlayLoadingFallback />}>
           <MessageComposer
             channel={messagingTarget.channel}
             recipients={messagingTarget.recipients}

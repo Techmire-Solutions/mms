@@ -346,4 +346,45 @@ describe("ModuleHostScope bridge composition", () => {
       vi.unstubAllEnvs();
     }
   });
+
+  it("mounts the sessions host for the examinations route so the shared catalog picker resolves", async () => {
+    vi.resetModules();
+    vi.stubEnv("MODE", "production");
+    try {
+      const [{ ExaminationsHostBridge }, sessionsHost] = await Promise.all([
+        import("./ExaminationsHostProvider"),
+        import("@mms/mod-sessions/frontend/tenant/host"),
+      ]);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+      container = document.createElement("div");
+      document.body.appendChild(container);
+      root = createRoot(container);
+
+      function SessionsHostProbe() {
+        let ready = false;
+        try {
+          ready = Boolean(sessionsHost.getSessionsHost());
+        } catch {
+          ready = false;
+        }
+        return <div>{ready ? "SESSIONS_HOST_READY" : "SESSIONS_HOST_MISSING"}</div>;
+      }
+
+      await act(async () => {
+        root!.render(
+          <QueryClientProvider client={qc}>
+            <MemoryRouter>
+              <ExaminationsHostBridge>
+                <SessionsHostProbe />
+              </ExaminationsHostBridge>
+            </MemoryRouter>
+          </QueryClientProvider>,
+        );
+      });
+
+      expect(container.textContent).toContain("SESSIONS_HOST_READY");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

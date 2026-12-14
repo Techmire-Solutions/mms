@@ -12,7 +12,7 @@ import { Input } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { notify } from "@mms/fe-core/notify";
 import { billingPeriodFromDate, generateInvoicesBodySchema, todayISO } from "@mms/contracts";
-import { useSessionsCollection } from "../host/sessionsCollection";
+import { useSessionsCollection, useSessionsQuery } from "../host/sessionsCollection";
 import { useFinanceInvoiceGeneration } from "../hooks/useFinanceInvoiceGeneration";
 import { useSubmitGuard } from "@mms/fe-core/forms/useSubmitGuard";
 import { useIdentityReset } from "@mms/fe-core/forms/useIdentityReset";
@@ -28,6 +28,9 @@ export function FinanceGenerateInvoicesDialog({
 }): React.JSX.Element {
   const { t } = useTranslation();
   const sessions = useSessionsCollection({ enabled: open });
+  const sessionsQuery = useSessionsQuery({ enabled: open });
+  const sessionsLoading = Boolean(sessionsQuery?.isLoading);
+  const sessionsError = Boolean(sessionsQuery?.isError);
   const generate = useFinanceInvoiceGeneration();
   const guard = useSubmitGuard();
   const defaultPeriod = billingPeriodFromDate(todayISO());
@@ -109,7 +112,7 @@ export function FinanceGenerateInvoicesDialog({
       discardUnsavedTitle={t("settings.unsavedChanges")}
       discardUnsavedDescription={t("common.discardUnsavedDescription")}
       error={formError ?? undefined}
-      saveDisabled={!period || generate.isPending}
+      saveDisabled={!period || generate.isPending || sessionsLoading}
       formId="generate-invoices-form"
     >
       <form
@@ -117,7 +120,7 @@ export function FinanceGenerateInvoicesDialog({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (period && !generate.isPending) void handleGenerate();
+          if (period && !generate.isPending && !sessionsLoading) void handleGenerate();
         }}
         className="space-y-4"
       >
@@ -131,7 +134,17 @@ export function FinanceGenerateInvoicesDialog({
             onChange={(event) => setPeriod(event.target.value)}
           />
         </Field>
-        <Field id="generate-invoice-session" label={t("finance.generate.session")}>
+        <Field
+          id="generate-invoice-session"
+          label={t("finance.generate.session")}
+          hint={
+            sessionsLoading
+              ? t("common.loading")
+              : sessionsError
+                ? t("finance.loadFailed")
+                : undefined
+          }
+        >
           <FormSelect
             id="generate-invoice-session"
             name="sessionId"
@@ -140,10 +153,14 @@ export function FinanceGenerateInvoicesDialog({
               setSessionId(value);
               setClassId("");
             }}
-            options={[
-              { value: "", label: t("finance.generate.allSessions") },
-              ...sessions.map((session: any) => ({ value: session.id, label: session.name })),
-            ]}
+            options={
+              sessionsLoading
+                ? [{ value: "", label: t("common.loading") }]
+                : [
+                    { value: "", label: t("finance.generate.allSessions") },
+                    ...sessions.map((session: any) => ({ value: session.id, label: session.name })),
+                  ]
+            }
           />
         </Field>
         <Field id="generate-invoice-class" label={t("finance.generate.class")}>

@@ -1,44 +1,86 @@
-import { Loader2 } from "lucide-react";
 import { Skeleton } from "@mms/ui";
-import { OVERLAY_BACKDROP } from "@mms/ui";
-import { cn } from "@mms/ui";
 import { useTranslation } from "../i18n/index.js";
+import { DetailDrawerShell, type DrawerSide, type DrawerSize } from "./DetailDrawerShell";
+import { Modal, type ModalProps } from "./Modal";
 
-/** Full-screen Suspense fallback for lazy FormModal / MessageComposer overlays. */
-export function ModuleOverlayLoadingFallback(): React.JSX.Element {
+type ModalSize = NonNullable<ModalProps["size"]>;
+
+/**
+ * Suspense fallback for a lazy FormModal / MessageComposer overlay.
+ *
+ * Renders the real modal shell at the size the overlay will use, so the first
+ * open never pops in from nothing and never jumps width once the chunk lands.
+ * `size` defaults to the FormModal default (`lg`).
+ */
+export function ModuleOverlayLoadingFallback({
+  size = "lg",
+}: {
+  size?: ModalSize;
+}): React.JSX.Element {
   const { t } = useTranslation();
   return (
-    <div
-      data-overlay-backdrop
-      className={cn("fixed inset-0 z-modal flex items-center justify-center", OVERLAY_BACKDROP)}
-      role="status"
-      aria-live="polite"
-    >
-      <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden />
-      <span className="sr-only">{t("common.loading")}</span>
-    </div>
+    <>
+      <span role="status" aria-live="polite" className="sr-only">
+        {t("common.loading")}
+      </span>
+      <Modal
+        open
+        onClose={() => {}}
+        ariaLabel={t("common.loading")}
+        size={size}
+        hideFooter
+        dismissible={false}
+      >
+        <div role="status" aria-live="polite" aria-busy="true" className="space-y-3">
+          <span className="sr-only">{t("common.loading")}</span>
+          <div className="space-y-3" aria-hidden="true">
+            <Skeleton className="h-5 w-2/3 rounded" />
+            <Skeleton className="h-11 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-11 w-full rounded-xl" />
+          </div>
+        </div>
+      </Modal>
+    </>
   );
 }
 
-/** End-docked Suspense fallback for lazy profile / detail drawers. */
-export function ModuleDrawerLoadingSkeleton(): React.JSX.Element {
+/**
+ * Suspense fallback for a lazy detail drawer. Uses `DetailDrawerShell` so the
+ * panel side (end sheet vs mobile bottom sheet) and width match the drawer that
+ * replaces it; callers pass the same `size`/`side` their real drawer uses.
+ */
+export function ModuleDrawerLoadingSkeleton({
+  size = "md",
+  side = "responsive",
+}: {
+  size?: DrawerSize;
+  side?: DrawerSide;
+} = {}): React.JSX.Element {
   const { t } = useTranslation();
   return (
-    <div
-      data-overlay-backdrop
-      className={cn("fixed inset-0 z-modal flex items-center justify-end", OVERLAY_BACKDROP)}
-    >
-      <div
-        className="flex h-full w-full max-w-full flex-col gap-3 border-s border-border bg-card p-5 sm:max-w-sm"
-        role="status"
-        aria-live="polite"
+    <>
+      <span role="status" aria-live="polite" className="sr-only">
+        {t("common.loading")}
+      </span>
+      <DetailDrawerShell
+        open
+        onClose={() => {}}
+        ariaLabel={t("common.loading")}
+        size={size}
+        side={side}
+        contentClassName="space-y-3"
       >
-        <span className="sr-only">{t("common.loading")}</span>
-        <Skeleton className="h-5 w-2/3 rounded" aria-hidden />
-        <Skeleton className="h-11 w-full rounded-xl" aria-hidden />
-        <Skeleton className="h-24 w-full rounded-2xl" aria-hidden />
-        <Skeleton className="h-32 w-full rounded-2xl" aria-hidden />
-      </div>
-    </div>
+        <div role="status" aria-live="polite" aria-busy="true" className="space-y-3">
+          <span className="sr-only">{t("common.loading")}</span>
+          <div className="space-y-3" aria-hidden="true">
+            <Skeleton className="h-5 w-2/3 rounded" />
+            <Skeleton className="h-11 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-32 w-full rounded-2xl" />
+          </div>
+        </div>
+      </DetailDrawerShell>
+    </>
   );
 }

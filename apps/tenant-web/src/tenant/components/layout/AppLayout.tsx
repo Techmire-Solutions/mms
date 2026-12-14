@@ -14,6 +14,7 @@ import TopBar from "@/tenant/components/layout/TopBar";
 import TopBarActions from "@/tenant/components/layout/TopBarActions";
 import MobileSidebar from "@/tenant/components/layout/MobileSidebar";
 import { ModulePackGate } from "@/tenant/components/layout/ModulePackGate";
+import { ModuleOverlayBusyFallback } from "@mms/fe-core/components/ModuleOverlayBusyFallback";
 const CommandPalette = React.lazy(() =>
   import("@/components/app/CommandPalette").then((m) => ({ default: m.CommandPalette })),
 );
@@ -137,7 +138,7 @@ export default function AppLayout(): React.JSX.Element {
             }
             commandPalette={
               commandPaletteOpen ? (
-                <Suspense fallback={null}>
+                <Suspense fallback={<ModuleOverlayBusyFallback />}>
                   <CommandPalette
                     open={commandPaletteOpen}
                     onClose={closeCommandPalette}

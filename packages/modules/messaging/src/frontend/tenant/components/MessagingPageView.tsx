@@ -1,4 +1,5 @@
 import { Suspense, lazy, useState } from "react";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import { MessageSquare, type LucideIcon } from "lucide-react";
 import type {
   Message,
@@ -146,7 +147,7 @@ export function MessagingPageView(p: MessagingPageViewProps): React.JSX.Element 
       )}
 
       {p.canRead && p.messagingTarget && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModuleOverlayLoadingFallback />}>
           <MessageComposer
             channel={p.messagingTarget.channel}
             recipients={p.messagingTarget.recipients}

@@ -25,7 +25,7 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { useAcademicTerms } from "../../../host/useAcademicTerms";
 import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { useWorkspaceToday } from "../../../host/useWorkspaceToday";
-import { useEnrollmentsCollection } from "../../../host/enrollmentsCollection";
+import { useEnrollmentsCollection, useEnrollmentsQuery } from "../../../host/enrollmentsCollection";
 import { useDirtySnapshot } from "@mms/fe-core/forms/useDirtySnapshot";
 import { EmptyState } from "@mms/ui";
 
@@ -82,6 +82,8 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
   const classTerm = terms.class?.singular || t("sessions.classes.fallbackName");
   const today = useWorkspaceToday();
   const config = KINDS[kind ?? "merge"];
+  const rosterQuery = useEnrollmentsQuery({ enabled: kind === "split", classId });
+  const rosterLoading = Boolean(rosterQuery?.isLoading);
   const roster = useEnrollmentsCollection({ enabled: kind === "split", classId }).filter(
     (enrollment: any) =>
       enrollment.sectionId === section.id && enrollmentHoldsSeat(enrollment.status),
@@ -285,7 +287,11 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
                   {t("common.formPleaseFixErrors")}
                 </p>
               ) : null}
-              {roster.length === 0 ? (
+              {rosterLoading ? (
+                <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+                  {t("common.loading")}
+                </p>
+              ) : roster.length === 0 ? (
                 <EmptyState title={t("enrollments.wizard.noStudents")} compact variant="dashed" />
               ) : null}
               {roster.map((enrollment: any) => (

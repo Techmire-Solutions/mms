@@ -1,5 +1,6 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import type { Contact, ValidationError } from "@mms/contracts";
+import { useIdentityReset } from "@mms/fe-core/forms/useIdentityReset";
 import { buildInitialContactDraft, contactDraftSnapshot } from "./contactFormDraftUtils.js";
 import type { useContactFormDraftOptions } from "./useContactFormDraftOptions.js";
 
@@ -18,6 +19,7 @@ export interface UseContactDraftResetParams {
   setContactDraft: Dispatch<SetStateAction<Partial<Contact>>>;
   setBaselineSnapshot: Dispatch<SetStateAction<string>>;
   setValidationErrors: (next: ValidationError[]) => void;
+  clearFormError: () => void;
 }
 
 function countLoadedHeavyCollections(contact?: Contact): number {
@@ -47,6 +49,7 @@ export function useContactDraftReset({
   setContactDraft,
   setBaselineSnapshot,
   setValidationErrors,
+  clearFormError,
 }: UseContactDraftResetParams): void {
   const buildDraft = () =>
     buildInitialContactDraft({
@@ -60,52 +63,43 @@ export function useContactDraftReset({
       relationshipOptions,
     });
 
-  // Latest builder closure, refreshed after every commit. The reset effects below
-  // depend only on their true triggers (modal open / contact identity / lookups
-  // settle); the ref keeps them reading current option values without re-firing on
-  // every parent render — which would clobber in-progress edits.
+  // Latest builder closure for the lookups effect below, which must read current
+  // option values without re-firing (and clobbering edits) on every parent render.
   const buildDraftRef = useRef(buildDraft);
   useEffect(() => {
     buildDraftRef.current = buildDraft;
   });
 
-  // Reset only when the modal opens or the contact identity changes. `contact` is
-  // intentionally not a dep: its object identity changes on every server sync and
-  // a reset then would lose in-progress edits.
   const loadedHeavyCountRef = useRef(0);
-  useEffect(() => {
+
+  // Reset during render when the modal opens or the record identity changes, so
+  // the first paint after opening (or switching records) never shows the previous
+  // draft. `contact` is intentionally not part of the identity: its object
+  // identity changes on every server sync and a reset then would lose edits.
+  useIdentityReset(`${open}:${contact?.id ?? "new"}`, () => {
+    clearFormError();
     if (!open) return;
     loadedHeavyCountRef.current = countLoadedHeavyCollections(contact);
-    const nextDraft = buildDraftRef.current();
+    const nextDraft = buildDraft();
     setContactDraft(nextDraft);
     setBaselineSnapshot(contactDraftSnapshot(nextDraft));
     setValidationErrors([]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, contact?.id, setContactDraft, setBaselineSnapshot, setValidationErrors]);
+  });
 
   // Directory rows come from the lean summary projection (education/experience/
-  // skills/bankDetails/attachments/activities omitted as `[]`). When `useContactById`
-  // finishes hydrating the full record for the open edit session and the user has
-  // not dirtied the form yet, rebuild the draft + baseline so saving never wipes
-  // unhydrated child collections with `[]`.
+  // skills/bankDetails/attachments/activities omitted as `[]`). When useContactById
+  // hydrates the full record for the open edit session, rebuild the draft +
+  // baseline during render (not in an effect) so the first hydrated paint already
+  // carries the full collections and saving can never send `[]` over stored rows.
+  // The edit body is gated on hydration, so `isDirty` is false here.
   const currentHeavyCount = countLoadedHeavyCollections(contact);
-  useEffect(() => {
-    if (!open || !contact?.id || isDirty) return;
-    if (currentHeavyCount <= loadedHeavyCountRef.current) return;
+  if (open && contact?.id && !isDirty && currentHeavyCount > loadedHeavyCountRef.current) {
     loadedHeavyCountRef.current = currentHeavyCount;
-    const nextDraft = buildDraftRef.current();
+    const nextDraft = buildDraft();
     setContactDraft(nextDraft);
     setBaselineSnapshot(contactDraftSnapshot(nextDraft));
     setValidationErrors([]);
-  }, [
-    open,
-    contact?.id,
-    currentHeavyCount,
-    isDirty,
-    setContactDraft,
-    setBaselineSnapshot,
-    setValidationErrors,
-  ]);
+  }
 
   // If the form opened before lookups resolved, the draft was built with empty
   // option defaults. Rebuild it once lookups finish loading — but only if the

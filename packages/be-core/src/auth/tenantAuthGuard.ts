@@ -1,16 +1,13 @@
-import type { FastifyReply, FastifyRequest } from "fastify";
 import type { GlobalSettings, Workspace } from "@mms/contracts";
 import { isWorkspaceEnabled } from "@mms/contracts";
-import { bindRequestTenant, getRequestTenant } from "@mms/db/request-context";
+import {
+  beginRequestUserScope,
+  bindRequestTenant,
+  getRequestTenant,
+} from "@mms/db/request-context";
 import { bindAuthenticatedRequestContext } from "./bindContext.js";
 import { resolveSubdomainFromRequest } from "../http/tenantContext.js";
-import {
-  rejectOnAuthDependencyFailure,
-  enforceSessionClockOrReply,
-  type SessionClockCheck,
-  type SessionClockOutcome,
-  type SessionTimeoutPolicy,
-} from "./session.js";
+import { rejectOnAuthDependencyFailure, enforceSessionClockOrReply } from "./session.js";
 import {
   sendForbidden,
   sendPasswordChangeRequired,
@@ -20,8 +17,20 @@ import {
 } from "./responses.js";
 import { verifyJwtOrUnauthorized } from "./verification.js";
 
-import type { TenantAuthRequest, TenantClaims } from "./tenantAuthTypes.js";
-export type { TenantAuthRequest, TenantClaims } from "./tenantAuthTypes.js";
+import type {
+  TenantAuthGuard,
+  TenantAuthPipelineSnapshot,
+  TenantAuthRequest,
+  TenantAuthSessionPorts,
+  TenantClaims,
+} from "./tenantAuthTypes.js";
+export type {
+  TenantAuthGuard,
+  TenantAuthPipelineSnapshot,
+  TenantAuthRequest,
+  TenantAuthSessionPorts,
+  TenantClaims,
+} from "./tenantAuthTypes.js";
 
 function parseCachedJson<T>(raw: string | undefined): T | null {
   if (!raw) return null;
@@ -31,57 +40,6 @@ function parseCachedJson<T>(raw: string | undefined): T | null {
     return null;
   }
 }
-
-export interface TenantAuthPipelineSnapshot {
-  tenantBlocked: boolean;
-  tokenRevoked: boolean;
-  userSessionRevoked: boolean;
-  globalSettingsCached?: string;
-  workspaceCached?: string;
-  /** Cached faculty soft-delete flag; `undefined`/`null` means probe the DB. */
-  accountDeletedCached?: boolean | null;
-}
-
-export interface TenantAuthSessionPorts {
-  /** Runs the batched Redis/DB auth pipeline (blocklist, revocation, caches). */
-  readAuthPipeline(args: {
-    tenant: string;
-    jti?: string;
-    userId?: string;
-    role?: string;
-    issuedAtMs?: number;
-  }): Promise<TenantAuthPipelineSnapshot>;
-  /** True when the error is the fail-closed auth-dependency outage signal. */
-  isDependencyUnavailable(error: unknown): boolean;
-  /** Authoritative role from the tenant role matrix, or null when removed. */
-  resolveAuthoritativeRole(
-    tenant: string,
-    userId: string,
-  ): Promise<{
-    role?: string;
-    status?: string;
-    deletedAt?: unknown;
-    mustChangePassword?: boolean;
-  } | null>;
-  /** Attaches tenant-authored role catalogs for custom/composite roles. */
-  attachRoleCatalog?(user: TenantClaims, tenant: string): Promise<void>;
-  /** Faculty soft-delete check (account must not retain access). */
-  isAccountSoftDeleted(tenant: string, userId: string): Promise<boolean>;
-  loadGlobalSettings(tenant: string): Promise<GlobalSettings>;
-  sessionPolicyFor(settings: GlobalSettings): SessionTimeoutPolicy;
-  enforceSessionClock(check: SessionClockCheck): Promise<SessionClockOutcome>;
-  loadWorkspace(tenant: string): Promise<Workspace | null>;
-  /** Optional perf/diagnostic stage marker (app request diagnostics). */
-  markStage?(request: FastifyRequest, stage: string): void;
-  /** Optional unexpected-error hook; defaults to a no-op. */
-  onUnexpectedError?(
-    request: FastifyRequest,
-    error: unknown,
-    meta: { tenant: string; userId?: string },
-  ): void;
-}
-
-export type TenantAuthGuard = (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
 
 function isTestRuntime(): boolean {
   return process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
@@ -99,6 +57,10 @@ function isTestRuntime(): boolean {
 export function createTenantAuthGuard(ports: TenantAuthSessionPorts): TenantAuthGuard {
   return async function tenantAuthGuard(request, reply): Promise<void> {
     if (reply.sent) return;
+    // Open the actor scope before the first await: Fastify captures the handler's
+    // AsyncLocalStorage context now, so the verified user bound after the awaits is
+    // visible to the handler only through this mutable holder.
+    beginRequestUserScope();
     ports.markStage?.(request, "authentication_jwt");
     if (
       !(await verifyJwtOrUnauthorized(request as unknown as { jwtVerify(): Promise<void> }, reply))

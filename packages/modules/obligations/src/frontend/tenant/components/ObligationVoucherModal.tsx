@@ -47,7 +47,7 @@ export function ObligationVoucherModal({ collection, onClose }: ObligationVouche
 
   if (voucherQuery.isLoading) {
     return (
-      <DetailDrawerShell open onClose={onClose} title={modalTitle} icon={Receipt} size="2xl">
+      <DetailDrawerShell open onClose={onClose} title={modalTitle} icon={Receipt} size="3xl">
         <div className="flex flex-col items-center justify-center p-12 space-y-4">
           <Loader2 className="w-8 h-8 animate-spin text-primary" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
@@ -58,7 +58,7 @@ export function ObligationVoucherModal({ collection, onClose }: ObligationVouche
 
   if (voucherQuery.isError || !voucherQuery.data?.entry) {
     return (
-      <DetailDrawerShell open onClose={onClose} title={modalTitle} icon={Receipt} size="2xl">
+      <DetailDrawerShell open onClose={onClose} title={modalTitle} icon={Receipt} size="3xl">
         <div className="flex flex-col items-center justify-center p-8 space-y-4 text-center">
           <AlertCircle className="w-10 h-10 text-warning" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">{t("obligations.voucher.notFound")}</p>

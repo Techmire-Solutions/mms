@@ -53,7 +53,11 @@ export const InvoiceForm = function InvoiceForm({
   const { t } = useTranslation();
   const { settings } = useFinanceConfig();
   const { formatCurrency } = useFinanceCurrency();
-  const { data: feeStructures = [] } = useFinanceFeeStructures(open);
+  const {
+    data: feeStructures = [],
+    isLoading: feeStructuresLoading,
+    isError: feeStructuresError,
+  } = useFinanceFeeStructures(open);
 
   const buildSeedDraft = (): InvoiceDraft => {
     const base = createInitialDraft(settings.dueDays);
@@ -244,6 +248,8 @@ export const InvoiceForm = function InvoiceForm({
           draft={draft}
           onFieldChange={setField}
           feeStructures={feeStructures}
+          feeStructuresLoading={feeStructuresLoading}
+          feeStructuresError={feeStructuresError}
           onApplyFeeStructure={applyFeeStructure}
           errors={errors}
         />

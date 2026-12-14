@@ -94,7 +94,7 @@ export const FacultyPageOverlays = function FacultyPageOverlays({
 
   return (
     <>
-      <Suspense fallback={<ModuleOverlayLoadingFallback />}>
+      <Suspense fallback={<ModuleOverlayLoadingFallback size="xl" />}>
         <AnimatePresence>
           {showForm && canWrite && !configPending ? (
             <FacultyForm
@@ -134,7 +134,7 @@ export const FacultyPageOverlays = function FacultyPageOverlays({
       </Suspense>
 
       {effectiveIdCards.length > 0 && onCloseIdCards ? (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModuleOverlayLoadingFallback />}>
           <FacultyIdCardModal
             open={effectiveIdCards.length > 0}
             onClose={onCloseIdCards}

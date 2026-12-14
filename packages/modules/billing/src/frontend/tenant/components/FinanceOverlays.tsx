@@ -2,6 +2,8 @@ import React, { lazy, Suspense } from "react";
 import { AnimatePresence } from "framer-motion";
 import type { Invoice } from "../lib/financeData";
 import type { useFinancePageController } from "../hooks/useFinancePageController";
+import { ModuleDrawerLoadingSkeleton } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 
 const InvoiceDetail = lazy(() =>
   import("./InvoiceDetail").then((m) => ({
@@ -50,7 +52,11 @@ export function FinanceOverlays({
 }: FinanceOverlaysProps): React.JSX.Element {
   return (
     <>
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          c.viewInvoice ? <ModuleDrawerLoadingSkeleton /> : <ModuleOverlayLoadingFallback />
+        }
+      >
         <AnimatePresence>
           {c.generatingInvoices && c.canWrite && !c.showDeleted && (
             <FinanceGenerateInvoicesDialog
@@ -99,13 +105,13 @@ export function FinanceOverlays({
       </Suspense>
 
       {receiptInvoices.length > 0 && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModuleOverlayLoadingFallback size="lg" />}>
           <InvoiceReceiptModal invoices={receiptInvoices} onClose={onCloseReceipts} />
         </Suspense>
       )}
 
       {c.messagingTarget && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModuleOverlayLoadingFallback />}>
           <MessageComposer
             channel={c.messagingTarget.channel}
             recipients={c.messagingTarget.recipients}
@@ -115,7 +121,7 @@ export function FinanceOverlays({
         </Suspense>
       )}
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<ModuleDrawerLoadingSkeleton />}>
         <AnimatePresence>
           {c.activePayment && (
             <PaymentDetail

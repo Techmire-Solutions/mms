@@ -1,4 +1,5 @@
 import React from "react";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import { m, AnimatePresence } from "framer-motion";
 import { UserCheck } from "lucide-react";
 import { ModulePageShell } from "@mms/fe-core/components/ModulePageShell";
@@ -180,7 +181,7 @@ export default function Attendance() {
       </ResponsiveAccordionTabs>
 
       {c.messagingTarget && (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModuleOverlayLoadingFallback />}>
           <MessageComposer
             channel={c.messagingTarget.channel}
             recipients={c.messagingTarget.recipients}

@@ -2,6 +2,8 @@ import type React from "react";
 import { useCallback, useEffect, useRef, useState, useMemo, useId } from "react";
 import { User } from "lucide-react";
 import { FormModal } from "@mms/fe-core/components/FormModal";
+import { ErrorState } from "@mms/fe-core/components/ErrorState";
+import { Skeleton } from "@mms/ui";
 import type { FormErrorItem } from "@mms/fe-core/components/FormErrorBanner";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { Contact } from "@mms/contracts";
@@ -80,10 +82,13 @@ export function ContactForm({
   }, []);
 
   const activeContactId = open && contact?.id != null ? String(contact.id) : undefined;
-  const { data: hydratedContact, isLoading: fullContactLoading } = useContactById(
-    activeContactId,
-    Boolean(activeContactId),
-  );
+  const {
+    data: hydratedContact,
+    isLoading: fullContactLoading,
+    isFetching: fullContactFetching,
+    isError: fullContactError,
+    refetch: refetchFullContact,
+  } = useContactById(activeContactId, Boolean(activeContactId));
   const resolvedContact =
     hydratedContact && contact && String(hydratedContact.id) === String(contact.id)
       ? hydratedContact
@@ -147,10 +152,17 @@ export function ContactForm({
   const errorItems =
     validationErrorBannerItems ?? (draft.formError ? [{ message: draft.formError }] : undefined);
 
-  const awaitingFullContact = Boolean(activeContactId && fullContactLoading && !hydratedContact);
+  // The directory row is a lean summary (child collections are omitted as `[]`).
+  // Editing or saving it before the full record hydrates would wipe stored child
+  // rows, so the body is gated on hydration and Save stays disabled on failure.
+  const awaitingFullContact = Boolean(
+    activeContactId && !hydratedContact && (fullContactLoading || fullContactFetching),
+  );
+  const hydrationFailed = Boolean(activeContactId && !hydratedContact && fullContactError);
   const saveDisabled =
     draft.lookupsLoading ||
     awaitingFullContact ||
+    hydrationFailed ||
     (firstNameRequired && !draft.contactDraft.firstName?.trim()) ||
     (genderRequired && !draft.contactDraft.gender?.trim()) ||
     (Boolean(resolvedContact) && !draft.isDirty);
@@ -207,14 +219,29 @@ export function ContactForm({
           if (!saveDisabled) void draft.handleSave();
         }}
       >
-        <ContactFormTabContent
-          tab={tab}
-          draft={draft}
-          lockGender={lockGender}
-          defaultCountry={effectiveCountry}
-          defaultCity={effectiveCity}
-          defaultProvince={effectiveProvince}
-        />
+        {awaitingFullContact ? (
+          <div role="status" aria-live="polite" aria-busy="true" className="space-y-3 py-2">
+            <span className="sr-only">{t("common.loading")}</span>
+            <Skeleton className="h-11 w-full rounded-xl" aria-hidden="true" />
+            <Skeleton className="h-24 w-full rounded-2xl" aria-hidden="true" />
+            <Skeleton className="h-11 w-full rounded-xl" aria-hidden="true" />
+          </div>
+        ) : hydrationFailed ? (
+          <ErrorState
+            title={t("contacts.detail.loadFailed")}
+            description={t("contacts.loadFailedHint")}
+            onRetry={() => void refetchFullContact()}
+          />
+        ) : (
+          <ContactFormTabContent
+            tab={tab}
+            draft={draft}
+            lockGender={lockGender}
+            defaultCountry={effectiveCountry}
+            defaultCity={effectiveCity}
+            defaultProvince={effectiveProvince}
+          />
+        )}
       </form>
     </FormModal>
   );

@@ -31,7 +31,20 @@ export function useContactDetailViewModel({
   const { t } = useTranslation();
   const [contactState, setContactState] = useState<Contact>(initialContact);
   const activeContactId = contactState?.id != null ? String(contactState.id) : undefined;
-  const { data: fullContact } = useContactById(activeContactId);
+  const {
+    data: fullContact,
+    isLoading: fullContactLoading,
+    isFetching: fullContactFetching,
+    isError: fullContactError,
+    refetch: refetchFullContact,
+  } = useContactById(activeContactId);
+
+  // The row handed to the drawer is the lean summary projection; the child
+  // collections only exist on the full record. While it hydrates (or when it
+  // fails) the drawer must not present the summary as empty tab content.
+  const isHydrating =
+    Boolean(activeContactId) && !fullContact && (fullContactLoading || fullContactFetching);
+  const hydrationFailed = Boolean(activeContactId) && !fullContact && fullContactError;
 
   const [prevInitialContact, setPrevInitialContact] = useState(initialContact);
   if (prevInitialContact !== initialContact) {
@@ -105,6 +118,9 @@ export function useContactDetailViewModel({
   });
 
   return {
+    isHydrating,
+    hydrationFailed,
+    retryHydration: refetchFullContact,
     contactState,
     setContactState,
     canPersistContact,

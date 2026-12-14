@@ -12,6 +12,10 @@ import {
   CONTACTS_IMPORT_TEMPLATE_CSV,
   parseContactsCsv,
 } from "@/platform/features/contacts/lib/parseContactsCsv";
+import {
+  importContactRows,
+  type FailedContactRow,
+} from "@/platform/features/contacts/lib/importContactRows";
 
 /** CSV import dialog (small-batch, synchronous) for the platform contact directory. */
 export function ContactImportDialog({
@@ -28,7 +32,10 @@ export function ContactImportDialog({
   const [fileName, setFileName] = useState<string | null>(null);
   const [rows, setRows] = useState<PlatformContactCreateInput[]>([]);
   const [errors, setErrors] = useState<Array<{ row: number; error: string }>>([]);
+  const [importFailures, setImportFailures] = useState<FailedContactRow[]>([]);
   const [skipped, setSkipped] = useState(0);
+  const [importing, setImporting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleFile = async (file: File | null): Promise<void> => {
     if (!file) return;
@@ -37,6 +44,8 @@ export function ContactImportDialog({
     const result = parseContactsCsv(text);
     setRows(result.rows);
     setErrors(result.errors);
+    setImportFailures([]);
+    setFormError(null);
     setSkipped(result.skipped);
   };
 
@@ -46,10 +55,30 @@ export function ContactImportDialog({
   };
 
   const handleImport = async (): Promise<void> => {
-    for (const row of rows) {
-      await create.mutateAsync(row);
+    if (importing || rows.length === 0) return;
+    setImporting(true);
+    setFormError(null);
+    setImportFailures([]);
+    try {
+      const { imported, failures, remaining } = await importContactRows(rows, (input) =>
+        create.mutateAsync(input),
+      );
+      setRows(remaining);
+      setImportFailures(failures);
+      if (imported > 0) onImported(imported);
+      if (failures.length === 0) {
+        onClose();
+        return;
+      }
+      setFormError(
+        t("module.import.importedOfTotal", {
+          imported: String(imported),
+          total: String(imported + failures.length),
+        }),
+      );
+    } finally {
+      setImporting(false);
     }
-    onImported(rows.length);
   };
 
   return (
@@ -59,11 +88,12 @@ export function ContactImportDialog({
       title={t("platform.contacts.importTitle")}
       saveLabel={t("platform.contacts.import")}
       onSave={handleImport}
-      isDirty={true}
+      isDirty={fileName !== null}
+      error={formError ?? undefined}
       discardUnsavedTitle={t("settings.unsavedChanges")}
       discardUnsavedDescription={t("settings.unsavedChanges")}
-      saving={create.isPending}
-      saveDisabled={rows.length === 0 || errors.length > 0}
+      saving={importing || create.isPending}
+      saveDisabled={rows.length === 0 || errors.length > 0 || importing}
       tall
     >
       <div className="space-y-4">
@@ -111,6 +141,22 @@ export function ContactImportDialog({
               </li>
             ))}
           </ul>
+        ) : null}
+
+        {importFailures.length > 0 ? (
+          <div className="space-y-1 text-sm text-destructive" role="alert">
+            <p className="font-medium">
+              {t("module.import.failedRows", { count: String(importFailures.length) })}
+            </p>
+            <ul className="space-y-1">
+              {importFailures.slice(0, 10).map((failure) => (
+                <li key={`${failure.row}-${failure.error}`}>
+                  {t("platform.contacts.importRowError", { row: String(failure.row) })}:{" "}
+                  {failure.error}
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
       </div>
     </FormModal>

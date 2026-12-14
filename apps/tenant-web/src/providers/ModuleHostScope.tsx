@@ -34,7 +34,11 @@ import {
  *   widget, so any route can reach it.
  *
  * Every other host — including `faculty` and `hasanatCards` — is resolved from
- * the active route alone, so the Home route never pays for their bridges.
+ * the active route alone, so the Home route never pays for their bridges. One
+ * route needs a second host: the examinations bridge mounts the sessions host
+ * too, because the shared academic-catalog picker in the exam form resolves
+ * sessions host hooks during render. That composition lives in
+ * `ExaminationsHostProvider` and stays route-scoped (sessions is not global).
  *
  * One consumer does not live in a module page: the analytics report tier binds
  * hasanat's collection hooks (`useWidgetCollections`, the widget builder and every
