@@ -90,6 +90,7 @@ describe("useContactDraftReset — full contact hydration on edit", () => {
         setContactDraft,
         setBaselineSnapshot,
         setValidationErrors,
+        clearFormError: vi.fn(),
       });
       return null;
     }

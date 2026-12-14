@@ -12,7 +12,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 const tenantStorage = new AsyncLocalStorage<string | null>();
-const requestUserIdStorage = new AsyncLocalStorage<string | null>();
+
+/** Mutable per-request actor scope; auth fills it after its first await. */
+export interface RequestUserScope {
+  userId: string | null;
+}
+
+const requestUserIdStorage = new AsyncLocalStorage<RequestUserScope>();
 
 /** Returns the active tenant subdomain for the current async request, if any. */
 export function getRequestTenant(): string | null {
@@ -28,15 +34,36 @@ export function requireTenant(): string {
 
 /** Authenticated user id for the current request (audit GUCs), if any. */
 export function getRequestUserId(): string | null {
-  return requestUserIdStorage.getStore() ?? null;
+  return requestUserIdStorage.getStore()?.userId ?? null;
 }
 
 /**
- * Binds the authenticated user id for the remainder of the request.
- * Prefer `enterWith` from auth middleware so nested transactions can set `app.current_user_id`.
+ * Starts a mutable request-user scope synchronously.
+ *
+ * Fastify async hooks capture the handler's AsyncLocalStorage context when the hook
+ * starts. Binding the user only after the auth awaits (`enterWith` inside an async
+ * hook) therefore never reached the handler: audit rows fell back to "system" and
+ * required-actor writes such as Hasanat issuance failed. Entering an empty scope
+ * before the first await lets auth mutate the same holder afterwards.
+ */
+export function beginRequestUserScope(): RequestUserScope {
+  const scope: RequestUserScope = { userId: null };
+  requestUserIdStorage.enterWith(scope);
+  return scope;
+}
+
+/**
+ * Binds the authenticated user id for the remainder of the request. When an auth
+ * hook already opened a scope, this updates that holder so work started by the
+ * handler sees the verified user; otherwise it starts a scope for direct/test callers.
  */
 export function bindRequestUserId(userId: string | null): void {
-  requestUserIdStorage.enterWith(userId);
+  const scope = requestUserIdStorage.getStore();
+  if (!scope) {
+    requestUserIdStorage.enterWith({ userId });
+    return;
+  }
+  scope.userId = userId;
 }
 
 /** Runs a callback with tenant context bound (used during onboarding on apex). */

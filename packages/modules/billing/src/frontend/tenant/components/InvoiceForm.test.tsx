@@ -47,8 +47,12 @@ vi.mock("../host/useFinanceConfig", () => ({
   }),
 }));
 
+const feeStructuresState = vi.hoisted(() => ({
+  result: { data: [] as unknown[] } as { data: unknown[]; isLoading?: boolean; isError?: boolean },
+}));
+
 vi.mock("../hooks/useFinanceFeeStructures", () => ({
-  useFinanceFeeStructures: () => ({ data: [] }),
+  useFinanceFeeStructures: () => feeStructuresState.result,
 }));
 
 vi.mock("../host/studentsCollection.js", () => ({
@@ -117,6 +121,7 @@ describe("InvoiceForm Component", () => {
     document.body.appendChild(container);
     root = createRoot(container);
     vi.clearAllMocks();
+    feeStructuresState.result = { data: [] };
   });
 
   afterEach(async () => {
@@ -210,5 +215,25 @@ describe("InvoiceForm Component", () => {
       setInputValue(studentNameInput, "");
     });
     expect(studentNameInput.value).toBe("");
+  });
+
+  it("shows a loading affordance while fee structures load", async () => {
+    feeStructuresState.result = { data: [], isLoading: true, isError: false };
+
+    await act(async () => {
+      root.render(<InvoiceForm open={true} onClose={vi.fn()} onSave={vi.fn()} />);
+    });
+
+    expect(container.textContent).toContain("common.loading");
+  });
+
+  it("shows an error affordance when fee structures fail to load", async () => {
+    feeStructuresState.result = { data: [], isLoading: false, isError: true };
+
+    await act(async () => {
+      root.render(<InvoiceForm open={true} onClose={vi.fn()} onSave={vi.fn()} />);
+    });
+
+    expect(container.textContent).toContain("finance.loadFailed");
   });
 });

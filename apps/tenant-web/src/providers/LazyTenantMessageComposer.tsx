@@ -1,4 +1,5 @@
 import React from "react";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 
 const Impl = React.lazy(() => import("@/tenant/components/messaging/TenantMessageComposer"));
 
@@ -18,7 +19,7 @@ export function LazyTenantMessageComposer(
   props: React.ComponentProps<typeof Impl>,
 ): React.JSX.Element {
   return (
-    <React.Suspense fallback={null}>
+    <React.Suspense fallback={<ModuleOverlayLoadingFallback />}>
       <Impl {...props} />
     </React.Suspense>
   );

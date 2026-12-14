@@ -39,6 +39,7 @@ export function FacultyManagementTab({
     saving,
     saveError,
     allFaculty,
+    facultyLoading,
     handleOpenAdd,
     handleOpenEdit,
     handleDelete,
@@ -128,6 +129,7 @@ export function FacultyManagementTab({
         status={status}
         onStatusChange={setStatus}
         allFaculty={allFaculty}
+        facultyLoading={facultyLoading}
         onSave={handleSave}
       />
     </div>

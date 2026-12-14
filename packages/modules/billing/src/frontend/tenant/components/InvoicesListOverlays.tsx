@@ -1,4 +1,5 @@
 import React from "react";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import { ModuleTrashConfirmDialogs } from "@mms/fe-core/components/ModuleTrashConfirmDialogs";
 import type { TranslationFunction } from "@mms/fe-core/i18n";
 import type { MessagingTarget } from "../host/useMessageComposerState";
@@ -39,7 +40,7 @@ export function InvoicesListOverlays({
   return (
     <>
       {messagingTarget && (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModuleOverlayLoadingFallback />}>
           <MessageComposer
             channel={messagingTarget.channel}
             recipients={messagingTarget.recipients}

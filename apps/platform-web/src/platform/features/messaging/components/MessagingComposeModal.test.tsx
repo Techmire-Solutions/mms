@@ -145,4 +145,63 @@ describe("MessagingComposeModal", () => {
     const sendButton = buttons.find((b) => b.textContent?.includes("platform.messaging.send"));
     expect(sendButton?.disabled).toBe(true);
   });
+
+  it("shows a loading state and keeps send disabled while contacts load", () => {
+    mockContacts.mockReturnValue({
+      data: [],
+      isLoading: true,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    mount(<MessagingComposeModal saving={false} onClose={vi.fn()} onSend={vi.fn()} />);
+
+    expect(document.body.textContent).toContain("common.loading");
+    const send = Array.from(document.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("platform.messaging.send"),
+    );
+    expect(send?.disabled).toBe(true);
+  });
+
+  it("shows a retryable contact-load error and keeps send disabled", () => {
+    mockContacts.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: true,
+      refetch: vi.fn(),
+    });
+    mount(<MessagingComposeModal saving={false} onClose={vi.fn()} onSend={vi.fn()} />);
+
+    expect(document.body.textContent).toContain("platform.contacts.loadFailed");
+    expect(document.body.textContent).toContain("common.tryAgain");
+    const send = Array.from(document.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("platform.messaging.send"),
+    );
+    expect(send?.disabled).toBe(true);
+  });
+
+  it("shows the send failure banner and stays open when onSend rejects", async () => {
+    const onClose = vi.fn();
+    const onSend = vi.fn().mockRejectedValue(new Error("gateway down"));
+    mount(<MessagingComposeModal saving={false} onClose={onClose} onSend={onSend} />);
+
+    const bodyInput = document.getElementById("m-body") as HTMLTextAreaElement;
+    const subjectInput = document.getElementById("m-subject") as HTMLInputElement;
+    const aminaCheckbox = document.getElementById("m-recipient-c-1") as HTMLButtonElement;
+    act(() => {
+      setNativeValue(subjectInput, "Announcement");
+      setNativeValue(bodyInput, "Hello");
+      aminaCheckbox.click();
+    });
+
+    const send = Array.from(document.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("platform.messaging.send"),
+    );
+    await act(async () => {
+      send?.click();
+    });
+
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(document.body.textContent).toContain("platform.messaging.status.failed");
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

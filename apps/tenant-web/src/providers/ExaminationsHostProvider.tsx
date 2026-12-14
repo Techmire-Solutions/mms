@@ -11,6 +11,7 @@ import { useStudentsByIds } from "@/tenant/hooks/collections/students";
 import { useModuleSettingsEditor } from "@/tenant/hooks/useModuleSettingsEditor";
 import { useModulePermissions } from "@/tenant/hooks/usePermissions";
 import { AcademicCatalogSelect } from "@/components/common/catalog/AcademicCatalogSelect";
+import { SessionsHostBridge } from "@/providers/SessionsHostProvider";
 import { KPISummary, ModuleReports } from "@/tenant/components/lazyModuleReports";
 
 /** Binds the app academic term/config hooks, collections and report shells into the examinations host. */
@@ -36,5 +37,9 @@ export function ExaminationsHostBridge({
     KPISummary: KPISummary as unknown as React.ComponentType<Record<string, unknown>>,
     ModuleReports: ModuleReports as unknown as React.ComponentType<Record<string, unknown>>,
   });
-  return <>{children}</>;
+  // The examinations route renders the shared academic-catalog picker, which
+  // resolves the sessions host (subjects + quick-create). A direct visit to
+  // /examinations never mounts the sessions route bridge, so mount it here,
+  // route-scoped: the shell still pays for neither host.
+  return <SessionsHostBridge>{children}</SessionsHostBridge>;
 }

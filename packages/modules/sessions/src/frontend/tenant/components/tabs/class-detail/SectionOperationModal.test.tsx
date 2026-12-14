@@ -42,6 +42,7 @@ vi.mock("@mms/ui", async (importOriginal) => {
   };
 });
 vi.mock("../../../host/enrollmentsCollection", () => ({
+  useEnrollmentsQuery: () => ({ isLoading: false }),
   useEnrollmentsCollection: () => [
     { id: "e1", studentId: "s1", studentName: "Ali", sectionId: "sec-a", status: "confirmed" },
     { id: "e2", studentId: "s2", studentName: "Bilal", sectionId: "sec-a", status: "withdrawn" },

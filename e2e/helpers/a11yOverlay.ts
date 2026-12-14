@@ -60,6 +60,27 @@ export async function auditOverlay(
     return false;
   }
 
+  // Wait for any transient Suspense loading shell (`Loading…` in aria-label or
+  // aria-labelledby) to settle into the real overlay before auditing and Escape.
+  await page
+    .waitForFunction(
+      () => {
+        const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
+        return dialogs.some((el) => {
+          const label = el.getAttribute("aria-label");
+          if (label && /^loading/i.test(label.trim())) return false;
+          const labelledBy = el.getAttribute("aria-labelledby");
+          if (labelledBy) {
+            const title = document.getElementById(labelledBy);
+            if (title && /^loading/i.test(title.textContent?.trim() ?? "")) return false;
+          }
+          return true;
+        });
+      },
+      { timeout: 5_000 },
+    )
+    .catch(() => undefined);
+
   // Verify focus transferred inside the overlay
   const focusInside = await overlay
     .evaluate((el) => el.contains(document.activeElement))

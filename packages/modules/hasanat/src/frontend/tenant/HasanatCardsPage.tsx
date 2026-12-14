@@ -1,4 +1,5 @@
 import React, { Suspense } from "react";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import { AnimatePresence } from "framer-motion";
 import { Star } from "lucide-react";
 import { ModulePageShell } from "@mms/fe-core/components/ModulePageShell";
@@ -143,7 +144,7 @@ export default function HasanatCards() {
         </ResponsiveAccordionTabs>
 
         {c.messagingTarget && (
-          <Suspense fallback={null}>
+          <Suspense fallback={<ModuleOverlayLoadingFallback />}>
             <MessageComposer
               channel={c.messagingTarget.channel}
               recipients={c.messagingTarget.recipients}

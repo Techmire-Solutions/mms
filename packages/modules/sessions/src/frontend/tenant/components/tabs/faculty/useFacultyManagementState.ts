@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useFacultyContractList, useFacultyByIds } from "../../../host/facultyCollection";
 import {
   FACULTY_MODULE_MANIFEST,
@@ -24,7 +24,7 @@ export function useFacultyManagementState(
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const { data: facultyData } = useFacultyContractList(
+  const { data: facultyData, isLoading: facultyLoading } = useFacultyContractList(
     { page: 1, limit: FACULTY_MODULE_MANIFEST.maxPageSize, status: "active" },
     modalOpen,
   );
@@ -53,6 +53,23 @@ export function useFacultyManagementState(
     }
     return Array.from(map.values());
   }, [facultyList, selectedFaculty]);
+
+  // If the modal opened before the faculty list resolved, adopt the first
+  // eligible member once it arrives instead of stranding an empty required
+  // select. Render-phase adjustment (no effect-triggered cascading render).
+  const firstFacultyId = allFaculty[0]?.id ? String(allFaculty[0].id) : "";
+  const [prevFirstFacultyId, setPrevFirstFacultyId] = useState("");
+  if (
+    modalOpen &&
+    !editingFaculty &&
+    !facultyId &&
+    !facultyLoading &&
+    firstFacultyId &&
+    firstFacultyId !== prevFirstFacultyId
+  ) {
+    setPrevFirstFacultyId(firstFacultyId);
+    setFacultyId(firstFacultyId);
+  }
 
   const handleOpenAdd = () => {
     setSaveError(null);
@@ -166,6 +183,7 @@ export function useFacultyManagementState(
     saving,
     saveError,
     allFaculty,
+    facultyLoading,
     handleOpenAdd,
     handleOpenEdit,
     handleDelete,

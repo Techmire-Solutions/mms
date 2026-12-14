@@ -42,8 +42,8 @@ export function WakalaFormModal(props: WakalaFormModalProps): React.JSX.Element 
         open={!state.isChildModalOpen}
         onClose={onClose}
         title={title}
-        cancelLabel={state.step === 1 ? t("common.cancel") : "Back"}
-        saveLabel={state.step === 3 ? t("common.save") : "Next"}
+        cancelLabel={state.step === 1 ? t("common.cancel") : t("common.previous")}
+        saveLabel={state.step === 3 ? t("common.save") : t("common.next")}
         onSave={state.handleNextOrSave}
         saving={state.saving}
         saveDisabled={

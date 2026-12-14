@@ -1,4 +1,5 @@
 import React from "react";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import { type Enrollment } from "../lib/enrollmentData";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useWorkDirectoryViewMode } from "@mms/fe-core/tenant";
@@ -155,7 +156,7 @@ export function EnrollmentsList({
       />
 
       {messagingTarget && (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModuleOverlayLoadingFallback />}>
           <MessageComposer
             channel={messagingTarget.channel}
             recipients={messagingTarget.recipients}

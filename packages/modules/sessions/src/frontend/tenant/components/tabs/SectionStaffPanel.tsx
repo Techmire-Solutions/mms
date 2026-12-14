@@ -219,7 +219,11 @@ export function SectionStaffPanel({
         <h3 id="staff-current" className="text-sm font-semibold">
           {t("sessions.staff.current")}
         </h3>
-        {current.length === 0 ? (
+        {staff.isLoading ? (
+          <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+            {t("common.loading")}
+          </p>
+        ) : current.length === 0 ? (
           <EmptyState title={t("sessions.staff.noStaff")} compact variant="dashed" />
         ) : (
           current.map((row: any) => (

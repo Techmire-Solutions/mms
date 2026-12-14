@@ -165,9 +165,13 @@ export function useSessionMutations() {
       mutateAsync: async ({ id, session }: { id: string; session: Session }): Promise<Session> => {
         const saved = await update.mutateAsync({ id, session });
         // Inline tab edits (classes/faculty/fees) must not wait for a detail refetch.
-        queryClient.setQueryData([...SESSION_DETAIL_QUERY_KEY, id, "active"], {
-          session: saved,
-        });
+        // The detail query stores the unwrapped Session (useSessionDetailResolver reads
+        // `data.id`); a `{ session }` wrapper here made the next drawer open resolve no
+        // session and render the load-failed state.
+        queryClient.setQueryData(
+          [...SESSION_DETAIL_QUERY_KEY, saved.id ?? id, saved.deletedAt ? "deleted" : "active"],
+          saved,
+        );
         return saved;
       },
     },

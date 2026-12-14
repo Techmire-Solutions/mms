@@ -1,5 +1,5 @@
 import { translateValidationMessage } from "@mms/fe-core/forms/translateValidationMessage";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Paperclip } from "lucide-react";
 import {
   ATTENDANCE_LEAVE_TYPES,
@@ -12,6 +12,7 @@ import { Textarea } from "@mms/ui";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
 import { FormModal } from "@mms/fe-core/components/FormModal";
 import { useSubmitGuard } from "@mms/fe-core/forms/useSubmitGuard";
+import { useIdentityReset } from "@mms/fe-core/forms/useIdentityReset";
 import { DatePicker } from "@mms/fe-core/components/DatePicker";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { FORM_INPUT } from "@mms/ui";
@@ -106,6 +107,20 @@ export function AttendanceExcuseForm({
     reset();
     onClose();
   };
+
+  // The panel's "New" toggle closes this form without routing through close(),
+  // so a cancelled draft must not reappear on the next open. Reset during the
+  // open/close transition; the upload cleanup stays an external side effect.
+  useIdentityReset(String(open), () => {
+    setDraft(emptyDraft(today));
+    setFieldErrors({});
+    setFormError("");
+    setTouched(false);
+  });
+  const cleanupAttachment = attachment.cleanup;
+  useEffect(() => {
+    if (!open) cleanupAttachment();
+  }, [open, cleanupAttachment]);
 
   const submit = async (): Promise<boolean> => {
     const candidate = {

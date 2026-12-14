@@ -58,7 +58,9 @@ export default function WorkshopsPage(): React.JSX.Element {
     canExport: canRead && !viewingDeleted,
   });
   // Setup defaults prefill a new workshop's completion criteria.
-  const { data: preferences } = useWorkshopPreferences({ enabled: canWrite });
+  const { data: preferences, isLoading: preferencesLoading } = useWorkshopPreferences({
+    enabled: canWrite,
+  });
 
   const debouncedSearch = useDebounce(search, 300);
   const list = useWorkshops({ includeDeleted: viewingDeleted, search: debouncedSearch });
@@ -73,7 +75,9 @@ export default function WorkshopsPage(): React.JSX.Element {
   const transitionWorkshop = useTransitionWorkshop();
 
   const openCreate = () => {
-    if (!canWrite || viewingDeleted) return;
+    // A create opened before the Setup defaults resolve would stay permanently
+    // blank for the completion criteria; wait for the (page-scoped) query.
+    if (!canWrite || viewingDeleted || preferencesLoading) return;
     setCopyDraft(null);
     setEditing(null);
     setFormSession((n) => n + 1);
@@ -164,7 +168,12 @@ export default function WorkshopsPage(): React.JSX.Element {
             </Button>
           ) : null}
           {canWrite && !viewingDeleted ? (
-            <Button variant="primary" icon={Plus} onClick={openCreate}>
+            <Button
+              variant="primary"
+              icon={Plus}
+              onClick={openCreate}
+              disabled={preferencesLoading}
+            >
               {t("workshops.create")}
             </Button>
           ) : null}

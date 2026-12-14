@@ -81,7 +81,7 @@ export const StudentsPageOverlays = function StudentsPageOverlays({
   return (
     <>
       <ErrorBoundary>
-        <Suspense fallback={<ModuleOverlayLoadingFallback />}>
+        <Suspense fallback={<ModuleOverlayLoadingFallback size="lg" />}>
           <AnimatePresence>
             {showStudentForm ? (
               <StudentForm
@@ -135,7 +135,7 @@ export const StudentsPageOverlays = function StudentsPageOverlays({
 
       {idCardStudents.length > 0 && onCloseIdCards ? (
         <ErrorBoundary>
-          <Suspense fallback={null}>
+          <Suspense fallback={<ModuleOverlayLoadingFallback />}>
             <StudentIdCardModal
               open={idCardStudents.length > 0}
               onClose={onCloseIdCards}

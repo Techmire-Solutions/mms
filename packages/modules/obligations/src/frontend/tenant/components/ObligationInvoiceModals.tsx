@@ -1,4 +1,5 @@
 import React, { lazy, Suspense } from "react";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import type {
   ObligationCollection,
   ObligationType,
@@ -43,7 +44,7 @@ export function ObligationInvoiceModals({
   return (
     <>
       {printCollection && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModuleOverlayLoadingFallback />}>
           <PrintInvoiceModal
             collection={printCollection}
             obligationTypes={obligationTypes}
@@ -56,7 +57,7 @@ export function ObligationInvoiceModals({
       )}
 
       {showEditor && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModuleOverlayLoadingFallback />}>
           <InvoiceTemplateEditor
             collection={editorCollection}
             obligationTypes={obligationTypes}

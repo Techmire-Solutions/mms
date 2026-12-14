@@ -237,7 +237,8 @@ export function ContactsWorkTier(): React.JSX.Element {
         <ContactImportDialog
           onClose={() => setImportOpen(false)}
           onImported={(count) => {
-            setImportOpen(false);
+            // The dialog closes itself only when every row succeeded; a partial import
+            // keeps the failed rows visible for retry.
             notify.success(t("platform.contacts.importSuccess", { count: String(count) }));
           }}
         />
@@ -257,6 +258,7 @@ export function ContactsWorkTier(): React.JSX.Element {
 
       {editing ? (
         <ContactFormModal
+          key={editing === "new" ? "new" : editing.id}
           initial={editing === "new" ? null : editing}
           saving={create.isPending || update.isPending}
           onClose={() => setEditing(null)}

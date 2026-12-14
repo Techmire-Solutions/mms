@@ -4,6 +4,7 @@ import { FormModal } from "@mms/fe-core/components/FormModal";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { getPlatformErrorMessage } from "@/platform/features/auth/lib/platformAuthErrors";
 import type { PlatformContactDto, PlatformContactGender } from "@mms/contracts";
 import {
   PLATFORM_CONTACT_KINDS,
@@ -29,6 +30,27 @@ const EMPTY_FORM: ContactFormState = {
   notes: "",
 };
 
+function toFormState(
+  initial: PlatformContactDto | null,
+  defaultKind?: PlatformContactKind,
+): ContactFormState {
+  if (!initial) return { ...EMPTY_FORM, ...(defaultKind ? { kind: defaultKind } : {}) };
+  return {
+    name: initial.name,
+    email: initial.email ?? "",
+    phone: initial.phone ?? "",
+    gender: initial.gender ?? "",
+    kind: initial.kind,
+    notes: initial.notes ?? "",
+  };
+}
+
+function formsEqual(first: ContactFormState, second: ContactFormState): boolean {
+  return (Object.keys(first) as Array<keyof ContactFormState>).every(
+    (key) => first[key] === second[key],
+  );
+}
+
 /** Create/edit platform contact (shared FormModal lifecycle). */
 export function ContactFormModal({
   initial,
@@ -44,18 +66,18 @@ export function ContactFormModal({
   onSave: (form: ContactFormState) => Promise<void>;
 }): React.JSX.Element {
   const { t } = useTranslation();
-  const [form, setForm] = useState<ContactFormState>(
-    initial
-      ? {
-          name: initial.name,
-          email: initial.email ?? "",
-          phone: initial.phone ?? "",
-          gender: initial.gender ?? "",
-          kind: initial.kind,
-          notes: initial.notes ?? "",
-        }
-      : { ...EMPTY_FORM, ...(defaultKind ? { kind: defaultKind } : {}) },
-  );
+  const [initialForm] = useState<ContactFormState>(() => toFormState(initial, defaultKind));
+  const [form, setForm] = useState<ContactFormState>(initialForm);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const handleSave = async (): Promise<void> => {
+    setFormError(null);
+    try {
+      await onSave(form);
+    } catch (error) {
+      setFormError(getPlatformErrorMessage(error, t, undefined, "platform.loadFailed"));
+    }
+  };
 
   return (
     <FormModal
@@ -63,8 +85,9 @@ export function ContactFormModal({
       onClose={onClose}
       title={initial ? t("platform.contacts.edit") : t("platform.contacts.add")}
       saveLabel={t("common.save")}
-      onSave={() => onSave(form)}
-      isDirty={true}
+      onSave={handleSave}
+      isDirty={!formsEqual(form, initialForm)}
+      error={formError ?? undefined}
       discardUnsavedTitle={t("settings.unsavedChanges")}
       discardUnsavedDescription={t("settings.unsavedChanges")}
       saving={saving}

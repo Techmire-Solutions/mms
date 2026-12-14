@@ -8,6 +8,7 @@ import { useAuth } from "@mms/fe-core/auth/AuthContext";
 import { useGlobalSettings } from "@/tenant/hooks/useGlobalSettings";
 import { useIdleTimer } from "@mms/fe-core/hooks/useIdleTimer";
 import { notify } from "@mms/fe-core/notify";
+import { ModuleOverlayBusyFallback } from "@mms/fe-core/components/ModuleOverlayBusyFallback";
 
 /**
  * The warning dialog is interaction-only: it never paints during boot and only
@@ -60,7 +61,7 @@ export function useSessionTimeout(): React.JSX.Element | null {
   if (!isWarning) return null;
 
   return (
-    <React.Suspense fallback={null}>
+    <React.Suspense fallback={<ModuleOverlayBusyFallback />}>
       <LazySessionTimeoutModal
         open
         remainingMs={remainingMs}

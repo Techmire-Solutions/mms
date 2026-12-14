@@ -25,6 +25,8 @@ const SUBDOMAIN = uniqueTenant("purge-view");
 const CONTACT_ID = `purge-contact-${SUBDOMAIN}`;
 const JOB_ID = `purge-job-${SUBDOMAIN}`;
 const USER_ID = `purge-user-${SUBDOMAIN}`;
+const FACULTY_EMPLOYMENT_ID = `purge-employment-${SUBDOMAIN}`;
+const FACULTY_ID = `purge-faculty-${SUBDOMAIN}`;
 
 const noopHooks = {
   deleteAuthArtifacts: async (): Promise<void> => undefined,
@@ -50,6 +52,18 @@ async function purgeTestTenantRows(): Promise<void> {
         set_config('app.allow_hard_purge', 'true', true),
         set_config('app.rls_bypass', 'on', true)
     `);
+    // Designations reference each other (RESTRICT) and reference departments; break the
+    // self-reference before removing the fixture so test cleanup stays independent of the
+    // production purge under test.
+    await tx.execute(
+      sql`UPDATE "faculty_designations" SET "parent_designation_id" = NULL WHERE "workspace_subdomain" = ${SUBDOMAIN}`,
+    );
+    await tx.execute(
+      sql`DELETE FROM "faculty_designations" WHERE "workspace_subdomain" = ${SUBDOMAIN}`,
+    );
+    await tx.execute(
+      sql`DELETE FROM "faculty_departments" WHERE "workspace_subdomain" = ${SUBDOMAIN}`,
+    );
     await tx.execute(sql`DELETE FROM "contacts" WHERE "workspace_subdomain" = ${SUBDOMAIN}`);
     await tx.execute(sql`DELETE FROM "background_jobs" WHERE "tenant_id" = ${SUBDOMAIN}`);
     await tx.execute(sql`DELETE FROM "tenant_users" WHERE "workspace_subdomain" = ${SUBDOMAIN}`);
@@ -81,6 +95,32 @@ beforeAll(async () => {
     INSERT INTO "background_jobs" ("id", "tenant_id", "user_id", "module_id", "kind", "label", "payload")
     VALUES (${JOB_ID}, ${SUBDOMAIN}, ${USER_ID}, 'contacts', 'export', 'Purge regression job', '{}'::jsonb)
   `);
+  // The production 500 reproduction: faculty references its employment (RESTRICT), so the
+  // employment row must not be deleted before the faculty row.
+  await db.execute(sql`
+    INSERT INTO "faculty_employments" ("id", "workspace_subdomain", "contact_id")
+    VALUES (${FACULTY_EMPLOYMENT_ID}, ${SUBDOMAIN}, ${CONTACT_ID})
+  `);
+  await db.execute(sql`
+    INSERT INTO "faculty" ("id", "workspace_subdomain", "employment_id")
+    VALUES (${FACULTY_ID}, ${SUBDOMAIN}, ${FACULTY_EMPLOYMENT_ID})
+  `);
+  // FK-linked catalog rows that used to make the purge fail: a designation references its
+  // department (RESTRICT) and a child designation references its parent (self-RESTRICT).
+  await db.execute(sql`
+    INSERT INTO "faculty_departments" ("id", "workspace_subdomain", "name")
+    VALUES (${`purge-dept-${SUBDOMAIN}`}, ${SUBDOMAIN}, 'Purge Regression Department')
+  `);
+  await db.execute(sql`
+    INSERT INTO "faculty_designations"
+      ("id", "workspace_subdomain", "department_id", "name", "hierarchy_rank")
+    VALUES (${`purge-desig-parent-${SUBDOMAIN}`}, ${SUBDOMAIN}, ${`purge-dept-${SUBDOMAIN}`}, 'Purge Regression Designation', 1)
+  `);
+  await db.execute(sql`
+    INSERT INTO "faculty_designations"
+      ("id", "workspace_subdomain", "department_id", "parent_designation_id", "name", "hierarchy_rank")
+    VALUES (${`purge-desig-child-${SUBDOMAIN}`}, ${SUBDOMAIN}, ${`purge-dept-${SUBDOMAIN}`}, ${`purge-desig-parent-${SUBDOMAIN}`}, 'Purge Regression Sub-designation', 2)
+  `);
 });
 
 afterAll(async () => {
@@ -101,11 +141,21 @@ describe("workspace data purge", () => {
     expect((result.rows[0] as { relkind: string } | undefined)?.relkind).toBe("v");
   });
 
-  it("purges base tables on both tenant columns without deleting from views", async () => {
+  it("purges FK-linked base tables on both tenant columns without deleting from views", async () => {
+    // Precondition: both FK edges are present, so an order-insensitive purge would fail.
+    expect(await tenantRowCount("faculty_departments", "workspace_subdomain")).toBe(1);
+    expect(await tenantRowCount("faculty_designations", "workspace_subdomain")).toBe(2);
+    expect(await tenantRowCount("faculty_employments", "workspace_subdomain")).toBe(1);
+    expect(await tenantRowCount("faculty", "workspace_subdomain")).toBe(1);
+
     await expect(purgeTenantDataBySubdomain(SUBDOMAIN, noopHooks)).resolves.toBeUndefined();
 
     expect(await tenantRowCount("contacts", "workspace_subdomain")).toBe(0);
     expect(await tenantRowCount("background_jobs", "tenant_id")).toBe(0);
+    expect(await tenantRowCount("faculty_designations", "workspace_subdomain")).toBe(0);
+    expect(await tenantRowCount("faculty_departments", "workspace_subdomain")).toBe(0);
+    expect(await tenantRowCount("faculty_employments", "workspace_subdomain")).toBe(0);
+    expect(await tenantRowCount("faculty", "workspace_subdomain")).toBe(0);
   });
 
   it("leaves the global workspaces registry for the caller to delete", async () => {

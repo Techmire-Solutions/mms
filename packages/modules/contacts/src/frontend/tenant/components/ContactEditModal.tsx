@@ -6,6 +6,7 @@ import { useContactConfig } from "@mms/mod-contacts/frontend/tenant/components/C
 import { useContactMutations } from "../hooks/useContacts";
 import { useModulePermissions } from "../hooks/usePermissions";
 import { notify } from "@mms/fe-core/notify";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 
 const ContactForm = lazy(() => import("./ContactForm.js"));
 
@@ -56,13 +57,7 @@ export default function ContactEditModal({
   const branding = getScopedBrandingSettings();
 
   return (
-    <Suspense
-      fallback={
-        <span role="status" className="sr-only">
-          {t("common.loading")}
-        </span>
-      }
-    >
+    <Suspense fallback={<ModuleOverlayLoadingFallback size="xl" />}>
       <ContactForm
         key={`edit-${contact.id}`}
         open

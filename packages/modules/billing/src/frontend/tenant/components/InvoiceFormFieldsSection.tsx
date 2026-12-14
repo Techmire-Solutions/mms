@@ -17,6 +17,8 @@ export interface InvoiceFormFieldsSectionProps {
   draft: InvoiceDraft;
   onFieldChange: (key: keyof InvoiceDraft, value: string) => void;
   feeStructures?: FeeStructure[];
+  feeStructuresLoading?: boolean;
+  feeStructuresError?: boolean;
   onApplyFeeStructure?: (structureId: string) => void;
   errors?: Record<string, string>;
 }
@@ -26,6 +28,8 @@ export const InvoiceFormFieldsSection = function InvoiceFormFieldsSection({
   draft,
   onFieldChange,
   feeStructures = [],
+  feeStructuresLoading = false,
+  feeStructuresError = false,
   onApplyFeeStructure,
   errors = {},
 }: InvoiceFormFieldsSectionProps): React.JSX.Element {
@@ -38,7 +42,19 @@ export const InvoiceFormFieldsSection = function InvoiceFormFieldsSection({
         className="shadow-sm"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {feeStructures.length > 0 && (
+          {feeStructuresLoading ? (
+            <div className="sm:col-span-2">
+              <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+                {t("common.loading")}
+              </p>
+            </div>
+          ) : feeStructuresError ? (
+            <div className="sm:col-span-2">
+              <p role="alert" className="text-sm text-destructive">
+                {t("finance.loadFailed")}
+              </p>
+            </div>
+          ) : feeStructures.length > 0 ? (
             <div className="sm:col-span-2">
               <Field id="invoice-fee-structure" label={t("finance.form.feeStructure")}>
                 <FormSelect
@@ -56,7 +72,7 @@ export const InvoiceFormFieldsSection = function InvoiceFormFieldsSection({
                 />
               </Field>
             </div>
-          )}
+          ) : null}
 
           <div className="space-y-1.5">
             <RegistryPersonSelect

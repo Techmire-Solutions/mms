@@ -55,13 +55,13 @@ describe("PlatformAiDrawer", () => {
       );
     });
 
-    const dialog = container.querySelector('[role="dialog"]');
+    const dialog = document.querySelector('[role="dialog"]');
     expect(dialog).not.toBeNull();
     expect(dialog?.getAttribute("aria-modal")).toBe("true");
-    expect(container.textContent).toContain("Platform Copilot");
+    expect(document.body.textContent).toContain("Platform Copilot");
 
     // Click close button
-    const closeBtn = container.querySelector('button[aria-label="Close"]');
+    const closeBtn = document.querySelector('button[aria-label="Close"]');
     expect(closeBtn).not.toBeNull();
     act(() => {
       (closeBtn as HTMLButtonElement).click();
@@ -70,11 +70,12 @@ describe("PlatformAiDrawer", () => {
 
     // Press Escape key
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
     expect(onClose).toHaveBeenCalledTimes(2);
 
     act(() => root.unmount());
     container.remove();
+    document.body.innerHTML = "";
   });
 });

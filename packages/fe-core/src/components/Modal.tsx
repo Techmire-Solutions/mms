@@ -6,6 +6,7 @@ import { FormErrorBanner, type FormError } from "./FormErrorBanner";
 import type { SubTab } from "@mms/ui/app/SubTabBar";
 import { useTranslation } from "../i18n/index.js";
 import { cn, Dialog, DialogContent, DialogTitle } from "@mms/ui";
+import { focusPanelOnOpen } from "./panelFocus";
 
 export interface ModalProps<K extends string = string> {
   open: boolean;
@@ -170,6 +171,8 @@ export function Modal<K extends string = string>({
         showCloseButton={false}
         aria-describedby={undefined}
         aria-busy={busy || undefined}
+        tabIndex={-1}
+        onOpenAutoFocus={focusPanelOnOpen}
         onEscapeKeyDown={blockDismiss}
         onInteractOutside={blockDismiss}
         onKeyDown={handlePanelKeyDown}

@@ -2,6 +2,7 @@ import React, { useId } from "react";
 import { cn, Drawer, DrawerContent, DrawerTitle, Sheet, SheetContent, SheetTitle } from "@mms/ui";
 import { useMediaQuery } from "../tenant";
 import { DetailDrawerHeader } from "./DetailDrawerHeader";
+import { focusPanelOnOpen } from "./panelFocus";
 import {
   DetailDrawerArchivedBanner,
   DetailDrawerRestoreOrEditAction,
@@ -116,6 +117,8 @@ export function DetailDrawerShell({
         <DrawerContent
           aria-describedby={undefined}
           {...labelProps}
+          tabIndex={-1}
+          onOpenAutoFocus={focusPanelOnOpen}
           className={cn(panelClass, className)}
         >
           {body}
@@ -131,6 +134,8 @@ export function DetailDrawerShell({
         showCloseButton={false}
         aria-describedby={undefined}
         {...labelProps}
+        tabIndex={-1}
+        onOpenAutoFocus={focusPanelOnOpen}
         className={cn(
           panelClass,
           "w-full",

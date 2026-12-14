@@ -151,4 +151,44 @@ describe("SavedReports", () => {
     expect(deleteReport).toHaveBeenCalledWith("rep-1");
     expect(document.body.textContent).not.toContain("fields.deleteConfirm");
   });
+
+  it("opens a blank save dialog after a cancelled draft", async () => {
+    await act(async () => {
+      root.render(
+        <SavedReports
+          category="students"
+          source={source(vi.fn())}
+          filters={{}}
+          onApplyFilters={vi.fn()}
+        />,
+      );
+    });
+
+    const open = () =>
+      [...document.querySelectorAll("button")].find(
+        (button: any) => button.textContent === "reports.saved.saveCurrent",
+      );
+    await act(async () => open()?.click());
+    await act(async () =>
+      setInputValue(
+        document.body.querySelector("#saved-report-name") as HTMLInputElement,
+        "Half-written draft",
+      ),
+    );
+
+    const cancel = [...document.querySelectorAll("button")].find(
+      (button: any) => button.textContent === "common.cancel",
+    );
+    await act(async () => cancel?.click());
+    // The FormModal asks for discard confirmation before closing a dirty draft.
+    const confirmDiscard = [...document.querySelectorAll("button")].find(
+      (button: any) => button.textContent === "common.yes",
+    );
+    await act(async () => confirmDiscard?.click());
+    expect(document.body.querySelector("#saved-report-name")).toBeNull();
+
+    await act(async () => open()?.click());
+    const reopened = document.body.querySelector("#saved-report-name") as HTMLInputElement;
+    expect(reopened.value).toBe("");
+  });
 });

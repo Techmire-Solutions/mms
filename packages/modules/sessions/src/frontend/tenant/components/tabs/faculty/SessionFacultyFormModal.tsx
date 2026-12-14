@@ -26,6 +26,8 @@ interface SessionFacultyFormModalProps {
   status: "active" | "inactive";
   onStatusChange: (status: "active" | "inactive") => void;
   allFaculty: FacultyMember[];
+  /** Faculty list for the select is still loading. */
+  facultyLoading?: boolean;
   onSave: () => Promise<void> | void;
 }
 
@@ -44,6 +46,7 @@ export function SessionFacultyFormModal({
   status,
   onStatusChange,
   allFaculty,
+  facultyLoading = false,
   onSave,
 }: SessionFacultyFormModalProps): React.JSX.Element {
   const { t } = useTranslation();
@@ -80,7 +83,7 @@ export function SessionFacultyFormModal({
       saveLabel={t("common.save")}
       onSave={handleSave}
       saving={saving}
-      saveDisabled={saving || (Boolean(editingFaculty) && !isDirty)}
+      saveDisabled={saving || facultyLoading || (Boolean(editingFaculty) && !isDirty)}
       isDirty={isDirty}
       discardUnsavedTitle={t("settings.unsavedChanges")}
       discardUnsavedDescription={t("enrollments.ops.discardDescription")}
@@ -110,12 +113,14 @@ export function SessionFacultyFormModal({
             value={facultyId}
             onChange={onFacultyIdChange}
             options={
-              allFaculty.length > 0
-                ? allFaculty.map((member) => ({
-                    value: String(member.id),
-                    label: formatFacultyDisplayName(member),
-                  }))
-                : [{ value: "", label: t("common.none") }]
+              facultyLoading
+                ? [{ value: "", label: t("common.loading") }]
+                : allFaculty.length > 0
+                  ? allFaculty.map((member) => ({
+                      value: String(member.id),
+                      label: formatFacultyDisplayName(member),
+                    }))
+                  : [{ value: "", label: t("common.none") }]
             }
             className="w-full"
           />

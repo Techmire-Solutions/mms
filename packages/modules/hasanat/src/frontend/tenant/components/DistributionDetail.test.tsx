@@ -1,6 +1,6 @@
 import React, { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DocumentTemplate } from "@mms/contracts";
+import { formatDate, type DocumentTemplate } from "@mms/contracts";
 import { createRoot } from "react-dom/client";
 import type { Denomination, Distribution } from "../lib/hasanatData";
 import { DistributionDetail } from "./DistributionDetail.js";
@@ -35,11 +35,17 @@ vi.mock("@mms/fe-core/components/DetailDrawerShell", () => ({
   DetailDrawerShell: ({
     children,
     headerActions,
+    title,
+    subtitle,
   }: {
     children?: React.ReactNode;
     headerActions?: React.ReactNode;
+    title?: React.ReactNode;
+    subtitle?: React.ReactNode;
   }) => (
     <div data-testid="drawer">
+      <div data-testid="drawer-title">{title}</div>
+      <div data-testid="drawer-subtitle">{subtitle}</div>
       {headerActions}
       {children}
     </div>
@@ -101,14 +107,17 @@ function fakePrintWindow() {
   };
 }
 
-async function renderDetail(denom: Denomination | null): Promise<HTMLDivElement> {
+async function renderDetail(
+  denom: Denomination | null,
+  record: Distribution = distribution,
+): Promise<HTMLDivElement> {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () => {
     root.render(
       withQueryClient(
-        <DistributionDetail distribution={distribution} denomination={denom} onClose={vi.fn()} />,
+        <DistributionDetail distribution={record} denomination={denom} onClose={vi.fn()} />,
       ),
     );
   });
@@ -164,5 +173,18 @@ describe("DistributionDetail voucher printing", () => {
 
     expect(notify.error).toHaveBeenCalledWith("templateEditor.exportFailed");
     openSpy.mockRestore();
+  });
+
+  it("renders a translated status and formatted issue date with a dash for a missing recipient", async () => {
+    const container = await renderDetail(denomination, {
+      ...distribution,
+      recipientName: "",
+      issuedDate: "2026-09-12",
+    });
+
+    expect(container.textContent).toContain("hasanat.status.active");
+    expect(container.textContent).toContain(formatDate("2026-09-12"));
+    expect(container.textContent).not.toContain("2026-09-12");
+    expect(container.querySelector('[data-testid="drawer-subtitle"]')?.textContent).toBe("—");
   });
 });

@@ -7,28 +7,25 @@ import { getQueryRows, saveCollection, saveObject } from "./documentStore.js";
 import { logger } from "../logger/index.js";
 import { getMinimalCollectionsForSeed, getMinimalObjects } from "@mms/db/seed";
 import * as schema from "@mms/db/schema";
+import {
+  planTenantTableDeletes,
+  type TenantDeletePlan,
+  type TenantPurgeForeignKey,
+} from "./dbPurgeOrder.js";
 
-async function deleteTenantRowsByColumn(
-  tx: AppDb,
-  columnName: "workspace_subdomain" | "tenant_id",
-  tenant: string,
-): Promise<void> {
-  // `include_deleted` is required so the soft-delete RLS policy does not hide
-  // archived rows; without it a workspace purge silently leaves all trashed
-  // records behind. `allow_hard_purge` bypasses the BEFORE DELETE trigger.
-  await tx.execute(sql`
-    SELECT
-      set_config('app.include_deleted', 'true', true),
-      set_config('app.allow_hard_purge', 'true', true)
-  `);
-  if (columnName === "workspace_subdomain") {
-    await tx.execute(
-      sql`UPDATE "faculty_departments" SET "parent_id" = NULL WHERE "workspace_subdomain" = ${tenant}`,
-    );
-    await tx.execute(
-      sql`UPDATE "tasks" SET "parent_task_id" = NULL WHERE "workspace_subdomain" = ${tenant}`,
-    );
-  }
+type TenantColumn = "workspace_subdomain" | "tenant_id";
+
+function quoteIdentifier(identifier: string): string {
+  return `"${identifier.replaceAll('"', '""')}"`;
+}
+
+/**
+ * Lists the base tables that hold rows for one tenant column, in the historical
+ * preference/priority order. That order is now only a stable tie-breaker: the delete
+ * plan is derived from the live foreign-key graph so a parent can never be removed
+ * before a table that still references it.
+ */
+async function listTenantTables(tx: AppDb, columnName: TenantColumn): Promise<string[]> {
   // `relkind` is restricted to base (`r`) and partitioned (`p`) tables: those are
   // the only relations PostgreSQL can DELETE from. Enumerating via
   // `information_schema.columns` also returned VIEWS that merely expose a tenant
@@ -57,12 +54,85 @@ async function deleteTenantRowsByColumn(
       END ASC,
       c.relname ASC
   `);
-  const rows = getQueryRows<{ table_name: string }>(result);
+  return getQueryRows<{ table_name: string }>(result).map((row) => row.table_name);
+}
 
-  for (const row of rows) {
+/** All public foreign keys, including their child column names (needed for self-references). */
+async function listTenantForeignKeys(tx: AppDb): Promise<TenantPurgeForeignKey[]> {
+  const result = await tx.execute(sql`
+    SELECT
+      child.relname AS child_table,
+      parent.relname AS parent_table,
+      string_agg(child_att.attname, ',' ORDER BY child_cols.ord) AS child_columns
+    FROM pg_constraint con
+    JOIN pg_class child ON child.oid = con.conrelid
+    JOIN pg_namespace child_ns
+      ON child_ns.oid = child.relnamespace AND child_ns.nspname = 'public'
+    JOIN pg_class parent ON parent.oid = con.confrelid
+    JOIN pg_namespace parent_ns
+      ON parent_ns.oid = parent.relnamespace AND parent_ns.nspname = 'public'
+    JOIN LATERAL unnest(con.conkey) WITH ORDINALITY AS child_cols(attnum, ord) ON true
+    JOIN pg_attribute child_att
+      ON child_att.attrelid = con.conrelid AND child_att.attnum = child_cols.attnum
+    WHERE con.contype = 'f'
+    GROUP BY con.oid, child.relname, parent.relname
+  `);
+  return getQueryRows<{
+    child_table: string;
+    parent_table: string;
+    child_columns: string;
+  }>(result).map((row) => ({
+    childTable: row.child_table,
+    parentTable: row.parent_table,
+    childColumns: row.child_columns.split(",").filter(Boolean),
+  }));
+}
+
+/**
+ * RESTRICT self-references (designation parent, redemption reversal, …) fire while the
+ * table is still half-deleted even when every row belongs to the tenant being purged.
+ * Null the parent links first; all such hierarchy columns are nullable.
+ */
+async function clearSelfReferences(
+  tx: AppDb,
+  plan: TenantDeletePlan,
+  columnName: TenantColumn,
+  tenant: string,
+): Promise<void> {
+  for (const [tableName, columns] of plan.selfReferenceColumns) {
+    if (columns.length === 0) continue;
+    const assignments = columns.map((column) => `${quoteIdentifier(column)} = NULL`).join(", ");
     await tx.execute(sql`
-      DELETE FROM ${sql.raw(`"${row.table_name.replaceAll('"', '""')}"`)}
-      WHERE ${sql.raw(`"${columnName}"`)} = ${tenant}
+      UPDATE ${sql.raw(quoteIdentifier(tableName))}
+      SET ${sql.raw(assignments)}
+      WHERE ${sql.raw(quoteIdentifier(columnName))} = ${tenant}
+    `);
+  }
+}
+
+async function deleteTenantRowsByColumn(
+  tx: AppDb,
+  columnName: TenantColumn,
+  tenant: string,
+): Promise<void> {
+  // `include_deleted` is required so the soft-delete RLS policy does not hide
+  // archived rows; without it a workspace purge silently leaves all trashed
+  // records behind. `allow_hard_purge` bypasses the BEFORE DELETE trigger.
+  await tx.execute(sql`
+    SELECT
+      set_config('app.include_deleted', 'true', true),
+      set_config('app.allow_hard_purge', 'true', true)
+  `);
+
+  const tables = await listTenantTables(tx, columnName);
+  const plan = planTenantTableDeletes(tables, await listTenantForeignKeys(tx), columnName);
+
+  await clearSelfReferences(tx, plan, columnName, tenant);
+
+  for (const tableName of plan.orderedTables) {
+    await tx.execute(sql`
+      DELETE FROM ${sql.raw(quoteIdentifier(tableName))}
+      WHERE ${sql.raw(quoteIdentifier(columnName))} = ${tenant}
     `);
   }
 }

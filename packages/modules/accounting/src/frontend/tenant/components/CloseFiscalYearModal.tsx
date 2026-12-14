@@ -44,6 +44,7 @@ export function CloseFiscalYearModal({
     [accounts],
   );
 
+  const [attemptedClose, setAttemptedClose] = useState(false);
   const [closeAccountId, setCloseAccountId] = useState(() =>
     closeTarget &&
     equityAccountOptions.some((option) => option.value === preferredRetainedEarningsAccount)
@@ -76,6 +77,7 @@ export function CloseFiscalYearModal({
           : "",
       );
       setCloseError(null);
+      setAttemptedClose(false);
     }
   }
 
@@ -94,6 +96,7 @@ export function CloseFiscalYearModal({
   if (!closeTarget) return null;
 
   const confirmCloseFiscalYear = async (): Promise<void> => {
+    setAttemptedClose(true);
     if (!closeAccountId) {
       setCloseError(t("accounting.settings.fy.closeAccountRequired"));
       return;
@@ -161,7 +164,11 @@ export function CloseFiscalYearModal({
           id="fy-close-retained-earnings"
           label={t("accounting.settings.fields.retainedEarningsAccount")}
           hint={t("accounting.settings.fy.closeAccountHint")}
-          error={closeAccountId ? undefined : t("accounting.settings.fy.closeAccountRequired")}
+          error={
+            attemptedClose && !closeAccountId
+              ? t("accounting.settings.fy.closeAccountRequired")
+              : undefined
+          }
         >
           <FormSelect
             id="fy-close-retained-earnings"

@@ -1,4 +1,6 @@
 import React from "react";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import { DetailDrawerShell } from "./DetailDrawerShell";
 
@@ -43,6 +45,37 @@ describe("DetailDrawerShell Component", () => {
     expect(element.props.side).toBe("start");
     expect(element.props.size).toBe("lg");
     expect(element.props.title).toBe("Side DetailDrawerShell");
+  });
+
+  it("focuses the drawer panel on open instead of a header action", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <DetailDrawerShell
+          open
+          onClose={() => {}}
+          title="Focus target"
+          headerActions={
+            <button type="button" aria-label="Delete">
+              Delete
+            </button>
+          }
+        >
+          <button type="button">Edit</button>
+        </DetailDrawerShell>,
+      );
+    });
+
+    const panel = document.querySelector('[role="dialog"]');
+    expect(panel).not.toBeNull();
+    expect(document.activeElement).toBe(panel);
+
+    await act(async () => root.unmount());
+    container.remove();
+    document.body.innerHTML = "";
   });
 
   it("renders scroll-state-container with top and bottom affordance indicators", async () => {

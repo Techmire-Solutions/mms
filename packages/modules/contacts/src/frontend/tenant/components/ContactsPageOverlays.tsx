@@ -122,9 +122,15 @@ export function ContactsPageOverlays({
 
   return (
     <>
-      {tabsPending ? <ModuleOverlayLoadingFallback /> : null}
+      {tabsPending ? (
+        showForm ? (
+          <ModuleOverlayLoadingFallback size="xl" />
+        ) : (
+          <ModuleDrawerLoadingSkeleton />
+        )
+      ) : null}
 
-      <Suspense fallback={<ModuleOverlayLoadingFallback />}>
+      <Suspense fallback={<ModuleOverlayLoadingFallback size="xl" />}>
         <AnimatePresence>
           {formTabsReady ? (
             <ContactForm

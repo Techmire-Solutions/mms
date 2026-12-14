@@ -1,4 +1,5 @@
 import React from "react";
+import { ModuleDrawerLoadingSkeleton } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import { AnimatePresence } from "framer-motion";
 import { Layers } from "lucide-react";
 import { ModulePageShell } from "@mms/fe-core/components/ModulePageShell";
@@ -158,7 +159,7 @@ export default function Examinations(): React.JSX.Element {
 
         <AnimatePresence>
           {c.activeExam && (
-            <React.Suspense fallback={null}>
+            <React.Suspense fallback={<ModuleDrawerLoadingSkeleton />}>
               <ExaminationDetail
                 exam={c.activeExam}
                 onClose={() => c.setActiveExam(null)}
