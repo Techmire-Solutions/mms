@@ -68,7 +68,11 @@ export function ClassDetailBudgetTab({
                 />
               </FormCardTypeSelect>
             }
-            removeLabel={t("sessions.classes.detail.removeItem")}
+            removeLabel={`${t("sessions.classes.detail.removeItem")} ${t(
+              b.budgetType === "income"
+                ? "sessions.classes.detail.budget.income"
+                : "sessions.classes.detail.budget.expense",
+            )}`}
             onRemove={() => onRemoveBudget(b.id)}
           >
             <div className="flex flex-wrap items-center gap-2">
@@ -116,7 +120,9 @@ export function ClassDetailBudgetTab({
             key={r.id}
             id={r.id}
             index={index}
-            removeLabel={t("sessions.classes.detail.removeItem")}
+            removeLabel={`${t("sessions.classes.detail.removeItem")} ${
+              r.item || t("sessions.classes.detail.refreshments.title")
+            }`}
             onRemove={() => onRemoveRefreshment(r.id)}
           >
             <ClassDetailRefreshmentItem

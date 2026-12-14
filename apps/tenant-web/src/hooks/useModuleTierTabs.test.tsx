@@ -56,6 +56,22 @@ describe("useModuleTierTabs", () => {
     expect(tabs![2]?.id).toBe("setup");
   });
 
+  it("prefers an explicit workLabel override for tenant terminology", async () => {
+    let tabs: ModuleTierTab[] | null = null;
+
+    function TestComponent() {
+      tabs = useModuleTierTabs({ workLabelKey: "nav.sessions", workLabel: "Academic Years" });
+      return null;
+    }
+
+    await act(async () => {
+      createRoot(container!).render(React.createElement(TestComponent));
+    });
+
+    expect(tabs).not.toBeNull();
+    expect(tabs![0]?.label).toBe("Academic Years");
+  });
+
   it("filters Reports/Setup by capability and keeps workLabelKey", async () => {
     let tabs: ModuleTierTab[] | null = null;
 

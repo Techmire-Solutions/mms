@@ -19,7 +19,7 @@ export const sessionsTransferSchema: ModuleTransferSchema<SessionTransferEntity>
   createModuleTransferSchema<SessionTransferEntity>({
     moduleId: "sessions",
     entityNounPlural: "records",
-    defaultFilename: "sessions.csv",
+    defaultFilename: "records.csv",
     fields: [
       {
         key: "name",

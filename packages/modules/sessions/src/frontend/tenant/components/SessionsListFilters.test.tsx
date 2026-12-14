@@ -56,6 +56,12 @@ describe("SessionsListFilters — gold-standard table header reference", () => {
     expect([...order].sort((left, right) => left - right)).toEqual(order);
   });
 
+  it("labels the toolbar region with the tenant session term", () => {
+    const html = renderHeader();
+
+    expect(html).toContain('aria-label="academicTerms.session.plural"');
+  });
+
   it("renders no IO chrome (Add/Import/Export/Refresh/density) in the header", () => {
     const html = renderHeader();
 

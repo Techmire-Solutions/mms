@@ -35,11 +35,14 @@ export function SectionAssignmentRow({
   const today = useWorkspaceToday();
   const [ending, setEnding] = useState(false);
   const [endOn, setEndOn] = useState(today);
+  const personName = assignment.facultyName ?? assignment.studentName ?? "";
   const label = roleLabel
     ? roleLabel(assignment.role)
-    : t(
-        `sessions.staff.role.${assignment.role as "class_teacher" | "subject_teacher" | "assistant"}`,
-      );
+    : assignment.role === "class_teacher"
+      ? t("sessions.staff.role.class_teacher", {
+          class: t("sessions.classes.fallbackName"),
+        })
+      : t(`sessions.staff.role.${assignment.role as "subject_teacher" | "assistant"}`);
   const period = t("sessions.staff.period", {
     from: formatDate(assignment.startOn),
     to: assignment.endOn ? formatDate(assignment.endOn) : t("sessions.staff.present"),
@@ -62,6 +65,7 @@ export function SectionAssignmentRow({
           variant="outline"
           className="min-h-11"
           disabled={pending}
+          aria-label={`${t("sessions.staff.end")} ${personName}`}
           onClick={() => setEnding(true)}
         >
           {t("sessions.staff.end")}
@@ -81,6 +85,7 @@ export function SectionAssignmentRow({
             size="sm"
             className="min-h-11"
             disabled={pending || !endOn}
+            aria-label={`${t("sessions.staff.end")} ${personName}`}
             onClick={() => {
               onEnd(endOn);
               setEnding(false);

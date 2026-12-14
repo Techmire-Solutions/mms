@@ -163,14 +163,18 @@ export function CatalogListManager({
                             onClick: () => openEditor(row),
                             disabled: actions.isPending,
                           },
-                          {
-                            id: "delete",
-                            label: `${t("common.delete")} ${row.name}`,
-                            icon: Trash2,
-                            tone: "destructive",
-                            onClick: () => setToDelete(row),
-                            disabled: actions.isPending,
-                          },
+                          ...(row.isSystem
+                            ? []
+                            : [
+                                {
+                                  id: "delete",
+                                  label: `${t("common.delete")} ${row.name}`,
+                                  icon: Trash2,
+                                  tone: "destructive" as const,
+                                  onClick: () => setToDelete(row),
+                                  disabled: actions.isPending,
+                                },
+                              ]),
                         ]
                   }
                 />
@@ -180,9 +184,24 @@ export function CatalogListManager({
         emptyState={
           <EmptyState
             icon={ListChecks}
-            title={t("academicCatalog.empty", { items })}
+            title={t(showDeleted ? "academicCatalog.emptyDeleted" : "academicCatalog.empty", {
+              items,
+            })}
             compact
             variant="dashed"
+            action={
+              canWrite && !showDeleted ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => openEditor(null)}
+                  className="min-h-11"
+                >
+                  <Plus className="size-4" aria-hidden />
+                  {t("academicCatalog.add", { item })}
+                </Button>
+              ) : null
+            }
           />
         }
       />

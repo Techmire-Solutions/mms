@@ -263,8 +263,11 @@ export function ClassDetailModal({
       onClose={onClose}
       title={
         classDraft.name
-          ? t("sessions.classes.detail.title", { name: classDraft.name })
-          : t("sessions.classes.detail.newTitle")
+          ? t("sessions.classes.detail.title", {
+              name: classDraft.name,
+              term: terms.class.singular,
+            })
+          : t("sessions.classes.detail.newTitle", { term: terms.class.singular })
       }
       icon={GraduationCap}
       tall
@@ -292,6 +295,7 @@ export function ClassDetailModal({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          if (saving || (sessionClass?.id && !isDirty)) return;
           void handleSave();
         }}
         className="w-full space-y-3"

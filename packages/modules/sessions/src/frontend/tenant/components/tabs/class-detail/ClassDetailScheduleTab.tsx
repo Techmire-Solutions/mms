@@ -79,7 +79,9 @@ export function ClassDetailScheduleTab({
                 />
               </FormCardTypeSelect>
             }
-            removeLabel={t("sessions.classes.detail.removeItem")}
+            removeLabel={`${t("sessions.classes.detail.removeItem")} ${
+              sch.scheduleType || t("sessions.classes.detail.schedule.title")
+            }`}
             onRemove={() => onRemoveSchedule(sch.id)}
           >
             <div className="flex flex-wrap items-center gap-2">
@@ -118,7 +120,9 @@ export function ClassDetailScheduleTab({
             key={period.id}
             id={period.id}
             index={index}
-            removeLabel={t("sessions.classes.detail.removeItem")}
+            removeLabel={`${t("sessions.classes.detail.removeItem")} ${
+              period.startTime || t("sessions.classes.detail.timetable.title")
+            }`}
             onRemove={() => onRemovePeriod(period.id)}
           >
             <div className="flex flex-wrap items-center gap-2">

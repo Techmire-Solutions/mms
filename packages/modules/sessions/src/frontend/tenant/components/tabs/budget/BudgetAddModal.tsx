@@ -7,6 +7,8 @@ import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { Input } from "@mms/ui";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useAcademicTerms } from "../../../host/useAcademicTerms";
+import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { toMoneyNumber } from "@mms/contracts";
 import type { Class } from "../../../lib/sessionsData";
 
@@ -42,7 +44,16 @@ export function BudgetAddModal({
   onSave,
 }: BudgetAddModalProps): React.JSX.Element {
   const { t } = useTranslation();
+  const terms = useAcademicTerms();
+  const classLabel = terms.class?.singular || t("sessions.classes.fallbackName");
   const [serverError, setServerError] = useState<string | null>(null);
+  const [attempted, setAttempted] = useState(false);
+  const openKey = `${open}|${budgetType}`;
+  const [prevOpenKey, setPrevOpenKey] = useState(openKey);
+  if (prevOpenKey !== openKey) {
+    setPrevOpenKey(openKey);
+    if (open) setAttempted(false);
+  }
   const { isDirty } = useDirtySnapshot(
     { targetClassId, detail, amount, budgetType },
     `${open}|${budgetType}`,
@@ -56,7 +67,16 @@ export function BudgetAddModal({
   // the previous Enter handler called the raw parent save, so `serverError` was
   // dead and a failure left an unhandled rejection.
   const handleSave = async (): Promise<void> => {
-    if (!targetClassId || detailInvalid || amountInvalid) return;
+    setAttempted(true);
+    if (!targetClassId || detailInvalid || amountInvalid) {
+      const firstInvalid = !targetClassId
+        ? "target-class"
+        : detailInvalid
+          ? "budget-detail"
+          : "budget-amount";
+      scrollAndFocusFirstError([firstInvalid]);
+      return;
+    }
     await guardSave(async () => {
       setServerError(null);
       try {
@@ -81,7 +101,7 @@ export function BudgetAddModal({
       saveLabel={t("common.save")}
       onSave={handleSave}
       saving={saving}
-      saveDisabled={saving || !targetClassId || detailInvalid || amountInvalid}
+      saveDisabled={saving}
       isDirty={isDirty}
       discardUnsavedTitle={t("settings.unsavedChanges")}
       discardUnsavedDescription={t("enrollments.ops.discardDescription")}
@@ -95,16 +115,24 @@ export function BudgetAddModal({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (!saving && targetClassId && numAmount > 0) void handleSave();
+          if (!saving) void handleSave();
         }}
         className="space-y-4"
       >
-        <Field id="target-class" label={t("sessions.classes.fallbackName")} required>
+        <Field
+          id="target-class"
+          label={classLabel}
+          required
+          error={attempted && !targetClassId ? t("common.formPleaseFixErrors") : undefined}
+        >
           <FormSelect
             id="target-class"
             name="targetClassId"
             value={targetClassId}
-            onChange={onTargetClassIdChange}
+            onChange={(value) => {
+              onTargetClassIdChange(value);
+              setServerError(null);
+            }}
             options={classes.map((c) => ({ value: c.id, label: c.name }))}
             className="w-full"
           />
@@ -114,13 +142,16 @@ export function BudgetAddModal({
           id="budget-detail"
           label={t("sessions.budget.form.note")}
           required
-          error={detailInvalid ? t("common.formPleaseFixErrors") : undefined}
+          error={attempted && detailInvalid ? t("common.formPleaseFixErrors") : undefined}
         >
           <Input
             id="budget-detail"
             name="detail"
             value={detail}
-            onChange={(e) => onDetailChange(e.target.value)}
+            onChange={(e) => {
+              onDetailChange(e.target.value);
+              setServerError(null);
+            }}
             placeholder={t("sessions.budget.detailPlaceholder")}
           />
         </Field>
@@ -133,7 +164,7 @@ export function BudgetAddModal({
               : t("sessions.budget.form.amountPlain")
           }
           required
-          error={amountInvalid ? t("common.formPleaseFixErrors") : undefined}
+          error={attempted && amountInvalid ? t("common.formPleaseFixErrors") : undefined}
         >
           <Input
             id="budget-amount"
@@ -146,6 +177,7 @@ export function BudgetAddModal({
               const val = e.target.value;
               if (val === "" || /^\d*(\.\d{0,2})?$/.test(val)) {
                 onAmountChange(parseFloat(val) || 0);
+                setServerError(null);
               }
             }}
           />

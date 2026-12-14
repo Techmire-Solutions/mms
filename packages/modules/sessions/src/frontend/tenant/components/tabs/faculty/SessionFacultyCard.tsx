@@ -19,6 +19,7 @@ export function SessionFacultyCard({
   onDelete,
 }: SessionFacultyCardProps): React.JSX.Element {
   const { t } = useTranslation();
+  const displayName = item.facultyName || t("sessions.faculty.selectFaculty");
   return (
     <div className="flex items-center justify-between rounded-xl border border-border/70 bg-card p-3 shadow-xs transition-colors hover:border-border">
       <div className="flex items-center gap-3 min-w-0">
@@ -26,9 +27,7 @@ export function SessionFacultyCard({
           <UserCheck className="h-4 w-4" />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-foreground">
-            {item.facultyName || t("sessions.faculty.selectFaculty")}
-          </p>
+          <p className="truncate text-sm font-medium text-foreground">{displayName}</p>
 
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-foreground">
@@ -59,7 +58,7 @@ export function SessionFacultyCard({
             size="icon"
             className="h-8 w-8 touch-target-coarse text-muted-foreground hover:text-foreground"
             onClick={() => onEdit(item)}
-            aria-label={t("sessions.faculty.editAria")}
+            aria-label={`${t("sessions.faculty.editAria")} ${displayName}`}
           >
             <Edit2 className="h-3.5 w-3.5" />
           </Button>
@@ -68,7 +67,7 @@ export function SessionFacultyCard({
             size="icon"
             className="h-8 w-8 touch-target-coarse text-muted-foreground hover:text-destructive"
             onClick={() => onDelete(item.id)}
-            aria-label={t("sessions.faculty.deleteAria")}
+            aria-label={`${t("sessions.faculty.deleteAria")} ${displayName}`}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>

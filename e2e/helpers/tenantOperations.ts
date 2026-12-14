@@ -871,7 +871,7 @@ export async function createSessionAndClass(page: Page): Promise<void> {
       .first()
       .click();
     const classDialog = page.getByRole("dialog", {
-      name: /(Add class|New Class|Class:|^Class$)/i,
+      name: /(Add class|New .*Class|.*Class:|^Class$)/i,
     });
     await expect(classDialog).toBeVisible();
 

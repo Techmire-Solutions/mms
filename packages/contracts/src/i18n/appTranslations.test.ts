@@ -186,6 +186,8 @@ describe("Translation System Enhancements", () => {
       "sessions.settings.notifyOnStart",
       "sessions.settings.notifyOnStartHint",
       "sessions.settings.requireBudgetHint",
+      "sessions.classes.detail.newTitle",
+      "sessions.classes.detail.title",
     ] as const;
     const packs = [
       APP_TRANSLATIONS_EN,
@@ -207,6 +209,119 @@ describe("Translation System Enhancements", () => {
         "sessions.lifecycleOps.postponeFailed",
       ]) {
         expect((pack as Record<string, string>)[key]).not.toContain("{term}");
+      }
+    }
+  });
+
+  it("keeps class placeholders in registration copy across locales", () => {
+    const packs = [
+      APP_TRANSLATIONS_EN,
+      APP_TRANSLATIONS_EN_SESSIONS_MODULES,
+      APP_TRANSLATIONS_AR,
+      APP_TRANSLATIONS_UR,
+      APP_TRANSLATIONS_FA,
+    ];
+    for (const pack of packs) {
+      expect((pack as Record<string, string>)["sessions.registration.classesColumn"]).toContain(
+        "{classes}",
+      );
+      expect((pack as Record<string, string>)["sessions.registration.allClasses"]).toContain(
+        "{classes}",
+      );
+      expect((pack as Record<string, string>)["sessions.registration.classesHint"]).toContain(
+        "{class}",
+      );
+    }
+  });
+
+  it("keeps class placeholders in class copy across locales", () => {
+    const packs = [
+      APP_TRANSLATIONS_EN,
+      APP_TRANSLATIONS_EN_SESSIONS_MODULES,
+      APP_TRANSLATIONS_AR,
+      APP_TRANSLATIONS_UR,
+      APP_TRANSLATIONS_FA,
+    ];
+    for (const pack of packs) {
+      for (const key of [
+        "sessions.classes.ariaLabel",
+        "sessions.classes.emptyTitle",
+        "sessions.classes.count",
+      ]) {
+        expect((pack as Record<string, string>)[key]).toContain("{classes}");
+      }
+      for (const key of [
+        "sessions.classes.emptySubtitle",
+        "sessions.classes.confirmDeleteTitle",
+        "sessions.sections.classTeacher",
+        "sessions.staff.role.class_teacher",
+      ]) {
+        expect((pack as Record<string, string>)[key]).toContain("{class}");
+      }
+    }
+  });
+
+  it("keeps section placeholders in class-detail copy across locales", () => {
+    const packs = [
+      APP_TRANSLATIONS_EN,
+      APP_TRANSLATIONS_EN_SESSIONS_MODULES,
+      APP_TRANSLATIONS_AR,
+      APP_TRANSLATIONS_UR,
+      APP_TRANSLATIONS_FA,
+    ];
+    for (const pack of packs) {
+      const value = (pack as Record<string, string>)["sessions.sections.empty"];
+      expect(value).toContain("{sections}");
+      expect(value).toContain("{section}");
+      for (const key of [
+        "sessions.sections.ops.mergeTitle",
+        "sessions.sections.ops.splitTitle",
+        "sessions.sections.ops.closeTitle",
+        "sessions.sections.ops.closeOccupied",
+        "sessions.sections.ops.merged",
+        "sessions.sections.ops.mergeFailed",
+        "sessions.sections.ops.split",
+        "sessions.sections.ops.splitFailed",
+        "sessions.sections.ops.closed",
+        "sessions.sections.ops.closeFailed",
+        "sessions.staff.duplicate",
+      ]) {
+        expect((pack as Record<string, string>)[key]).toContain("{term}");
+      }
+      for (const key of [
+        "sessions.sections.ops.mergeHint",
+        "sessions.sections.ops.splitHint",
+        "sessions.sections.ops.closeHint",
+      ]) {
+        expect((pack as Record<string, string>)[key]).toContain("{section}");
+      }
+      expect((pack as Record<string, string>)["sessions.sections.ops.splitHint"]).toContain(
+        "{class}",
+      );
+    }
+  });
+
+  it("keeps rollover placeholders in session copy across locales", () => {
+    const packs = [
+      APP_TRANSLATIONS_EN,
+      APP_TRANSLATIONS_EN_SESSIONS_MODULES,
+      APP_TRANSLATIONS_AR,
+      APP_TRANSLATIONS_UR,
+      APP_TRANSLATIONS_FA,
+    ];
+    for (const pack of packs) {
+      expect((pack as Record<string, string>)["sessions.rollover.duplicateHint"]).toContain(
+        "{classes}",
+      );
+      expect((pack as Record<string, string>)["sessions.rollover.duplicateHint"]).toContain(
+        "{sections}",
+      );
+      for (const key of [
+        "sessions.rollover.promoteHint",
+        "sessions.rollover.classMap",
+        "sessions.rollover.problems",
+      ]) {
+        expect((pack as Record<string, string>)[key]).toContain("{class}");
       }
     }
   });

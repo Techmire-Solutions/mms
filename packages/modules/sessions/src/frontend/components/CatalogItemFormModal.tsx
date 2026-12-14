@@ -87,6 +87,7 @@ export function CatalogItemFormModal({
   const handleSave = async () => {
     if (!key) {
       setShowNameError(true);
+      requestAnimationFrame(() => document.getElementById("catalog-form-name")?.focus());
       return;
     }
     if (duplicate) return;

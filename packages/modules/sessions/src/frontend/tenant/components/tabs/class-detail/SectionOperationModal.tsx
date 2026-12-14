@@ -22,6 +22,8 @@ import { Input } from "@mms/ui";
 import { Textarea } from "@mms/ui";
 import { FORM_INPUT } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useAcademicTerms } from "../../../host/useAcademicTerms";
+import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { useWorkspaceToday } from "../../../host/useWorkspaceToday";
 import { useEnrollmentsCollection } from "../../../host/enrollmentsCollection";
 import { useDirtySnapshot } from "@mms/fe-core/forms/useDirtySnapshot";
@@ -75,6 +77,9 @@ export interface SectionOperationModalProps {
 export function SectionOperationModal(props: SectionOperationModalProps): React.JSX.Element {
   const { kind, classId, section, siblings, isPending, onDismiss } = props;
   const { t } = useTranslation();
+  const terms = useAcademicTerms();
+  const sectionTerm = terms.section?.singular || t("sessions.sections.name");
+  const classTerm = terms.class?.singular || t("sessions.classes.fallbackName");
   const today = useWorkspaceToday();
   const config = KINDS[kind ?? "merge"];
   const roster = useEnrollmentsCollection({ enabled: kind === "split", classId }).filter(
@@ -117,6 +122,15 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
   const submit = async () => {
     setAttempted(true);
     setServerError(null);
+    const firstInvalid =
+      kind === "merge" && !targetId
+        ? `${classId}-merge-target`
+        : kind === "split" && !name.trim()
+          ? `${classId}-split-name`
+          : !reasonValid
+            ? `${classId}-section-op-reason`
+            : null;
+    if (firstInvalid) scrollAndFocusFirstError([firstInvalid]);
     const common = { effectiveOn: day, reason: reason.trim() };
     try {
       const saved =
@@ -167,7 +181,7 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
     <FormModal
       open={kind !== null}
       onClose={onDismiss}
-      title={t(config.title, { section: section.name })}
+      title={t(config.title, { section: section.name, term: sectionTerm })}
       icon={config.icon}
       size="md"
       cancelLabel={t("common.cancel")}
@@ -187,8 +201,11 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
           density="compact"
           description={
             kind === "close" && occupied
-              ? t("sessions.sections.ops.closeOccupied", { count: section.enrolled ?? 0 })
-              : t(config.callout)
+              ? t("sessions.sections.ops.closeOccupied", {
+                  count: section.enrolled ?? 0,
+                  term: sectionTerm,
+                })
+              : t(config.callout, { section: sectionTerm, class: classTerm })
           }
         />
         {kind === "merge" ? (

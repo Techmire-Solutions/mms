@@ -14,19 +14,21 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
     error,
     onSave,
     saveLabel,
+    saveDisabled,
     children,
   }: {
     title: React.ReactNode;
     error?: string;
     onSave?: () => void;
     saveLabel?: string;
+    saveDisabled?: boolean;
     children: React.ReactNode;
   }) => (
     <div>
       <h2>{title}</h2>
       {error ? <div role="alert">{error}</div> : null}
       {children}
-      <button data-testid="catalog-save" type="button" onClick={onSave}>
+      <button data-testid="catalog-save" type="button" disabled={saveDisabled} onClick={onSave}>
         {saveLabel}
       </button>
     </div>
@@ -48,6 +50,71 @@ describe("CatalogItemFormModal", () => {
       root.unmount();
     });
     container.remove();
+  });
+
+  it("flags a duplicate name and disables save", async () => {
+    await act(async () => {
+      root.render(
+        <CatalogItemFormModal
+          open
+          kind="categories"
+          entry={null}
+          existing={
+            [
+              {
+                id: "cat-2",
+                name: "Academic Year",
+                code: null,
+                shortName: null,
+                status: "active",
+                deletedAt: null,
+              },
+            ] as never
+          }
+          isPending={false}
+          onClose={vi.fn()}
+          onSave={vi.fn().mockResolvedValue(true)}
+        />,
+      );
+    });
+    const input = container.querySelector("#catalog-form-name") as HTMLInputElement;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+        input,
+        "Academic Year",
+      );
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    const save = container.querySelector("[data-testid='catalog-save']") as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    expect(container.textContent).toContain("academicCatalog.duplicateName");
+  });
+
+  it("disables save for an unchanged edit", async () => {
+    const entry = {
+      id: "cat-1",
+      name: "Academic Year",
+      code: null,
+      shortName: null,
+      status: "active",
+      deletedAt: null,
+    };
+    await act(async () => {
+      root.render(
+        <CatalogItemFormModal
+          open
+          kind="categories"
+          entry={entry as never}
+          existing={[entry] as never}
+          isPending={false}
+          onClose={vi.fn()}
+          onSave={vi.fn().mockResolvedValue(true)}
+        />,
+      );
+    });
+    const save = container.querySelector("[data-testid='catalog-save']") as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
   });
 
   it("submits an empty name to show the required error instead of disabling Save", async () => {

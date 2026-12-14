@@ -13,6 +13,7 @@ import { ErrorState } from "@mms/fe-core/components/ErrorState";
 import { StatusBadge, type StatusBadgeConfigItem } from "@mms/fe-core/components/StatusBadge";
 import { SEMANTIC_BADGE } from "@mms/fe-core/ui/semanticTone";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useAcademicTerms } from "../../host/useAcademicTerms";
 import {
   registrationLinkUrl,
   useRegistrationLinkActions,
@@ -31,6 +32,7 @@ export function RegistrationLinksTab({
   canWrite,
 }: RegistrationLinksTabProps): React.JSX.Element {
   const { t } = useTranslation();
+  const terms = useAcademicTerms();
   const query = useRegistrationLinks(session.id);
   const actions = useRegistrationLinkActions(session.id);
   const [editing, setEditing] = useState<RegistrationLink | null>(null);
@@ -60,11 +62,11 @@ export function RegistrationLinksTab({
     },
     {
       id: "classes",
-      label: t("sessions.registration.classesColumn"),
+      label: t("sessions.registration.classesColumn", { classes: terms.class.plural }),
       width: 200,
       render: (row: any) =>
         row.classIds.length === 0
-          ? t("sessions.registration.allClasses")
+          ? t("sessions.registration.allClasses", { classes: terms.class.plural })
           : row.classIds.map((id: any) => classNames.get(id) ?? id).join(", "),
     },
     {
@@ -157,6 +159,19 @@ export function RegistrationLinksTab({
             title={t("sessions.registration.empty")}
             compact
             variant="dashed"
+            action={
+              canWrite ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={() => openEditor(null)}
+                >
+                  <Plus className="size-4" aria-hidden />
+                  {t("sessions.registration.add")}
+                </Button>
+              ) : null
+            }
           />
         }
       />
@@ -175,7 +190,11 @@ export function RegistrationLinksTab({
         open={Boolean(toDelete)}
         onOpenChange={(open) => !open && setToDelete(null)}
         title={t("sessions.registration.deleteTitle")}
-        description={t("sessions.registration.deleteConfirm")}
+        description={
+          toDelete
+            ? `${toDelete.title || session.name} — ${t("sessions.registration.deleteConfirm")}`
+            : ""
+        }
         confirmLabel={t("common.delete")}
         cancelLabel={t("common.cancel")}
         destructive

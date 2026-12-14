@@ -10,6 +10,7 @@ import { Field, FormSelect } from "@mms/fe-core/components/FormPrimitives";
 import { Alert } from "@mms/ui";
 import { Button } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useAcademicTerms } from "../host/useAcademicTerms";
 import type { SessionRolloverForm } from "../hooks/useSessionRolloverForm";
 
 const GRADUATE = "__graduate__";
@@ -34,6 +35,8 @@ export function SessionRolloverPromotionFields({
   onPreview: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const terms = useAcademicTerms();
+  const classTerm = terms.class?.singular || t("sessions.classes.fallbackName");
   const classNameOf = (id: string | null) =>
     session.classes.find((cls) => cls.id === id)?.name ?? t("sessions.rollover.graduate");
   const problemLabel = (code: string) => {
@@ -45,7 +48,9 @@ export function SessionRolloverPromotionFields({
   return (
     <div className="space-y-4">
       <fieldset className="space-y-3">
-        <legend className="text-sm font-semibold">{t("sessions.rollover.classMap")}</legend>
+        <legend className="text-sm font-semibold">
+          {t("sessions.rollover.classMap", { class: classTerm })}
+        </legend>
         {form.classMap.map((row: any) => (
           <Field
             key={row.sourceClassId}
@@ -88,7 +93,7 @@ export function SessionRolloverPromotionFields({
           {flagged > 0 ? (
             <Alert
               density="compact"
-              description={t("sessions.rollover.problems", { count: flagged })}
+              description={t("sessions.rollover.problems", { count: flagged, class: classTerm })}
             />
           ) : null}
           <ul className="divide-y divide-border rounded-md border border-border">

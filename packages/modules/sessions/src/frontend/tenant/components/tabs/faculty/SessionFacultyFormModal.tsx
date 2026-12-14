@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useDirtySnapshot } from "@mms/fe-core/forms/useDirtySnapshot";
 import { UserCheck } from "lucide-react";
 import { FormModal } from "@mms/fe-core/components/FormModal";
@@ -6,6 +6,7 @@ import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { Field } from "@mms/ui/app/FormField";
 import { Input } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { formatFacultyDisplayName, type FacultyMember } from "@mms/contracts";
 import type { SessionFaculty } from "../../../lib/sessionsData";
 import { COMMON_FACULTY_ROLES } from "./facultyManagementShared";
@@ -46,6 +47,24 @@ export function SessionFacultyFormModal({
   onSave,
 }: SessionFacultyFormModalProps): React.JSX.Element {
   const { t } = useTranslation();
+  const [attempted, setAttempted] = useState(false);
+  const openKey = `${open}|${editingFaculty?.id ?? "new"}`;
+  const [prevOpenKey, setPrevOpenKey] = useState(openKey);
+  if (prevOpenKey !== openKey) {
+    setPrevOpenKey(openKey);
+    if (open) setAttempted(false);
+  }
+  const facultyInvalid = !facultyId;
+  const customRoleInvalid = role === "Custom" && !customRole.trim();
+  const handleSave = async (): Promise<void> => {
+    if (editingFaculty && !isDirty) return;
+    setAttempted(true);
+    if (facultyInvalid || customRoleInvalid) {
+      scrollAndFocusFirstError([facultyInvalid ? "faculty-member" : "faculty-custom-role"]);
+      return;
+    }
+    await onSave();
+  };
   const { isDirty } = useDirtySnapshot(
     { facultyId, role, customRole, status },
     `${open}|${editingFaculty?.id ?? "new"}`,
@@ -59,9 +78,9 @@ export function SessionFacultyFormModal({
       icon={UserCheck}
       cancelLabel={t("common.cancel")}
       saveLabel={t("common.save")}
-      onSave={onSave}
+      onSave={handleSave}
       saving={saving}
-      saveDisabled={saving || !facultyId || (role === "Custom" && !customRole.trim())}
+      saveDisabled={saving || (Boolean(editingFaculty) && !isDirty)}
       isDirty={isDirty}
       discardUnsavedTitle={t("settings.unsavedChanges")}
       discardUnsavedDescription={t("enrollments.ops.discardDescription")}
@@ -75,13 +94,16 @@ export function SessionFacultyFormModal({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (!saving && facultyId && !(role === "Custom" && !customRole.trim())) {
-            void onSave();
-          }
+          if (!saving) void handleSave();
         }}
         className="space-y-4"
       >
-        <Field id="faculty-member" label={t("sessions.faculty.selectFaculty")}>
+        <Field
+          id="faculty-member"
+          label={t("sessions.faculty.selectFaculty")}
+          required
+          error={attempted && facultyInvalid ? t("common.formPleaseFixErrors") : undefined}
+        >
           <FormSelect
             id="faculty-member"
             name="facultyId"
@@ -114,7 +136,12 @@ export function SessionFacultyFormModal({
         </Field>
 
         {role === "Custom" && (
-          <Field id="faculty-custom-role" label={t("sessions.faculty.customRoleName")}>
+          <Field
+            id="faculty-custom-role"
+            label={t("sessions.faculty.customRoleName")}
+            required
+            error={attempted && customRoleInvalid ? t("common.formPleaseFixErrors") : undefined}
+          >
             <Input
               id="faculty-custom-role"
               name="customRole"

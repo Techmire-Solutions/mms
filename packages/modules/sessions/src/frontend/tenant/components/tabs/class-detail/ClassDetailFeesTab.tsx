@@ -51,7 +51,9 @@ export function ClassDetailFeesTab({
             key={fee.id}
             id={fee.id}
             index={index}
-            removeLabel={t("sessions.classes.detail.removeItem")}
+            removeLabel={`${t("sessions.classes.detail.removeItem")} ${
+              fee.feeType || t("sessions.classes.detail.fees.typePlaceholder")
+            }`}
             onRemove={() => onRemoveFee(fee.id)}
           >
             <div className="flex flex-wrap items-center gap-2">
@@ -127,7 +129,9 @@ export function ClassDetailFeesTab({
                 />
               </FormCardTypeSelect>
             }
-            removeLabel={t("sessions.classes.detail.removeItem")}
+            removeLabel={`${t("sessions.classes.detail.removeItem")} ${
+              discount.discountType || t("sessions.classes.detail.discounts.namePlaceholder")
+            }`}
             onRemove={() => onRemoveDiscount(discount.id)}
           >
             <div className="flex flex-wrap items-center gap-2">

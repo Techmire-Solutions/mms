@@ -16,6 +16,7 @@ import { AcademicCatalogSelect } from "../../../components/AcademicCatalogSelect
 import { notify } from "@mms/fe-core/notify";
 import { Alert } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useAcademicTerms } from "../../host/useAcademicTerms";
 import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { useWorkspaceToday } from "../../host/useWorkspaceToday";
 import { useSectionStaff, useSectionStaffMutations } from "../../hooks/useSectionStaff";
@@ -32,6 +33,14 @@ export function SectionStaffPanel({
   allFaculty,
 }: SectionStaffPanelProps): React.JSX.Element {
   const { t } = useTranslation();
+  const terms = useAcademicTerms();
+  const sectionTerm = terms.section?.singular || t("sessions.sections.name");
+  const roleLabel = (value: string) =>
+    value === "class_teacher"
+      ? t("sessions.staff.role.class_teacher", {
+          class: terms.class?.singular || t("sessions.classes.fallbackName"),
+        })
+      : t(`sessions.staff.role.${value as Exclude<SectionStaffRole, "class_teacher">}`);
   const today = useWorkspaceToday();
   const staff = useSectionStaff(sectionId);
   const { assign, end } = useSectionStaffMutations(sectionId);
@@ -77,7 +86,7 @@ export function SectionStaffPanel({
         (role !== "subject_teacher" || row.subjectId === (subjectId || null)),
     );
     if (duplicate) {
-      setFormError(t("sessions.staff.duplicate"));
+      setFormError(t("sessions.staff.duplicate", { term: sectionTerm }));
       return;
     }
     try {
@@ -140,7 +149,7 @@ export function SectionStaffPanel({
             }}
             options={SECTION_STAFF_ROLES.map((value) => ({
               value,
-              label: t(`sessions.staff.role.${value}`),
+              label: roleLabel(value),
             }))}
           />
         </Field>
@@ -216,6 +225,7 @@ export function SectionStaffPanel({
           current.map((row: any) => (
             <SectionAssignmentRow
               key={row.id}
+              roleLabel={roleLabel}
               assignment={row}
               pending={end.isPending}
               onEnd={(endOn) => void endAssignment(row.id, endOn)}
@@ -229,7 +239,7 @@ export function SectionStaffPanel({
             {t("sessions.staff.history")}
           </h3>
           {history.map((row: any) => (
-            <SectionAssignmentRow key={row.id} assignment={row} />
+            <SectionAssignmentRow key={row.id} assignment={row} roleLabel={roleLabel} />
           ))}
         </section>
       ) : null}

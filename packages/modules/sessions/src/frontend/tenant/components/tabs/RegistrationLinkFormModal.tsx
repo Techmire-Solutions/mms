@@ -224,7 +224,9 @@ export function RegistrationLinkFormModal({
           <legend className="text-sm font-semibold">
             {t("sessions.registration.classes", { classes: terms.class.plural })}
           </legend>
-          <p className="text-xs text-muted-foreground">{t("sessions.registration.classesHint")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t("sessions.registration.classesHint", { class: terms.class.singular })}
+          </p>
           <div className="grid gap-2 sm:grid-cols-2">
             {session.classes.map((cls) => (
               <FormCheckboxCard

@@ -97,6 +97,27 @@ describe("ClassDetailSectionsTab", () => {
     expect(next[2]).toMatchObject({ classId: "cls-1", capacity: 30, status: "active" });
   });
 
+  it("confirms removing a saved section before changing the draft", async () => {
+    await render(["s-a", "s-b"]);
+    const removeButtons = Array.from(document.querySelectorAll("button")).filter((button) =>
+      button.getAttribute("aria-label")?.startsWith("sessions.classes.detail.removeItem"),
+    );
+    expect(removeButtons).toHaveLength(1);
+    expect(removeButtons[0]?.getAttribute("aria-label")).toContain("B");
+
+    await act(async () => removeButtons[0]?.click());
+    expect(document.body.textContent).toContain("sessions.sections.removeTitle");
+    expect(onChange).not.toHaveBeenCalled();
+
+    const confirm = Array.from(document.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("sessions.sections.removeAction"),
+    );
+    await act(async () => confirm?.click());
+
+    const next = onChange.mock.calls[0]?.[0] as SessionClassSection[];
+    expect(next.map((section) => section.id)).toEqual(["s-a"]);
+  });
+
   it("given an unsaved section, should disable its staff button and show the current class teacher of saved ones", async () => {
     // Arrange / Act
     await render(["s-a"]);
