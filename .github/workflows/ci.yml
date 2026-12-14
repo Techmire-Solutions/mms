@@ -116,10 +116,6 @@ jobs:
               - '.github/**'
             full_tests:
               - 'packages/contracts/**'
-              - 'apps/api/**'
-              - 'apps/tenant-web/**'
-              - 'apps/platform-web/**'
-              - 'packages/modules/**'
               - 'packages/db/**'
               - 'packages/ui/**'
               - 'packages/be-core/**'
@@ -133,6 +129,7 @@ jobs:
               - '**/tsconfig*.json'
               - '**/vitest*.config.*'
               - 'apps/tenant-web/src/test/**'
+              - 'apps/platform-web/src/test/**'
               - '.github/**'
 
       - name: Decide test scope
@@ -637,6 +634,7 @@ jobs:
           build-shared: "true"
 
       - name: Run UI & Fe-Core Package Tests
+        if: needs.changes.outputs.test_scope == 'full'
         run: pnpm --filter @mms/ui test && pnpm --filter @mms/fe-core test
 
       # Changed-scope PRs skip the sharded coverage gate entirely, so a PR could
@@ -783,11 +781,13 @@ jobs:
           build-shared: "true"
 
       - name: Run Be-Core Kernel Tests
+        if: matrix.shardIndex == 1 && needs.changes.outputs.test_scope == 'full'
         run: pnpm --filter @mms/be-core test
 
       # Data-layer guarantees (fail-closed tenant scope, audited bypass, migration runner).
       # No database is needed; real-Postgres suites run in test-backend-db / test-backend-rls.
       - name: Run Data Layer Tests
+        if: matrix.shardIndex == 1 && needs.changes.outputs.test_scope == 'full'
         run: pnpm --filter @mms/db test
 
       # Any packages/contracts change forces full scope, so changed scope skips it.
@@ -859,22 +859,48 @@ jobs:
     # module change cannot merge with its own tests skipped.
     if: ${{ needs.changes.outputs.backend_unit == 'true' || github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
-    # 21 module suites at --concurrency=2 take ~15 min on a hosted runner (each
-    # runs backend + frontend Vitest); a 15-minute cap cancelled the last suite.
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: ${{ fromJSON(needs.changes.outputs.test_scope == 'full' && '[1, 2, 3, 4]' || '[1]') }}
+        shardTotal: ${{ fromJSON(needs.changes.outputs.test_scope == 'full' && '[4]' || '[1]') }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ needs.changes.outputs.test_scope == 'changed' && 2 || 1 }}
 
       - name: Setup Environment
         uses: ./.github/actions/setup-mms
         with:
           build-shared: "true"
 
-      - name: Run Module Unit Tests
-        run: pnpm turbo run test --concurrency=2 --filter="./packages/modules/*"
+      - name: Run Module Unit Tests (changed scope)
+        if: needs.changes.outputs.test_scope == 'changed'
+        run: TURBO_SCM_BASE=HEAD^1 pnpm turbo run test --concurrency=2 --filter="./packages/modules/*" --affected
+
+      - name: Run Module Unit Tests (sharded full scope)
+        if: needs.changes.outputs.test_scope == 'full'
+        env:
+          SHARD_INDEX: ${{ matrix.shardIndex }}
+          SHARD_TOTAL: ${{ matrix.shardTotal }}
+        run: |
+          FILTERS="$(node -e '
+            const fs = require("node:fs");
+            const idx = Number(process.env.SHARD_INDEX) - 1;
+            const total = Number(process.env.SHARD_TOTAL);
+            const mods = fs.readdirSync("packages/modules", { withFileTypes: true })
+              .filter((d) => d.isDirectory() && fs.existsSync("packages/modules/" + d.name + "/package.json"))
+              .map((d) => d.name)
+              .sort();
+            process.stdout.write(mods.filter((_, i) => i % total === idx).map((m) => "--filter=@mms/mod-" + m).join(" "));
+          ')"
+          if [ -n "$FILTERS" ]; then
+            read -r -a FILTER_ARGS <<< "$FILTERS"
+            pnpm turbo run test --concurrency=2 "${FILTER_ARGS[@]}"
+          fi
 
   test-backend-coverage:
     name: Backend Coverage Gate
@@ -925,6 +951,10 @@ jobs:
       (needs.changes.outputs.backend_db == 'true' || github.event_name != 'pull_request')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [core-concurrency, domains-a, domains-b]
     services:
       postgres:
         image: postgres:16-alpine
@@ -965,51 +995,66 @@ jobs:
       # Real-Postgres suite for the accounting module (parallel-file deadlocks and
       # the restore-attribution clock race were fixed; keep it serialized here).
       - name: Run Accounting Module DB Tests (with coverage)
+        if: matrix.shard == 'domains-a'
         run: pnpm --filter @mms/mod-accounting run test:db:coverage:finance
 
       - name: Run Backend DB Integration Tests (with Sessions coverage)
+        if: matrix.shard == 'core-concurrency'
         run: pnpm --filter mms-api run test:db:coverage
 
       - name: Sessions integration coverage ratchet
+        if: matrix.shard == 'core-concurrency'
         run: node scripts/ci/check-session-coverage.mjs --coverage apps/api/coverage-sessions-db
 
       - name: Enrollments DB coverage
+        if: matrix.shard == 'domains-b'
         run: pnpm --filter mms-api run test:db:coverage:enrollments
 
       - name: Enrollments integration coverage ratchet
+        if: matrix.shard == 'domains-b'
         run: node scripts/ci/check-enrollment-coverage.mjs --coverage apps/api/coverage-enrollments-db
 
       - name: Attendance DB coverage
+        if: matrix.shard == 'domains-b'
         run: pnpm --filter mms-api run test:db:coverage:attendance
 
       - name: Attendance integration coverage ratchet
+        if: matrix.shard == 'domains-b'
         run: node scripts/ci/check-attendance-coverage.mjs --coverage apps/api/coverage-attendance-db
 
       - name: Examinations DB coverage
+        if: matrix.shard == 'domains-b'
         run: pnpm --filter mms-api run test:db:coverage:examinations
 
       - name: Examinations integration coverage ratchet
+        if: matrix.shard == 'domains-b'
         run: node scripts/ci/check-examinations-coverage.mjs --coverage apps/api/coverage-examinations-db
 
       - name: DB test hygiene and manifest (enrollments + attendance)
+        if: matrix.shard == 'core-concurrency'
         run: |
           node scripts/ci/check-db-test-hygiene.mjs
           node scripts/ci/check-db-test-manifest.mjs
 
       - name: Repeat concurrency suites (enrollments, attendance, finance)
+        if: matrix.shard == 'core-concurrency'
         run: pnpm --filter mms-api run test:db:concurrency
 
       - name: Finance/accounting DB coverage
+        if: matrix.shard == 'domains-a'
         run: pnpm --filter mms-api run test:db:coverage:finance
 
       - name: Finance/accounting coverage ratchet
+        if: matrix.shard == 'domains-a'
         run: node scripts/ci/check-finance-coverage.mjs --coverage apps/api/coverage-finance-db --coverage packages/modules/accounting/coverage-finance-db
 
       # Accounting-only floor: the finance slice can mask an accounting regression.
       - name: Accounting coverage
+        if: matrix.shard == 'domains-a'
         run: pnpm run check:accounting-coverage
 
       - name: Shuffle enrollment DB files before execution
+        if: matrix.shard == 'core-concurrency'
         run: >
           pnpm --filter mms-api exec vitest run --config vitest.db.config.ts
           src/__tests__/db-integration/enrollment

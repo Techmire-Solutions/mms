@@ -3,6 +3,7 @@
 #
 # Usage: bash scripts/ci/local-ci.sh [--fast] [--full] [--with-db] [--with-e2e]
 #                                    [--with-lighthouse] [--allow-node-mismatch] [--offline]
+#                                    [--skip-if-stamped]
 #
 #   (default, parity)  Full-scope mirrors CI: frozen install, shared build, every gate,
 #                      full typecheck/lint, full unit suites WITH coverage, production
@@ -31,6 +32,7 @@ WITH_E2E=0
 WITH_LIGHTHOUSE=0
 ALLOW_NODE_MISMATCH=0
 OFFLINE=0
+SKIP_IF_STAMPED=0
 for arg in "$@"; do
   case "$arg" in
     --fast) FAST=1 ;;
@@ -40,6 +42,8 @@ for arg in "$@"; do
     --with-lighthouse) WITH_LIGHTHOUSE=1 ;;
     --allow-node-mismatch) ALLOW_NODE_MISMATCH=1 ;;
     --offline) OFFLINE=1 ;;
+    --skip-if-stamped) SKIP_IF_STAMPED=1 ;;
+    --) ;;
     -h|--help)
       sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
@@ -107,10 +111,33 @@ echo "MMS local CI (parity=$PARITY)"
 echo "=================================================="
 
 BASE="$(resolve_base)"
-CHANGED_TEXT="$( (git diff --name-only "$BASE"...HEAD 2>/dev/null || true; git diff --cached --name-only 2>/dev/null || true; git diff --name-only "$BASE" 2>/dev/null || true; git diff --name-only 2>/dev/null || true) | sed '/^$/d' | sort -u )"
+CHANGED_TEXT="$( (git diff --name-only "$BASE"...HEAD 2>/dev/null || true; git diff --cached --name-only 2>/dev/null || true; git diff --name-only "$BASE" 2>/dev/null || true; git diff --name-only 2>/dev/null || true; git ls-files --others --exclude-standard 2>/dev/null || true) | sed '/^$/d' | sort -u )"
 CHANGED_COUNT=0
 [[ -n "$CHANGED_TEXT" ]] && CHANGED_COUNT="$(printf '%s\n' "$CHANGED_TEXT" | grep -c . || true)"
 echo "Diff base: $BASE ($CHANGED_COUNT paths)"
+
+# ── Scope from the workflow (single source of truth) ────────────────────────
+EVENT="${MMS_CI_EVENT:-pull_request}"
+PLAN_LINE="$(printf '%s\n' "$CHANGED_TEXT" | node scripts/ci/ci-plan.mjs --event "$EVENT" --format lines)"
+read -r CI_SCOPE NEED_FE NEED_BE_UNIT NEED_BE_DB NEED_E2E <<< "$PLAN_LINE"
+if [[ "$FULL" -eq 1 ]]; then
+  CI_SCOPE=full
+  NEED_FE=1
+  NEED_BE_UNIT=1
+  NEED_BE_DB=1
+  NEED_E2E=1
+fi
+STAMP_FILE="$(git rev-parse --git-path ci-local.stamp)"
+STAMP_BUCKETS="${NEED_FE},${NEED_BE_UNIT},${NEED_BE_DB},${NEED_E2E}"
+if [[ "$SKIP_IF_STAMPED" -eq 1 && "$PARITY" -eq 1 ]]; then
+  if printf '%s\n' "$CHANGED_TEXT" | node scripts/ci/local-ci-stamp.mjs check \
+    --stamp "$STAMP_FILE" --root "$ROOT" --base "$BASE" --scope "$CI_SCOPE" --buckets "$STAMP_BUCKETS" \
+    --parity "$PARITY" --with-db "$WITH_DB" --with-e2e "$WITH_E2E" --with-lh "$WITH_LIGHTHOUSE" \
+    --need-audit "$((1 - OFFLINE))"; then
+    echo "✅ Local CI stamp matched current tree — skipping duplicate run."
+    exit 0
+  fi
+fi
 
 # ── Environment preflight ────────────────────────────────────────────────────
 EXPECTED_NODE="$(tr -d '[:space:]' < .nvmrc)"
@@ -134,27 +161,24 @@ if [[ "$NODE_MAJOR" != "$EXPECTED_NODE" ]]; then
   note_skip "node-mismatch(v${NODE_MAJOR}!=${EXPECTED_NODE})"
 fi
 
-if [[ "$PARITY" -eq 1 ]]; then
-  # CI installs with --frozen-lockfile; a stale lockfile must fail here, not on GitHub.
-  run_required "install-frozen-lockfile" pnpm install --frozen-lockfile --prefer-offline
+DEPS_CHANGED=0
+if [[ ! -f node_modules/.modules.yaml ]] || paths_match 'package.json' '**/package.json' 'pnpm-lock.yaml' 'pnpm-workspace.yaml' '.nvmrc' <<< "$CHANGED_TEXT"; then
+  DEPS_CHANGED=1
 fi
 
-# ── Scope from the workflow (single source of truth) ────────────────────────
-EVENT="${MMS_CI_EVENT:-pull_request}"
-PLAN_LINE="$(printf '%s\n' "$CHANGED_TEXT" | node scripts/ci/ci-plan.mjs --event "$EVENT" --format lines)"
-read -r CI_SCOPE NEED_FE NEED_BE_UNIT NEED_BE_DB NEED_E2E <<< "$PLAN_LINE"
-if [[ "$FULL" -eq 1 ]]; then
-  CI_SCOPE=full
-  NEED_FE=1
-  NEED_BE_UNIT=1
-  NEED_BE_DB=1
-  NEED_E2E=1
+if [[ "$PARITY" -eq 1 ]]; then
+  if [[ "$DEPS_CHANGED" -eq 1 ]]; then
+    # CI installs with --frozen-lockfile; a stale lockfile must fail here, not on GitHub.
+    run_required "install-frozen-lockfile" pnpm install --frozen-lockfile --prefer-offline
+  else
+    note_skip "install-frozen-lockfile(deps-unchanged)"
+  fi
 fi
+
 echo "Scope: ${CI_SCOPE} (CI test_scope) · buckets frontend=${NEED_FE} backend_unit=${NEED_BE_UNIT} backend_db=${NEED_BE_DB} e2e=${NEED_E2E}"
 
-# pre-pr-review.sh narrows typecheck/lint when MMS_CI_SCOPE=affected. Parity always
-# mirrors CI's typecheck-lint job, which is full regardless of the test scope.
-if [[ "$PARITY" -eq 1 ]]; then
+# Match CI_SCOPE when running parity so leaf app/module PRs do not pay full-repo scans locally.
+if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
   MMS_CI_SCOPE=full
 else
   MMS_CI_SCOPE=affected
@@ -165,6 +189,8 @@ export MMS_CI_SCOPE MMS_CI_BASE="$BASE" MMS_CI_CHANGED="$CHANGED_TEXT"
 if [[ "$PARITY" -eq 1 ]]; then
   if [[ "$OFFLINE" -eq 1 ]]; then
     note_skip "dependency-audit(offline)"
+  elif [[ "$DEPS_CHANGED" -eq 0 ]]; then
+    note_skip "dependency-audit(deps-unchanged)"
   else
     echo ""
     echo "Phase 0: dependency audit (high/critical)"
@@ -227,11 +253,12 @@ run_required "package-boundaries" pnpm run check:package-boundaries
 run_required "routes-inventory" pnpm run check:routes-inventory
 run_required "module-exports" pnpm run check:module-exports
 if [[ "$NEED_FE" -eq 1 || "$NEED_BE_UNIT" -eq 1 ]]; then
-  for mod_dir in packages/modules/*/; do
-    [[ -f "${mod_dir}package.json" ]] || continue
-    mod_slice="$(basename "$mod_dir")"
-    run_required "mod-${mod_slice}-test" pnpm --filter "@mms/mod-${mod_slice}" test
-  done
+  if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
+    run_required "modules-test" pnpm exec turbo run test --concurrency=4 --filter="./packages/modules/*"
+  else
+    run_required "modules-test" env TURBO_SCM_BASE="$BASE" \
+      pnpm exec turbo run test --concurrency=4 --filter="./packages/modules/*" --affected
+  fi
 fi
 
 # Usage: run_vitest <pnpm filter> <full-run trigger globs...>  (fast mode only)
@@ -270,8 +297,7 @@ fi
 
 if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
   if [[ "$NEED_FE" -eq 1 ]]; then
-    run_required "ui-test" pnpm --filter @mms/ui test
-    run_required "fe-core-test" pnpm --filter @mms/fe-core test
+    run_required "ui-fe-core-test" pnpm exec turbo run test --filter=@mms/ui --filter=@mms/fe-core
     # CI: test-frontend-coverage (thresholds from each app's vitest.config.ts).
     run_required "tenant-web-coverage" pnpm --filter mms-tenant-web exec vitest run --coverage
     run_required "platform-web-coverage" pnpm --filter mms-platform-web exec vitest run --coverage
@@ -279,8 +305,7 @@ if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
     note_skip "frontend-tests(bucket-unchanged)"
   fi
   if [[ "$NEED_BE_UNIT" -eq 1 ]]; then
-    run_required "db-test" pnpm --filter @mms/db test
-    run_required "be-core-test" pnpm --filter @mms/be-core test
+    run_required "db-be-core-test" pnpm exec turbo run test --filter=@mms/db --filter=@mms/be-core
     run_required "contracts-coverage" pnpm --filter @mms/contracts run test:coverage
     # CI: test-backend-coverage (thresholds from apps/api/vitest.config.ts).
     run_required "api-coverage" pnpm --filter mms-api exec vitest run --coverage
@@ -289,16 +314,22 @@ if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
   fi
 elif [[ "$PARITY" -eq 1 ]]; then
   if [[ "$NEED_FE" -eq 1 ]]; then
-    run_required "ui-test" pnpm --filter @mms/ui test
-    run_required "fe-core-test" pnpm --filter @mms/fe-core test
-    run_changed_coverage tenant-web mms-tenant-web 60
-    run_changed_coverage platform-web mms-platform-web 60
+    note_skip "ui+fe-core(full_tests-unchanged)"
+    if paths_match 'apps/tenant-web/**' 'packages/modules/**' <<< "$CHANGED_TEXT"; then
+      run_changed_coverage tenant-web mms-tenant-web 60
+    else
+      note_skip "tenant-web-changed-coverage(app-unchanged)"
+    fi
+    if paths_match 'apps/platform-web/**' 'packages/modules/**' <<< "$CHANGED_TEXT"; then
+      run_changed_coverage platform-web mms-platform-web 60
+    else
+      note_skip "platform-web-changed-coverage(app-unchanged)"
+    fi
   else
     note_skip "frontend-tests(bucket-unchanged)"
   fi
   if [[ "$NEED_BE_UNIT" -eq 1 ]]; then
-    run_required "db-test" pnpm --filter @mms/db test
-    run_required "be-core-test" pnpm --filter @mms/be-core test
+    note_skip "db+be-core(full_tests-unchanged)"
     rm -rf apps/api/coverage-changed
     run_required "api-changed-coverage" \
       pnpm --filter mms-api exec vitest run \
@@ -478,6 +509,12 @@ echo "  skipped: ${SKIPPED:-none}"
 echo "=================================================="
 if [[ "$PARITY" -eq 0 ]]; then
   echo "⚠ --fast skipped coverage, build and dependency audit — run 'pnpm ci:local' before pushing."
+fi
+if [[ "$PARITY" -eq 1 ]]; then
+  printf '%s\n' "$CHANGED_TEXT" | node scripts/ci/local-ci-stamp.mjs write \
+    --stamp "$STAMP_FILE" --root "$ROOT" --base "$BASE" --scope "$CI_SCOPE" --buckets "$STAMP_BUCKETS" \
+    --parity "$PARITY" --with-db "$WITH_DB" --with-e2e "$WITH_E2E" --with-lh "$WITH_LIGHTHOUSE" \
+    --audited "$((1 - OFFLINE))"
 fi
 echo "Local CI passed."
 exit 0

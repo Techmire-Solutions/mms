@@ -7,12 +7,7 @@
 #   Use `pnpm ci:fast` for the affected-only iteration path (not a pre-push substitute).
 set -euo pipefail
 
-if [[ "${SKIP_LOCAL_CI:-}" == "1" ]]; then
-  echo "⚠ SKIP_LOCAL_CI=1 — skipping pre-push checks (agents must not set this unless the user asks)."
-  exit 0
-fi
-
-# Read the push refspecs from stdin (git passes them automatically).
+# Always block direct pushes to `main` first (never allow SKIP_LOCAL_CI or a stamp to bypass this).
 while IFS=' ' read -r _local_ref _local_sha remote_ref _remote_sha; do
   if [[ "$remote_ref" == "refs/heads/main" ]]; then
     echo "❌ Direct push to main is not allowed — open a Pull Request instead." >&2
@@ -21,6 +16,11 @@ while IFS=' ' read -r _local_ref _local_sha remote_ref _remote_sha; do
     exit 1
   fi
 done
+
+if [[ "${SKIP_LOCAL_CI:-}" == "1" ]]; then
+  echo "⚠ SKIP_LOCAL_CI=1 — skipping pre-push checks (agents must not set this unless the user asks)."
+  exit 0
+fi
 
 # Which CI jobs will the PR run? Used only to warn about checks local CI cannot run.
 PLAN_LINE="$( (git diff --name-only origin/main...HEAD 2>/dev/null || true) \
@@ -31,9 +31,8 @@ if [[ -n "$PLAN_LINE" ]]; then
   read -r _scope _fe _be DB_BUCKET E2E_BUCKET <<< "$PLAN_LINE"
 fi
 
-echo "🔍 Pre-push: running local CI parity (pnpm ci:local) — this mirrors the GitHub"
-echo "   deterministic jobs and can take 10–30 minutes on a full-scope diff."
-pnpm ci:local < /dev/null
+echo "🔍 Pre-push: verifying local CI parity (pnpm ci:local -- --skip-if-stamped)..."
+pnpm ci:local -- --skip-if-stamped < /dev/null
 
 echo "✅ Pre-push checks passed — pushing."
 if [[ "$DB_BUCKET" == "1" || "$E2E_BUCKET" == "1" ]]; then

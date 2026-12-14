@@ -99,14 +99,24 @@ test("the real workflow maps a UI change to full scope (the 2026-12-06 regressio
   assert.equal(testScope, "full", `${WORKFLOW_PATH} must treat packages/ui as full_tests`);
 });
 
-test("the real workflow maps an API change to backend jobs", () => {
+test("the real workflow maps an API leaf change to backend jobs with changed scope", () => {
   const { buckets, testScope } = plan({
     files: ["apps/api/src/services/messagingService.ts"],
     event: "pull_request",
   });
   assert.equal(buckets.backend_unit, true);
   assert.equal(buckets.backend_db, true);
-  assert.equal(testScope, "full");
+  assert.equal(testScope, "changed");
+});
+
+test("the real workflow maps a tenant-web leaf change to frontend bucket with changed scope", () => {
+  const { buckets, testScope } = plan({
+    files: ["apps/tenant-web/src/pages/HomePage.tsx"],
+    event: "pull_request",
+  });
+  assert.equal(buckets.frontend, true);
+  assert.equal(buckets.backend_unit, false);
+  assert.equal(testScope, "changed");
 });
 
 test("the real workflow keeps a docs-only PR at changed scope", () => {
