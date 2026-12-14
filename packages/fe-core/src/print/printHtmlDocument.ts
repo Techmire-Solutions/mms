@@ -9,6 +9,17 @@ export interface PrintHtmlDocumentOptions {
   /** CSS size of the printed page (defaults to A4 portrait at 96dpi). */
   pageWidthPx?: number;
   pageHeightPx?: number;
+  /**
+   * Window opened synchronously in the click handler (`openPrintWindow`). Callers that
+   * await work (chart rasterising) before printing must pass it: a `window.open` after
+   * an `await` has lost user activation and is silently popup-blocked.
+   */
+  targetWindow?: Window | null;
+}
+
+/** Opens the print popup while the click's user activation is still valid. */
+export function openPrintWindow(): Window | null {
+  return window.open("", "_blank");
 }
 
 /**
@@ -28,8 +39,8 @@ export function printHtmlDocument(
   const direction = options.isRtl ? "rtl" : "ltr";
   const width = options.pageWidthPx ?? 794; // A4 portrait at 96dpi
   const height = options.pageHeightPx ?? 1123;
-  const win = window.open("", "_blank");
-  if (!win) return;
+  const win = options.targetWindow ?? openPrintWindow();
+  if (!win || win.closed) return;
   // Same-origin about:blank; sever the opener so print content cannot reach back
   // into the app window even if a future interpolation slips.
   win.opener = null;

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte, lt } from "drizzle-orm";
 import { dashboardPreferences } from "@mms/db/schema";
 import { withTenant, withTenantRead } from "@mms/db/context";
 import { createWorkspaceSingletonJsonRepo } from "./moduleSetupRepoFactories.js";
@@ -52,9 +52,11 @@ export async function getDashboardPreferencesWithUpdatedAt(
  * when the expectation no longer matches — the caller maps that to 409 and the
  * stored document is left untouched.
  *
- * Atomic per statement (no read-then-write window). All writers set `updatedAt`
- * from a JS `Date` (millisecond precision), which is exactly what the client
- * echoes back, so timestamp equality is exact.
+ * Atomic per statement (no read-then-write window). The `BEFORE UPDATE`
+ * trigger stamps `updated_at = NOW()` with microsecond precision, while the
+ * token round-trips through a JS `Date` (milliseconds, truncated). Exact
+ * equality would therefore 409 every save after the first update, so the guard
+ * matches the token's millisecond window `[token, token + 1ms)` instead.
  */
 export async function saveDashboardPreferencesCas(
   workspaceSubdomain: string,
@@ -83,7 +85,8 @@ export async function saveDashboardPreferencesCas(
       .where(
         and(
           eq(dashboardPreferences.workspaceSubdomain, subdomain),
-          eq(dashboardPreferences.updatedAt, expectedUpdatedAt),
+          gte(dashboardPreferences.updatedAt, expectedUpdatedAt),
+          lt(dashboardPreferences.updatedAt, new Date(expectedUpdatedAt.getTime() + 1)),
         ),
       )
       .returning({

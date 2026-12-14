@@ -164,6 +164,42 @@ describe("cache headers", () => {
     }
   });
 
+  it("given an inline view request, should serve viewable attachments inline with their real type", () => {
+    // Arrange
+    const cases: Array<[string, string]> = [
+      ["/srv/uploads/tenants/demo/attachments/report.pdf", "application/pdf"],
+      ["/srv/uploads/tenants/demo/attachments/scan.JPG", "image/jpeg"],
+      ["/srv/uploads/tenants/demo/attachments/notes.txt", "text/plain; charset=utf-8"],
+    ];
+
+    for (const [path, type] of cases) {
+      const { headers, reply } = headerSink();
+
+      // Act
+      setStaticAssetHeaders(reply, path, { inlineView: true });
+
+      // Assert
+      expect(headers["Content-Type"]).toBe(type);
+      expect(headers["Content-Disposition"]).toBe("inline");
+      expect(headers["X-Content-Type-Options"]).toBe("nosniff");
+      expect(headers["Cache-Control"]).toBe("private, no-store");
+    }
+  });
+
+  it("given an inline view request for a non-viewable type, should still force a download", () => {
+    // Arrange
+    const { headers, reply } = headerSink();
+
+    // Act
+    setStaticAssetHeaders(reply, "/srv/uploads/tenants/demo/attachments/page.html", {
+      inlineView: true,
+    });
+
+    // Assert
+    expect(headers["Content-Type"]).toBe("application/octet-stream");
+    expect(headers["Content-Disposition"]).toBe("attachment");
+  });
+
   it("still allows public caching for branding", () => {
     const { headers, reply } = headerSink();
     setStaticAssetHeaders(reply, "/srv/uploads/branding/logo.webp");

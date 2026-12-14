@@ -1,5 +1,6 @@
 import type { FilterRule, CustomWidget } from "./dynamicChartVisualizerTypes";
 import type { VisualizerConfig } from "../lib/reportMetadata";
+import { openPrintWindow } from "@mms/fe-core/print/printHtmlDocument";
 import {
   createFilterRule,
   deleteFilterRule,
@@ -93,8 +94,16 @@ export function buildDynamicChartVisualizerHandlers({
       window.print();
       return;
     }
+    // Open the popup now: after the async chart render the click no longer counts
+    // as a user gesture and the browser blocks `window.open` without telling anyone.
+    const targetWindow = openPrintWindow();
+    if (!targetWindow) {
+      onExportFailed();
+      return;
+    }
     void printVisualizerReport({
       chartElement,
+      targetWindow,
       title,
       processedData,
       operation,

@@ -2,7 +2,7 @@ import { getRequestTenant } from "@mms/be-core/http";
 import { loadContactLookupKind } from "./contactLookupsService.js";
 import { loadContactPreferences } from "./contactPreferencesService.js";
 import { getWorkspaceBranding } from "../deps.js";
-import type { RelationshipPair } from "@mms/contracts";
+import { resolveDefaultDialCode, type RelationshipPair } from "@mms/contracts";
 
 export interface ContactRuntimeDefaults {
   defaultPhoneCountryCode: string;
@@ -22,29 +22,26 @@ function firstCollectionString(rows: unknown[] | null): string {
   return firstString(rows?.[0]);
 }
 
+/** Case-insensitive country → dial code (shared resolver; see `resolveDefaultDialCode`). */
 export function resolveDefaultPhoneCountryCode(
   countryCodes: unknown,
   defaultCountry: string,
+  workspaceCountry = "",
 ): string {
-  if (!countryCodes || !Array.isArray(countryCodes)) return "";
-  let fallbackCode = "";
-  for (const entry of countryCodes) {
-    if (
-      entry &&
-      typeof entry === "object" &&
-      typeof (entry as { country?: unknown }).country === "string" &&
-      typeof (entry as { code?: unknown }).code === "string" &&
-      (entry as { code: string }).code
-    ) {
-      if (defaultCountry && (entry as { country: string }).country === defaultCountry) {
-        return (entry as { code: string }).code;
-      }
-      if (!fallbackCode) {
-        fallbackCode = (entry as { code: string }).code;
-      }
-    }
-  }
-  return fallbackCode;
+  const rows = Array.isArray(countryCodes)
+    ? countryCodes.filter(
+        (entry): entry is { country: string; code: string } =>
+          Boolean(entry) &&
+          typeof entry === "object" &&
+          typeof (entry as { country?: unknown }).country === "string" &&
+          typeof (entry as { code?: unknown }).code === "string",
+      )
+    : [];
+  return resolveDefaultDialCode({
+    preferredCountry: defaultCountry,
+    workspaceCountry,
+    countryCodes: rows,
+  });
 }
 
 export async function loadContactRuntimeDefaults(): Promise<ContactRuntimeDefaults> {
@@ -57,12 +54,11 @@ export async function loadContactRuntimeDefaults(): Promise<ContactRuntimeDefaul
     tenant ? getWorkspaceBranding(tenant) : Promise.resolve(null),
   ]);
 
-  const defaultCountry = preferences?.defaultCountry?.trim() || branding?.country?.trim() || "";
-
   return {
     defaultPhoneCountryCode: resolveDefaultPhoneCountryCode(
       countryCodes as unknown[],
-      defaultCountry,
+      preferences?.defaultCountry?.trim() ?? "",
+      branding?.country?.trim() ?? "",
     ),
     phoneLabel: firstCollectionString(phoneLabels as unknown[]),
     emailLabel: firstCollectionString(emailLabels as unknown[]),

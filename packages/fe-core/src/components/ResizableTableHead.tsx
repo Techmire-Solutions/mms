@@ -77,6 +77,17 @@ export function ResizableTableHead({
     const previousUserSelect = document.body.style.userSelect;
     document.body.style.userSelect = "none";
 
+    // The table's min-width is the sum of the committed column widths. Keep it in
+    // step with the draft so a fixed-layout table does not hand the freed space
+    // back to its other columns mid-drag (the separator would lag the pointer).
+    const table = thRef.current?.closest("table") ?? null;
+    const startTableMinWidth = table ? Number.parseFloat(table.style.minWidth) : Number.NaN;
+    const previousTableMinWidth = table?.style.minWidth ?? "";
+    const syncTableMinWidth = (columnWidth: number) => {
+      if (!table || !Number.isFinite(startTableMinWidth)) return;
+      table.style.minWidth = `${startTableMinWidth + (columnWidth - startWidth)}px`;
+    };
+
     const handlePointerMove = (moveEvent: PointerEvent) => {
       if (!resizingRef.current) return;
       const rawDelta = moveEvent.clientX - startX;
@@ -85,15 +96,25 @@ export function ResizableTableHead({
         Math.min(maxWidth, Math.max(minWidth, startWidth + delta)),
       );
       setDraftWidth(nextWidth);
+      syncTableMinWidth(nextWidth);
     };
 
     const cleanup = () => {
       if (!resizingRef.current) return;
       resizingRef.current = false;
       document.body.style.userSelect = previousUserSelect;
+      // Hand the min-width back to React; a committed resize re-renders it.
+      if (table) table.style.minWidth = previousTableMinWidth;
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerCancel);
       cleanupResizeRef.current = null;
+    };
+
+    // Touch drags the browser takes over (scroll/zoom) end without a pointerup.
+    const handlePointerCancel = () => {
+      cleanup();
+      setDraftWidth(null);
     };
 
     const handlePointerUp = (upEvent: PointerEvent) => {
@@ -111,6 +132,7 @@ export function ResizableTableHead({
     cleanupResizeRef.current = cleanup;
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
   };
 
   const handleDoubleClick = (event: React.MouseEvent<HTMLSpanElement>) => {
@@ -191,7 +213,7 @@ export function ResizableTableHead({
           onClick={(event) => event.stopPropagation()}
           onDoubleClick={handleDoubleClick}
           onKeyDown={handleKeyDown}
-          className="absolute inset-y-0 end-0 z-elevated flex w-11 min-w-11 cursor-col-resize select-none items-stretch justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset rounded-sm after:absolute after:inset-y-1 after:end-0 after:w-px after:bg-border/70 hover:after:bg-primary/60"
+          className="absolute inset-y-0 end-0 z-elevated flex w-11 min-w-11 cursor-col-resize touch-none select-none items-stretch justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset rounded-sm after:absolute after:inset-y-1 after:end-0 after:w-px after:bg-border/70 hover:after:bg-primary/60"
         />
       ) : null}
     </th>

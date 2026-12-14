@@ -4,3 +4,4 @@
  */
 export * from "./contactUniqueFieldValues.js";
 export * from "./contactUniqueFieldConflicts.js";
+export * from "./contactDuplicateCollectionRows.js";

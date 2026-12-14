@@ -38,3 +38,13 @@ export async function deleteAttachmentFile(url: string): Promise<{ deleted: bool
     body: JSON.stringify({ url }),
   });
 }
+
+/**
+ * URL that opens an uploaded attachment in the browser instead of downloading it.
+ * The server honours `inline=1` only for safely viewable types (PDF, images, text);
+ * other files still download.
+ */
+export function attachmentViewUrl(url: string): string {
+  if (!url.startsWith("/uploads/")) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}inline=1`;
+}

@@ -3,6 +3,7 @@ import {
   parsePhoneNumber,
   getPrimaryPhone,
   sanitizePhoneForTel,
+  resolveDefaultDialCode,
   type Contact,
   type ContactPreferences,
 } from "@mms/contracts";
@@ -35,20 +36,22 @@ export function formatTelHref(phoneStr: string | undefined | null): string {
   return sanitizePhoneForTel(phoneStr) || "#";
 }
 
-/** Resolves fallback country code from prefs → mapped code → first configured code (no hardcoded dial). */
+/**
+ * Resolves the default dial code: Contacts preference country → workspace country →
+ * first configured code (shared with the API via `resolveDefaultDialCode`).
+ */
 export function getFallbackCountryCode(
   prefs?: Partial<ContactPreferences>,
   countryCodesMap?: Record<string, string>,
   countryCodes?: Array<{ country: string; code: string }>,
+  workspaceCountry?: string | null,
 ): string {
-  const defaultCountry = prefs?.defaultCountry;
-  if (defaultCountry && countryCodesMap?.[defaultCountry]) {
-    return countryCodesMap[defaultCountry];
-  }
-  const firstConfigured = countryCodes?.find((entry) => entry.code)?.code;
-  if (firstConfigured) return firstConfigured;
-  const firstMapped = countryCodesMap && Object.values(countryCodesMap).find(Boolean);
-  return firstMapped || "";
+  return resolveDefaultDialCode({
+    preferredCountry: prefs?.defaultCountry,
+    workspaceCountry,
+    countryCodes,
+    countryCodesMap,
+  });
 }
 
 /** Resolves primary phone, country code, and formatted display for a contact. */

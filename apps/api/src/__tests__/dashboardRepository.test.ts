@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { PgDialect } from "drizzle-orm/pg-core";
 import type { DashboardWidgetDto } from "@mms/contracts";
 import {
   listDashboardWidgetsByWorkspace,
@@ -305,6 +306,28 @@ describe("dashboard repositories", () => {
       expect(mockTx.update).toHaveBeenCalled();
       expect(mockSet).toHaveBeenCalled();
       expect(mockWhere).toHaveBeenCalled();
+    });
+
+    it("given a DB token with sub-millisecond precision, should match the millisecond token the client echoed when saving", async () => {
+      // Arrange — the BEFORE UPDATE trigger stores NOW() (microseconds); the client echoes a JS Date (ms).
+      const echoed = new Date("2026-01-01T00:00:00.123Z");
+      const mockReturning = vi.fn().mockResolvedValue([]);
+      const mockWhere = vi.fn().mockReturnValue({ returning: mockReturning });
+      const mockSet = vi.fn().mockReturnValue({ where: mockWhere });
+      mockTx.update.mockReturnValue({ set: mockSet });
+
+      // Act
+      await saveDashboardPreferencesCas("demo", { gridMode: "compact" }, echoed);
+
+      // Assert — the guard is a [token, token + 1ms) window, not exact equality.
+      const query = new PgDialect().sqlToQuery(mockWhere.mock.calls[0][0]);
+      expect(query.sql).toMatch(/"updated_at" >= \$\d+/);
+      expect(query.sql).toMatch(/"updated_at" < \$\d+/);
+      expect(query.params).toEqual([
+        "demo",
+        "2026-01-01T00:00:00.123Z",
+        "2026-01-01T00:00:00.124Z",
+      ]);
     });
 
     it("saveDashboardPreferencesCas inserts only when no row exists (null token)", async () => {

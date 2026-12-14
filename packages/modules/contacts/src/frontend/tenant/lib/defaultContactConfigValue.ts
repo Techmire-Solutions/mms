@@ -1,3 +1,4 @@
+import { getScopedBrandingSettings } from "@mms/fe-core/lib/settingsPreviewStore";
 import {
   DEFAULT_COLUMN_REGISTRY,
   DEFAULT_FORM_TABS,
@@ -93,7 +94,12 @@ export function getDefaultContactConfigContextValue(): ContactConfigContextType 
     tags: seeded.tags,
     lookupsLoading: false,
     lookupsError: null,
-    defaultPhoneCountryCode: getFallbackCountryCode(prefs, countryCodesMap, seeded.countryCodes),
+    defaultPhoneCountryCode: getFallbackCountryCode(
+      prefs,
+      countryCodesMap,
+      seeded.countryCodes,
+      getScopedBrandingSettings().country,
+    ),
     columnRegistry: DEFAULT_COLUMN_REGISTRY,
     availableColumns,
     visibleColumns,

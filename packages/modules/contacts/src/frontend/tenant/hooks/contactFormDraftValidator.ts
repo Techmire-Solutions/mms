@@ -1,5 +1,6 @@
 import {
   findContactUniqueFieldConflicts,
+  findDuplicateContactCollectionRows,
   isChronologicalDateRangeValid,
   validatePhoneNumberByCountry,
   type Contact,
@@ -102,6 +103,22 @@ export function validateContactDraftErrors({
     if (uniqueErrors.length > 0) {
       formErrors.push(...uniqueErrors);
     }
+  }
+
+  // The same details entered twice (e.g. one Facebook URL in two rows) are rejected.
+  for (const duplicate of findDuplicateContactCollectionRows(cleanedDraft)) {
+    const alreadyFlagged = formErrors.some(
+      (err) => err.tabId === duplicate.tabId && err.index === duplicate.index,
+    );
+    if (alreadyFlagged) continue;
+    formErrors.push({
+      fieldId: duplicate.fieldId,
+      tabId: duplicate.tabId,
+      index: duplicate.index,
+      message: t("contacts.validation.mustBeUnique", {
+        label: t(duplicate.itemKey, { index: duplicate.index + 1 }),
+      }),
+    });
   }
 
   return formErrors;
