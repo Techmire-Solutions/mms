@@ -1,11 +1,11 @@
 import { isCalendarSupported } from "../settings/settingsDateFormattersCore.js";
 
-const UMALQURA = "islamic-umalqura";
+const DEFAULT_HIJRI_CALENDAR = "islamic-civil";
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Umm al-Qura where the runtime has it, plain `islamic` otherwise. */
+/** `islamic-civil` where the runtime has it, plain `islamic` otherwise. */
 function hijriCalendarId(): string {
-  return isCalendarSupported(UMALQURA) ? UMALQURA : "islamic";
+  return isCalendarSupported(DEFAULT_HIJRI_CALENDAR) ? DEFAULT_HIJRI_CALENDAR : "islamic";
 }
 
 function utcDate(isoDate: string): Date | null {

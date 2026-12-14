@@ -544,11 +544,11 @@ describe("formatHijriDate", () => {
     expect(result).not.toBe("—");
   });
 
-  it("supports explicit Umm al-Qura calendar option", () => {
-    const umAlQura = formatHijriDate("2026-03-20", { calendar: "islamic-umalqura" });
-    expect(typeof umAlQura).toBe("string");
-    expect(umAlQura.length).toBeGreaterThan(0);
-    expect(umAlQura).not.toBe("—");
+  it("uses islamic-civil by default and supports explicit Umm al-Qura calendar option", () => {
+    const civil = formatHijriDate("2026-12-14T12:00:00Z");
+    const umAlQura = formatHijriDate("2026-12-14T12:00:00Z", { calendar: "islamic-umalqura" });
+    expect(civil).toContain("4");
+    expect(umAlQura).toContain("5");
   });
 
   it.each([
