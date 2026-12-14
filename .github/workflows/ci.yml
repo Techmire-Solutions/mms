@@ -892,10 +892,10 @@ jobs:
             const idx = Number(process.env.SHARD_INDEX) - 1;
             const total = Number(process.env.SHARD_TOTAL);
             const mods = fs.readdirSync("packages/modules", { withFileTypes: true })
-              .filter((d) => d.isDirectory() && fs.existsSync(`packages/modules/${d.name}/package.json`))
+              .filter((d) => d.isDirectory() && fs.existsSync("packages/modules/" + d.name + "/package.json"))
               .map((d) => d.name)
               .sort();
-            process.stdout.write(mods.filter((_, i) => i % total === idx).map((m) => `--filter=@mms/mod-${m}`).join(" "));
+            process.stdout.write(mods.filter((_, i) => i % total === idx).map((m) => "--filter=@mms/mod-" + m).join(" "));
           ')"
           if [ -n "$FILTERS" ]; then
             read -r -a FILTER_ARGS <<< "$FILTERS"
