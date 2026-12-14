@@ -39,7 +39,7 @@ export default defineConfig({
     },
     deps: {
       optimizer: {
-        ssr: { enabled: true, include: ["@mms/contracts"], force: true },
+        ssr: { enabled: true, include: ["@mms/contracts"], force: false },
       },
     },
     pool:
