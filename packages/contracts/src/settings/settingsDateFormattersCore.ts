@@ -145,10 +145,10 @@ export function isCalendarSupported(calendarId: string): boolean {
   }
 }
 
-/** Formats a Hijri date; prefers Umm al-Qura when available. */
+/** Formats a Hijri date; prefers `islamic-civil` when available. */
 export function formatHijriDate(
   date: string | Date | null | undefined,
-  options?: { calendar?: "islamic" | "islamic-umalqura" },
+  options?: { calendar?: "islamic" | "islamic-civil" | "islamic-umalqura" },
 ): string {
   if (!date) return "—";
   const parsedDate = typeof date === "string" ? new Date(date) : date;
@@ -159,7 +159,7 @@ export function formatHijriDate(
   const language = stored.language;
 
   const intlLocale = getIntlLocaleForLanguage(language);
-  const calendarType = options?.calendar ?? "islamic-umalqura";
+  const calendarType = options?.calendar ?? "islamic-civil";
   const effectiveCalendar = isCalendarSupported(calendarType) ? calendarType : "islamic";
   try {
     return new Intl.DateTimeFormat(`${intlLocale}-u-ca-${effectiveCalendar}`, {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import {
@@ -38,6 +38,24 @@ import {
  */
 const dashboardSeedAttempts = new WeakSet<QueryClient>();
 
+interface PrefsWriteQueue {
+  latestPrefs: DashboardPreferences | null;
+  pendingPrefs: DashboardPreferences | null;
+  inflight: boolean;
+  latestToken: string | null;
+}
+
+const prefsWriteQueues = new WeakMap<QueryClient, PrefsWriteQueue>();
+
+function getPrefsWriteQueue(queryClient: QueryClient): PrefsWriteQueue {
+  let queue = prefsWriteQueues.get(queryClient);
+  if (!queue) {
+    queue = { latestPrefs: null, pendingPrefs: null, inflight: false, latestToken: null };
+    prefsWriteQueues.set(queryClient, queue);
+  }
+  return queue;
+}
+
 /**
  * Dashboard layout/widget configuration (server-authoritative).
  *
@@ -73,44 +91,43 @@ export function useDashboardConfig() {
 
   const isConfigReady = prefsQuery.hasLoadedPreferences && widgetsQuery.hasServerData;
 
-  // `onMutate` writes the optimistic document asynchronously (it awaits
-  // `cancelQueries`), so two preference writes inside one tick would both build on
-  // the same stale base and the second PUT would drop the first change. This ref
-  // carries the newest document synchronously between calls.
-  const latestPrefsRef = useRef<DashboardPreferences | null>(null);
   useEffect(() => {
-    if (prefsQuery.hasLoadedPreferences) latestPrefsRef.current = prefs;
-  }, [prefs, prefsQuery.hasLoadedPreferences]);
+    const queue = getPrefsWriteQueue(queryClient);
+    if (prefsQuery.hasLoadedPreferences && !queue.inflight && !queue.pendingPrefs) {
+      queue.latestPrefs = prefs;
+    }
+  }, [prefs, prefsQuery.hasLoadedPreferences, queryClient]);
 
-  // Single-flight write queue (N1): only one preferences PUT is in flight, and
-  // each write echoes the freshest `updated_at` token so a stale write is a 409,
-  // not a silent clobber. Rapid edits collapse into the latest pending document.
-  const pendingPrefsRef = useRef<DashboardPreferences | null>(null);
-  const prefsInflightRef = useRef(false);
-  const latestTokenRef = useRef<string | null>(null);
   useEffect(() => {
-    latestTokenRef.current = prefsQuery.updatedAt ?? null;
-  }, [prefsQuery.updatedAt]);
+    const queue = getPrefsWriteQueue(queryClient);
+    if (!queue.inflight) {
+      queue.latestToken = prefsQuery.updatedAt ?? null;
+    }
+  }, [prefsQuery.updatedAt, queryClient]);
 
   const flushPrefs = useCallback(async () => {
-    if (prefsInflightRef.current) return;
-    prefsInflightRef.current = true;
+    const queue = getPrefsWriteQueue(queryClient);
+    if (queue.inflight) return;
+    queue.inflight = true;
     try {
-      while (pendingPrefsRef.current) {
-        const doc = pendingPrefsRef.current;
-        pendingPrefsRef.current = null;
+      while (queue.pendingPrefs) {
+        const doc = queue.pendingPrefs;
+        queue.pendingPrefs = null;
         const res = await prefsMutation.mutateAsync({
-          body: { ...doc, expectedUpdatedAt: latestTokenRef.current },
+          body: { ...doc, expectedUpdatedAt: queue.latestToken },
         });
         const newToken = (res as { body?: { updatedAt?: string | null } })?.body?.updatedAt;
-        if (typeof newToken === "string") latestTokenRef.current = newToken;
+        if (typeof newToken === "string") queue.latestToken = newToken;
       }
     } catch {
-      // onError already rolled back + refetched; stop the queue.
+      // onError already rolled back + refetched; clear local queue state so the
+      // next write builds from the freshly fetched server document & token.
+      queue.latestPrefs = null;
+      queue.pendingPrefs = null;
     } finally {
-      prefsInflightRef.current = false;
+      queue.inflight = false;
     }
-  }, [prefsMutation]);
+  }, [prefsMutation, queryClient]);
 
   useEffect(() => {
     if (!widgetsQuery.hasServerData) return;
@@ -179,17 +196,19 @@ export function useDashboardConfig() {
       // writes), then the optimistic cache, then the rendered snapshot.
       const cached = queryClient.getQueryData(DASHBOARD_PREFERENCES_QUERY_KEY) as
         { body?: { preferences?: DashboardPreferences } } | undefined;
-      const latest = latestPrefsRef.current ?? cached?.body?.preferences ?? prefs;
+      const queue = getPrefsWriteQueue(queryClient);
+      const latest = queue.latestPrefs ?? cached?.body?.preferences ?? prefs;
       const next = { ...latest, [key]: value };
-      latestPrefsRef.current = next;
-      pendingPrefsRef.current = next;
+      queue.latestPrefs = next;
+      queue.pendingPrefs = next;
       void flushPrefs();
     },
     [canWriteDashboard, prefs, prefsQuery.hasLoadedPreferences, queryClient, flushPrefs],
   );
 
   const toggleCardVisibility = (cardId: string) => {
-    const disabledCardIds = latestPrefsRef.current?.disabledCardIds ?? prefs.disabledCardIds;
+    const disabledCardIds =
+      getPrefsWriteQueue(queryClient).latestPrefs?.disabledCardIds ?? prefs.disabledCardIds;
     const s = new Set(disabledCardIds);
     if (s.has(cardId)) {
       s.delete(cardId);

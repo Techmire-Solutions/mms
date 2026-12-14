@@ -142,7 +142,7 @@ export function getLunarDateString(dob: string, locale = "en"): string {
   try {
     const parsed = parseUtcDateParts(dob);
     if (!parsed) return "";
-    const formatter = new Intl.DateTimeFormat(`${locale}-u-ca-islamic-umalqura`, {
+    const formatter = new Intl.DateTimeFormat(`${locale}-u-ca-islamic-civil`, {
       timeZone: "UTC",
       day: "numeric",
       month: "long",
@@ -155,7 +155,7 @@ export function getLunarDateString(dob: string, locale = "en"): string {
 }
 
 function getHijriParts(date: Date): { year: number; month: number; day: number } {
-  const formatter = new Intl.DateTimeFormat("en-US-u-ca-islamic-umalqura", {
+  const formatter = new Intl.DateTimeFormat("en-US-u-ca-islamic-civil", {
     timeZone: "UTC",
     day: "numeric",
     month: "numeric",
