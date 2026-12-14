@@ -14,10 +14,12 @@ import { Alert } from "@mms/ui";
 import { Textarea } from "@mms/ui";
 import { FORM_INPUT } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { useEnrollmentsCollection } from "../host/enrollmentsCollection";
 import { NotifyGuardiansButton } from "../host/NotifyGuardiansButton";
 import { useSessionLifecycleActions } from "../hooks/useSessionLifecycleOps";
 import { useSessionRolloverRuns } from "../hooks/useSessionRollover";
+import { useSessionTerm } from "../hooks/useSessionTerm";
 import { SessionRolloverModal } from "./SessionRolloverModal";
 
 type Action = "cancel" | "postpone";
@@ -25,9 +27,11 @@ type Action = "cancel" | "postpone";
 /** Session-level actions: postpone (before start), cancel, and a guardian notice after cancel. */
 export function SessionLifecycleBar({ session }: { session: Session }): React.JSX.Element | null {
   const { t } = useTranslation();
+  const sessionTerm = useSessionTerm();
   const [action, setAction] = useState<Action | null>(null);
   const [day, setDay] = useState("");
   const [reason, setReason] = useState("");
+  const [attempted, setAttempted] = useState(false);
   const [rolloverOpen, setRolloverOpen] = useState(false);
   const latestRun = useSessionRolloverRuns(String(session.id)).data?.[0];
   const { cancel, postpone, isPending } = useSessionLifecycleActions();
@@ -47,10 +51,18 @@ export function SessionLifecycleBar({ session }: { session: Session }): React.JS
   const open = (next: Action) => {
     setDay(todayISO());
     setReason("");
+    setAttempted(false);
     setAction(next);
   };
   const reasonValid = reason.trim().length >= 3;
   const submit = async () => {
+    setAttempted(true);
+    if (!reasonValid || (action === "postpone" && !day)) {
+      scrollAndFocusFirstError([
+        action === "postpone" && !day ? "session-postpone-start" : "session-lifecycle-reason",
+      ]);
+      return;
+    }
     const id = String(session.id);
     // OCC: cancel/postpone are refused when the session changed since this panel read it.
     const token = {
@@ -87,7 +99,7 @@ export function SessionLifecycleBar({ session }: { session: Session }): React.JS
           onClick={() => open("cancel")}
         >
           <Ban className="size-4" aria-hidden />
-          {t("sessions.lifecycleOps.cancel")}
+          {t("sessions.lifecycleOps.cancel", { term: sessionTerm })}
         </Button>
       ) : null}
       <Button
@@ -134,11 +146,11 @@ export function SessionLifecycleBar({ session }: { session: Session }): React.JS
         cancelLabel={t("common.cancel")}
         saveLabel={
           action === "cancel"
-            ? t("sessions.lifecycleOps.cancel")
+            ? t("sessions.lifecycleOps.cancel", { term: sessionTerm })
             : t("sessions.lifecycleOps.postpone")
         }
         saving={isPending}
-        saveDisabled={isPending || !reasonValid || (action === "postpone" && !day)}
+        saveDisabled={isPending}
         isDirty={reason.trim().length > 0 || (action === "postpone" && day !== todayISO())}
         discardUnsavedTitle={t("settings.unsavedChanges")}
         discardUnsavedDescription={t("enrollments.ops.discardDescription")}
@@ -157,7 +169,12 @@ export function SessionLifecycleBar({ session }: { session: Session }): React.JS
             }
           />
           {action === "postpone" ? (
-            <Field id="session-postpone-start" label={t("sessions.lifecycleOps.newStart")} required>
+            <Field
+              id="session-postpone-start"
+              label={t("sessions.lifecycleOps.newStart")}
+              required
+              error={attempted && !day ? t("common.formPleaseFixErrors") : undefined}
+            >
               <DatePicker
                 id="session-postpone-start"
                 name="startDate"
@@ -172,7 +189,7 @@ export function SessionLifecycleBar({ session }: { session: Session }): React.JS
             id="session-lifecycle-reason"
             label={t("enrollments.ops.reason")}
             hint={t("enrollments.ops.reasonHint")}
-            error={reason && !reasonValid ? t("enrollments.ops.reasonRequired") : undefined}
+            error={attempted && !reasonValid ? t("enrollments.ops.reasonRequired") : undefined}
             required
           >
             <Textarea

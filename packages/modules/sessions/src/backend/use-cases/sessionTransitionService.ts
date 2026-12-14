@@ -108,21 +108,21 @@ export async function transitionSession(
     subdomain,
     async (tx) => {
       const row = await lockSessionForTransitionTx(tx, subdomain, id);
-      if (!row) throw new NotFoundError("Session not found");
+      if (!row) throw new NotFoundError("Record not found");
       if (options.expectedVersion !== undefined) {
         if (Number(row.version) !== Number(options.expectedVersion))
           throw new ConflictError(
-            "This session was modified by another user — reload and try again",
+            "This record was modified by another user — reload and try again",
           );
       } else if (expected && row.updatedAt.toISOString() !== new Date(expected).toISOString()) {
-        throw new ConflictError("This session was modified by another user — reload and try again");
+        throw new ConflictError("This record was modified by another user — reload and try again");
       }
 
       const today = await workspaceToday(subdomain);
       const from = normalizeSessionStatus(row.status);
       if (from === normalizeSessionStatus(target)) {
         const session = await sessionsRepository.findSessionById(subdomain, id);
-        if (!session) throw new NotFoundError("Session not found");
+        if (!session) throw new NotFoundError("Record not found");
         return { session, ended: 0, billing: null, overridden: [], noop: true } as TransitionResult;
       }
 
@@ -153,7 +153,7 @@ export async function transitionSession(
       const wrote = await updateSessionStatusIfTx(tx, subdomain, id, row.status, target);
       if (!wrote)
         throw new ConflictError(
-          "This session changed while the action was running — reload and try again",
+          "This record changed while the action was running — reload and try again",
         );
 
       const actor = toOperationActor(options.actor);
@@ -207,7 +207,7 @@ export async function transitionSession(
       });
 
       const session = await sessionsRepository.findSessionById(subdomain, id);
-      if (!session) throw new NotFoundError("Session not found");
+      if (!session) throw new NotFoundError("Record not found");
       if (ended > 0) runAfterCommit(() => broadcastCollection("enrollments"));
       runAfterCommit(() => broadcastCollection("sessions"));
       return { session, ended, billing, overridden, noop: false } as TransitionResult;

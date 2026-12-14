@@ -110,7 +110,7 @@ export function createSessionsUseCases(
       // started/completed session (and resurrect an archived one) without the lock/restore paths.
       if (requestedId && typeof repo.findSessionById === "function") {
         const existing = await repo.findSessionById(tenant, requestedId);
-        if (existing) throw new ConflictError("A session with this id already exists");
+        if (existing) throw new ConflictError("A record with this id already exists");
       }
       await validateActiveFacultyForeignKeys(tenant, record);
       assertSessionDateRange(record);
@@ -220,7 +220,7 @@ export function createSessionsUseCases(
           throw new HttpDomainError(
             422,
             "validation_error",
-            "This session has enrollments — create a session in the new currency instead of changing this one",
+            "This record has enrollments — create a record in the new currency instead of changing this one",
           );
         }
       }
@@ -292,7 +292,7 @@ export function createSessionsUseCases(
         workspaceToday(tenant),
       ]);
       if (!session || session.deletedAt) {
-        throw new HttpDomainError(404, "not_found", "Session not found");
+        throw new HttpDomainError(404, "not_found", "Record not found");
       }
       return listSessionMessageRecipients(tenant, sessionId, audience, today);
     },

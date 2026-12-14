@@ -26,6 +26,7 @@ import { useReducedMotion } from "@mms/fe-core/tenant";
 import { SubTabBar, type SubTab } from "@mms/ui/app/SubTabBar";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useAcademicTerms } from "../host/useAcademicTerms";
+import { useSessionTerm } from "../hooks/useSessionTerm";
 import { sessionLifecycleDisplay } from "../hooks/sessionLifecycleDisplay";
 
 import { ClassesTab } from "./tabs/ClassesTab";
@@ -84,6 +85,7 @@ export const SessionDetail = function SessionDetail({
   const { t, isRtl } = useTranslation();
   const reducedMotion = useReducedMotion();
   const terms = useAcademicTerms();
+  const sessionTerm = useSessionTerm();
   const { canWrite, canOverrideLock } = useModulePermissions(SESSIONS_MODULE_MANIFEST);
   const [tab, setTab] = useState<string>("classes");
   const TabContent = TAB_COMPONENTS[tab];
@@ -119,7 +121,7 @@ export const SessionDetail = function SessionDetail({
         canRestore={canDelete}
         canEdit={canMutate}
         restoreLabel={t("sessions.restore")}
-        editLabel={t("sessions.detail.editTitle")}
+        editLabel={t("sessions.detail.editTitle", { term: sessionTerm })}
         onRestore={onRestore ? () => onRestore(String(session.id)) : undefined}
         onEdit={() => onEdit(session)}
       />
@@ -156,7 +158,7 @@ export const SessionDetail = function SessionDetail({
         )
       }
       icon={GraduationCap}
-      ariaLabel={t("sessions.detail.ariaLabel")}
+      ariaLabel={t("sessions.detail.ariaLabel", { term: sessionTerm })}
       className="max-w-2xl"
       headerActions={headerActions}
       headerExtra={

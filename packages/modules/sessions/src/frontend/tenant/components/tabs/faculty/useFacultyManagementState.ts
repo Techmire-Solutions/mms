@@ -6,6 +6,7 @@ import {
   type FacultyMember,
 } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { notify } from "@mms/fe-core/notify";
 import type { Session, SessionFaculty } from "../../../lib/sessionsData";
 import { COMMON_FACULTY_ROLES } from "./facultyManagementShared";
 
@@ -54,6 +55,7 @@ export function useFacultyManagementState(
   }, [facultyList, selectedFaculty]);
 
   const handleOpenAdd = () => {
+    setSaveError(null);
     setEditingFaculty(null);
     setFacultyId(allFaculty[0]?.id ? String(allFaculty[0].id) : "");
     setRole("Lead Instructor");
@@ -63,6 +65,7 @@ export function useFacultyManagementState(
   };
 
   const handleOpenEdit = (item: SessionFaculty) => {
+    setSaveError(null);
     setEditingFaculty(item);
     setFacultyId(item.facultyId || "");
     if (COMMON_FACULTY_ROLES.some((entry) => entry.value === item.role)) {
@@ -77,8 +80,14 @@ export function useFacultyManagementState(
   };
 
   const handleDelete = async (id: string) => {
-    const updated = (session.faculty || []).filter((f) => f.id !== id);
-    await onUpdate({ ...session, faculty: updated });
+    try {
+      const updated = (session.faculty || []).filter((f) => f.id !== id);
+      await onUpdate({ ...session, faculty: updated });
+    } catch (error) {
+      notify.error(t("sessions.faculty.saveError"), {
+        description: error instanceof Error ? error.message : undefined,
+      });
+    }
   };
 
   const handleSave = async () => {
@@ -125,18 +134,35 @@ export function useFacultyManagementState(
     }
   };
 
+  const changeFacultyId = (value: string) => {
+    setFacultyId(value);
+    setSaveError(null);
+  };
+  const changeRole = (value: string) => {
+    setRole(value);
+    setSaveError(null);
+  };
+  const changeCustomRole = (value: string) => {
+    setCustomRole(value);
+    setSaveError(null);
+  };
+  const changeStatus = (value: "active" | "inactive") => {
+    setStatus(value);
+    setSaveError(null);
+  };
+
   return {
     modalOpen,
     setModalOpen,
     editingFaculty,
     facultyId,
-    setFacultyId,
+    setFacultyId: changeFacultyId,
     role,
-    setRole,
+    setRole: changeRole,
     customRole,
-    setCustomRole,
+    setCustomRole: changeCustomRole,
     status,
-    setStatus,
+    setStatus: changeStatus,
     saving,
     saveError,
     allFaculty,

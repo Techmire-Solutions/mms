@@ -6,6 +6,7 @@ import { ModuleWorkListStateShell } from "@mms/fe-core/components/ModuleWorkList
 import { type StatusBadgeConfigItem } from "@mms/fe-core/components/StatusBadge";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { SessionSortField } from "../lib/sessionPageTypes";
+import { useSessionTerm } from "../hooks/useSessionTerm";
 import type { Session } from "../lib/sessionsData";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { SessionsBulkActionBar } from "./SessionsBulkActionBar";
@@ -105,6 +106,7 @@ export function SessionsList({
   onBulkExport,
 }: SessionsWorkListProps) {
   const { t } = useTranslation();
+  const sessionTerm = useSessionTerm();
 
   return (
     <>
@@ -149,7 +151,7 @@ export function SessionsList({
             action={
               !showDeleted && canWrite ? (
                 <Button variant="primary" icon={Plus} onClick={onCreateSession}>
-                  {t("sessions.action.new")}
+                  {t("sessions.action.new", { term: sessionTerm })}
                 </Button>
               ) : undefined
             }

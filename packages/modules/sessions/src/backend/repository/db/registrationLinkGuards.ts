@@ -66,7 +66,7 @@ export async function assertSessionExists(
       ),
     )
     .limit(1);
-  if (!session) throw new NotFoundError("Session not found");
+  if (!session) throw new NotFoundError("Record not found");
 }
 
 /**

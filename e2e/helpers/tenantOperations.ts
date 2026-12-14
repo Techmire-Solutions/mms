@@ -823,8 +823,11 @@ export async function createFinanceInvoice(page: Page): Promise<void> {
 export async function createSessionAndClass(page: Page): Promise<void> {
   await test.step("Create Session and assign Tajweed Class to John Doe", async () => {
     await ensureWorkTierActive(page);
-    await page.getByRole("button", { name: "New session" }).first().click();
-    const sessionDialog = page.getByRole("dialog", { name: "New session" });
+    await page
+      .getByRole("button", { name: /new session/i })
+      .first()
+      .click();
+    const sessionDialog = page.getByRole("dialog", { name: /new session/i });
     await expect(sessionDialog).toBeVisible();
 
     await sessionDialog.getByLabel("Session name").fill("Afternoon Tajweed 2026");
@@ -868,7 +871,7 @@ export async function createSessionAndClass(page: Page): Promise<void> {
       .first()
       .click();
     const classDialog = page.getByRole("dialog", {
-      name: /(Add class|New Session Class|Class:|^Class$)/i,
+      name: /(Add class|New .*Class|.*Class:|^Class$)/i,
     });
     await expect(classDialog).toBeVisible();
 
@@ -1376,8 +1379,11 @@ function sessionDetailDrawer(page: Page): Locator {
 export async function createSessionOnly(page: Page): Promise<void> {
   await test.step("Create the session without a class", async () => {
     await ensureWorkTierActive(page);
-    await page.getByRole("button", { name: "New session" }).first().click();
-    const sessionDialog = page.getByRole("dialog", { name: "New session" });
+    await page
+      .getByRole("button", { name: /new session/i })
+      .first()
+      .click();
+    const sessionDialog = page.getByRole("dialog", { name: /new session/i });
     await expect(sessionDialog).toBeVisible();
     await sessionDialog.getByLabel("Session name").fill("Afternoon Tajweed 2026");
     await fillDateInput(sessionDialog.getByLabel(/Enter date in/).nth(1), "2026-12-31");
@@ -1433,7 +1439,7 @@ export async function closeSessionDrawer(page: Page): Promise<void> {
  *
  * The returned locator is keyed on the modal's stable `data-slot="dialog-content"` and its
  * form id — never on the dialog's accessible name. The modal retitles itself from
- * "New Session Class" to "Class: {name}" as soon as `#class-name` is filled, so a
+ * "New Class" to "Class: {name}" as soon as `#class-name` is filled, so a
  * name-based locator captured here stops matching mid-flow and every descendant lookup
  * silently resolves to zero elements.
  */

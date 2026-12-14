@@ -36,6 +36,12 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+function setInputValue(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({
     t: (key: string) => key,
@@ -58,18 +64,30 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
     title,
     error,
     onSave,
+    saveDisabled,
+    tabs,
     children,
   }: {
     title: React.ReactNode;
     error?: string;
     onSave?: () => void;
+    saveDisabled?: boolean;
+    tabs?: readonly { key: string; label: string; badge?: number | string }[];
     children: React.ReactNode;
   }) => (
     <div>
       <h2>{title}</h2>
       {error ? <div role="alert">{error}</div> : null}
+      {tabs?.map((tab) => (
+        <div key={tab.key} data-testid={`class-tab-${tab.key}`}>
+          {tab.label}
+          {tab.badge !== undefined ? (
+            <span data-testid={`class-tab-${tab.key}-badge`}>{tab.badge}</span>
+          ) : null}
+        </div>
+      ))}
       {children}
-      <button data-testid="save-class-btn" type="button" onClick={onSave}>
+      <button data-testid="save-class-btn" type="button" disabled={saveDisabled} onClick={onSave}>
         Save Class
       </button>
     </div>
@@ -113,6 +131,36 @@ describe("ClassModal Component", () => {
     expect(nameInput.getAttribute("aria-invalid")).toBe("false");
   });
 
+  it("disables save for an unchanged class edit", async () => {
+    const onSave = vi.fn();
+    await act(async () => {
+      root.render(
+        <ClassModal
+          open={true}
+          sessionClass={ClassSchema.parse({
+            id: "c1",
+            name: "Hifz 1",
+            minAge: 5,
+            maxAge: 10,
+            gender: "mixed",
+            facultyId: "",
+            facultyName: "",
+            maxStudents: 20,
+            enrolled: 0,
+            room: "Room 101",
+          })}
+          onClose={vi.fn()}
+          onSave={onSave}
+          saving={false}
+        />,
+      );
+    });
+    const saveBtn = container.querySelector("[data-testid='save-class-btn']") as HTMLButtonElement;
+    expect(saveBtn.disabled).toBe(true);
+    await act(async () => saveBtn.click());
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it("validates age range when ageMin is greater than ageMax", async () => {
     const onSave = vi.fn();
 
@@ -141,13 +189,52 @@ describe("ClassModal Component", () => {
     });
 
     const saveBtn = container.querySelector("[data-testid='save-class-btn']") as HTMLButtonElement;
+    const maxAgeInput = container.querySelector("#class-max-age") as HTMLInputElement;
+    expect(saveBtn.disabled).toBe(true);
+    await act(async () => {
+      setInputValue(maxAgeInput, "12");
+    });
     await act(async () => {
       saveBtn.click();
     });
 
     expect(onSave).not.toHaveBeenCalled();
-    const maxAgeInput = container.querySelector("#class-max-age") as HTMLInputElement;
     expect(maxAgeInput.getAttribute("aria-invalid")).toBe("true");
+    expect(container.textContent).toContain("common.formPleaseFixErrors");
+    expect(container.querySelector("[data-testid='class-tab-general-badge']")?.textContent).toBe(
+      "1",
+    );
+
+    await act(async () => {
+      setInputValue(maxAgeInput, "20");
+    });
+    expect(maxAgeInput.getAttribute("aria-invalid")).toBe("false");
+    expect(container.querySelector("[data-testid='class-tab-general-badge']")).toBeNull();
+  });
+
+  it("submits an empty name to show the inline error instead of disabling Save", async () => {
+    const onSave = vi.fn();
+
+    await act(async () => {
+      root.render(
+        <ClassModal
+          open={true}
+          sessionClass={null}
+          onClose={vi.fn()}
+          onSave={onSave}
+          saving={false}
+        />,
+      );
+    });
+
+    const saveBtn = container.querySelector("[data-testid='save-class-btn']") as HTMLButtonElement;
+    await act(async () => {
+      saveBtn.click();
+    });
+
+    expect(onSave).not.toHaveBeenCalled();
+    const nameInput = container.querySelector("#class-name") as HTMLInputElement;
+    expect(nameInput.getAttribute("aria-invalid")).toBe("true");
     expect(container.textContent).toContain("common.formPleaseFixErrors");
   });
 });

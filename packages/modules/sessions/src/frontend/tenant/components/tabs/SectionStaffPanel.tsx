@@ -16,6 +16,8 @@ import { AcademicCatalogSelect } from "../../../components/AcademicCatalogSelect
 import { notify } from "@mms/fe-core/notify";
 import { Alert } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useAcademicTerms } from "../../host/useAcademicTerms";
+import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { useWorkspaceToday } from "../../host/useWorkspaceToday";
 import { useSectionStaff, useSectionStaffMutations } from "../../hooks/useSectionStaff";
 import { SectionAssignmentRow } from "./SectionAssignmentRow";
@@ -31,6 +33,14 @@ export function SectionStaffPanel({
   allFaculty,
 }: SectionStaffPanelProps): React.JSX.Element {
   const { t } = useTranslation();
+  const terms = useAcademicTerms();
+  const sectionTerm = terms.section?.singular || t("sessions.sections.name");
+  const roleLabel = (value: string) =>
+    value === "class_teacher"
+      ? t("sessions.staff.role.class_teacher", {
+          class: terms.class?.singular || t("sessions.classes.fallbackName"),
+        })
+      : t(`sessions.staff.role.${value as Exclude<SectionStaffRole, "class_teacher">}`);
   const today = useWorkspaceToday();
   const staff = useSectionStaff(sectionId);
   const { assign, end } = useSectionStaffMutations(sectionId);
@@ -44,12 +54,18 @@ export function SectionStaffPanel({
   const rows: SectionStaffAssignment[] = staff.data ?? [];
   const current = rows.filter((row: any) => row.endOn === null);
   const history = rows.filter((row: any) => row.endOn !== null);
-  const canSubmit =
-    Boolean(facultyId && startOn && (role !== "subject_teacher" || subjectId)) && !assign.isPending;
 
   const submit = async () => {
     setAttempted(true);
     setFormError(null);
+    const firstInvalid = !facultyId
+      ? "staff-faculty"
+      : role === "subject_teacher" && !subjectId
+        ? "staff-subject"
+        : !startOn
+          ? "staff-start"
+          : null;
+    if (firstInvalid) scrollAndFocusFirstError([firstInvalid]);
     // Shared write schema for the structural checks; the subject_teacher business rule stays
     // inline because the schema treats `subjectId` as nullish for any role.
     const parsed = sectionStaffAssignBodySchema.safeParse({
@@ -70,7 +86,7 @@ export function SectionStaffPanel({
         (role !== "subject_teacher" || row.subjectId === (subjectId || null)),
     );
     if (duplicate) {
-      setFormError(t("sessions.staff.duplicate"));
+      setFormError(t("sessions.staff.duplicate", { term: sectionTerm }));
       return;
     }
     try {
@@ -112,7 +128,10 @@ export function SectionStaffPanel({
           <FormSelect
             id="staff-faculty"
             value={facultyId}
-            onChange={setFacultyId}
+            onChange={(value) => {
+              setFacultyId(value);
+              setFormError(null);
+            }}
             placeholder={t("sessions.staff.faculty")}
             options={allFaculty.map((member) => ({
               value: String(member.id),
@@ -124,10 +143,13 @@ export function SectionStaffPanel({
           <FormSelect
             id="staff-role"
             value={role}
-            onChange={(value) => setRole(value as SectionStaffRole)}
+            onChange={(value) => {
+              setRole(value as SectionStaffRole);
+              setFormError(null);
+            }}
             options={SECTION_STAFF_ROLES.map((value) => ({
               value,
-              label: t(`sessions.staff.role.${value}`),
+              label: roleLabel(value),
             }))}
           />
         </Field>
@@ -146,7 +168,10 @@ export function SectionStaffPanel({
               kind="subjects"
               id="staff-subject"
               value={subjectId}
-              onChange={(id: any) => setSubjectId(id)}
+              onChange={(id: any) => {
+                setSubjectId(id);
+                setFormError(null);
+              }}
               allowNone={role === "assistant"}
             />
           </Field>
@@ -157,14 +182,25 @@ export function SectionStaffPanel({
           required
           error={attempted && !startOn ? t("common.formPleaseFixErrors") : undefined}
         >
-          <DatePicker id="staff-start" value={startOn} onChange={setStartOn} required />
+          <DatePicker
+            id="staff-start"
+            value={startOn}
+            onChange={(value) => {
+              setStartOn(value);
+              setFormError(null);
+            }}
+            required
+          />
         </Field>
         <Field id="staff-reason" label={t("sessions.staff.reason")}>
           <Input
             id="staff-reason"
             value={reason}
             maxLength={500}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setFormError(null);
+            }}
           />
         </Field>
       </div>
@@ -172,7 +208,7 @@ export function SectionStaffPanel({
         <Button
           type="button"
           className="min-h-11"
-          disabled={!canSubmit}
+          disabled={assign.isPending}
           onClick={() => void submit()}
         >
           {t("sessions.staff.assign")}
@@ -189,6 +225,7 @@ export function SectionStaffPanel({
           current.map((row: any) => (
             <SectionAssignmentRow
               key={row.id}
+              roleLabel={roleLabel}
               assignment={row}
               pending={end.isPending}
               onEnd={(endOn) => void endAssignment(row.id, endOn)}
@@ -202,7 +239,7 @@ export function SectionStaffPanel({
             {t("sessions.staff.history")}
           </h3>
           {history.map((row: any) => (
-            <SectionAssignmentRow key={row.id} assignment={row} />
+            <SectionAssignmentRow key={row.id} assignment={row} roleLabel={roleLabel} />
           ))}
         </section>
       ) : null}

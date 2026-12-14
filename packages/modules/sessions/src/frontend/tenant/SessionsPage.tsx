@@ -50,7 +50,7 @@ export default function Sessions(): React.JSX.Element {
           ) : null}
           {c.canWrite && !c.showDeleted ? (
             <Button variant="primary" icon={Plus} onClick={c.openCreateForm}>
-              {c.t("sessions.action.new")}
+              {c.t("sessions.action.new", { term: terms.session.singular })}
             </Button>
           ) : null}
         </>
@@ -59,10 +59,10 @@ export default function Sessions(): React.JSX.Element {
         <PageHelpCallout
           id="sessions"
           title={c.t("page.sessions.help.title")}
-          description={c.t("page.sessions.help.description")}
+          description={c.t("page.sessions.help.description", { terms: terms.session.plural })}
           steps={[
-            c.t("page.sessions.help.step1"),
-            c.t("page.sessions.help.step2"),
+            c.t("page.sessions.help.step1", { term: terms.session.singular }),
+            c.t("page.sessions.help.step2", { term: terms.session.singular }),
             c.t("page.sessions.help.step3"),
             c.t("page.sessions.help.step4"),
           ]}

@@ -5,7 +5,6 @@ import { useSessionsSetupSaveActions } from "./useSessionsSetupSaveActions";
 
 export interface UseSessionsSetupPanelStateReturn {
   settingsDraft: SessionsSettings;
-  typeOptions: string[];
   upd: <K extends keyof SessionsSettings>(field: K, value: SessionsSettings[K]) => void;
   saved: boolean;
   setSaved: (value: boolean | ((curr: boolean) => boolean)) => void;
@@ -18,13 +17,10 @@ export interface UseSessionsSetupPanelStateReturn {
 /** Sessions Setup panel state — encapsulates config, editor state, dirty check, and save actions. */
 export function useSessionsSetupPanelState(): UseSessionsSetupPanelStateReturn {
   const config = useSessionConfig();
-  const { types } = config;
   const { settings, settingsDraft, saved, setSaved, upd, saveSettingsAsync } =
     useModuleSettingsEditor<SessionsSettings>({
       config,
     });
-
-  const typeOptions = types;
 
   const { saving, isPrefsDirty, handleSave } = useSessionsSetupSaveActions({
     settings,
@@ -35,7 +31,6 @@ export function useSessionsSetupPanelState(): UseSessionsSetupPanelStateReturn {
 
   return {
     settingsDraft,
-    typeOptions,
     upd,
     saved,
     setSaved,

@@ -6,6 +6,7 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { SETUP_SECTION_CARD_CLASS } from "@mms/ui";
 import { SessionsSettingsPreferences } from "./SessionsSettingsPreferences";
 import { useSessionsSetupPanelState } from "../hooks/useSessionsSetupPanelState";
+import { useSessionTerms } from "../hooks/useSessionTerm";
 import { ModuleSetupContent } from "@mms/ui/app/ModuleSetupContent";
 
 export interface SessionsSettingsProps {
@@ -17,7 +18,8 @@ export const SessionsSettings = function SessionsSettings({
   onPrefsDirtyChange,
 }: SessionsSettingsProps = {}): React.JSX.Element {
   const { t } = useTranslation();
-  const { settingsDraft, typeOptions, upd, saved, saving, isPrefsDirty, handleSave } =
+  const { plural: sessionPlural } = useSessionTerms();
+  const { settingsDraft, upd, saved, saving, isPrefsDirty, handleSave } =
     useSessionsSetupPanelState();
 
   useEffect(() => {
@@ -30,14 +32,13 @@ export const SessionsSettings = function SessionsSettings({
   return (
     <ModuleSetupContent>
       <SectionCard
-        title={t("sessions.settings.title")}
+        title={t("sessions.settings.title", { terms: sessionPlural })}
         icon={Calendar}
         accentColor="primary"
         className={SETUP_SECTION_CARD_CLASS}
       >
         <SessionsSettingsPreferences
           settingsDraft={settingsDraft}
-          typeOptions={typeOptions}
           upd={upd}
           durationError={durationInvalid ? t("common.formPleaseFixErrors") : undefined}
         />

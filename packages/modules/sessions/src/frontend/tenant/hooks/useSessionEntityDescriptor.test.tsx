@@ -45,7 +45,7 @@ describe("useSessionEntityDescriptor", () => {
     const descriptor = getResult();
 
     expect(descriptor.entityType).toBe("sessions");
-    expect(descriptor.singularLabel).toBe("Academic Session");
+    expect(descriptor.singularLabel).toBe("Session");
 
     const columns = descriptor.getTableColumns();
     expect(columns.length).toBeGreaterThan(0);

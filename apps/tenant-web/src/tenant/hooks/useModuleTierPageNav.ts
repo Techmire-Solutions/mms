@@ -14,6 +14,8 @@ export interface ModuleTierPageNavOptions {
   manifest: ModulePermissionsManifest;
   /** Product label for the primary operational tab (`nav.*`), not `module.work`. */
   workLabelKey: AppTranslationKey;
+  /** Optional explicit label override (e.g. tenant terminology). */
+  workLabel?: string;
   /** Persisted UI-state key for the active tier (e.g. `students_active_tab`). */
   storageKey: string;
   defaultTab?: string;
@@ -36,6 +38,7 @@ export interface ModuleTierPageNavResult extends UseModulePermissionsResult {
 export function useModuleTierPageNav({
   manifest,
   workLabelKey,
+  workLabel,
   storageKey,
   defaultTab = "work",
 }: ModuleTierPageNavOptions): ModuleTierPageNavResult {
@@ -44,6 +47,7 @@ export function useModuleTierPageNav({
     canViewSetup: permissions.canViewSetup,
     canViewReports: permissions.canReports,
     workLabelKey,
+    workLabel,
   });
   const [activeTab, setActiveTab] = usePersistedTabState<string>(storageKey, defaultTab);
   const isDesktop = useMediaQuery(MEDIA_LG_UP);

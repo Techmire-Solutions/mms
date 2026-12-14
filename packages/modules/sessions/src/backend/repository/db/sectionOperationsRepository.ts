@@ -168,7 +168,7 @@ async function assertSectionWritableTx(
     throw new ConflictError("The target must be another section of the same class");
   if (row.status !== "active") throw new ConflictError("The section is already closed");
   if (isSessionReadOnly(row.sessionStatus))
-    throw new ConflictError("The session is closed; its sections are read-only");
+    throw new ConflictError("This record is closed; its sections are read-only");
   return row;
 }
 

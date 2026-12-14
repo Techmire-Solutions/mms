@@ -10,7 +10,7 @@ vi.mock("@mms/fe-core/i18n", () => ({
 }));
 
 describe("SessionFormFooter", () => {
-  it("lists the missing required fields instead of a disabled save with no reason", () => {
+  it("shows the complete-required badge when name or dates are missing", () => {
     const html = renderToStaticMarkup(<SessionFormFooter sessionStatus="draft" />);
     expect(html).toContain("sessions.form.completeRequired");
   });

@@ -18,21 +18,21 @@ export type SessionTransferBody = SessionsImportBody;
 export const sessionsTransferSchema: ModuleTransferSchema<SessionTransferEntity> =
   createModuleTransferSchema<SessionTransferEntity>({
     moduleId: "sessions",
-    entityNounPlural: "sessions",
-    defaultFilename: "sessions.csv",
+    entityNounPlural: "records",
+    defaultFilename: "records.csv",
     fields: [
       {
         key: "name",
-        label: "Session Name",
-        aliases: ["Name", "session_name", "Title"],
+        label: "Name",
+        aliases: ["Session Name", "Name", "session_name", "Title"],
         required: true,
         sample: "Academic Year 2024-2025",
         extract: (s) => s.name || "",
       },
       {
         key: "type",
-        label: "Session Type",
-        aliases: ["type", "session_type", "Kind"],
+        label: "Type",
+        aliases: ["Session Type", "type", "session_type", "Kind"],
         required: true,
         sample: "regular",
         extract: (s) => s.type || "",

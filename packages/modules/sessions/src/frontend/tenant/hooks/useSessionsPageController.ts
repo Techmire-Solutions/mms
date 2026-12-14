@@ -11,6 +11,7 @@ import { useSessionsDirectoryFilters } from "./useSessionsDirectoryFilters";
 import { useSessionsKeyboardShortcuts } from "./useSessionsKeyboardShortcuts";
 import { useSessionsDialogs } from "./useSessionsDialogs";
 import { useSessionConfig } from "../host/useSessionConfig";
+import { useSessionTerms } from "./useSessionTerm";
 import { SESSIONS_MODULE_MANIFEST, type SessionsListPageResult } from "@mms/contracts";
 import { useSessionsPageCrudActions } from "./useSessionsPageCrudActions";
 import { defaultSessionsExportColumns, useSessionsExportActions } from "./useSessionsExportActions";
@@ -18,6 +19,7 @@ import { useWorkSelection } from "@mms/fe-core/hooks/useWorkSelection";
 import { toggleFilterValue } from "./sessionsPageControllerActions";
 
 export function useSessionsPageController() {
+  const { plural: sessionPlural } = useSessionTerms();
   const {
     canWrite,
     canDelete,
@@ -28,6 +30,7 @@ export function useSessionsPageController() {
   } = useModuleTierPageNav({
     manifest: SESSIONS_MODULE_MANIFEST,
     workLabelKey: "nav.sessions",
+    workLabel: sessionPlural,
     storageKey: "sessions_active_tab",
   });
   const { t } = useTranslation();

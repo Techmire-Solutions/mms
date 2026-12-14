@@ -79,11 +79,11 @@ export async function updateSessionDates(
     if (!existing) return false;
     if (options?.expectedVersion !== undefined) {
       if (Number(existing.version) !== Number(options.expectedVersion))
-        throw new ConflictError("This session was modified by another user — reload and try again");
+        throw new ConflictError("This record was modified by another user — reload and try again");
     } else {
       const expected = options?.expectedUpdatedAt?.trim();
       if (expected && existing.updatedAt.toISOString() !== new Date(expected).toISOString())
-        throw new ConflictError("This session was modified by another user — reload and try again");
+        throw new ConflictError("This record was modified by another user — reload and try again");
     }
     try {
       await tx

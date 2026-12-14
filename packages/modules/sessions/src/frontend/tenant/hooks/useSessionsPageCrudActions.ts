@@ -12,6 +12,7 @@ import {
   createSessionSaveHandler,
   createSessionUpdateHandler,
 } from "./sessionsPageControllerActions";
+import { useSessionTerm } from "./useSessionTerm";
 
 export interface UseSessionsPageCrudActionsParams {
   t: TranslationFunction;
@@ -48,17 +49,15 @@ export interface UseSessionsPageCrudActionsParams {
 export function useSessionsPageCrudActions(params: UseSessionsPageCrudActionsParams) {
   // Overriding the post-start edit lock needs `sessions.override_lock` plus a reason (audited).
   const { canOverrideLock } = useModulePermissions(SESSIONS_MODULE_MANIFEST);
-  const handleSave = createSessionSaveHandler({ ...params, canOverrideLock });
-  const handleUpdate = createSessionUpdateHandler({ ...params, canOverrideLock });
-  const handleDelete = createSessionDeleteHandler(params);
-  const handleRestore = createSessionRestoreHandler(params);
-  const handleBulkDelete = createSessionBulkDeleteHandler(params);
-  const handleBulkRestore = createSessionBulkRestoreHandler(params);
-  const handleBulkStatusChange = createSessionBulkStatusHandler({
-    t: params.t,
-    bulkUpdateSessionStatus: params.bulkUpdateSessionStatus,
-    setSelectedIds: params.setSelectedIds,
-  });
+  const sessionTerm = useSessionTerm();
+  const deps = { ...params, sessionTerm };
+  const handleSave = createSessionSaveHandler({ ...deps, canOverrideLock });
+  const handleUpdate = createSessionUpdateHandler({ ...deps, canOverrideLock });
+  const handleDelete = createSessionDeleteHandler(deps);
+  const handleRestore = createSessionRestoreHandler(deps);
+  const handleBulkDelete = createSessionBulkDeleteHandler(deps);
+  const handleBulkRestore = createSessionBulkRestoreHandler(deps);
+  const handleBulkStatusChange = createSessionBulkStatusHandler(deps);
 
   return {
     handleSave,

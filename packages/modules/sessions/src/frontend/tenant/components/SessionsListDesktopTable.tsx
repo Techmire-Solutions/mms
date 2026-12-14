@@ -3,6 +3,7 @@ import { Button } from "@mms/ui";
 import { type StatusBadgeConfigItem } from "@mms/fe-core/components/StatusBadge";
 import { MODULE_ROW_ACTIONS_TRIGGER_CLASS } from "@mms/ui/app/ModuleRowActionsMenu";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useSessionTerms } from "../hooks/useSessionTerm";
 import type { SessionSortField } from "../lib/sessionPageTypes";
 import type { Session } from "../lib/sessionsData";
 import type { SessionsWorkColumnLayout } from "../lib/sessionsWorkListViewsShared";
@@ -58,6 +59,7 @@ export function SessionsListDesktopTable({
   onRestore,
 }: SessionsListDesktopTableProps): React.JSX.Element {
   const { t } = useTranslation();
+  const { plural: sessionPlural } = useSessionTerms();
   const selectedSet = React.useMemo(() => new Set(selectedIds), [selectedIds]);
   const columnOptions = React.useMemo(
     () => ({ t, statusConfig, typeConfig }),
@@ -196,6 +198,7 @@ export function SessionsListDesktopTable({
   return (
     <WorkBatchTable
       data={sessions}
+      caption={sessionPlural}
       columns={columns}
       className="table-fixed"
       tableBodyClassName="divide-y divide-border/50"

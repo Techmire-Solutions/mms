@@ -103,14 +103,14 @@ async function persistSessionTx(
   const expectedVersion = options?.expectedVersion;
   const expected = options?.expectedUpdatedAt?.trim();
   if (expectedVersion !== undefined) {
-    if (!existing) throw new ConflictError("This session no longer exists — reload and try again");
+    if (!existing) throw new ConflictError("This record no longer exists — reload and try again");
     if (Number(existing.version) !== Number(expectedVersion))
-      throw new ConflictError("This session was modified by another user — reload and try again");
+      throw new ConflictError("This record was modified by another user — reload and try again");
   } else if (expected) {
     const expectedIso = new Date(expected).toISOString();
-    if (!existing) throw new ConflictError("This session no longer exists — reload and try again");
+    if (!existing) throw new ConflictError("This record no longer exists — reload and try again");
     if (existing.updatedAt.toISOString() !== expectedIso)
-      throw new ConflictError("This session was modified by another user — reload and try again");
+      throw new ConflictError("This record was modified by another user — reload and try again");
   }
 
   const payloadSoftDelete =

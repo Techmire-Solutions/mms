@@ -10,6 +10,7 @@ import { Alert } from "@mms/ui";
 import { Input } from "@mms/ui";
 import { FORM_INPUT } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useAcademicTerms } from "../host/useAcademicTerms";
 import { useSessionRolloverActions } from "../hooks/useSessionRollover";
 import { addIsoDays } from "@mms/contracts";
 import {
@@ -45,6 +46,10 @@ export function SessionRolloverModal({
   onClose: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const terms = useAcademicTerms();
+  const classTerm = terms.class?.singular || t("sessions.classes.fallbackName");
+  const classPlural = terms.class?.plural || t("sessions.classes.fallbackName");
+  const sectionPlural = terms.section?.plural || t("sessions.sections.name");
   const form = useSessionRolloverForm(session, canPromote ? "promote" : "duplicate");
   const { preview, start, previewError, startError, isPending } = useSessionRolloverActions();
 
@@ -105,7 +110,12 @@ export function SessionRolloverModal({
         <Alert
           density="compact"
           description={
-            promote ? t("sessions.rollover.promoteHint") : t("sessions.rollover.duplicateHint")
+            promote
+              ? t("sessions.rollover.promoteHint", { class: classTerm })
+              : t("sessions.rollover.duplicateHint", {
+                  classes: classPlural,
+                  sections: sectionPlural,
+                })
           }
         />
         <Field id="rollover-mode" label={t("sessions.rollover.mode")} required>

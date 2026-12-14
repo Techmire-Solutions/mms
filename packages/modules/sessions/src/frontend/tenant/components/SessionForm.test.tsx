@@ -12,6 +12,11 @@ const permissions = vi.hoisted(() => ({
   canOverrideLock: false,
 }));
 
+const tMock = vi.hoisted(() => vi.fn((key: string) => key));
+const termsMock = vi.hoisted(() => ({
+  session: { singular: "Session", plural: "Sessions" },
+}));
+
 vi.mock("../host/useAcademicCatalog", () => ({
   useAcademicCatalogItems: () => ({ data: [] }),
   useExaminationSubjects: () => ({ data: [] }),
@@ -34,9 +39,13 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: tMock,
     isRtl: false,
   }),
+}));
+
+vi.mock("../host/useAcademicTerms", () => ({
+  useAcademicTerms: () => termsMock,
 }));
 
 vi.mock("../host/useSessionConfig", () => ({
@@ -87,7 +96,6 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
     title,
     error,
     onSave,
-    onSelectError,
     tabs,
     activeTab: _activeTab,
     onTabChange,
@@ -95,9 +103,8 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
     children,
   }: {
     title: React.ReactNode;
-    error?: string | readonly string[];
+    error?: string | readonly (string | { message: string; onSelect?: () => void })[];
     onSave?: () => void;
-    onSelectError?: (index: number) => void;
     tabs?: readonly { key: string; label: string; badge?: number | string }[];
     activeTab?: string;
     onTabChange?: (key: string) => void;
@@ -124,16 +131,23 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
         ))}
         {messages.length > 0 ? (
           <div role="alert">
-            {messages.map((message, index) => (
-              <button
-                key={`${message}-${index}`}
-                type="button"
-                data-testid={`session-error-${index}`}
-                onClick={() => onSelectError?.(index)}
-              >
-                {message}
-              </button>
-            ))}
+            {messages.map((message, index) => {
+              const item = typeof message === "string" ? { message } : message;
+              return item.onSelect ? (
+                <button
+                  key={`${item.message}-${index}`}
+                  type="button"
+                  data-testid={`session-error-${index}`}
+                  onClick={item.onSelect}
+                >
+                  {item.message}
+                </button>
+              ) : (
+                <p key={`${item.message}-${index}`} data-testid={`session-error-text-${index}`}>
+                  {item.message}
+                </p>
+              );
+            })}
           </div>
         ) : null}
         {children}
@@ -186,6 +200,7 @@ describe("SessionForm Component", () => {
     root = createRoot(container);
     vi.clearAllMocks();
     permissions.canOverrideLock = false;
+    termsMock.session.singular = "Session";
   });
 
   afterEach(async () => {
@@ -265,7 +280,7 @@ describe("SessionForm Component", () => {
     // the form replaced the actionable server copy with "Enter a valid value", so the
     // user retried the same save.
     const overlapMessage =
-      'This session overlaps "Hifz 2026" (2026-01-01 – 2026-06-30). Close or archive that session first, or enable "Allow overlapping sessions" in Sessions → Setup → Preferences.';
+      'This record overlaps "Hifz 2026" (2026-01-01 – 2026-06-30). Close or archive that record first, or enable the overlap setting in Setup → Preferences.';
     const onSave = vi.fn().mockRejectedValue(new ApiError(409, overlapMessage, "conflict"));
     await renderForm({ onSave });
 
@@ -287,6 +302,10 @@ describe("SessionForm Component", () => {
     const alert = container.querySelector("[role='alert']");
     expect(alert?.textContent ?? "").toContain("overlaps");
     expect(alert?.textContent ?? "").not.toBe("validation.invalid");
+    expect(container.querySelector("[data-testid='session-error-0']")).toBeNull();
+    expect(container.querySelector("[data-testid='session-error-text-0']")?.textContent).toContain(
+      "overlaps",
+    );
   });
 
   it("preserves updatedAt in the edit payload for optimistic concurrency", async () => {
@@ -529,5 +548,23 @@ describe("SessionForm Component", () => {
       errorButton.click();
     });
     expect(feeInput()).not.toBeNull();
+  });
+
+  it("uses the tenant's Session terminology in the form title and name label", async () => {
+    termsMock.session.singular = "Academic Year";
+
+    await renderForm();
+
+    expect(tMock).toHaveBeenCalledWith("sessions.form.addTitle", { term: "Academic Year" });
+    expect(tMock).toHaveBeenCalledWith("sessions.form.name", { term: "Academic Year" });
+    expect(tMock).toHaveBeenCalledWith("sessions.action.create", { term: "Academic Year" });
+  });
+
+  it("falls back to the generic Session term when terminology is unavailable", async () => {
+    termsMock.session.singular = "";
+
+    await renderForm();
+
+    expect(tMock).toHaveBeenCalledWith("sessions.form.session");
   });
 });

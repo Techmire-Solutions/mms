@@ -31,7 +31,7 @@ const PROMOTABLE_STATES = new Set(["in_progress", "completed"]);
 
 async function loadSource(tenant: string, sessionId: string): Promise<Session> {
   const source = await sessionsRepository.findSessionById(tenant, sessionId);
-  if (!source || source.deletedAt) throw new NotFoundError("Session not found");
+  if (!source || source.deletedAt) throw new NotFoundError("Record not found");
   return source;
 }
 
@@ -41,7 +41,7 @@ function assertClassMap(source: Session, body: SessionRolloverBody): void {
     (row: any) =>
       !ids.has(row.sourceClassId) || (row.nextClassId !== null && !ids.has(row.nextClassId)),
   );
-  if (unknown) throw new ValidationError("The class map names a class outside this session");
+  if (unknown) throw new ValidationError("The class map names a class outside this record");
   // Duplicate source classes would hit the class-map primary key (500); reject them as a 400.
   const seen = new Set<string>();
   for (const row of body.classMap) {
@@ -82,12 +82,12 @@ function createSessionRolloverUseCases() {
       assertClassMap(source, body);
       const sourceState = normalizeSessionStatus(source.status);
       if (body.mode === "promote" && !PROMOTABLE_STATES.has(sourceState))
-        throw new ConflictError("Only a session in progress or completed can be promoted");
+        throw new ConflictError("Only a record in progress or completed can be promoted");
       // Promote closes every source enrollment: completing the source is routine, but doing it
       // from an in-progress session is a destructive override (review finding R9).
       if (body.mode === "promote" && sourceState !== "completed" && !options.canOverride)
         throw new ConflictError(
-          "Promoting an in-progress session closes its enrollments; complete the session first or use the override permission",
+          "Promoting an in-progress record closes its enrollments; complete the record first or use the override permission",
         );
       // Abandoned queued/running runs would block every future rollover; recover them first.
       await runs.failStaleRuns(tenant);
@@ -102,7 +102,7 @@ function createSessionRolloverUseCases() {
           classMap: body.classMap,
           createdBy: actorUserId,
         });
-        if (!created) throw new ConflictError("A rollover for this session is already running");
+        if (!created) throw new ConflictError("A rollover for this record is already running");
         const payload: SessionRolloverJobPayload = { runId, sourceSessionId: sessionId, body };
         const job = await enqueueBackgroundJob(
           tenant,

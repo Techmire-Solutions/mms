@@ -21,8 +21,8 @@ export const sessionExportRoutes: FastifyPluginAsync = async (fastify) => {
     canDeleteTrash: (user) => canDeleteCollection(user, "sessions"),
     bodySchema: sessionsCsvExportBodySchema,
     moduleId: SESSIONS_MODULE_MANIFEST.moduleId,
-    defaultLabel: "Exporting sessions…",
-    entityNoun: "session",
+    defaultLabel: "Exporting records…",
+    entityNoun: "record",
     exportAuditAction: "sessions.export",
     queueAuditAction: "sessions.export.queue",
     registerExportAudit: false,
@@ -32,8 +32,8 @@ export const sessionExportRoutes: FastifyPluginAsync = async (fastify) => {
     canWrite: (user) => canWriteCollection(user, "sessions"),
     bodySchema: sessionsImportBodySchema,
     moduleId: SESSIONS_MODULE_MANIFEST.moduleId,
-    defaultLabel: "Importing sessions…",
-    entityNoun: "session",
+    defaultLabel: "Importing records…",
+    entityNoun: "record",
     queueAuditAction: "sessions.import",
   });
 };

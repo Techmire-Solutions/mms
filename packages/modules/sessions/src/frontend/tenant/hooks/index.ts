@@ -37,3 +37,4 @@ export * from "./useSessionsPageController.js";
 export * from "./useSessionsPageCrudActions.js";
 export * from "./useSessionsSetupPanelState.js";
 export * from "./useSessionsSetupSaveActions.js";
+export * from "./useSessionTerm.js";

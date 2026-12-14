@@ -149,10 +149,16 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
   };
 
   return (
-    <section aria-label={t("sessions.classes.ariaLabel")} className="space-y-4">
+    <section
+      aria-label={t("sessions.classes.ariaLabel", { classes: terms.class.plural })}
+      className="space-y-4"
+    >
       <SectionHeader
         noMargin
-        title={t("sessions.classes.count", { count: session.classes?.length || 0 })}
+        title={t("sessions.classes.count", {
+          count: session.classes?.length || 0,
+          classes: terms.class.plural,
+        })}
         actions={
           canWrite && (
             <Button
@@ -173,8 +179,8 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
         <EmptyState
           variant="dashed"
           icon={GraduationCap}
-          title={t("sessions.classes.emptyTitle")}
-          description={t("sessions.classes.emptySubtitle")}
+          title={t("sessions.classes.emptyTitle", { classes: terms.class.plural })}
+          description={t("sessions.classes.emptySubtitle", { class: terms.class.singular })}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -224,7 +230,7 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
         onOpenChange={(open) => {
           if (!open && !deletePendingRef.current) setDeleteTarget(null);
         }}
-        title={t("sessions.classes.confirmDeleteTitle")}
+        title={t("sessions.classes.confirmDeleteTitle", { class: terms.class.singular })}
         description={t("sessions.classes.confirmDeleteDescription", {
           name: deleteTarget?.name ?? "",
         })}

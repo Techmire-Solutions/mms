@@ -13,6 +13,8 @@ import type { SessionSelectOption } from "./SessionFormSections";
 
 export interface SessionFormDetailsTabProps {
   sessionDraft: SessionFormDraft;
+  /** Tenant's singular Session label (e.g. "Academic Year"). */
+  sessionTerm: string;
   errors: Record<string, string>;
   statusOptions: SessionSelectOption[];
   /** Pre-selected "Academic Year" category for new sessions. */
@@ -38,6 +40,7 @@ export interface SessionFormDetailsTabProps {
  */
 export function SessionFormDetailsTab({
   sessionDraft,
+  sessionTerm,
   errors,
   statusOptions,
   defaultCategoryId,
@@ -63,7 +66,12 @@ export function SessionFormDetailsTab({
 
   return (
     <div className="space-y-4 text-start">
-      <Field label={t("sessions.form.name")} id="session-name" required error={errors.name}>
+      <Field
+        label={t("sessions.form.name", { term: sessionTerm })}
+        id="session-name"
+        required
+        error={errors.name}
+      >
         <div className="relative flex items-center group/input">
           <Calendar className="absolute start-3.5 w-4 h-4 text-muted-foreground/60 group-focus-within/input:text-primary transition-colors pointer-events-none" />
           <Input

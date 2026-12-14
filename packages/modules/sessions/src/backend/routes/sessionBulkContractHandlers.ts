@@ -73,7 +73,7 @@ export const sessionBulkContractHandlers = {
     } catch (error) {
       return handleContractError(request, error, {
         status: 500,
-        body: { type: "database_error", message: "Failed to bulk delete sessions" },
+        body: { type: "database_error", message: "Failed to bulk delete records" },
       });
     }
   },
@@ -117,7 +117,7 @@ export const sessionBulkContractHandlers = {
     } catch (error) {
       return handleContractError(request, error, {
         status: 500,
-        body: { type: "database_error", message: "Failed to bulk update session status" },
+        body: { type: "database_error", message: "Failed to bulk update status" },
       });
     }
   },
@@ -215,7 +215,7 @@ export const sessionBulkContractHandlers = {
     } catch (error) {
       return handleContractError(request, error, {
         status: 500,
-        body: { type: "database_error", message: "Failed to bulk restore sessions" },
+        body: { type: "database_error", message: "Failed to bulk restore records" },
       });
     }
   },

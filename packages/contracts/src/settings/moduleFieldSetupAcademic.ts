@@ -66,10 +66,10 @@ export const SESSIONS_TAB_REGISTRY: TabDefinition[] = [
 
 export const INITIAL_SESSIONS_FIELD_SEED: Record<string, FieldDefinition[]> = {
   basic: [
-    { key: "name", label: "Session Name", type: "text", enabled: true, order: 0, required: true },
+    { key: "name", label: "Name", type: "text", enabled: true, order: 0, required: true },
     {
       key: "type",
-      label: "Session Type",
+      label: "Type",
       type: "select",
       options: ["annual", "semester", "trimester", "quarterly"],
       enabled: true,

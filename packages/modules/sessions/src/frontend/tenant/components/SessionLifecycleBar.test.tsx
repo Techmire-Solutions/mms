@@ -1,6 +1,7 @@
-import React from "react";
-import { describe, expect, it, vi } from "vitest";
+import React, { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { createRoot, type Root } from "react-dom/client";
 import { SessionSchema } from "@mms/contracts";
 import { SessionLifecycleBar } from "./SessionLifecycleBar";
 import { SessionActivityTab } from "./tabs/SessionActivityTab";
@@ -15,16 +16,53 @@ const activity = vi.hoisted(() => ({
   }[],
 }));
 
-vi.mock("@mms/fe-core/i18n", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("@mms/fe-core/i18n", () => ({
+  useTranslation: () => ({
+    t: (key: string, vars?: Record<string, unknown>) =>
+      vars?.term ? `${key}:${String(vars.term)}` : key,
+  }),
+}));
+vi.mock("../host/useAcademicTerms", () => ({
+  useAcademicTerms: () => ({
+    session: { singular: "Academic Year", plural: "Academic Years" },
+  }),
+}));
 vi.mock("../host/enrollmentsCollection", () => ({
   useEnrollmentsCollection: () => [{ studentId: "s1" }],
 }));
 vi.mock("../host/NotifyGuardiansButton", () => ({
   NotifyGuardiansButton: ({ label }: { label: string }) => <span>{label}</span>,
 }));
-vi.mock("@mms/fe-core/components/FormModal", () => ({ FormModal: () => null }));
+vi.mock("@mms/fe-core/components/FormModal", () => ({
+  FormModal: ({
+    open,
+    children,
+    onSave,
+    saveLabel,
+    saveDisabled,
+  }: {
+    open: boolean;
+    children: React.ReactNode;
+    onSave: () => void;
+    saveLabel: string;
+    saveDisabled?: boolean;
+  }) =>
+    open ? (
+      <div>
+        {children}
+        <button data-save disabled={saveDisabled} onClick={onSave}>
+          {saveLabel}
+        </button>
+      </div>
+    ) : null,
+}));
+const lifecycle = vi.hoisted(() => ({ cancel: vi.fn(), postpone: vi.fn() }));
 vi.mock("../hooks/useSessionLifecycleOps", () => ({
-  useSessionLifecycleActions: () => ({ cancel: vi.fn(), postpone: vi.fn(), isPending: false }),
+  useSessionLifecycleActions: () => ({
+    cancel: lifecycle.cancel,
+    postpone: lifecycle.postpone,
+    isPending: false,
+  }),
   useSessionActivity: () => ({ data: activity.data, isError: false, isLoading: false }),
 }));
 
@@ -42,7 +80,7 @@ describe("SessionLifecycleBar", () => {
 
     // Assert
     expect(html).toContain("sessions.lifecycleOps.postpone");
-    expect(html).toContain("sessions.lifecycleOps.cancel");
+    expect(html).toContain("sessions.lifecycleOps.cancel:Academic Year");
   });
 
   it("given a started session, should offer cancel but not postpone", () => {
@@ -70,6 +108,38 @@ describe("SessionLifecycleBar", () => {
     // Assert
     expect(html).toContain("sessions.lifecycleOps.notifyGuardians");
     expect(html).not.toContain("sessions.lifecycleOps.cancel<");
+  });
+});
+
+describe("SessionLifecycleBar validation", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    lifecycle.postpone.mockClear();
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+  });
+
+  it("requires a reason before postponing", async () => {
+    await act(async () => {
+      root.render(<SessionLifecycleBar session={session("open")} />);
+    });
+    const postponeButton = [...document.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes("sessions.lifecycleOps.postpone"),
+    );
+    await act(async () => postponeButton?.click());
+    const save = document.querySelector("[data-save]");
+    await act(async () => (save as HTMLButtonElement | null)?.click());
+
+    expect(lifecycle.postpone).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("enrollments.ops.reasonRequired");
   });
 });
 

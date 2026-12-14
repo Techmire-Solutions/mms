@@ -87,6 +87,57 @@ describe("BudgetAddModal save failure", () => {
     expect(findFooterSave().disabled).toBe(false);
   });
 
+  it("clears the save banner when the user edits after a failure", async () => {
+    const onSave = rejectingSave();
+    await render(onSave);
+    await act(async () => findFooterSave().click());
+    expect(document.body.textContent).toContain("budget save failed");
+
+    const detail = document.querySelector("#budget-detail") as HTMLInputElement | null;
+    if (!detail) throw new Error("detail input missing");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+        detail,
+        "Updated donation",
+      );
+      detail.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    expect(document.body.textContent).not.toContain("budget save failed");
+  });
+
+  it("validates empty fields instead of disabling save", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    await act(async () => {
+      root.render(
+        <BudgetAddModal
+          open
+          onClose={vi.fn()}
+          budgetType="income"
+          classes={classes}
+          targetClassId=""
+          onTargetClassIdChange={vi.fn()}
+          detail=""
+          onDetailChange={vi.fn()}
+          amount={0}
+          onAmountChange={vi.fn()}
+          currencyLabel="PKR"
+          saving={false}
+          onSave={onSave}
+        />,
+      );
+    });
+
+    const save = findFooterSave();
+    expect(save.disabled).toBe(false);
+    await act(async () => {
+      save.click();
+    });
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("common.formPleaseFixErrors");
+  });
+
   it("shows the banner for the native form onSubmit (Enter) path too", async () => {
     const onSave = rejectingSave();
     const onClose = await render(onSave);

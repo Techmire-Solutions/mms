@@ -27,7 +27,7 @@ export function resolveTimetableRange(
   if (from > to) throw new ValidationError("from must be before or equal to to");
   const boundedFrom = sessionFrom && from < sessionFrom ? sessionFrom : from;
   const boundedTo = sessionTo && to > sessionTo ? sessionTo : to;
-  if (boundedFrom > boundedTo) throw new ValidationError("The range is outside the session dates");
+  if (boundedFrom > boundedTo) throw new ValidationError("The range is outside the record dates");
   return { from: boundedFrom, to: boundedTo, classId: query.classId };
 }
 

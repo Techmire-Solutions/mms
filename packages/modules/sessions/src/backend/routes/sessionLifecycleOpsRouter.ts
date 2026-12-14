@@ -48,7 +48,7 @@ export const sessionLifecycleOpsRouter: FastifyPluginAsync = async (fastify) => 
             ),
           };
         } catch (error) {
-          return fail(request, error, "Failed to cancel the session");
+          return fail(request, error, "Failed to cancel");
         }
       },
       postpone: async ({ params, body, request }: ContractRouteArgs<Contract["postpone"]>) => {
@@ -69,7 +69,7 @@ export const sessionLifecycleOpsRouter: FastifyPluginAsync = async (fastify) => 
             },
           };
         } catch (error) {
-          return fail(request, error, "Failed to postpone the session");
+          return fail(request, error, "Failed to postpone");
         }
       },
       activity: async ({ params, request }: ContractRouteArgs<Contract["activity"]>) => {
@@ -80,7 +80,7 @@ export const sessionLifecycleOpsRouter: FastifyPluginAsync = async (fastify) => 
             body: { items: await ops.activity(tenantOf(request), params.id) },
           };
         } catch (error) {
-          return fail(request, error, "Failed to load session activity");
+          return fail(request, error, "Failed to load activity");
         }
       },
     } as unknown as RouterImplementation<Contract>),

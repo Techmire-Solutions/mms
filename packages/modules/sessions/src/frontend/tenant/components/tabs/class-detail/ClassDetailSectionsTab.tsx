@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Combine, Split, Users, XCircle } from "lucide-react";
 import type { FacultyMember, SessionClassSection } from "@mms/contracts";
 import { Button } from "@mms/ui";
+import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
 import { Input } from "@mms/ui";
 import {
   Field,
@@ -47,6 +48,7 @@ export function ClassDetailSectionsTab({
   const { t } = useTranslation();
   const terms = useAcademicTerms();
   const [staffSection, setStaffSection] = useState<SessionClassSection | null>(null);
+  const [toRemove, setToRemove] = useState<SessionClassSection | null>(null);
   const { locked } = useSessionStructureLock();
   const [operation, setOperation] = useState<{
     kind: SectionOperationKind;
@@ -56,6 +58,11 @@ export function ClassDetailSectionsTab({
 
   const update = (id: string, patch: Partial<SessionClassSection>) =>
     onChange(sections.map((section) => (section.id === id ? { ...section, ...patch } : section)));
+
+  const requestRemove = (section: SessionClassSection) => {
+    if (savedSectionIds.has(section.id)) setToRemove(section);
+    else onChange(sections.filter((entry) => entry.id !== section.id));
+  };
 
   const add = () =>
     onChange([
@@ -76,7 +83,10 @@ export function ClassDetailSectionsTab({
         title={terms.section.plural}
         icon={Users}
         isEmpty={sections.length === 0}
-        emptyMessage={t("sessions.sections.empty")}
+        emptyMessage={t("sessions.sections.empty", {
+          sections: terms.section.plural,
+          section: terms.section.singular,
+        })}
         addLabel={t("academicCatalog.add", { item: terms.section.singular })}
         onAdd={add}
         listKey="class-sections"
@@ -88,9 +98,9 @@ export function ClassDetailSectionsTab({
               key={section.id}
               id={section.id}
               index={index}
-              removeLabel={t("sessions.classes.detail.removeItem")}
+              removeLabel={`${t("sessions.classes.detail.removeItem")} ${section.name}`}
               canRemove={(section.enrolled ?? 0) === 0 && !(locked && saved)}
-              onRemove={() => onChange(sections.filter((s) => s.id !== section.id))}
+              onRemove={() => requestRemove(section)}
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
                 <Field
@@ -150,7 +160,7 @@ export function ClassDetailSectionsTab({
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                 <span>
-                  {t("sessions.sections.classTeacher")}:{" "}
+                  {t("sessions.sections.classTeacher", { class: terms.class.singular })}:{" "}
                   <span className="text-foreground">
                     {section.classTeacherName || t("sessions.sections.noTeacher")}
                   </span>
@@ -254,6 +264,28 @@ export function ClassDetailSectionsTab({
           onClose={() => setStaffSection(null)}
         />
       ) : null}
+      <ConfirmAlertDialog
+        open={Boolean(toRemove)}
+        onOpenChange={(open) => !open && setToRemove(null)}
+        title={t("sessions.sections.removeTitle", { section: terms.section.singular })}
+        description={
+          toRemove
+            ? t("sessions.sections.removeConfirm", {
+                name: toRemove.name,
+                class: terms.class.singular,
+              })
+            : ""
+        }
+        confirmLabel={t("sessions.sections.removeAction")}
+        cancelLabel={t("common.cancel")}
+        destructive
+        onConfirm={() => {
+          if (toRemove) {
+            onChange(sections.filter((entry) => entry.id !== toRemove.id));
+            setToRemove(null);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -22,6 +22,8 @@ import { Input } from "@mms/ui";
 import { Textarea } from "@mms/ui";
 import { FORM_INPUT } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useAcademicTerms } from "../../../host/useAcademicTerms";
+import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { useWorkspaceToday } from "../../../host/useWorkspaceToday";
 import { useEnrollmentsCollection } from "../../../host/enrollmentsCollection";
 import { useDirtySnapshot } from "@mms/fe-core/forms/useDirtySnapshot";
@@ -75,6 +77,9 @@ export interface SectionOperationModalProps {
 export function SectionOperationModal(props: SectionOperationModalProps): React.JSX.Element {
   const { kind, classId, section, siblings, isPending, onDismiss } = props;
   const { t } = useTranslation();
+  const terms = useAcademicTerms();
+  const sectionTerm = terms.section?.singular || t("sessions.sections.name");
+  const classTerm = terms.class?.singular || t("sessions.classes.fallbackName");
   const today = useWorkspaceToday();
   const config = KINDS[kind ?? "merge"];
   const roster = useEnrollmentsCollection({ enabled: kind === "split", classId }).filter(
@@ -87,6 +92,7 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
   const [chosen, setChosen] = useState<string[]>([]);
   const [day, setDay] = useState(today);
   const [reason, setReason] = useState("");
+  const [attempted, setAttempted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
   // Fresh operation draft whenever the operation, section or day changes (render-phase reset).
@@ -101,26 +107,30 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
       setChosen([]);
       setDay(today);
       setReason("");
+      setAttempted(false);
     }
   }
 
   const reasonValid = reason.trim().length >= 3;
   const occupied = (section.enrolled ?? 0) > 0;
   const capacityNumber = Number(capacity);
-  const kindValid =
-    kind === "merge"
-      ? Boolean(targetId)
-      : kind === "split"
-        ? Boolean(name.trim()) && chosen.length > 0 && capacityNumber >= chosen.length
-        : !occupied;
-  const canSave = !isPending && reasonValid && Boolean(day) && kindValid;
   const { isDirty } = useDirtySnapshot(
     { targetId, name, capacity, chosen, day, reason },
     `${kind}|${section.id}|${today}`,
   );
 
   const submit = async () => {
+    setAttempted(true);
     setServerError(null);
+    const firstInvalid =
+      kind === "merge" && !targetId
+        ? `${classId}-merge-target`
+        : kind === "split" && !name.trim()
+          ? `${classId}-split-name`
+          : !reasonValid
+            ? `${classId}-section-op-reason`
+            : null;
+    if (firstInvalid) scrollAndFocusFirstError([firstInvalid]);
     const common = { effectiveOn: day, reason: reason.trim() };
     try {
       const saved =
@@ -171,13 +181,13 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
     <FormModal
       open={kind !== null}
       onClose={onDismiss}
-      title={t(config.title, { section: section.name })}
+      title={t(config.title, { section: section.name, term: sectionTerm })}
       icon={config.icon}
       size="md"
       cancelLabel={t("common.cancel")}
       saveLabel={t(config.save)}
       saving={isPending}
-      saveDisabled={!canSave}
+      saveDisabled={isPending || (kind === "close" && occupied)}
       isDirty={isDirty}
       error={serverError ?? undefined}
       discardUnsavedTitle={t("settings.unsavedChanges")}
@@ -191,19 +201,30 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
           density="compact"
           description={
             kind === "close" && occupied
-              ? t("sessions.sections.ops.closeOccupied", { count: section.enrolled ?? 0 })
-              : t(config.callout)
+              ? t("sessions.sections.ops.closeOccupied", {
+                  count: section.enrolled ?? 0,
+                  term: sectionTerm,
+                })
+              : t(config.callout, { section: sectionTerm, class: classTerm })
           }
         />
         {kind === "merge" ? (
-          <Field id={`${classId}-merge-target`} label={t("sessions.sections.ops.target")} required>
+          <Field
+            id={`${classId}-merge-target`}
+            label={t("sessions.sections.ops.target")}
+            required
+            error={attempted && !targetId ? t("common.formPleaseFixErrors") : undefined}
+          >
             <FormSelect
               id={`${classId}-merge-target`}
               name="targetSectionId"
               value={targetId}
               placeholder={t("common.selectPlaceholder")}
               disabled={isPending}
-              onChange={setTargetId}
+              onChange={(value) => {
+                setTargetId(value);
+                setServerError(null);
+              }}
               options={siblings.map((row: any) => ({
                 value: row.id,
                 label: `${row.name} (${row.enrolled ?? 0}/${row.capacity ?? 0})`,
@@ -214,20 +235,33 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
         {kind === "split" ? (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id={`${classId}-split-name`} label={t("sessions.sections.name")} required>
+              <Field
+                id={`${classId}-split-name`}
+                label={t("sessions.sections.name")}
+                required
+                error={attempted && !name.trim() ? t("common.formPleaseFixErrors") : undefined}
+              >
                 <Input
                   id={`${classId}-split-name`}
                   className={FORM_INPUT}
                   value={name}
                   maxLength={50}
                   disabled={isPending}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    setServerError(null);
+                  }}
                 />
               </Field>
               <Field
                 id={`${classId}-split-capacity`}
                 label={t("sessions.sections.capacity")}
                 required
+                error={
+                  attempted && capacityNumber < chosen.length
+                    ? t("common.formPleaseFixErrors")
+                    : undefined
+                }
               >
                 <Input
                   id={`${classId}-split-capacity`}
@@ -235,7 +269,10 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
                   inputMode="numeric"
                   value={capacity}
                   disabled={isPending}
-                  onChange={(event) => setCapacity(event.target.value.replace(/[^0-9]/g, ""))}
+                  onChange={(event) => {
+                    setCapacity(event.target.value.replace(/[^0-9]/g, ""));
+                    setServerError(null);
+                  }}
                 />
               </Field>
             </div>
@@ -243,6 +280,11 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
               <legend className="text-sm font-semibold">
                 {t("sessions.sections.ops.students")}
               </legend>
+              {attempted && chosen.length === 0 ? (
+                <p role="alert" className="text-xs text-destructive">
+                  {t("common.formPleaseFixErrors")}
+                </p>
+              ) : null}
               {roster.length === 0 ? (
                 <EmptyState title={t("enrollments.wizard.noStudents")} compact variant="dashed" />
               ) : null}
@@ -254,13 +296,14 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
                   label={enrollment.studentName || enrollment.studentId}
                   checked={chosen.includes(enrollment.id)}
                   disabled={isPending}
-                  onCheckedChange={(checked) =>
+                  onCheckedChange={(checked) => {
+                    setServerError(null);
                     setChosen((current) =>
                       checked
                         ? [...current, enrollment.id]
                         : current.filter((id: any) => id !== enrollment.id),
-                    )
-                  }
+                    );
+                  }}
                 />
               ))}
             </fieldset>
@@ -273,14 +316,17 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
             value={day}
             max={today}
             disabled={isPending}
-            onChange={setDay}
+            onChange={(value) => {
+              setDay(value);
+              setServerError(null);
+            }}
           />
         </Field>
         <Field
           id={`${classId}-section-op-reason`}
           label={t("enrollments.ops.reason")}
           hint={t("enrollments.ops.reasonHint")}
-          error={reason && !reasonValid ? t("enrollments.ops.reasonRequired") : undefined}
+          error={attempted && !reasonValid ? t("enrollments.ops.reasonRequired") : undefined}
           required
         >
           <Textarea
@@ -291,7 +337,10 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
             maxLength={500}
             value={reason}
             disabled={isPending}
-            onChange={(event) => setReason(event.target.value)}
+            onChange={(event) => {
+              setReason(event.target.value);
+              setServerError(null);
+            }}
           />
         </Field>
       </div>

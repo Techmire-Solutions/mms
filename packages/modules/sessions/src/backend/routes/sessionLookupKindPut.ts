@@ -17,7 +17,7 @@ const handler = createLookupKindPutHandler<SessionLookupKind, string[]>({
   replaceKind: (kind, items) => replaceSessionLookupKind(kind, items),
   audit: auditSession,
   auditAction: "session.lookups",
-  saveError: "Failed to save session lookups",
+  saveError: "Failed to save lookups",
 });
 
 /** `PUT /api/sessions/lookups/:kind` — replace + audit in one transaction. */

@@ -3,6 +3,7 @@ import type { SessionsWorkViewProps } from "../lib/sessionsWorkListViewsShared";
 import { ModuleDirectoryCards } from "@mms/fe-core/components/ModuleDirectoryCards";
 import { useReducedMotion } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useSessionTerms } from "../hooks/useSessionTerm";
 import { formatDirectoryPageCountLabel } from "@mms/fe-core/tenant/formatDirectoryPageCountLabel";
 
 interface SessionsListCardsProps extends SessionsWorkViewProps {
@@ -35,45 +36,48 @@ export function SessionsListCards({
   onToggleSelectedSession,
 }: SessionsListCardsProps) {
   const { t } = useTranslation();
+  const { plural: sessionPlural } = useSessionTerms();
   const reducedMotion = useReducedMotion();
   const pageCountLabel = formatDirectoryPageCountLabel(sessions.length, t, {
-    singular: "sessions.form.session",
+    singular: "sessions.table.record",
     plural: "sessions.table.sessions",
   });
 
   return (
-    <ModuleDirectoryCards
-      items={sessions}
-      selectedIds={selectedIds}
-      onSelectAll={canSelectSessions ? () => onToggleSelectAll(!allVisibleSelected) : undefined}
-      allSelected={allVisibleSelected}
-      someSelected={someVisibleSelected}
-      selectAllLabel={t("sessions.table.selectAll")}
-      deselectAllLabel={t("common.deselect")}
-      selectedCountLabel={t("sessions.selectedCount", { count: selectedIds.length })}
-      pageCountLabel={pageCountLabel}
-      checkboxIdPrefix="sessions-select-cards"
-      renderItem={(sessionItem: any) => (
-        <SessionCard
-          key={sessionItem.id}
-          session={sessionItem}
-          selectedIds={selectedIds}
-          canSelectSessions={canSelectSessions}
-          showDeleted={showDeleted}
-          canWrite={canWrite}
-          canDelete={canDelete}
-          isColumnVisible={isColumnVisible}
-          columnRegistry={columnRegistry}
-          statusConfig={statusConfig}
-          typeConfig={typeConfig}
-          onView={onOpenDetail}
-          onCopy={onCopy}
-          onToggleSelectedSession={onToggleSelectedSession}
-          onRequestDelete={onRequestDelete}
-          onRestore={onRestore}
-          reducedMotion={reducedMotion}
-        />
-      )}
-    />
+    <section aria-label={sessionPlural}>
+      <ModuleDirectoryCards
+        items={sessions}
+        selectedIds={selectedIds}
+        onSelectAll={canSelectSessions ? () => onToggleSelectAll(!allVisibleSelected) : undefined}
+        allSelected={allVisibleSelected}
+        someSelected={someVisibleSelected}
+        selectAllLabel={t("sessions.table.selectAll")}
+        deselectAllLabel={t("common.deselect")}
+        selectedCountLabel={t("sessions.selectedCount", { count: selectedIds.length })}
+        pageCountLabel={pageCountLabel}
+        checkboxIdPrefix="sessions-select-cards"
+        renderItem={(sessionItem: any) => (
+          <SessionCard
+            key={sessionItem.id}
+            session={sessionItem}
+            selectedIds={selectedIds}
+            canSelectSessions={canSelectSessions}
+            showDeleted={showDeleted}
+            canWrite={canWrite}
+            canDelete={canDelete}
+            isColumnVisible={isColumnVisible}
+            columnRegistry={columnRegistry}
+            statusConfig={statusConfig}
+            typeConfig={typeConfig}
+            onView={onOpenDetail}
+            onCopy={onCopy}
+            onToggleSelectedSession={onToggleSelectedSession}
+            onRequestDelete={onRequestDelete}
+            onRestore={onRestore}
+            reducedMotion={reducedMotion}
+          />
+        )}
+      />
+    </section>
   );
 }

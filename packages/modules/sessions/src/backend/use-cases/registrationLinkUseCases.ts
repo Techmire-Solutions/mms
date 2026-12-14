@@ -13,7 +13,7 @@ const REGISTRATION_LINKS_BROADCAST_KEY = "registration_links";
 
 async function requireSession(tenant: string, sessionId: string) {
   const session = await repo.findSessionById(tenant, sessionId);
-  if (!session || session.deletedAt) throw new NotFoundError("Session not found");
+  if (!session || session.deletedAt) throw new NotFoundError("Record not found");
   return session;
 }
 
@@ -40,7 +40,7 @@ function createRegistrationLinkUseCases() {
       const sessionClassIds = new Set(session.classes.map((cls) => cls.id));
       const foreign = parsed.classIds.filter((classId) => !sessionClassIds.has(classId));
       if (foreign.length > 0)
-        throw new ValidationError("Every class on the link must belong to this session");
+        throw new ValidationError("Every class on the link must belong to this record");
       const link = await repo.saveRegistrationLink(tenant, {
         id,
         sessionId,

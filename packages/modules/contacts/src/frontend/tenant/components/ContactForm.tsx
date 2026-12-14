@@ -2,6 +2,7 @@ import type React from "react";
 import { useCallback, useEffect, useRef, useState, useMemo, useId } from "react";
 import { User } from "lucide-react";
 import { FormModal } from "@mms/fe-core/components/FormModal";
+import type { FormErrorItem } from "@mms/fe-core/components/FormErrorBanner";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { Contact } from "@mms/contracts";
 import { getScopedBrandingSettings } from "@mms/fe-core/lib/settingsPreviewStore";
@@ -129,10 +130,22 @@ export function ContactForm({
     () => buildContactValidationErrorItems(Boolean(draft.lookupsError), draft.validationErrors, t),
     [draft.lookupsError, draft.validationErrors, t],
   );
-  const validationErrorSummary = useMemo(
-    () => validationErrorItems?.map((item) => item.message),
-    [validationErrorItems],
+  const validationErrorBannerItems = useMemo<FormErrorItem[] | undefined>(
+    () =>
+      validationErrorItems?.map((item) => {
+        const tabId = item.tabId;
+        return {
+          message: item.message,
+          onSelect:
+            !draft.lookupsError && tabId
+              ? () => handleValidationTab(tabId, item.fieldId, item.index)
+              : undefined,
+        };
+      }),
+    [draft.lookupsError, handleValidationTab, validationErrorItems],
   );
+  const errorItems =
+    validationErrorBannerItems ?? (draft.formError ? [{ message: draft.formError }] : undefined);
 
   const awaitingFullContact = Boolean(activeContactId && fullContactLoading && !hydratedContact);
   const saveDisabled =
@@ -157,16 +170,7 @@ export function ContactForm({
       tall
       priority={Boolean(priority || nested)}
       saveOnTabChange={false}
-      error={validationErrorSummary ?? draft.formError ?? undefined}
-      onSelectError={
-        draft.lookupsError
-          ? undefined
-          : (index) => {
-              const item = validationErrorItems?.[index];
-              if (!item?.tabId) return;
-              handleValidationTab(item.tabId, item.fieldId, item.index);
-            }
-      }
+      error={errorItems}
       tabs={visibleTabs}
       activeTab={activeTab}
       onTabChange={setTab}

@@ -36,8 +36,7 @@ export const sessionCalendarExportRoutes: FastifyPluginAsync = async (fastify) =
     if (!query.ok)
       return reply.status(400).send({ type: "validation_error", message: query.message });
     const [session] = await sessionsUseCases.loadSessionsByIds([id]);
-    if (!session)
-      return reply.status(404).send({ type: "not_found", message: "Session not found" });
+    if (!session) return reply.status(404).send({ type: "not_found", message: "Record not found" });
 
     const timeZone = await getWorkspaceTimezone(tenant);
     const filename = buildTenantExportFilename(

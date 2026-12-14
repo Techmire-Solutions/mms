@@ -9,6 +9,7 @@ import type {
 import { isApiError } from "@mms/fe-core/api/errors";
 import { notify } from "@mms/fe-core/notify";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useAcademicTerms } from "../host/useAcademicTerms";
 import {
   closeSectionMutationOptions,
   mergeSectionMutationOptions,
@@ -19,6 +20,8 @@ import { invalidateEnrollmentImpacts } from "../hooks/enrollmentImpactInvalidati
 /** Merge / split / close with call-site toasts; each resolves the result, or null on failure. */
 export function useSectionOperations() {
   const { t } = useTranslation();
+  const terms = useAcademicTerms();
+  const sectionTerm = terms.section?.singular || t("sessions.sections.name");
   const queryClient = useQueryClient();
   const onSuccess = () => invalidateEnrollmentImpacts(queryClient);
   const mergeMutation = useMutation({ ...mergeSectionMutationOptions(), onSuccess });
@@ -33,10 +36,10 @@ export function useSectionOperations() {
   ): Promise<SectionOperationResult | null> => {
     try {
       const result = await mutate({ sectionId, body });
-      notify.success(t(keys.ok, { count: result.moved }));
+      notify.success(t(keys.ok, { count: result.moved, term: sectionTerm }));
       return result;
     } catch (error) {
-      notify.error(t(keys.failed), {
+      notify.error(t(keys.failed, { term: sectionTerm }), {
         description: isApiError(error) && error.status < 500 ? error.message : undefined,
       });
       return null;

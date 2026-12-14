@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { createRoot } from "react-dom/client";
 import { FacultyManagementTab } from "./FacultyManagementTab";
 import type { Session } from "../../lib/sessionsData";
+import { notify } from "@mms/fe-core/notify";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -11,6 +12,8 @@ vi.mock("@mms/fe-core/i18n", () => ({
     t: (key: string) => key,
   }),
 }));
+
+vi.mock("@mms/fe-core/notify", () => ({ notify: { error: vi.fn() } }));
 
 vi.mock("../../host/facultyCollection", () => ({
   useFacultyContractList: () => ({
@@ -91,7 +94,30 @@ describe("FacultyManagementTab", () => {
     expect(document.body.textContent).toContain("sessions.faculty.emptyTitle");
   });
 
-  it("triggers onUpdate with removed faculty when delete button is clicked", async () => {
+  it("reports a failed faculty removal", async () => {
+    const onUpdate = vi.fn().mockRejectedValue(new Error("save failed"));
+    const root = createRoot(container!);
+    await act(async () => {
+      root.render(
+        <FacultyManagementTab session={mockSession} onUpdate={onUpdate} canMutate={true} />,
+      );
+    });
+
+    const deleteBtn = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label^="sessions.faculty.deleteAria"]',
+    );
+    await act(async () => deleteBtn?.click());
+    const confirmBtn = Array.from(document.body.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("sessions.faculty.removeAction"),
+    );
+    await act(async () => {
+      confirmBtn?.click();
+    });
+
+    expect(notify.error).toHaveBeenCalled();
+  });
+
+  it("triggers onUpdate with removed faculty after confirming delete", async () => {
     const onUpdate = vi.fn();
     const root = createRoot(container!);
 
@@ -102,12 +128,19 @@ describe("FacultyManagementTab", () => {
     });
 
     const deleteBtn = document.body.querySelector<HTMLButtonElement>(
-      'button[aria-label="sessions.faculty.deleteAria"]',
+      'button[aria-label^="sessions.faculty.deleteAria"]',
     );
     expect(deleteBtn).not.toBeNull();
 
     await act(async () => {
       deleteBtn?.click();
+    });
+
+    const confirmBtn = Array.from(document.body.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("sessions.faculty.removeAction"),
+    );
+    await act(async () => {
+      confirmBtn?.click();
     });
 
     expect(onUpdate).toHaveBeenCalledWith(

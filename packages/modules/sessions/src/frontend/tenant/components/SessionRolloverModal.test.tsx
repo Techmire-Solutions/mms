@@ -18,6 +18,12 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
     </div>
   ),
 }));
+vi.mock("../host/useAcademicTerms", () => ({
+  useAcademicTerms: () => ({
+    class: { singular: "Class", plural: "Classes" },
+    section: { singular: "Section", plural: "Sections" },
+  }),
+}));
 vi.mock("../hooks/useSessionRollover", () => ({
   useSessionRolloverActions: () => ({ preview: vi.fn(), start: vi.fn(), isPending: false }),
 }));
@@ -45,6 +51,8 @@ describe("SessionRolloverModal", () => {
     expect(html).toContain("sessions.rollover.startPromote");
     expect(html).toContain("sessions.rollover.nextClassFor:Hifz 1");
     expect(html).toContain("sessions.rollover.preview");
+    expect(html).toContain("sessions.rollover.promoteHint:Class");
+    expect(html).toContain("sessions.rollover.classMap:Class");
   });
 
   it("given a session that cannot be promoted, should only duplicate the structure", () => {
@@ -55,6 +63,7 @@ describe("SessionRolloverModal", () => {
 
     // Assert
     expect(html).toContain("sessions.rollover.startDuplicate");
+    expect(html).toContain("sessions.rollover.duplicateHint:Classes,Sections");
     expect(html).not.toContain("sessions.rollover.classMap");
     expect(html).not.toContain("sessions.rollover.mode.promote");
   });

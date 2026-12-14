@@ -146,7 +146,7 @@ describe("SectionOperationModal", () => {
     expect(saveButton().disabled).toBe(true);
   });
 
-  it("given a merge without a target, should keep save disabled", () => {
+  it("given a merge without a target, should show the target error instead of disabling save", async () => {
     // Arrange
     const handlers = makeHandlers();
 
@@ -155,8 +155,10 @@ describe("SectionOperationModal", () => {
     setValue(container.querySelector("textarea"), "Combine the groups");
 
     // Assert
-    expect(saveButton().disabled).toBe(true);
+    expect(saveButton().disabled).toBe(false);
+    await act(async () => saveButton().click());
     expect(handlers.onMerge).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("common.formPleaseFixErrors");
   });
 
   it("given a split, should list only live students and submit the chosen ones", async () => {

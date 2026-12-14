@@ -48,6 +48,7 @@ export function CatalogItemFormModal({
     open ? (entry?.status ?? "active") : "active",
   );
   const [formError, setFormError] = useState<string | null>(null);
+  const [showNameError, setShowNameError] = useState(false);
 
   // Re-seed the draft when the modal opens for another row. Adjusted during
   // render (React's documented prop-change pattern) so no frame paints the
@@ -65,6 +66,7 @@ export function CatalogItemFormModal({
       setShortName(entry?.shortName ?? "");
       setStatus(entry?.status ?? "active");
       setFormError(null);
+      setShowNameError(false);
     }
   }
 
@@ -83,7 +85,12 @@ export function CatalogItemFormModal({
     : Boolean(name.trim() || code.trim() || shortName.trim());
 
   const handleSave = async () => {
-    if (!key || duplicate) return;
+    if (!key) {
+      setShowNameError(true);
+      requestAnimationFrame(() => document.getElementById("catalog-form-name")?.focus());
+      return;
+    }
+    if (duplicate) return;
     setFormError(null);
     try {
       const saved = await onSave({
@@ -112,7 +119,7 @@ export function CatalogItemFormModal({
       cancelLabel={t("common.cancel")}
       saveLabel={t("common.save")}
       saving={isPending}
-      saveDisabled={isPending || !key || duplicate}
+      saveDisabled={isPending || duplicate || (Boolean(entry) && !isDirty)}
       isDirty={isDirty}
       error={formError ?? undefined}
       discardUnsavedTitle={t("settings.unsavedChanges")}
@@ -126,13 +133,22 @@ export function CatalogItemFormModal({
           label={t("academicCatalog.name")}
           id="catalog-form-name"
           required
-          error={duplicate ? t("academicCatalog.duplicateName") : undefined}
+          error={
+            duplicate
+              ? t("academicCatalog.duplicateName")
+              : showNameError && !key
+                ? t("common.fieldRequired", { field: t("academicCatalog.name") })
+                : undefined
+          }
         >
           <Input
             id="catalog-form-name"
             name="name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setFormError(null);
+            }}
             className={FORM_INPUT}
             maxLength={150}
             disabled={isPending}
@@ -146,7 +162,10 @@ export function CatalogItemFormModal({
               id="catalog-form-code"
               name="code"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => {
+                setCode(e.target.value);
+                setFormError(null);
+              }}
               className={FORM_INPUT}
               maxLength={32}
               disabled={isPending || Boolean(entry?.isSystem)}
@@ -157,7 +176,10 @@ export function CatalogItemFormModal({
               id="catalog-form-short-name"
               name="shortName"
               value={shortName}
-              onChange={(e) => setShortName(e.target.value)}
+              onChange={(e) => {
+                setShortName(e.target.value);
+                setFormError(null);
+              }}
               className={FORM_INPUT}
               maxLength={32}
               disabled={isPending}
@@ -169,7 +191,10 @@ export function CatalogItemFormModal({
             id="catalog-form-status"
             name="status"
             value={status}
-            onChange={(value) => setStatus(value === "archived" ? "archived" : "active")}
+            onChange={(value) => {
+              setStatus(value === "archived" ? "archived" : "active");
+              setFormError(null);
+            }}
             options={[
               { value: "active", label: t("academicCatalog.status.active") },
               { value: "archived", label: t("academicCatalog.status.archived") },

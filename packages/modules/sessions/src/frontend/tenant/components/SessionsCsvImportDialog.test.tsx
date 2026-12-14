@@ -84,7 +84,7 @@ describe("SessionsCsvImportDialog", () => {
       templateBtn?.click();
     });
 
-    expect(triggerFileDownload).toHaveBeenCalledWith(expect.any(Blob), "sessions.csv");
+    expect(triggerFileDownload).toHaveBeenCalledWith(expect.any(Blob), "records.csv");
   });
 
   it("accepts a valid exported session CSV and initiates background import", async () => {
@@ -98,8 +98,7 @@ describe("SessionsCsvImportDialog", () => {
     expect(fileInput).toBeDefined();
 
     // Exact export headers from sessionsTransferSchema
-    const csvContent =
-      '"Session Name","Session Type","Base Fee","Capacity"\n"Summer 2024","regular","15000","50"';
+    const csvContent = '"Name","Type","Base Fee","Capacity"\n"Summer 2024","regular","15000","50"';
     const file = new File([csvContent], "exported_sessions.csv", { type: "text/csv" });
 
     await act(async () => {
@@ -114,7 +113,7 @@ describe("SessionsCsvImportDialog", () => {
     expect(document.body.textContent).toContain("1 valid record(s) ready to import");
 
     const importBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
-      btn.textContent?.includes("Import 1 Records"),
+      btn.textContent?.includes("Import 1 record(s)"),
     );
     expect(importBtn).toBeDefined();
 

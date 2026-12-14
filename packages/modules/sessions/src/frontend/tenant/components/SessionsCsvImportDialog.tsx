@@ -1,6 +1,8 @@
 import React from "react";
 import { sessionsTransferSchema, type SessionTransferEntity } from "@mms/contracts";
 import { StandardModuleCsvImportDialog } from "@mms/fe-core/components/StandardModuleCsvImportDialog";
+import { useTranslation } from "@mms/fe-core/i18n";
+import { useSessionTerms } from "../hooks/useSessionTerm";
 
 export interface SessionsCsvImportDialogProps {
   open: boolean;
@@ -14,6 +16,8 @@ export function SessionsCsvImportDialog({
   onClose,
   canWrite,
 }: SessionsCsvImportDialogProps): React.JSX.Element | null {
+  const { t } = useTranslation();
+  const { plural: sessionPlural } = useSessionTerms();
   return (
     <StandardModuleCsvImportDialog<SessionTransferEntity>
       open={open}
@@ -21,7 +25,7 @@ export function SessionsCsvImportDialog({
       canWrite={canWrite}
       apiPath="/api/sessions/import"
       schema={sessionsTransferSchema}
-      navKey="nav.sessions"
+      title={`${t("common.import")} - ${sessionPlural}`}
     />
   );
 }
