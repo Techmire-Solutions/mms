@@ -2,10 +2,11 @@
  * @file FacultyManagementTab.tsx
  * @description Model 6 Session Faculty Management tab (dynamic roles, faculty selector, active/inactive status).
  */
-import React from "react";
+import React, { useState } from "react";
 import { UserCheck, Plus } from "lucide-react";
 import { Button } from "@mms/ui";
 import { EmptyState } from "@mms/ui";
+import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { SessionFacultyCard } from "./faculty/SessionFacultyCard";
 import { SessionFacultyFormModal } from "./faculty/SessionFacultyFormModal";
@@ -45,6 +46,8 @@ export function FacultyManagementTab({
   } = useFacultyManagementState(session, onUpdate);
 
   const facultyItems = session.faculty || [];
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const deleteTarget = facultyItems.find((item) => item.id === deleteTargetId);
 
   return (
     <div className="space-y-4">
@@ -83,11 +86,32 @@ export function FacultyManagementTab({
               item={item}
               canMutate={writable}
               onEdit={handleOpenEdit}
-              onDelete={handleDelete}
+              onDelete={(id) => setDeleteTargetId(id)}
             />
           ))}
         </div>
       )}
+
+      <ConfirmAlertDialog
+        open={Boolean(deleteTargetId)}
+        onOpenChange={(open) => !open && setDeleteTargetId(null)}
+        title={t("sessions.faculty.removeTitle")}
+        description={
+          deleteTargetId
+            ? t("sessions.faculty.removeConfirm", {
+                name: deleteTarget?.facultyName || t("sessions.faculty.selectFaculty"),
+                session: session.name,
+              })
+            : ""
+        }
+        confirmLabel={t("sessions.faculty.removeAction")}
+        cancelLabel={t("common.cancel")}
+        destructive
+        onConfirm={async () => {
+          if (deleteTargetId) await handleDelete(deleteTargetId);
+          setDeleteTargetId(null);
+        }}
+      />
 
       <SessionFacultyFormModal
         open={modalOpen}

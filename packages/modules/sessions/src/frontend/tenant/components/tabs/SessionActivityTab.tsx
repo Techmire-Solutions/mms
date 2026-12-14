@@ -36,7 +36,8 @@ export function SessionActivityTab({ session }: { session: Session }): React.JSX
     );
   if (activity.isLoading)
     return (
-      <div className="space-y-2" aria-busy="true">
+      <div className="space-y-2" role="status" aria-busy="true" aria-live="polite">
+        <span className="sr-only">{t("common.loading")}</span>
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
       </div>

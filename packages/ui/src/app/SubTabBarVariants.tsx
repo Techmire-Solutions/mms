@@ -18,6 +18,7 @@ export function SubTabBarUnderlineVariant<K extends string>({
   onChange,
   className,
   panelIdPrefix,
+  linkPanels = false,
   children,
 }: SubTabBarVariantProps<K> & { children?: React.ReactNode }): React.JSX.Element {
   const dragScrollRef = useDragScroll<HTMLDivElement>();
@@ -28,6 +29,26 @@ export function SubTabBarUnderlineVariant<K extends string>({
         role="tablist"
         aria-orientation="horizontal"
         className="flex w-full items-center gap-1 border-b border-border/40 overflow-x-auto overscroll-x-contain scroll-strip-x mask-fade-inline-end"
+        onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          const currentIndex = Math.max(
+            0,
+            tabs.findIndex((tab) => tab.key === value),
+          );
+          const isRtl = getComputedStyle(event.currentTarget).direction === "rtl";
+          const step = event.key === "ArrowRight" ? (isRtl ? -1 : 1) : isRtl ? 1 : -1;
+          const nextIndex =
+            event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? tabs.length - 1
+                : (currentIndex + step + tabs.length) % tabs.length;
+          const nextTab = tabs[nextIndex];
+          if (!nextTab) return;
+          onChange(nextTab.key);
+          event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[nextIndex]?.focus();
+        }}
       >
         {tabs.map((tab) => {
           const active = value === tab.key;
@@ -36,7 +57,10 @@ export function SubTabBarUnderlineVariant<K extends string>({
               key={tab.key}
               type="button"
               role="tab"
+              id={linkPanels ? `${panelIdPrefix}-tab-${tab.key}` : undefined}
+              aria-controls={linkPanels ? `${panelIdPrefix}-panel-${tab.key}` : undefined}
               aria-selected={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => onChange(tab.key)}
               className={cn(
                 "group relative flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-t-lg px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",

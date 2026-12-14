@@ -12,6 +12,8 @@ export interface SubTabBarVariantProps<K extends string> {
   onChange: (key: K) => void;
   className?: string;
   panelIdPrefix: string;
+  /** Emit `id`/`aria-controls` pairs for callers that render matching tabpanels. */
+  linkPanels?: boolean;
 }
 
 export interface SubTabBarAccordionVariantProps<K extends string> extends SubTabBarVariantProps<K> {

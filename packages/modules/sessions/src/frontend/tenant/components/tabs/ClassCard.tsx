@@ -25,6 +25,7 @@ interface ClassCardProps {
   onDelete: (id: string) => void;
   onMessage?: (channel: "sms" | "whatsapp" | "email", sessionClass: Class) => void;
   canWrite: boolean;
+  canDelete?: boolean;
 }
 
 /** Work directory card — DirectoryEntityCard SSOT (do not hand-compose EntityCard). */
@@ -36,6 +37,7 @@ export function ClassCard({
   onDelete,
   onMessage,
   canWrite,
+  canDelete = true,
 }: ClassCardProps) {
   const { t } = useTranslation();
   const allFaculty = faculty ?? [];
@@ -99,7 +101,7 @@ export function ClassCard({
             triggerLabel={t("common.actionsFor", { name: sessionClass.name })}
             archived={false}
             canWrite
-            canDelete
+            canDelete={canDelete}
             editLabel={t("common.edit")}
             copyLabel={t("common.copy")}
             deleteLabel={t("common.delete")}

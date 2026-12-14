@@ -25,6 +25,8 @@ export interface SubTabBarProps<K extends string> {
   className?: string;
   children?: React.ReactNode;
   panelIdPrefix?: string;
+  /** Emit tab id/aria-controls pairs; only for callers with matching tabpanels. */
+  linkPanels?: boolean;
   /**
    * Reset the page surface when the active sub-tab changes.
    * Disable inside drawers/overlays that should not scroll the page behind them.
@@ -43,6 +45,7 @@ export const SubTabBar = function SubTabBar<K extends string>({
   className = "",
   children,
   panelIdPrefix = "subtab-panel",
+  linkPanels = false,
   resetScrollOnChange = true,
 }: SubTabBarProps<K>): React.JSX.Element | null {
   const sectionRefs = useRef<Partial<Record<string, HTMLElement | null>>>({});
@@ -65,6 +68,7 @@ export const SubTabBar = function SubTabBar<K extends string>({
         onChange={onChange}
         className={className}
         panelIdPrefix={panelIdPrefix}
+        linkPanels={linkPanels}
       >
         {children}
       </SubTabBarUnderlineVariant>

@@ -1,5 +1,7 @@
 import React from "react";
 import { useTranslation } from "@mms/fe-core/i18n";
+import { useAcademicTerms } from "../../host/useAcademicTerms";
+import { Button } from "@mms/ui";
 import { useFinanceCurrency } from "../../host/useCurrency";
 import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
 import { BudgetOverviewCards } from "./budget/BudgetOverviewCards";
@@ -15,8 +17,12 @@ export function BudgetTab({
   onUpdate,
   canWrite = true,
   canMutate,
+  onNavigateTab,
 }: BudgetTabProps): React.JSX.Element {
   const { t } = useTranslation();
+  const terms = useAcademicTerms();
+  const classTerm = terms.class?.singular || t("sessions.classes.fallbackName");
+  const classPlural = terms.class?.plural || t("sessions.classes.fallbackName");
   const { activeCurrency } = useFinanceCurrency();
   const currencyLabel = activeCurrency?.symbol || session.currency || "";
   const isWritable = canMutate ?? canWrite;
@@ -54,13 +60,33 @@ export function BudgetTab({
         currency={session.currency}
       />
 
+      {classes.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2">
+          <p className="text-pretty text-sm text-muted-foreground">
+            {t("sessions.budget.noClassesHint", { class: classTerm })}
+          </p>
+          {isWritable && onNavigateTab ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => onNavigateTab("classes")}
+            >
+              {t("sessions.budget.noClassesAction", { classes: classPlural })}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
       <BudgetSection
         type="income"
         headingId="income-heading"
-        title={t("sessions.budget.incomeTitle")}
+        title={t("sessions.budget.incomeTitle", { class: classPlural })}
         items={incomes}
         emptyTitle={t("sessions.budget.emptyIncomeLogged")}
         currency={session.currency}
+        classTerm={classTerm}
         isWritable={isWritable}
         canAdd={classes.length > 0}
         onAdd={() => handleOpenAdd("income")}
@@ -72,10 +98,11 @@ export function BudgetTab({
       <BudgetSection
         type="expense"
         headingId="expense-heading"
-        title={t("sessions.budget.expenseTitle")}
+        title={t("sessions.budget.expenseTitle", { class: classPlural })}
         items={expenses}
         emptyTitle={t("sessions.budget.emptyExpenseLogged")}
         currency={session.currency}
+        classTerm={classTerm}
         isWritable={isWritable}
         canAdd={classes.length > 0}
         onAdd={() => handleOpenAdd("expense")}
