@@ -279,12 +279,13 @@ const NON_MODULE_ROUTES: ReadonlyArray<{
   },
   {
     prefix: "/api/background-jobs",
-    reason: "owner-scoped tray; download gated in-handler, execution in worker",
+    reason: "owner-scoped tray; download/cancel gated in-handler, execution in worker",
     paths: [
       "/api/background-jobs",
       "/api/background-jobs/",
       "/api/background-jobs/:id",
       "/api/background-jobs/:id/download",
+      "/api/background-jobs/:id/cancel",
       "/api/background-jobs/clear-finished",
     ],
   },

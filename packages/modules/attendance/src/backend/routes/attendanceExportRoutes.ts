@@ -3,6 +3,7 @@ import {
   ATTENDANCE_MODULE_MANIFEST,
   attendanceCsvExportBodySchema,
   attendanceImportBodySchema,
+  attendanceImportRowSchema,
 } from "@mms/contracts";
 import { registerModuleCsvExportRoutes } from "../lib/registerModuleCsvExportRoutes.js";
 import { registerModuleCsvImportRoutes } from "../lib/registerModuleCsvImportRoutes.js";
@@ -17,6 +18,7 @@ export const attendanceExportRoutes: FastifyPluginAsync = async (fastify) => {
     canDeleteTrash: (user) => canDeleteCollection(user, COLLECTION),
     bodySchema: attendanceCsvExportBodySchema,
     moduleId: ATTENDANCE_MODULE_MANIFEST.moduleId,
+    formats: ["csv", "json", "xlsx"],
     defaultLabel: "Exporting attendance records…",
     entityNoun: "attendance record",
     exportAuditAction: "attendance.export",
@@ -26,6 +28,7 @@ export const attendanceExportRoutes: FastifyPluginAsync = async (fastify) => {
   registerModuleCsvImportRoutes(fastify, {
     canWrite: (user) => canWriteCollection(user, COLLECTION),
     bodySchema: attendanceImportBodySchema,
+    preflight: { rowSchema: attendanceImportRowSchema },
     moduleId: ATTENDANCE_MODULE_MANIFEST.moduleId,
     defaultLabel: "Importing attendance records…",
     entityNoun: "attendance record",

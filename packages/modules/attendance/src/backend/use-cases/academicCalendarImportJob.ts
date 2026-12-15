@@ -20,6 +20,7 @@ export function registerAcademicCalendarImportJobRunner(): void {
       const errors: Array<{ row: number; reason: string }> = [];
       const importIdForRow = (index: number): string =>
         `imp-${createHash("sha256").update(`${ctx.jobId}:${index}`).digest("hex").slice(0, 24)}`;
+      const rowOffset = ctx.sourceRowOffset ?? 0;
 
       for (let index = 0; index < rows.length; index += 1) {
         throwIfBackgroundJobAborted(ctx.signal);
@@ -34,7 +35,7 @@ export function registerAcademicCalendarImportJobRunner(): void {
           imported += 1;
         } catch (error) {
           const reason = error instanceof Error ? error.message.slice(0, 300) : "Invalid row";
-          errors.push({ row: index + 1, reason });
+          errors.push({ row: rowOffset + index + 1, reason });
         }
         if (index % 10 === 0 || index === rows.length - 1) {
           await ctx.updateProgress(index + 1, rows.length);

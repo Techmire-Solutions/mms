@@ -1,6 +1,10 @@
 import { APP_TRANSLATIONS_EN_CORE } from "./appTranslationsEnCore.js";
 import type { APP_TRANSLATIONS_EN } from "./appTranslationsEn.js";
-import { normalizeAppLanguage, getIntlLocaleForLanguage } from "../core/languageUtils.js";
+import {
+  normalizeAppLanguage,
+  getIntlLocaleForLanguage,
+  type AppLanguageCode,
+} from "../core/languageUtils.js";
 import { normalizeModuleTierTabId } from "../settings/moduleTierTabs.js";
 
 export { APP_TRANSLATIONS_EN_CORE };
@@ -80,6 +84,48 @@ export function mergeLanguagePack(lang: string, dict: Record<string, string>): v
 /** True when the active English pack already has this key (core or loaded modules). */
 export function hasTranslationKey(key: string): boolean {
   return TRANSLATION_CACHE.en[key] !== undefined;
+}
+
+/** True when a full non-English language pack has been registered. */
+export function hasLanguagePack(language: string): boolean {
+  return TRANSLATION_CACHE[language] !== undefined;
+}
+
+const languagePackPromises = new Map<AppLanguageCode, Promise<void>>();
+
+/**
+ * Lazily loads a full AR/UR/FA dictionary for non-React callers (background workers,
+ * server-side export header localization). The frontend's `fetchLanguagePack` remains the
+ * UI loader; this helper shares the same cache and is a no-op once a pack is registered.
+ */
+export function ensureAppLanguagePack(language: string): Promise<void> {
+  const normalized = normalizeAppLanguage(language);
+  if (normalized === "en" || hasLanguagePack(normalized)) return Promise.resolve();
+
+  const existing = languagePackPromises.get(normalized);
+  if (existing) return existing;
+
+  const load = async (): Promise<void> => {
+    if (normalized === "ar") {
+      const module = await import("./appTranslationsAr.js");
+      registerLanguagePack("ar", module.APP_TRANSLATIONS_AR);
+      return;
+    }
+    if (normalized === "ur") {
+      const module = await import("./appTranslationsUr.js");
+      registerLanguagePack("ur", module.APP_TRANSLATIONS_UR);
+      return;
+    }
+    const module = await import("./appTranslationsFa.js");
+    registerLanguagePack("fa", module.APP_TRANSLATIONS_FA);
+  };
+
+  const promise = load().catch((error) => {
+    languagePackPromises.delete(normalized);
+    throw error;
+  });
+  languagePackPromises.set(normalized, promise);
+  return promise;
 }
 
 /** Resolves an app-wide UI string for the active language (falls back to English). */

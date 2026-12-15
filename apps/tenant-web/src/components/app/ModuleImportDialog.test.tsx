@@ -170,4 +170,27 @@ describe("ModuleImportDialog", () => {
     });
     expect(actions.handleStartImport).toHaveBeenCalledTimes(1);
   });
+  it("shows the duplicate-row policy when the shared import supports it", () => {
+    const actions = {
+      ...baseActions,
+      fileName: "students.csv",
+      parsedRows: [{ id: "1" }],
+      duplicatePolicy: "allow" as const,
+      setDuplicatePolicy: vi.fn(),
+    };
+
+    act(() => {
+      root.render(
+        <ModuleImportDialog
+          open={true}
+          onClose={vi.fn()}
+          title="Import Students"
+          canWrite={true}
+          actions={actions}
+        />,
+      );
+    });
+
+    expect(document.body.textContent).toContain("Duplicate rows in this file");
+  });
 });

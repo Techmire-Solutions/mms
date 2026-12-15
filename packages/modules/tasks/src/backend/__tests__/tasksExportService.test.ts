@@ -1,3 +1,4 @@
+import { ensureAppLanguagePack, translateTransferLabel } from "@mms/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { TaskRecord } from "@mms/contracts";
 
@@ -86,6 +87,29 @@ describe("tasks export", () => {
       ids: "task-1,task-2",
       includeDeleted: true,
     });
+  });
+
+  it("ignores client-supplied labels and resolves headers from the manifest", async () => {
+    mockListTasks.mockResolvedValue({ tasks: [task(1)], total: 1 });
+
+    const result = await buildTasksCsvExport(
+      {},
+      { columns: [{ id: "title", label: "Injected Header" }] },
+    );
+
+    expect(result.csv.split("\n")[0]).toContain("Task Title");
+    expect(result.csv).not.toContain("Injected Header");
+  });
+
+  it("localizes manifest headers for the requested UI language", async () => {
+    await ensureAppLanguagePack("ar");
+    mockListTasks.mockResolvedValue({ tasks: [task(1)], total: 1 });
+
+    const result = await buildTasksCsvExport({}, { language: "ar" });
+
+    const header = result.csv.split("\n")[0] ?? "";
+    expect(header).toContain(translateTransferLabel("Task Title", "ar"));
+    expect(header).not.toContain("Task Title");
   });
 
   it("renders due dates in the workspace timezone (m5)", async () => {

@@ -162,7 +162,9 @@ export async function dismissBackgroundJob(id: string): Promise<void> {
 export async function clearFinishedBackgroundJobs(): Promise<void> {
   const store = readStore();
   for (const moduleId of Object.keys(store)) {
-    store[moduleId] = (store[moduleId] ?? []).filter((job) => job.status === "running");
+    store[moduleId] = (store[moduleId] ?? []).filter(
+      (job) => job.status === "running" || job.status === "pending",
+    );
   }
   writeStore(store);
   await clearFinishedBackgroundJobsRemote().catch(() => {});

@@ -24,6 +24,7 @@ export interface MarksImportJobPayload {
   examId: string;
   label?: string;
   rows: Array<{ rollNumber: string; marksObtained: number | string }>;
+  sourceRowOffset?: number;
 }
 
 function deterministicResultId(examId: string, studentId: string): string {
@@ -94,6 +95,7 @@ export function registerExaminationsMarksImportJobRunner(): void {
 
     const rows = Array.isArray(data.rows) ? data.rows : [];
     const errors: Array<{ row: number; reason: string }> = [];
+    const rowOffset = data.sourceRowOffset ?? 0;
     let imported = 0;
 
     // The importer is a non-interactive writer: echo the stored OCC identity of every mark it is
@@ -114,7 +116,7 @@ export function registerExaminationsMarksImportJobRunner(): void {
       for (const [offset, row] of slice.entries()) {
         const planned = planRow(examId, row, rosterByRoll, exam.totalMarks, existingByStudent);
         if ("error" in planned) {
-          errors.push({ row: start + offset + 1, reason: planned.error });
+          errors.push({ row: rowOffset + start + offset + 1, reason: planned.error });
         } else {
           // Attribute the write like a grid save: the importer is the actor, and the audit delta
           // takes its realUserId from `markedBy`.
@@ -140,7 +142,7 @@ export function registerExaminationsMarksImportJobRunner(): void {
               imported += 1;
             } catch (error) {
               errors.push({
-                row: start + offset + 1,
+                row: rowOffset + start + offset + 1,
                 reason: error instanceof Error ? error.message : "Failed to import this mark",
               });
             }

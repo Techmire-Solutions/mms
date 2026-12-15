@@ -98,18 +98,25 @@ export function registerDefaultBackgroundJobRunners(): void {
   registerModuleCsvExportJobRunner({
     moduleId: contactsModuleId,
     entityNounPlural: "contacts",
+    formats: ["csv", "json", "xlsx"],
     buildExport: (query, options) =>
       buildContactsCsvExport(query as ContactsExportQueryInput, {
         columns: options.columns as ContactExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted,
       }),
     generateStreamChunks: (query, options) =>
       generateContactsCsvStreamChunks(query as ContactsExportQueryInput, {
         columns: options.columns as ContactExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
+        format: options.format,
+        onProgress: options.onProgress,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted === true,
       }),
   });
@@ -143,18 +150,25 @@ export function registerDefaultBackgroundJobRunners(): void {
   registerModuleCsvExportJobRunner({
     moduleId: studentsModuleId,
     entityNounPlural: "students",
+    formats: ["csv", "json", "xlsx"],
     buildExport: (query, options) =>
       buildStudentsCsvExport(query as StudentsExportQueryInput, {
         columns: options.columns as StudentExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted,
       }),
     generateStreamChunks: (query, options) =>
       generateStudentsCsvStreamChunks(query as StudentsExportQueryInput, {
         columns: options.columns as StudentExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
+        format: options.format,
+        onProgress: options.onProgress,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted === true,
       }),
   });
@@ -165,18 +179,25 @@ export function registerDefaultBackgroundJobRunners(): void {
   registerModuleCsvExportJobRunner({
     moduleId: sessionsModuleId,
     entityNounPlural: "sessions",
+    formats: ["csv", "json", "xlsx"],
     buildExport: (query, options) =>
       buildSessionsCsvExport(query as SessionsExportQueryInput, {
         columns: options.columns as SessionExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted,
       }),
     generateStreamChunks: (query, options) =>
       generateSessionsCsvStreamChunks(query as SessionsExportQueryInput, {
         columns: options.columns as SessionExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
+        format: options.format,
+        onProgress: options.onProgress,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted === true,
       }),
   });
@@ -188,18 +209,25 @@ export function registerDefaultBackgroundJobRunners(): void {
   registerModuleCsvExportJobRunner({
     moduleId: ENROLLMENTS_MODULE_MANIFEST.moduleId,
     entityNounPlural: "enrollments",
+    formats: ["csv", "json", "xlsx"],
     buildExport: (query, options) =>
       buildEnrollmentsCsvExport(query as EnrollmentsExportQueryInput, {
         columns: options.columns as EnrollmentExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted,
       }),
     generateStreamChunks: (query, options) =>
       generateEnrollmentsCsvStreamChunks(query as EnrollmentsExportQueryInput, {
         columns: options.columns as EnrollmentExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
+        format: options.format,
+        onProgress: options.onProgress,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted === true,
       }),
   });
@@ -207,18 +235,25 @@ export function registerDefaultBackgroundJobRunners(): void {
   registerModuleCsvExportJobRunner({
     moduleId: USERS_MODULE_MANIFEST.moduleId,
     entityNounPlural: "users",
+    formats: ["csv", "json", "xlsx"],
     buildExport: (query, options) =>
       buildUsersCsvExport(query as UsersExportQueryInput, {
         columns: options.columns as UserExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted,
       }),
     generateStreamChunks: (query, options) =>
       generateUsersCsvStreamChunks(query as UsersExportQueryInput, {
         columns: options.columns as UserExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
+        format: options.format,
+        onProgress: options.onProgress,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted === true,
       }),
   });

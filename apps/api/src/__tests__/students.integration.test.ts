@@ -465,6 +465,7 @@ describe("students routes", () => {
         viewerRole: "teacher",
         allowDeleted: false,
       }),
+      expect.any(String),
     );
     expect(mockRecordAudit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -472,6 +473,72 @@ describe("students routes", () => {
         entityId: expect.any(String),
       }),
     );
+    await app.close();
+  });
+
+  it("POST /api/students/export/csv forwards the requested UI language to the job", async () => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/students/export/csv",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${teacherToken(app)}`,
+        "content-type": "application/json",
+      },
+      payload: {
+        label: "Students CSV",
+        language: "ar",
+        columns: [{ id: "name", label: "Name" }],
+      },
+    });
+    expect(res.statusCode).toBe(202);
+    expect(mockEnqueueBackgroundJob).toHaveBeenCalledWith(
+      "demo",
+      "u-teacher",
+      expect.objectContaining({ moduleId: "students", kind: "export" }),
+      expect.objectContaining({ language: "ar" }),
+      expect.any(String),
+    );
+    await app.close();
+  });
+
+  it("POST /api/students/export accepts a JSON format", async () => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/students/export",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${teacherToken(app)}`,
+        "content-type": "application/json",
+      },
+      payload: { label: "Students JSON", format: "json" },
+    });
+    expect(res.statusCode, res.body).toBe(202);
+    expect(mockEnqueueBackgroundJob).toHaveBeenCalledWith(
+      "demo",
+      "u-teacher",
+      expect.objectContaining({ moduleId: "students", kind: "export" }),
+      expect.objectContaining({ format: "json" }),
+      expect.any(String),
+    );
+    await app.close();
+  });
+
+  it("POST /api/students/export/csv rejects a non-CSV format", async () => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/students/export/csv",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${teacherToken(app)}`,
+        "content-type": "application/json",
+      },
+      payload: { label: "Students JSON", format: "json" },
+    });
+    expect(res.statusCode, res.body).toBe(400);
     await app.close();
   });
 
@@ -499,6 +566,7 @@ describe("students routes", () => {
       expect.objectContaining({
         query: expect.objectContaining({ includeIds: ["s1", "s2"] }),
       }),
+      expect.any(String),
     );
     await app.close();
   });
@@ -544,6 +612,7 @@ describe("students routes", () => {
         allowDeleted: false,
         query: { search: "ali", scopedSectionIds: ["sec-1"] },
       }),
+      expect.any(String),
     );
     await app.close();
   });
@@ -774,6 +843,49 @@ describe("students routes", () => {
       });
       expect(denied.statusCode).toBe(403);
       expect(mockBulkEnrollStudents).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("POST /api/students/import/file ingests a multipart CSV with server-side source rows", async () => {
+    mockEnqueueBackgroundJob.mockResolvedValueOnce({
+      id: "job_students_import_file",
+      moduleId: "students",
+      kind: "import",
+      status: "running",
+      label: "Importing students…",
+      createdAt: "2026-06-21T00:00:00.000Z",
+    });
+    const app = await buildApp();
+    try {
+      const boundary = "----students-import";
+      const payload = Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="students.csv"\r\nContent-Type: text/csv\r\n\r\nStudent Name,GR Number\r\nAli,GR-1\r\n--${boundary}--\r\n`,
+      );
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/students/import/file",
+        headers: {
+          host: "demo.localhost",
+          authorization: `Bearer ${adminToken(app)}`,
+          "content-type": `multipart/form-data; boundary=${boundary}`,
+        },
+        payload,
+      });
+      expect(res.statusCode, res.body).toBe(202);
+      expect(res.json().job.id).toBe("job_students_import_file");
+      expect(mockEnqueueBackgroundJob).toHaveBeenCalledWith(
+        "demo",
+        "u-admin",
+        expect.objectContaining({ moduleId: "students", kind: "import" }),
+        expect.objectContaining({
+          rows: [{ name: "Ali", grNumber: "GR-1" }],
+          rowNumbers: [2],
+          sourceRowOffset: 0,
+        }),
+        expect.any(String),
+      );
     } finally {
       await app.close();
     }

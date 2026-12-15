@@ -21,4 +21,3 @@ export { default as tenantAccountingRoutes } from "./aggregator.js";
 export { configureAccountingExtraRoutes } from "./extraRoutes.js";
 export * from "./accountingReportRoutes.js";
 export * from "./accountingExportRoutes.js";
-export { configureAccountingExportRouteDeps } from "./exportRouteDeps.js";

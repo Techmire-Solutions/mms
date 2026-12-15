@@ -19,6 +19,7 @@ type TaskImportRow = TasksImportBody["rows"][number];
 export interface TaskImportJobContext {
   tenant: string;
   userId: string;
+  sourceRowOffset?: number;
   updateProgress: (current: number, total: number) => Promise<void>;
 }
 
@@ -102,6 +103,7 @@ export async function runTasksImportJob(
   });
 
   const errors: Array<{ row: number; reason: string }> = [];
+  const rowOffset = context.sourceRowOffset ?? 0;
   let imported = 0;
   await context.updateProgress(0, Math.max(total, 1));
 
@@ -141,7 +143,7 @@ export async function runTasksImportJob(
     } catch (error: unknown) {
       if (errors.length < MAX_RECORDED_FAILURES) {
         errors.push({
-          row: i + 1,
+          row: rowOffset + i + 1,
           reason: error instanceof Error ? error.message : String(error),
         });
       }

@@ -3,6 +3,7 @@ import {
   SESSIONS_MODULE_MANIFEST,
   sessionsCsvExportBodySchema,
   sessionsImportBodySchema,
+  sessionImportRowSchema,
 } from "@mms/contracts";
 import { registerModuleCsvExportRoutes } from "../lib/registerModuleCsvExportRoutes.js";
 import { registerModuleCsvImportRoutes } from "../lib/registerModuleCsvImportRoutes.js";
@@ -21,6 +22,7 @@ export const sessionExportRoutes: FastifyPluginAsync = async (fastify) => {
     canDeleteTrash: (user) => canDeleteCollection(user, "sessions"),
     bodySchema: sessionsCsvExportBodySchema,
     moduleId: SESSIONS_MODULE_MANIFEST.moduleId,
+    formats: ["csv", "json", "xlsx"],
     defaultLabel: "Exporting records…",
     entityNoun: "record",
     exportAuditAction: "sessions.export",
@@ -31,6 +33,7 @@ export const sessionExportRoutes: FastifyPluginAsync = async (fastify) => {
   registerModuleCsvImportRoutes(fastify, {
     canWrite: (user) => canWriteCollection(user, "sessions"),
     bodySchema: sessionsImportBodySchema,
+    preflight: { rowSchema: sessionImportRowSchema },
     moduleId: SESSIONS_MODULE_MANIFEST.moduleId,
     defaultLabel: "Importing records…",
     entityNoun: "record",

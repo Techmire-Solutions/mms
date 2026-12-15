@@ -240,6 +240,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fastify/multipart": "^10.1.9",
     "@fastify/rate-limit": "^11.3.0",
     "@mms/contracts": "workspace:*",
     "@mms/db": "workspace:*",

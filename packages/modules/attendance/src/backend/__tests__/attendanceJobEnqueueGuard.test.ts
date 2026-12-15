@@ -15,7 +15,8 @@ const mocks = vi.hoisted(() => ({
   enqueue: vi.fn(),
 }));
 
-vi.mock("@mms/be-core/jobs", () => ({
+vi.mock("@mms/be-core/jobs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@mms/be-core/jobs")>()),
   hasBackgroundJobRunner: mocks.hasRunner,
   enqueueBackgroundJob: mocks.enqueue,
   getUserBackgroundJob: vi.fn(),
@@ -38,6 +39,19 @@ vi.mock("@mms/be-core/http", () => ({
 
 const { registerModuleCsvExportRoutes } = await import("../lib/registerModuleCsvExportRoutes.js");
 const { registerModuleCsvImportRoutes } = await import("../lib/registerModuleCsvImportRoutes.js");
+const { configureJobEnqueuer } = await import("@mms/be-core/jobs");
+
+configureJobEnqueuer({
+  getUserJob: vi.fn(),
+  getUserJobPayload: vi.fn(),
+  getUserJobDigest: vi.fn(),
+  enqueueJob: vi.fn(),
+  enqueueCsvExport: mocks.enqueue,
+  retryFailedJob: vi.fn(),
+  hasRunner: mocks.hasRunner,
+  isQueueUnavailable: () => false,
+  isJobLimitError: () => false,
+});
 
 const USER = { id: "u-1", role: "admin" } as unknown as User;
 const bodySchema = z.object({}).passthrough();

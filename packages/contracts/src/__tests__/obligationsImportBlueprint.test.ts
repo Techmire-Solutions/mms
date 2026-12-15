@@ -8,10 +8,10 @@ import {
  * The import blueprint must describe the same document the dialog asks for.
  *
  * The dialog builds its columns from `obligationsTransferSchema` (the SSOT: receiptNo, receivedDate,
- * donorName, representative, amount, currency, paymentMode, reference). The endpoint's row schema
- * used to be a copy of the tasks blueprint — `title`/`status`/`dueDate`, no receipt field required,
- * `.passthrough()` — so a real row passed unvalidated and the declared fields did not exist on an
- * obligation (audit T5).
+ * donorName, representative, obligationType, amount, currency, paymentMode, reference). The endpoint's
+ * row schema used to be a copy of the tasks blueprint — `title`/`status`/`dueDate`, no receipt field
+ * required, `.passthrough()` — so a real row passed unvalidated and the declared fields did not exist
+ * on an obligation (audit T5).
  */
 
 const receiptRow = {
@@ -19,6 +19,7 @@ const receiptRow = {
   receivedDate: "2026-10-24",
   donorName: "Haji Ghulam",
   representative: "Sayyid Ja'far",
+  obligationType: "Zakat",
   amount: "50000.00",
   currency: "PKR",
   paymentMode: "Cash",
@@ -39,7 +40,7 @@ describe("obligations import blueprint", () => {
     expect(parsed.amount).toBe("50000");
   });
 
-  it.each(["receiptNo", "receivedDate", "donorName", "representative", "amount"])(
+  it.each(["receiptNo", "receivedDate", "donorName", "representative", "obligationType", "amount"])(
     "rejects a row without %s",
     (field) => {
       const row: Record<string, unknown> = { ...receiptRow };

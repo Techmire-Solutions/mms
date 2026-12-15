@@ -1,7 +1,22 @@
 import { z } from "zod";
+import {
+  importDuplicatePolicySchema,
+  type ImportDuplicatePolicy,
+} from "../dataTransfer/core/importDuplicatePolicy.js";
 import { deepSanitizeStrings } from "./sanitize.js";
 
 export const CSV_IMPORT_MAX_BATCH_DEFAULT = 500;
+
+/**
+ * Header/ preamble rows before the first data row. File imports send 1 for a header;
+ * direct API callers omit it and get data-row numbering.
+ */
+export const sourceRowOffsetSchema = z.number().int().min(0).max(10).optional();
+
+/** 1-based source rows parallel to the submitted rows; enables exact server-side error remap. */
+export function sourceRowNumbersSchema(maxBatch = CSV_IMPORT_MAX_BATCH_DEFAULT) {
+  return z.array(z.number().int().min(1)).max(maxBatch).optional();
+}
 
 const importIdempotencyKeySchema = z
   .string()
@@ -23,6 +38,10 @@ export function csvImportBodySchema<TRowSchema extends z.ZodTypeAny>(
       rows: z.array(rowSchema).min(1).max(maxBatch),
       label: z.string().min(1).max(200).optional(),
       idempotencyKey: importIdempotencyKeySchema,
+      /** Header/ preamble rows before the first data row; the browser sends 1 for a header. */
+      sourceRowOffset: sourceRowOffsetSchema,
+      rowNumbers: sourceRowNumbersSchema(maxBatch),
+      duplicatePolicy: importDuplicatePolicySchema.optional(),
     })
     .strict();
 
@@ -36,6 +55,27 @@ export type CsvImportBody<TRow = Record<string, unknown>> = {
   rows: TRow[];
   label?: string;
   idempotencyKey?: string;
+  sourceRowOffset?: number;
+  rowNumbers?: number[];
+  duplicatePolicy?: ImportDuplicatePolicy;
+};
+
+/**
+ * Read-only preflight body. Rows are intentionally untyped here so the shared preflight route can
+ * collect per-row schema errors instead of rejecting the whole batch on the first invalid row.
+ */
+export function csvImportPreflightBodySchema(maxBatch = CSV_IMPORT_MAX_BATCH_DEFAULT) {
+  return z
+    .object({
+      rows: z.array(z.unknown()).min(1).max(maxBatch),
+      sourceRowOffset: sourceRowOffsetSchema,
+    })
+    .strict();
+}
+
+export type CsvImportPreflightBody = {
+  rows: unknown[];
+  sourceRowOffset?: number;
 };
 
 export interface ModuleImportRowError {

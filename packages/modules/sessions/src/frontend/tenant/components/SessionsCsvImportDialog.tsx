@@ -24,6 +24,7 @@ export function SessionsCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath="/api/sessions/import"
+      preflightPath="/api/sessions/import/preflight"
       schema={sessionsTransferSchema}
       title={`${t("common.import")} - ${sessionPlural}`}
     />

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   filterStudentExportColumnsForViewer,
-  buildStudentsExportRows,
-  extractStudentCell,
+  mergeCustomStudentExportColumns,
   type StudentExportColumn,
 } from "../students/studentsExportUtils.js";
 import type { Student } from "../students/studentTypes.js";
 import type { StudentsSettings } from "../students/studentsModuleSettings.js";
+import { studentsTransferSchema } from "../dataTransfer/schemas/studentsTransferSchema.js";
+import { resolveTransferColumns } from "../dataTransfer/export/resolveTransferColumns.js";
 
 describe("studentsExportUtils", () => {
   const columns: StudentExportColumn[] = [
@@ -107,14 +108,26 @@ describe("studentsExportUtils", () => {
     ]);
   });
 
-  it("builds CSV header and rows correctly", () => {
-    const rows = buildStudentsExportRows(students, columns.slice(0, 3));
+  it("builds the canonical manifest header and row values", () => {
+    const firstThree = studentsTransferSchema.exportColumns.slice(0, 3);
+    const rows = studentsTransferSchema.buildGrid(students, firstThree);
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toEqual(["Name", "GR Number", "Gender"]);
-    expect(rows[1]).toEqual(["Aisha Siddiqui", "0001-2026", "female"]);
+    expect(rows[0]).toEqual(["Student Name", "GR Number", "Student ID"]);
+    expect(rows[1]).toEqual(["Aisha Siddiqui", "0001-2026", ""]);
   });
 
-  it("resolves all columns and includes custom fields and custom tabs when columns array is empty", () => {
+  it("ignores client-supplied labels when resolving export columns", () => {
+    const resolved = resolveTransferColumns(studentsTransferSchema.exportColumns, [
+      "name",
+      "phone",
+    ]);
+    expect(resolved).toEqual([
+      { id: "name", label: "Student Name" },
+      { id: "phone", label: "Phone Number" },
+    ]);
+  });
+
+  it("extends the manifest catalog with tenant custom fields and tabs", () => {
     const settings: StudentsSettings = {
       autoGenerateId: true,
       grNumberTemplate: "{seq}",
@@ -127,7 +140,11 @@ describe("studentsExportUtils", () => {
         ],
       },
     };
-    const resolved = filterStudentExportColumnsForViewer([], settings, "admin");
+    const catalog = mergeCustomStudentExportColumns(
+      studentsTransferSchema.exportColumns as StudentExportColumn[],
+      settings,
+    );
+    const resolved = filterStudentExportColumnsForViewer(catalog, settings, "admin");
     const ids = resolved.map((c) => c.id);
     expect(ids).toContain("name");
     expect(ids).toContain("grNumber");
@@ -171,13 +188,17 @@ describe("studentsExportUtils", () => {
       },
     };
 
-    expect(extractStudentCell(fullStudent, "studentId")).toBe("STU-99");
-    expect(extractStudentCell(fullStudent, "fatherName")).toBe("Tariq Khan");
-    expect(extractStudentCell(fullStudent, "motherName")).toBe("Fatima Khan");
-    expect(extractStudentCell(fullStudent, "city")).toBe("Karachi");
-    expect(extractStudentCell(fullStudent, "enrolledSessions")).toBe("Session A; Session B");
-    expect(extractStudentCell(fullStudent, "discountPct")).toBe(15);
-    expect(extractStudentCell(fullStudent, "emergencyContact")).toBe("0987654321");
-    expect(extractStudentCell(fullStudent, "metadata")).toBe('{"allergies":["peanuts"]}');
+    expect(studentsTransferSchema.extractCell(fullStudent, "studentId")).toBe("STU-99");
+    expect(studentsTransferSchema.extractCell(fullStudent, "fatherName")).toBe("Tariq Khan");
+    expect(studentsTransferSchema.extractCell(fullStudent, "motherName")).toBe("Fatima Khan");
+    expect(studentsTransferSchema.extractCell(fullStudent, "city")).toBe("Karachi");
+    expect(studentsTransferSchema.extractCell(fullStudent, "enrolledSessions")).toBe(
+      "Session A; Session B",
+    );
+    expect(studentsTransferSchema.extractCell(fullStudent, "discountPct")).toBe(15);
+    expect(studentsTransferSchema.extractCell(fullStudent, "emergencyContact")).toBe("0987654321");
+    expect(studentsTransferSchema.extractCell(fullStudent, "metadata")).toBe(
+      '{"allergies":["peanuts"]}',
+    );
   });
 });

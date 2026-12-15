@@ -15,35 +15,90 @@ export interface CsvImportMapResult<T> {
   rows: T[];
   missingHeaders: string[];
   rowErrors: Array<{ row: number; error: string }>;
+  /** Structural header failures (for example duplicate normalized headers). */
+  headerErrors: string[];
+  /** Headers that do not match any manifest label, key, or alias. */
+  unexpectedHeaders: string[];
+  /** 1-based source-file row numbers parallel to `rows`. */
+  rowNumbers: number[];
 }
 
 function normalizeHeader(value: string): string {
   return value
+    .normalize("NFKC")
     .trim()
     .toLowerCase()
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
     .replace(/[\s_-]+/g, "");
+}
+
+function emptyResult<T>(
+  missingHeaders: string[] = [],
+  headerErrors: string[] = [],
+  unexpectedHeaders: string[] = [],
+): CsvImportMapResult<T> {
+  return {
+    rows: [],
+    missingHeaders,
+    rowErrors: [],
+    headerErrors,
+    unexpectedHeaders,
+    rowNumbers: [],
+  };
 }
 
 /**
  * Maps a 2D string grid (from parseCsvRows) into typed objects based on field descriptors.
+ *
+ * Source row numbers include the header row (row 1), so row 2 is the first data row.
+ * Duplicate headers are hard errors; unknown headers are reported but ignored. A data
+ * row with non-empty cells beyond the last non-empty header is rejected rather than
+ * silently truncated.
  */
 export function mapCsvGridToObjects<T = Record<string, unknown>>(
   grid: string[][],
   mappings: CsvImportFieldMapping<T>[],
 ): CsvImportMapResult<T> {
   if (!grid || grid.length < 2) {
-    return { rows: [], missingHeaders: [], rowErrors: [] };
+    return emptyResult<T>();
   }
 
   const headerRow = grid[0];
   const headerColIndex = new Map<string, number>();
+  const rawHeaderByKey = new Map<string, string>();
+  const headerErrors: string[] = [];
+  let headerWidth = 0;
 
   for (let c = 0; c < headerRow.length; c++) {
-    const rawHeader = headerRow[c];
-    if (rawHeader) {
-      headerColIndex.set(normalizeHeader(rawHeader), c);
+    const rawHeader = headerRow[c] ?? "";
+    if (rawHeader.trim()) headerWidth = c + 1;
+    if (!rawHeader.trim()) continue;
+    const normalized = normalizeHeader(rawHeader);
+    if (!normalized) continue;
+    if (headerColIndex.has(normalized)) {
+      headerErrors.push(
+        `Duplicate header "${rawHeader.trim()}" (already defined as "${rawHeaderByKey.get(normalized) ?? ""}")`,
+      );
+      continue;
     }
+    headerColIndex.set(normalized, c);
+    rawHeaderByKey.set(normalized, rawHeader.trim());
   }
+
+  const knownHeaders = new Set<string>();
+  for (const mapping of mappings) {
+    knownHeaders.add(normalizeHeader(mapping.header));
+    for (const alias of mapping.aliases ?? []) knownHeaders.add(normalizeHeader(alias));
+  }
+
+  const unexpectedHeaderSet = new Set<string>();
+  for (let c = 0; c < headerRow.length; c++) {
+    const rawHeader = headerRow[c] ?? "";
+    if (!rawHeader.trim()) continue;
+    const normalized = normalizeHeader(rawHeader);
+    if (!knownHeaders.has(normalized)) unexpectedHeaderSet.add(rawHeader.trim());
+  }
+  const unexpectedHeaders = Array.from(unexpectedHeaderSet);
 
   const missingHeaders: string[] = [];
   const fieldToCol = new Map<CsvImportFieldMapping<T>, number>();
@@ -65,17 +120,36 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
     }
   }
 
-  if (missingHeaders.length > 0) {
-    return { rows: [], missingHeaders, rowErrors: [] };
+  if (headerErrors.length > 0 || missingHeaders.length > 0) {
+    return emptyResult<T>(missingHeaders, headerErrors, unexpectedHeaders);
   }
 
   const rows: T[] = [];
+  const rowNumbers: number[] = [];
   const rowErrors: Array<{ row: number; error: string }> = [];
 
   for (let r = 1; r < grid.length; r++) {
     const line = grid[r];
-    // Skip entirely empty row
+    const sourceRowNumber = r + 1;
+
+    // Skip entirely empty row.
     if (line.every((cell) => cell.trim().length === 0)) {
+      continue;
+    }
+
+    // Extra non-empty cells beyond the header are a structural error, not a silent truncation.
+    let hasExtraCells = false;
+    for (let c = headerWidth; c < line.length; c++) {
+      if ((line[c] ?? "").trim().length > 0) {
+        hasExtraCells = true;
+        break;
+      }
+    }
+    if (hasExtraCells) {
+      rowErrors.push({
+        row: sourceRowNumber,
+        error: "Row contains data cells beyond the header columns",
+      });
       continue;
     }
 
@@ -83,10 +157,13 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
     let hasError = false;
 
     for (const [mapping, colIdx] of fieldToCol.entries()) {
-      const rawVal = line[colIdx]?.trim() ?? "";
+      const rawVal = (line[colIdx] ?? "").trim();
 
       if (mapping.required && rawVal.length === 0) {
-        rowErrors.push({ row: r + 1, error: `Missing required field: ${mapping.header}` });
+        rowErrors.push({
+          row: sourceRowNumber,
+          error: `Missing required field: ${mapping.header}`,
+        });
         hasError = true;
         break;
       }
@@ -97,7 +174,10 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
             rowObj[mapping.key] = mapping.transform(rawVal);
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
-            rowErrors.push({ row: r + 1, error: `Invalid ${mapping.header}: ${msg}` });
+            rowErrors.push({
+              row: sourceRowNumber,
+              error: `Invalid ${mapping.header}: ${msg}`,
+            });
             hasError = true;
             break;
           }
@@ -109,8 +189,16 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
 
     if (!hasError) {
       rows.push(rowObj as T);
+      rowNumbers.push(sourceRowNumber);
     }
   }
 
-  return { rows, missingHeaders: [], rowErrors };
+  return {
+    rows,
+    missingHeaders: [],
+    rowErrors,
+    headerErrors: [],
+    unexpectedHeaders,
+    rowNumbers,
+  };
 }

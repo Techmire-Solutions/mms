@@ -4,7 +4,9 @@
  */
 import {
   buildTenantExportFilename,
-  type ExportColumn,
+  ensureAppLanguagePack,
+  localizeTransferColumns,
+  resolveTransferColumns,
   type FinanceListQuery,
   type Invoice,
 } from "@mms/contracts";
@@ -17,6 +19,19 @@ import { financeRepository } from "../repository/financeRepositoryAdapter.js";
  * not persisted per-invoice (currency is workspace-level and the invoice has no notes column), so
  * they are left empty; `issueDate` falls back to the billing period.
  */
+function requestedColumnIds(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const ids = value.flatMap((entry) => {
+    if (typeof entry === "string") return [entry];
+    if (entry && typeof entry === "object" && "id" in entry) {
+      const id = (entry as { id?: unknown }).id;
+      return typeof id === "string" ? [id] : [];
+    }
+    return [];
+  });
+  return ids.length > 0 ? ids : undefined;
+}
+
 function invoiceToTransferEntity(invoice: Invoice): FinanceTransferEntity {
   return {
     invoiceNumber: invoice.invoiceNumber ?? invoice.id,
@@ -33,14 +48,24 @@ function invoiceToTransferEntity(invoice: Invoice): FinanceTransferEntity {
 
 export async function buildFinanceCsvExport(
   query: Record<string, unknown>,
-  options: { columns?: unknown; filename?: string; viewerRole: string; allowDeleted?: boolean },
+  options: {
+    columns?: unknown;
+    filename?: string;
+    language?: string;
+    viewerRole: string;
+    allowDeleted?: boolean;
+  },
   tenant?: string,
   signal?: AbortSignal,
 ): Promise<{ csv: string; filename: string; count: number }> {
-  const columns =
-    Array.isArray(options.columns) && options.columns.length > 0
-      ? (options.columns as ExportColumn[])
-      : financeTransferSchema.exportColumns;
+  await ensureAppLanguagePack(options.language ?? "en");
+  const columns = localizeTransferColumns(
+    resolveTransferColumns(
+      financeTransferSchema.exportColumns,
+      requestedColumnIds(options.columns),
+    ),
+    options.language ?? "en",
+  );
 
   const all: Invoice[] = [];
   let page = 1;

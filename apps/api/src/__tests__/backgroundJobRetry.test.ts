@@ -12,6 +12,7 @@ vi.mock("../services/backgroundJobPatch.js", () => ({
     patches.push(patch);
     return patch;
   },
+  finalizeBackgroundJobIfNotCancelled: async () => ({}),
 }));
 
 const dispatch = vi.hoisted(() => vi.fn(async () => true));

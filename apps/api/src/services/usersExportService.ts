@@ -1,12 +1,11 @@
 import {
   USERS_MODULE_MANIFEST,
   buildCsvContent,
-  buildUsersExportRows,
-  extractUserCell,
-  filterUserExportColumnsForViewer,
-  resolveAllUserExportColumns,
+  resolveTransferColumns,
+  usersTransferSchema,
   type UserExportColumn,
   type UsersListQuery,
+  type UserTransferEntity,
   type WorkspaceUser,
 } from "@mms/contracts";
 import {
@@ -24,12 +23,31 @@ export type UsersExportResult = ModuleExportResult;
 export type UsersCsvExportOptions = UsersExportOptions;
 export type UsersCsvExportResult = UsersExportResult;
 
+function userToTransferEntity(user: WorkspaceUser): UserTransferEntity {
+  return {
+    name: user.name ?? "",
+    email: user.email ?? "",
+    role: user.role ?? "",
+    status: user.status,
+    phone: user.phone,
+    twoFactorEnabled: user.twoFactorEnabled,
+    notes: typeof user.notes === "string" ? user.notes : undefined,
+    loginEmail: user.loginEmail,
+    roleSource: user.roleSource,
+    mustChangePassword: user.mustChangePassword,
+    lastLogin: user.lastLogin,
+    failedLoginAttempts: user.failedLoginAttempts,
+    emailVerifiedAt: user.emailVerifiedAt ?? null,
+  };
+}
+
 async function prepareUsersExport(
   options: UsersExportOptions,
 ): Promise<{ columns: UserExportColumn[]; context: undefined }> {
-  const requestedColumns =
-    options.columns && options.columns.length > 0 ? options.columns : resolveAllUserExportColumns();
-  const columns = filterUserExportColumnsForViewer(requestedColumns);
+  const columns = resolveTransferColumns(
+    usersTransferSchema.exportColumns,
+    options.columns?.map((column) => column.id).filter((id): id is string => Boolean(id)),
+  );
   return { columns, context: undefined };
 }
 
@@ -60,8 +78,9 @@ const usersCsv = createModuleExportService<WorkspaceUser, UsersExportQueryInput,
     function* gen(): Generator<string, void, undefined> {
       for (let i = 0; i < users.length; i += chunkSize) {
         const chunk = users.slice(i, i + chunkSize);
-        const chunkExportRows = buildUsersExportRows(chunk, columns);
-        const dataRows = chunkExportRows.slice(1);
+        const dataRows = usersTransferSchema
+          .buildGrid(chunk.map(userToTransferEntity), columns)
+          .slice(1);
         if (dataRows.length > 0) {
           yield "\n" + buildCsvContent(dataRows);
         }
@@ -69,7 +88,8 @@ const usersCsv = createModuleExportService<WorkspaceUser, UsersExportQueryInput,
     }
     return gen();
   },
-  extractCell: extractUserCell,
+  extractCell: (user, columnId) =>
+    usersTransferSchema.extractCell(userToTransferEntity(user), columnId),
 });
 
 export const generateUsersCsvStreamChunks = usersCsv.generateStreamChunks;

@@ -20,6 +20,7 @@ export function HasanatCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath="/api/hasanat/import"
+      preflightPath="/api/hasanat/import/preflight"
       schema={hasanatTransferSchema}
       navKey="nav.hasanatCards"
     />

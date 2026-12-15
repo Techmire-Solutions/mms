@@ -84,6 +84,93 @@ describe("createModuleExportService multi-format export", () => {
     expect(buf.slice(0, 2).toString()).toBe("PK"); // Zip archive signature for xlsx
   });
 
+  it("localizes CSV and JSON headers for the requested UI language", async () => {
+    const csv = await exportService.buildExport(
+      {},
+      { viewerRole: "admin", format: "csv", language: "ar" },
+    );
+    expect(csv.content).toContain("الاسم الكامل");
+    expect(csv.content).toContain("عنوان البريد الإلكتروني");
+    expect(csv.content).not.toContain("Full Name");
+
+    const json = await exportService.buildExport(
+      {},
+      { viewerRole: "admin", format: "json", language: "ar" },
+    );
+    const parsed = JSON.parse(json.content) as Array<Record<string, string>>;
+    expect(parsed[0]).toMatchObject({
+      "الاسم الكامل": "Alice Smith",
+      "عنوان البريد الإلكتروني": "alice@example.com",
+    });
+  });
+
+  it("streams JSON and XLSX without the materialized-format cap", async () => {
+    const jsonProgress: number[] = [];
+    const jsonGenerator = exportService.generateStreamChunks(
+      {},
+      {
+        viewerRole: "admin",
+        format: "json",
+        language: "ar",
+        onProgress: (current) => jsonProgress.push(current),
+      },
+    );
+    const jsonChunks: string[] = [];
+    let jsonStep = await jsonGenerator.next();
+    while (!jsonStep.done) {
+      jsonChunks.push(
+        typeof jsonStep.value === "string"
+          ? jsonStep.value
+          : Buffer.from(jsonStep.value).toString("utf8"),
+      );
+      jsonStep = await jsonGenerator.next();
+    }
+    expect(JSON.parse(jsonChunks.join(""))).toEqual([
+      {
+        "الاسم الكامل": "Alice Smith",
+        "عنوان البريد الإلكتروني": "alice@example.com",
+        "Is Active": "Yes",
+      },
+      {
+        "الاسم الكامل": "Bob Jones",
+        "عنوان البريد الإلكتروني": "bob@example.com",
+        "Is Active": "No",
+      },
+    ]);
+    expect(jsonStep.value.filename).toBe("test-tenant_sample_export.json");
+    expect(jsonProgress).toEqual([2]);
+
+    const xlsxProgress: number[] = [];
+    const xlsxGenerator = exportService.generateStreamChunks(
+      {},
+      {
+        viewerRole: "admin",
+        format: "xlsx",
+        onProgress: (current) => xlsxProgress.push(current),
+      },
+    );
+    const xlsxChunks: Buffer[] = [];
+    let xlsxStep = await xlsxGenerator.next();
+    while (!xlsxStep.done) {
+      xlsxChunks.push(
+        Buffer.isBuffer(xlsxStep.value) ? xlsxStep.value : Buffer.from(xlsxStep.value),
+      );
+      xlsxStep = await xlsxGenerator.next();
+    }
+    expect(xlsxStep.value.filename).toBe("test-tenant_sample_export.xlsx");
+    expect(xlsxProgress).toEqual([2]);
+    const xlsx = Buffer.concat(xlsxChunks);
+    expect(xlsx.subarray(0, 2).toString()).toBe("PK");
+
+    const ExcelJS = (await import("exceljs")).default;
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(xlsx as never);
+    const sheet = workbook.worksheets[0];
+    expect(sheet?.getRow(1).values).toEqual(
+      expect.arrayContaining(["Full Name", "Email Address", "Is Active"]),
+    );
+    expect(sheet?.rowCount).toBe(3);
+  });
   it("enforces MAX_MATERIALIZED_EXPORT_ROWS (10,000) ceiling on materialized formats to prevent worker OOM", async () => {
     const largeIds = Array.from({ length: 10_001 }, (_, i) => String(i));
     await expect(

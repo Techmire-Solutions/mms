@@ -3,7 +3,10 @@ import { type FastifyInstance, type FastifyPluginOptions } from "fastify";
 import type { User } from "@mms/contracts";
 import { authenticateTenant } from "../../middleware/authenticate.js";
 import { parseRequest, replyValidationError } from "../../lib/zodRequest.js";
-import { sendDatabaseError, sendNotFound } from "../../lib/httpErrors.js";
+import { sendDatabaseError, sendForbidden, sendNotFound } from "../../lib/httpErrors.js";
+import { getRequestTenant } from "../../lib/tenantContext.js";
+import { recordModernAuditEvent, mapActionStringToAuditType } from "@mms/be-core/audit";
+import { ARTIFACT_RATE_LIMIT, createStrictRateLimitGuard } from "@mms/be-core/http/rate-limit";
 import { resourceIdParamsSchema, backgroundJobUpsertSchema } from "@mms/contracts";
 import {
   clearFinishedUserBackgroundJobs,
@@ -19,7 +22,8 @@ import {
 import { getUserBackgroundJob } from "../../services/backgroundJobWorkerService.js";
 import { readStreamFromStorage } from "../../config/storage.js";
 import { enforceModuleAccess } from "../../middleware/requireTenantModule.js";
-import { buildContentDisposition } from "@mms/be-core/http/contentDisposition";
+import { applyPrivateDownloadHeaders } from "@mms/be-core/http";
+import { registerBackgroundJobCancelRoute } from "./registerBackgroundJobCancelRoute.js";
 
 function isMissingStorageObjectError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
@@ -35,6 +39,11 @@ export default async function backgroundJobRoutes(
   _options: FastifyPluginOptions,
 ): Promise<void> {
   fastify.addHook("preHandler", authenticateTenant);
+  const downloadRateLimit =
+    typeof fastify.createRateLimit === "function"
+      ? createStrictRateLimitGuard(fastify, ARTIFACT_RATE_LIMIT)
+      : null;
+  const downloadRouteOptions = downloadRateLimit ? { preHandler: downloadRateLimit } : {};
 
   fastify.get("/", async (request, reply) => {
     const user = request.user as User;
@@ -47,7 +56,7 @@ export default async function backgroundJobRoutes(
     }
   });
 
-  fastify.get("/:id/download", async (request, reply) => {
+  fastify.get("/:id/download", downloadRouteOptions, async (request, reply) => {
     const user = request.user as User;
     const params = parseRequest(resourceIdParamsSchema, request.params);
     if (!params.ok) return replyValidationError(reply, params.message);
@@ -77,10 +86,31 @@ export default async function backgroundJobRoutes(
       }
 
       const filename = artifact.filename || "contacts-export.csv";
-      const defaultType = filename.toLowerCase().endsWith(".vcf")
+      const lowerFilename = filename.toLowerCase();
+      const defaultType = lowerFilename.endsWith(".vcf")
         ? "text/vcard; charset=utf-8"
-        : "text/csv; charset=utf-8";
+        : lowerFilename.endsWith(".json")
+          ? "application/json; charset=utf-8"
+          : lowerFilename.endsWith(".xlsx")
+            ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            : "text/csv; charset=utf-8";
       contentType = artifact.contentType || defaultType;
+
+      const tenant = getRequestTenant();
+      if (!tenant) return sendForbidden(reply);
+      await recordModernAuditEvent({
+        workspaceSubdomain: tenant,
+        tableName: job.moduleId,
+        recordId: job.id,
+        actionType: mapActionStringToAuditType(`${job.moduleId}.export.download`),
+        realUserId: String(user.id),
+        newState: {
+          summary: "Downloaded export artifact",
+          action: `${job.moduleId}.export.download`,
+          jobKind: job.kind,
+          contentType,
+        },
+      });
 
       // Streamed (keyed) artifacts are served straight from blob storage without
       // re-buffering the file in memory; inline artifacts are sent as a UTF-8 Buffer.
@@ -107,8 +137,7 @@ export default async function backgroundJobRoutes(
         payload = Buffer.from(typeof artifact.content === "string" ? artifact.content : "", "utf8");
       }
 
-      reply.header("Content-Type", contentType);
-      reply.header("Content-Disposition", buildContentDisposition(filename));
+      applyPrivateDownloadHeaders(reply, { contentType, filename, checksum: artifact.sha256 });
       return reply.send(payload);
     } catch (err) {
       reply.header("Content-Type", "application/json; charset=utf-8");
@@ -166,6 +195,14 @@ export default async function backgroundJobRoutes(
     const params = parseRequest(resourceIdParamsSchema, request.params);
     if (!params.ok) return replyValidationError(reply, params.message);
     try {
+      const current = await getUserBackgroundJob(String(user.id), params.data.id);
+      if (!current) return sendNotFound(reply, "Job not found");
+      if (current.status === "pending" || current.status === "running") {
+        return reply.status(409).send({
+          type: "job_active",
+          message: "Cancel the job before dismissing it",
+        });
+      }
       const ownerId = await dismissUserBackgroundJob(String(user.id), params.data.id);
       if (!ownerId) {
         return sendNotFound(reply, "Job not found");
@@ -177,6 +214,8 @@ export default async function backgroundJobRoutes(
       return sendDatabaseError(reply, "Failed to dismiss background job", err);
     }
   });
+
+  registerBackgroundJobCancelRoute(fastify);
 
   fastify.post("/clear-finished", async (request, reply) => {
     const user = request.user as User;

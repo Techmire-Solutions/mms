@@ -58,6 +58,7 @@ export async function enqueueBackgroundJob(
   userId: string,
   job: BackgroundJobRecord,
   payload: unknown,
+  payloadDigest?: string,
 ): Promise<BackgroundJobRecord> {
   const pendingJob: BackgroundJobRecord = { ...job, status: "pending" };
 
@@ -67,7 +68,7 @@ export async function enqueueBackgroundJob(
   }
 
   const inserted = await runWithTenant(tenant, () =>
-    createDatabaseBackgroundJob(tenant, userId, pendingJob, payload),
+    createDatabaseBackgroundJob(tenant, userId, pendingJob, payload, payloadDigest),
   );
   if (!inserted) {
     // A concurrent identical submit won the insert race: return its job instead of a 500.

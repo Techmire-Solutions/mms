@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createModuleTransferSchema, type ModuleTransferSchema } from "../index.js";
 
 export interface ExaminationMarksTransferEntity {
@@ -17,6 +18,7 @@ export const examinationsMarksTransferSchema: ModuleTransferSchema<ExaminationMa
     moduleId: "examinations_marks",
     entityNounPlural: "marks",
     defaultFilename: "examination-marks.csv",
+    strictImport: true,
     fields: [
       {
         key: "rollNumber",
@@ -25,6 +27,8 @@ export const examinationsMarksTransferSchema: ModuleTransferSchema<ExaminationMa
         required: true,
         sample: "EX-1092",
         extract: (row) => row.rollNumber || "",
+        validate: z.string().trim().min(1).max(64),
+        importRequired: true,
       },
       {
         key: "marksObtained",
@@ -34,6 +38,8 @@ export const examinationsMarksTransferSchema: ModuleTransferSchema<ExaminationMa
         sample: 85,
         extract: (row) => (row.marksObtained != null ? String(row.marksObtained) : ""),
         parse: (raw) => (raw ? Number(raw) : undefined),
+        validate: z.union([z.number().finite(), z.string().trim().min(1).max(20)]),
+        importRequired: true,
       },
     ],
   });

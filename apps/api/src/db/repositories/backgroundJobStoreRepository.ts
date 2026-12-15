@@ -21,6 +21,7 @@ const jobColumns = {
   hasDownload: backgroundJobs.hasDownload,
   error: backgroundJobs.error,
   errors: backgroundJobs.errors,
+  cancelRequestedAt: backgroundJobs.cancelRequestedAt,
   completedAt: backgroundJobs.completedAt,
   createdAt: backgroundJobs.createdAt,
 };
@@ -63,6 +64,27 @@ export async function selectBackgroundJobRow(
     )
     .limit(1);
   return rows[0] ?? null;
+}
+
+export async function selectBackgroundJobDigest(
+  tx: TenantTransaction,
+  tenantId: string,
+  jobId: string,
+  userId: string,
+  effectiveUserId: string,
+): Promise<string | null> {
+  const rows = await tx
+    .select({ payloadDigest: backgroundJobs.payloadDigest })
+    .from(backgroundJobs)
+    .where(
+      and(
+        eq(backgroundJobs.tenantId, tenantId),
+        or(eq(backgroundJobs.userId, userId), eq(backgroundJobs.userId, effectiveUserId)),
+        eq(backgroundJobs.id, jobId),
+      ),
+    )
+    .limit(1);
+  return rows[0]?.payloadDigest ?? null;
 }
 
 export async function selectBackgroundJobPayload(

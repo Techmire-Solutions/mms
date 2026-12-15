@@ -17,6 +17,7 @@ import {
 
 /** Cap recorded row errors so a fully-invalid file cannot grow the job payload. */
 const MAX_RECORDED_FAILURES = 5;
+const MAX_RECORDED_ROW_ERRORS = 500;
 
 export interface FacultyImportJobContext {
   tenant: string;
@@ -30,6 +31,8 @@ export interface FacultyImportJobResult {
   total: number;
   /** First few per-row failure messages (diagnostics; never the whole file). */
   failures: string[];
+  /** Source-row errors for the job record (bounded by the job DTO cap). */
+  errors: Array<{ row: number; reason: string }>;
 }
 
 /**
@@ -40,13 +43,15 @@ export interface FacultyImportJobResult {
  * push broadcast run once after the loop instead of once per row.
  */
 export async function runFacultyMembersImportJob(
-  payload: FacultyImportJobPayload,
+  payload: Pick<FacultyImportJobPayload, "rows" | "sourceRowOffset">,
   context: FacultyImportJobContext,
 ): Promise<FacultyImportJobResult> {
   const rows = payload.rows ?? [];
   const total = rows.length;
+  const rowOffset = payload.sourceRowOffset ?? 0;
   let imported = 0;
   const failures: string[] = [];
+  const errors: Array<{ row: number; reason: string }> = [];
   await context.updateProgress(0, total);
 
   const departments = await listFacultyDepartments(context.tenant, { limit: null });
@@ -123,8 +128,11 @@ export async function runFacultyMembersImportJob(
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       if (failures.length < MAX_RECORDED_FAILURES) failures.push(message);
+      if (errors.length < MAX_RECORDED_ROW_ERRORS) {
+        errors.push({ row: rowOffset + i + 1, reason: message.slice(0, 500) });
+      }
       logger.warn(
-        { err: error, tenant: context.tenant, row: i + 1, employeeId: row.employeeId },
+        { err: error, tenant: context.tenant, row: rowOffset + i + 1, employeeId: row.employeeId },
         "Faculty import row failed; continuing batch",
       );
     }
@@ -142,12 +150,5 @@ export async function runFacultyMembersImportJob(
     await broadcastCollection("faculty");
   }
 
-  return { imported, failed: total - imported, total, failures };
-}
-
-export function buildFacultyImportJobLabel(result: FacultyImportJobResult): string {
-  if (result.failed > 0) {
-    return `Imported ${result.imported}/${result.total} faculty (${result.failed} failed)`;
-  }
-  return `Imported ${result.imported} faculty`;
+  return { imported, failed: total - imported, total, failures, errors };
 }

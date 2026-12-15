@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { PassThrough } from "node:stream";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import {
   uploadStreamToStorage,
@@ -7,6 +8,7 @@ import {
   resolveLocalArtifactPath,
 } from "../config/storage.js";
 import {
+  saveExportArtifact,
   saveStreamedExportArtifact,
   getExportArtifact,
   deleteExportArtifact,
@@ -105,6 +107,37 @@ describe("streamed export artifacts", () => {
     expect(existsSync(blobPath)).toBe(false);
 
     expect(await getExportArtifact("user-1", "job-1")).toEqual(null);
+  });
+
+  it("stores and returns the inline artifact SHA-256 checksum", async () => {
+    const content = "id,name\n1,Ali";
+    await saveExportArtifact("user-inline", "job-inline", content, "inline.csv");
+    const artifact = await getExportArtifact("user-inline", "job-inline");
+    expect(artifact?.sha256).toBe(createHash("sha256").update(content, "utf8").digest("hex"));
+  });
+
+  it("stores an optional content type on inline artifacts", async () => {
+    await saveExportArtifact(
+      "user-json",
+      "job-json",
+      "[]",
+      "rows.json",
+      "application/json; charset=utf-8",
+    );
+    const artifact = await getExportArtifact("user-json", "job-json");
+    expect(artifact?.contentType).toBe("application/json; charset=utf-8");
+  });
+
+  it("persists a checksum supplied for a streamed artifact", async () => {
+    const checksum = "a".repeat(64);
+    await saveStreamedExportArtifact("user-streamed", "job-streamed", {
+      key: "tenants/tenant-1/exports/hash.csv",
+      storageType: "local",
+      filename: "hash.csv",
+      sha256: checksum,
+    });
+    const artifact = await getExportArtifact("user-streamed", "job-streamed");
+    expect(artifact?.sha256).toBe(checksum);
   });
 
   it("resolves artifact across user buckets in tenant when user identity varies", async () => {

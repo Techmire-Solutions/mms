@@ -3,15 +3,17 @@
  * @description Standardized, DRY and symmetric SSOT data transfer schema for Students.
  */
 
+import { z } from "zod";
 import {
   createModuleTransferSchema,
   registerModuleTransferSchema,
   type ModuleTransferSchema,
 } from "../index.js";
+import { primaryResponsibleAdultDisplayName } from "../../students/studentGuardianFromContacts.js";
 
 export interface StudentTransferEntity {
-  name: string;
-  grNumber: string;
+  name?: string;
+  grNumber?: string;
   studentId?: string;
   gender?: string;
   dob?: string;
@@ -27,17 +29,21 @@ export interface StudentTransferEntity {
   status?: string;
   registeredDate?: string;
   enrollmentDate?: string;
-  enrolledSessions?: string;
+  registrationType?: string;
+  enrolledSessions?: string | string[];
   discountType?: string;
   discountPct?: number;
   notes?: string;
 }
+
+const studentText = (max: number) => z.string().trim().max(max);
 
 export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity> =
   createModuleTransferSchema<StudentTransferEntity>({
     moduleId: "students",
     entityNounPlural: "students",
     defaultFilename: "students.csv",
+    duplicateKey: (row) => row.grNumber?.trim().toLowerCase() || null,
     fields: [
       {
         key: "name",
@@ -46,6 +52,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         required: true,
         sample: "Ali ibn Husayn",
         extract: (s) => s.name || "",
+        validate: studentText(200),
       },
       {
         key: "grNumber",
@@ -54,6 +61,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         required: true,
         sample: "GR-1042",
         extract: (s) => s.grNumber || "",
+        validate: studentText(100),
       },
       {
         key: "studentId",
@@ -61,6 +69,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["student_id", "id_number"],
         sample: "STU-001",
         extract: (s) => s.studentId || "",
+        validate: studentText(100),
       },
       {
         key: "gender",
@@ -68,6 +77,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["Sex"],
         sample: "male",
         extract: (s) => s.gender || "",
+        validate: studentText(50),
       },
       {
         key: "dob",
@@ -75,6 +85,23 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["dob", "date_of_birth", "Birth Date"],
         sample: "2010-04-12",
         extract: (s) => s.dob || "",
+        validate: studentText(50),
+      },
+      {
+        key: "solarDob",
+        label: "Solar DOB",
+        aliases: ["solar_dob", "Solar Date of Birth"],
+        sample: "2010-04-12",
+        extract: (s) => (s.solarDob ? String(s.solarDob) : s.dob || ""),
+        transfer: "export-only",
+      },
+      {
+        key: "lunarDob",
+        label: "Lunar DOB",
+        aliases: ["lunar_dob", "Lunar Date of Birth"],
+        sample: "1431-05-27",
+        extract: (s) => (s.lunarDob ? String(s.lunarDob) : ""),
+        transfer: "export-only",
       },
       {
         key: "cnic",
@@ -82,6 +109,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["CNIC", "cnic", "b_form", "B-Form"],
         sample: "42101-5544332-1",
         extract: (s) => s.cnic || "",
+        validate: studentText(50),
       },
       {
         key: "phone",
@@ -90,6 +118,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         sample: "+923001234567",
         extract: (s) => s.phone || "",
         parse: (raw) => raw.trim().replace(/^'+/, ""),
+        validate: studentText(50),
       },
       {
         key: "email",
@@ -98,6 +127,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         sample: "student@madrasa.org",
         extract: (s) => s.email || "",
         parse: (raw) => raw.trim().toLowerCase(),
+        validate: studentText(255),
       },
       {
         key: "city",
@@ -105,6 +135,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["Town"],
         sample: "Najaf",
         extract: (s) => s.city || "",
+        validate: studentText(100),
       },
       {
         key: "fatherName",
@@ -112,6 +143,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["father_name", "Father"],
         sample: "Husayn ibn Ali",
         extract: (s) => s.fatherName || "",
+        validate: studentText(200),
       },
       {
         key: "motherName",
@@ -119,6 +151,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["mother_name", "Mother"],
         sample: "Fatima",
         extract: (s) => s.motherName || "",
+        validate: studentText(200),
       },
       {
         key: "guardianName",
@@ -126,6 +159,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["guardian_name", "Guardian"],
         sample: "Husayn ibn Ali",
         extract: (s) => s.guardianName || "",
+        validate: studentText(200),
       },
       {
         key: "status",
@@ -133,6 +167,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["Enrollment Status"],
         sample: "active",
         extract: (s) => s.status || "active",
+        validate: studentText(50),
       },
       {
         key: "registeredDate",
@@ -140,13 +175,43 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["registered_date", "Reg Date"],
         sample: "2024-01-10",
         extract: (s) => s.registeredDate || "",
+        validate: studentText(50),
+      },
+      {
+        key: "enrollmentDate",
+        label: "Enrollment Date",
+        aliases: ["enrollment_date"],
+        sample: "2024-01-15",
+        extract: (s) => s.enrollmentDate || "",
+        transfer: "export-only",
+      },
+      {
+        key: "registrationType",
+        label: "Registration Type",
+        aliases: ["registration_type"],
+        sample: "New",
+        extract: (s) => s.registrationType || "",
+        transfer: "export-only",
       },
       {
         key: "enrolledSessions",
         label: "Enrolled Sessions",
-        aliases: ["sessions", "Sessions"],
+        aliases: ["enrolled_sessions", "Sessions"],
         sample: "Spring 2024; Quranic Studies",
-        extract: (s) => s.enrolledSessions || "",
+        extract: (s) =>
+          Array.isArray(s.enrolledSessions)
+            ? s.enrolledSessions.filter(Boolean).join("; ")
+            : s.enrolledSessions || "",
+        validate: studentText(500),
+      },
+      {
+        key: "sessions",
+        label: "Sessions",
+        transfer: "export-only",
+        extract: (s) =>
+          Array.isArray(s.enrolledSessions)
+            ? s.enrolledSessions.filter(Boolean).join("; ")
+            : s.enrolledSessions || "",
       },
       {
         key: "discountType",
@@ -154,14 +219,23 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["discount_type", "Fee Concession"],
         sample: "Need-based",
         extract: (s) => s.discountType || "",
+        validate: studentText(100),
+      },
+      {
+        key: "parents",
+        label: "Parents",
+        aliases: ["parent"],
+        transfer: "export-only",
+        extract: (s) => primaryResponsibleAdultDisplayName(s),
       },
       {
         key: "discountPct",
         label: "Discount %",
         aliases: ["discount_pct", "Discount Percentage"],
         sample: 10,
-        extract: (s) => (s.discountPct != null ? String(s.discountPct) : ""),
+        extract: (s) => (s.discountPct != null ? s.discountPct : ""),
         parse: (raw) => (raw ? Number(raw) : undefined),
+        validate: z.number(),
       },
       {
         key: "notes",
@@ -169,6 +243,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["Remarks", "Comments"],
         sample: "Enrolled under scholar sponsorship",
         extract: (s) => s.notes || "",
+        validate: studentText(2000),
       },
     ],
   });

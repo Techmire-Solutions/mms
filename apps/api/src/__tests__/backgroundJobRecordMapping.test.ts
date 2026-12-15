@@ -47,6 +47,23 @@ describe("rowToJobRecord date and payload mapping resilience", () => {
     expect(record.completedAt).toBe("2026-06-02T10:05:00.000Z");
   });
 
+  it("maps a cancellation request timestamp for a running job", () => {
+    const record = rowToJobRecord({
+      id: "job-5",
+      moduleId: "students",
+      kind: "export",
+      status: "running",
+      label: "Export",
+      hasDownload: false,
+      cancelRequestedAt: new Date("2026-06-03T09:00:00.000Z"),
+      createdAt: new Date("2026-06-03T08:00:00.000Z"),
+      completedAt: null,
+    } as never);
+
+    expect(record.cancelRequestedAt).toBe("2026-06-03T09:00:00.000Z");
+    expect(record.status).toBe("running");
+  });
+
   it("safely handles invalid Date instances without throwing RangeError", () => {
     const row = {
       id: "job-3",

@@ -8,6 +8,7 @@ import {
 import {
   findLiveBackgroundJobForEntity,
   getUserBackgroundJob,
+  getUserBackgroundJobDigest,
   getUserBackgroundJobPayload,
 } from "../../services/backgroundJobService.js";
 import {
@@ -29,6 +30,7 @@ configureExaminationsPorts({
   },
   enqueueBackgroundJob: enqueueBackgroundJob as never,
   getUserBackgroundJob: getUserBackgroundJob as never,
+  getUserBackgroundJobDigest: getUserBackgroundJobDigest as never,
   getUserBackgroundJobPayload: getUserBackgroundJobPayload as never,
   retryFailedBackgroundJob: retryFailedBackgroundJob as never,
   findLiveBackgroundJobForEntity: findLiveBackgroundJobForEntity as never,

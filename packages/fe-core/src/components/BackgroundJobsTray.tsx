@@ -1,5 +1,14 @@
 import React, { useState } from "react";
-import { Download, Loader2, CheckCircle2, AlertCircle, RefreshCw, X } from "lucide-react";
+import {
+  Download,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  X,
+  Ban,
+  Square,
+} from "lucide-react";
 import { useTranslation } from "../i18n/index.js";
 import { notify } from "../notify.js";
 import { FormModal } from "./FormModal.js";
@@ -13,6 +22,7 @@ export interface BackgroundJobsTrayProps {
   jobs?: BackgroundJobRecord[];
   activeJobs?: BackgroundJobRecord[];
   onDismiss?: (id: string) => void;
+  onCancel?: (jobId: string) => Promise<void> | void;
   onClearFinished?: () => void;
   onRefresh?: () => void;
   onDownload?: (jobId: string) => Promise<void>;
@@ -43,6 +53,7 @@ export function BackgroundJobsTray({
   jobs = EMPTY_JOBS,
   activeJobs = EMPTY_JOBS,
   onDismiss,
+  onCancel,
   onClearFinished,
   onRefresh,
   onDownload,
@@ -50,6 +61,7 @@ export function BackgroundJobsTray({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [cancelingId, setCancelingId] = useState<string | null>(null);
 
   if (jobs.length === 0) return null;
 
@@ -66,6 +78,20 @@ export function BackgroundJobsTray({
       });
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  const handleCancel = async (jobId: string) => {
+    if (!onCancel) return;
+    setCancelingId(jobId);
+    try {
+      await onCancel(jobId);
+    } catch (err) {
+      notify.error(t("backgroundJobs.cancel"), {
+        description: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setCancelingId(null);
     }
   };
 
@@ -132,13 +158,15 @@ export function BackgroundJobsTray({
                   job.progress && job.progress.total > 0
                     ? Math.round((job.progress.current / job.progress.total) * 100)
                     : null;
+                const processedCount =
+                  job.progress && job.progress.total === 0 ? job.progress.current : null;
                 return (
                   <li
                     key={job.id}
                     className="flex items-start justify-between gap-3 rounded-xl border border-border px-3 py-2.5 text-sm"
                   >
                     <div className="flex items-start gap-2 min-w-0">
-                      {job.status === "running" ? (
+                      {job.status === "running" || job.status === "pending" ? (
                         <Loader2
                           className="w-4 h-4 shrink-0 animate-spin motion-reduce:animate-none mt-0.5 text-info"
                           aria-hidden="true"
@@ -146,6 +174,11 @@ export function BackgroundJobsTray({
                       ) : job.status === "failed" ? (
                         <AlertCircle
                           className="w-4 h-4 shrink-0 mt-0.5 text-destructive"
+                          aria-hidden="true"
+                        />
+                      ) : job.status === "cancelled" ? (
+                        <Ban
+                          className="w-4 h-4 shrink-0 mt-0.5 text-muted-foreground"
                           aria-hidden="true"
                         />
                       ) : (
@@ -161,10 +194,40 @@ export function BackgroundJobsTray({
                           {" · "}
                           {formatDateTime(job.createdAt)}
                           {pct != null ? ` · ${pct}%` : ""}
+                          {processedCount != null && processedCount > 0
+                            ? ` · ${t("backgroundJobs.rowsProcessed", { count: processedCount })}`
+                            : ""}
+                          {job.cancelRequestedAt &&
+                          (job.status === "running" || job.status === "pending")
+                            ? ` · ${t("backgroundJobs.cancelling")}`
+                            : ""}
+                          {job.status === "cancelled" ? ` · ${t("backgroundJobs.cancelled")}` : ""}
                         </p>
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
+                      {(job.status === "pending" || job.status === "running") &&
+                        onCancel &&
+                        !job.cancelRequestedAt && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => void handleCancel(job.id)}
+                            disabled={cancelingId === job.id}
+                            className="shadow-none cursor-pointer disabled:cursor-not-allowed min-h-11 min-w-11"
+                            aria-label={t("backgroundJobs.cancel")}
+                          >
+                            {cancelingId === job.id ? (
+                              <Loader2
+                                className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Square className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                          </Button>
+                        )}
                       {job.status === "completed" && job.hasDownload && onDownload && (
                         <Button
                           type="button"
@@ -185,7 +248,7 @@ export function BackgroundJobsTray({
                           )}
                         </Button>
                       )}
-                      {job.status !== "running" && onDismiss && (
+                      {job.status !== "running" && job.status !== "pending" && onDismiss && (
                         <Button
                           type="button"
                           variant="ghost"
@@ -202,16 +265,19 @@ export function BackgroundJobsTray({
                 );
               })}
             </ul>
-            {jobs.some((j) => j.status !== "running") && onClearFinished && (
-              <Button
-                type="button"
-                variant="link"
-                onClick={onClearFinished}
-                className="min-h-11 px-2 text-xs text-muted-foreground cursor-pointer"
-              >
-                {t("backgroundJobs.clearFinished")}
-              </Button>
-            )}
+            {jobs.some(
+              (j) => j.status === "completed" || j.status === "failed" || j.status === "cancelled",
+            ) &&
+              onClearFinished && (
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={onClearFinished}
+                  className="min-h-11 px-2 text-xs text-muted-foreground cursor-pointer"
+                >
+                  {t("backgroundJobs.clearFinished")}
+                </Button>
+              )}
           </div>
         </FormModal>
       )}

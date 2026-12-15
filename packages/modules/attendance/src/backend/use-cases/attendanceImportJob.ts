@@ -48,6 +48,7 @@ export function registerAttendanceImportJobRunner(): void {
       };
 
       let imported = 0;
+      const rowOffset = ctx.sourceRowOffset ?? 0;
       const errors: Array<{ row: number; reason: string }> = [];
       for (let index = 0; index < rows.length; index += 1) {
         throwIfBackgroundJobAborted(ctx.signal);
@@ -56,12 +57,18 @@ export function registerAttendanceImportJobRunner(): void {
         const session = sessionByName.get((row.sessionName ?? "").trim().toLowerCase());
         const classId = session?.classIdByName.get((row.className ?? "").trim().toLowerCase());
         if (!student) {
-          errors.push({ row: index + 1, reason: `Student "${row.personName}" not found` });
+          errors.push({
+            row: rowOffset + index + 1,
+            reason: `Student "${row.personName}" not found`,
+          });
         } else if (!session) {
-          errors.push({ row: index + 1, reason: `Session "${row.sessionName}" not found` });
+          errors.push({
+            row: rowOffset + index + 1,
+            reason: `Session "${row.sessionName}" not found`,
+          });
         } else if (!classId) {
           errors.push({
-            row: index + 1,
+            row: rowOffset + index + 1,
             reason: `Class "${row.className}" not found in session "${row.sessionName}"`,
           });
         } else {
@@ -94,7 +101,7 @@ export function registerAttendanceImportJobRunner(): void {
             imported += 1;
           } catch (error) {
             errors.push({
-              row: index + 1,
+              row: rowOffset + index + 1,
               reason: error instanceof Error ? error.message.slice(0, 300) : "Invalid row",
             });
           }

@@ -19,7 +19,8 @@ export function FinanceCsvImportDialog({
       open={open}
       onClose={onClose}
       canWrite={canWrite}
-      apiPath="/api/finance/import("
+      apiPath="/api/finance/import"
+      preflightPath="/api/finance/import/preflight"
       schema={financeTransferSchema}
       navKey="nav.finance"
     />

@@ -8,12 +8,8 @@ import {
   buildFacultyCsvExport,
   generateFacultyCsvStreamChunks,
 } from "../services/facultyExportService.js";
+import { runFacultyMembersImportJob } from "../use-cases/facultyImportJobUseCases.js";
 import {
-  buildFacultyImportJobLabel,
-  runFacultyMembersImportJob,
-} from "../use-cases/facultyImportJobUseCases.js";
-import {
-  buildCatalogImportJobLabel,
   runFacultyDepartmentsImportJob,
   runFacultyDesignationsImportJob,
 } from "../use-cases/facultyCatalogImportJobUseCases.js";
@@ -21,7 +17,7 @@ import {
   buildFacultyDepartmentsCsvExport,
   buildFacultyDesignationsCsvExport,
 } from "../services/facultyCatalogExportService.js";
-import { registerBackgroundJobRunner } from "@mms/be-core/jobs";
+import { registerModuleCsvImportJobRunner } from "@mms/be-core/jobs";
 import { registerModuleCsvExportJobRunner } from "../deps.js";
 
 export function registerFacultyBackgroundJobRunners(): void {
@@ -30,32 +26,41 @@ export function registerFacultyBackgroundJobRunners(): void {
   registerModuleCsvExportJobRunner({
     moduleId: facultyModuleId,
     entityNounPlural: "faculty",
+    formats: ["csv", "json", "xlsx"],
     buildExport: (query, options) =>
       buildFacultyCsvExport(query as FacultyExportQueryInput, {
         columns: options.columns as FacultyExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted,
       }),
     generateStreamChunks: (query, options) =>
       generateFacultyCsvStreamChunks(query as FacultyExportQueryInput, {
         columns: options.columns as FacultyExportColumn[] | undefined,
         filename: options.filename,
+        language: options.language,
+        format: options.format,
+        onProgress: options.onProgress,
         viewerRole: options.viewerRole,
+        roleCatalog: options.roleCatalog,
         allowDeleted: options.allowDeleted === true,
       }),
   });
 
-  registerBackgroundJobRunner(`${facultyModuleId}:import`, async (payload, ctx) => {
-    const result = await runFacultyMembersImportJob(payload as FacultyImportJobPayload, {
-      tenant: ctx.tenant,
-      userId: ctx.userId,
-      updateProgress: (current, total) => ctx.updateProgress(current, total),
-    });
-    await ctx.complete({
-      label: buildFacultyImportJobLabel(result),
-      progress: { current: result.imported, total: Math.max(result.total, 1) },
-    });
+  registerModuleCsvImportJobRunner<FacultyImportJobPayload["rows"][number]>({
+    moduleId: facultyModuleId,
+    entityNounPlural: "faculty",
+    importBatch: async (rows, ctx) =>
+      runFacultyMembersImportJob(
+        { rows, sourceRowOffset: ctx.sourceRowOffset },
+        {
+          tenant: ctx.tenant,
+          userId: ctx.userId,
+          updateProgress: ctx.updateProgress,
+        },
+      ),
   });
 
   registerModuleCsvExportJobRunner({
@@ -65,19 +70,18 @@ export function registerFacultyBackgroundJobRunners(): void {
       buildFacultyDepartmentsCsvExport(query, { filename: options.filename }, tenant),
   });
 
-  registerBackgroundJobRunner("faculty-departments:import", async (payload, ctx) => {
-    const result = await runFacultyDepartmentsImportJob(
-      payload as { rows: Parameters<typeof runFacultyDepartmentsImportJob>[0]["rows"] },
-      {
-        tenant: ctx.tenant,
-        userId: ctx.userId,
-        updateProgress: (current, total) => ctx.updateProgress(current, total),
-      },
-    );
-    await ctx.complete({
-      label: buildCatalogImportJobLabel("departments", result),
-      progress: { current: result.imported, total: Math.max(result.total, 1) },
-    });
+  registerModuleCsvImportJobRunner({
+    moduleId: "faculty-departments",
+    entityNounPlural: "departments",
+    importBatch: async (rows, ctx) =>
+      runFacultyDepartmentsImportJob(
+        { rows: rows as Parameters<typeof runFacultyDepartmentsImportJob>[0]["rows"] },
+        {
+          tenant: ctx.tenant,
+          userId: ctx.userId,
+          updateProgress: ctx.updateProgress,
+        },
+      ),
   });
 
   registerModuleCsvExportJobRunner({
@@ -87,18 +91,17 @@ export function registerFacultyBackgroundJobRunners(): void {
       buildFacultyDesignationsCsvExport(query, { filename: options.filename }, tenant),
   });
 
-  registerBackgroundJobRunner("faculty-designations:import", async (payload, ctx) => {
-    const result = await runFacultyDesignationsImportJob(
-      payload as { rows: Parameters<typeof runFacultyDesignationsImportJob>[0]["rows"] },
-      {
-        tenant: ctx.tenant,
-        userId: ctx.userId,
-        updateProgress: (current, total) => ctx.updateProgress(current, total),
-      },
-    );
-    await ctx.complete({
-      label: buildCatalogImportJobLabel("designations", result),
-      progress: { current: result.imported, total: Math.max(result.total, 1) },
-    });
+  registerModuleCsvImportJobRunner({
+    moduleId: "faculty-designations",
+    entityNounPlural: "designations",
+    importBatch: async (rows, ctx) =>
+      runFacultyDesignationsImportJob(
+        { rows: rows as Parameters<typeof runFacultyDesignationsImportJob>[0]["rows"] },
+        {
+          tenant: ctx.tenant,
+          userId: ctx.userId,
+          updateProgress: ctx.updateProgress,
+        },
+      ),
   });
 }

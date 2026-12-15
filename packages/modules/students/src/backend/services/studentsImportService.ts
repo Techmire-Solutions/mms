@@ -1,5 +1,5 @@
 import { createModuleImportService } from "../lib/createModuleImportService.js";
-import { studentImportRowSchema } from "@mms/contracts";
+import { studentsTransferSchema } from "@mms/contracts";
 import { importStudentRows, type StudentImportRow } from "../use-cases/studentImportUseCases.js";
 
 /**
@@ -12,7 +12,7 @@ import { importStudentRows, type StudentImportRow } from "../use-cases/studentIm
 export const studentsImportService = createModuleImportService<StudentImportRow>({
   moduleId: "students",
   entityNounPlural: "students",
-  spec: { rowSchema: studentImportRowSchema, maxBatch: 200 },
+  spec: { rowSchema: studentsTransferSchema.importRowSchema, maxBatch: 200 },
   persist: (rows, ctx) => importStudentRows(rows, ctx),
 });
 

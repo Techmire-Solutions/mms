@@ -16,6 +16,8 @@ import type { ImportRowError } from "../core/importTypes.js";
 
 export interface RowValidationResult<T> {
   valid: T[];
+  /** 1-based data-row numbers parallel to `valid` (header offset is the caller's concern). */
+  rowNumbers: number[];
   /** Row-level errors collected during validation. Never throws. */
   errors: ImportRowError[];
 }
@@ -41,6 +43,7 @@ export function validateImportRows<T>(
   schema: z.ZodType<T>,
 ): RowValidationResult<T> {
   const valid: T[] = [];
+  const rowNumbers: number[] = [];
   const errors: ImportRowError[] = [];
 
   for (let i = 0; i < rawRows.length; i++) {
@@ -49,6 +52,7 @@ export function validateImportRows<T>(
 
     if (result.success) {
       valid.push(result.data);
+      rowNumbers.push(i + 1);
     } else {
       const reasons = result.error.issues
         .map((issue) => {
@@ -60,5 +64,5 @@ export function validateImportRows<T>(
     }
   }
 
-  return { valid, errors };
+  return { valid, rowNumbers, errors };
 }

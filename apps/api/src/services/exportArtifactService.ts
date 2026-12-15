@@ -1,4 +1,5 @@
 import { USER_EXPORT_ARTIFACTS_OBJECT_KEY } from "@mms/contracts";
+import { createHash } from "node:crypto";
 import { getObject, saveObject } from "../db/documentStoreObjects.js";
 import { withTenant } from "@mms/db/context";
 import { getRequestTenant } from "../lib/tenantContext.js";
@@ -13,6 +14,8 @@ const MAX_ARTIFACT_BYTES = 25 * 1024 * 1024;
 interface ExportArtifact {
   filename: string;
   expiresAt: string;
+  /** SHA-256 of the uncompressed artifact bytes, for tamper-evident downloads. */
+  sha256?: string;
   /** Legacy inline content (buffered doc-store artifact). */
   content?: string;
   /** Streaming artifact stored in blob storage (S3 or local). */
@@ -23,6 +26,7 @@ interface ExportArtifact {
 
 export interface ExportArtifactResult {
   filename: string;
+  sha256?: string;
   content?: string;
   storageType?: "s3" | "local";
   key?: string;
@@ -47,6 +51,10 @@ function normalizeStorageType(value: unknown): "s3" | "local" | undefined {
   return undefined;
 }
 
+function sha256Hex(content: string): string {
+  return createHash("sha256").update(content, "utf8").digest("hex");
+}
+
 function artifactBlob(artifact: ExportArtifact | undefined): BlobRef | null {
   const storageType = normalizeStorageType(artifact?.storageType);
   if (!artifact?.key || !storageType) return null;
@@ -60,10 +68,12 @@ function artifactBlob(artifact: ExportArtifact | undefined): BlobRef | null {
 function pruneExpired(allArtifacts: UserArtifactMap): {
   cleaned: UserArtifactMap;
   droppedBlobs: BlobRef[];
+  removedCount: number;
 } {
   const now = Date.now();
   const cleaned: UserArtifactMap = {};
   const droppedBlobs: BlobRef[] = [];
+  let removedCount = 0;
   for (const [user, artifacts] of Object.entries(allArtifacts)) {
     if (!artifacts || typeof artifacts !== "object" || Array.isArray(artifacts)) continue;
     const entries = Object.entries(artifacts);
@@ -78,6 +88,7 @@ function pruneExpired(allArtifacts: UserArtifactMap): {
     const activeKeys = new Set(activeEntries.map(([key]) => key));
     for (const [key, artifact] of entries) {
       if (!activeKeys.has(key)) {
+        removedCount++;
         const blob = artifactBlob(artifact);
         if (blob) droppedBlobs.push(blob);
       }
@@ -86,7 +97,7 @@ function pruneExpired(allArtifacts: UserArtifactMap): {
       cleaned[user] = Object.fromEntries(activeEntries);
     }
   }
-  return { cleaned, droppedBlobs };
+  return { cleaned, droppedBlobs, removedCount };
 }
 
 async function deleteBlobsBestEffort(blobs: BlobRef[]): Promise<void> {
@@ -124,6 +135,7 @@ export async function saveExportArtifact(
   jobId: string,
   content: string,
   filename: string,
+  contentType?: string,
 ): Promise<void> {
   if (Buffer.byteLength(content, "utf8") > MAX_ARTIFACT_BYTES) {
     throw new Error(
@@ -137,6 +149,8 @@ export async function saveExportArtifact(
       content,
       filename,
       expiresAt: new Date(Date.now() + ARTIFACT_TTL_MS).toISOString(),
+      sha256: sha256Hex(content),
+      ...(contentType ? { contentType } : {}),
     };
     artifactsByUser[userId] = userArtifacts;
     return { result: undefined, blobs: replaced ? [replaced] : [] };
@@ -162,6 +176,9 @@ export async function getExportArtifact(
   if (!artifact) return null;
   return {
     filename: artifact.filename,
+    sha256:
+      artifact.sha256 ??
+      (typeof artifact.content === "string" ? sha256Hex(artifact.content) : undefined),
     content: artifact.content,
     storageType: normalizeStorageType(artifact.storageType),
     key: artifact.key,
@@ -182,6 +199,7 @@ export async function saveStreamedExportArtifact(
     storageType: "s3" | "local";
     filename: string;
     contentType?: string;
+    sha256?: string;
   },
 ): Promise<void> {
   await mutateArtifactMap((artifactsByUser) => {
@@ -193,6 +211,7 @@ export async function saveStreamedExportArtifact(
       key: info.key,
       storageType: info.storageType,
       ...(info.contentType ? { contentType: info.contentType } : {}),
+      ...(info.sha256 ? { sha256: info.sha256 } : {}),
     };
     artifactsByUser[userId] = userArtifacts;
     return {
@@ -200,6 +219,29 @@ export async function saveStreamedExportArtifact(
       blobs: replaced && replaced.key !== info.key ? [replaced] : [],
     };
   });
+}
+
+/**
+ * Prunes every expired (and over-cap) artifact in the current tenant, deleting
+ * their blobs after the registry commit. The scheduled sweep calls this once per
+ * workspace; it intentionally does not take a user id.
+ */
+export async function purgeExpiredExportArtifacts(): Promise<number> {
+  const tenant = getRequestTenant();
+  if (!tenant) {
+    throw new Error("Tenant context is required to purge export artifacts");
+  }
+
+  const committed = await withTenant(tenant, async () => {
+    const raw = await getObject(STORAGE_KEY, { forUpdate: true });
+    const { cleaned, droppedBlobs, removedCount } = pruneExpired(parseArtifactMap(raw));
+    if (removedCount === 0) return { removed: 0, blobs: [] as BlobRef[] };
+    await saveObject(STORAGE_KEY, cleaned, { skipTitleCase: true });
+    return { removed: removedCount, blobs: droppedBlobs };
+  });
+
+  await deleteBlobsBestEffort(committed.blobs);
+  return committed.removed;
 }
 
 export async function deleteExportArtifact(userId: string, jobId: string): Promise<void> {

@@ -1,3 +1,4 @@
+import { ensureAppLanguagePack, translateTransferLabel } from "@mms/contracts";
 import { describe, expect, it, vi } from "vitest";
 
 const pageSpy = vi.hoisted(() => vi.fn());
@@ -131,5 +132,24 @@ describe("question bank CSV export", () => {
     await expect(
       buildQuestionBankCsvExport({}, { viewerRole: "admin" }, "demo", controller.signal),
     ).rejects.toThrow(/aborted/i);
+  });
+  it("localizes headers for the requested UI language", async () => {
+    await ensureAppLanguagePack("ar");
+    pageSpy.mockResolvedValue({
+      questions: [question],
+      total: 1,
+      page: 1,
+      limit: 100,
+      hasMore: false,
+    });
+
+    const result = await buildQuestionBankCsvExport(
+      {},
+      { viewerRole: "admin", language: "ar" },
+      "demo",
+    );
+
+    expect(result.csv).toContain(translateTransferLabel("Question Stem / Title", "ar"));
+    expect(result.csv).not.toContain("Question Stem / Title");
   });
 });

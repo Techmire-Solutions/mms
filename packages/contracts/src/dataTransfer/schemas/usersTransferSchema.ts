@@ -3,11 +3,14 @@
  * @description Standardized, DRY and symmetric SSOT data transfer schema for Users.
  */
 
+import { z } from "zod";
 import {
   createModuleTransferSchema,
   registerModuleTransferSchema,
   type ModuleTransferSchema,
 } from "../index.js";
+
+const userText = (max: number) => z.string().trim().max(max);
 
 export interface UserTransferEntity {
   name: string;
@@ -17,6 +20,12 @@ export interface UserTransferEntity {
   phone?: string;
   twoFactorEnabled?: boolean;
   notes?: string;
+  loginEmail?: string;
+  roleSource?: string;
+  mustChangePassword?: boolean;
+  lastLogin?: string;
+  failedLoginAttempts?: number;
+  emailVerifiedAt?: string | null;
 }
 
 export const usersTransferSchema: ModuleTransferSchema<UserTransferEntity> =
@@ -24,6 +33,7 @@ export const usersTransferSchema: ModuleTransferSchema<UserTransferEntity> =
     moduleId: "users",
     entityNounPlural: "users",
     defaultFilename: "users.csv",
+    duplicateKey: (row) => row.email?.trim().toLowerCase() || null,
     fields: [
       {
         key: "name",
@@ -32,6 +42,7 @@ export const usersTransferSchema: ModuleTransferSchema<UserTransferEntity> =
         required: true,
         sample: "Fatima Zahra",
         extract: (u) => u.name || "",
+        validate: userText(200),
       },
       {
         key: "email",
@@ -41,6 +52,7 @@ export const usersTransferSchema: ModuleTransferSchema<UserTransferEntity> =
         sample: "fatima@madrasa.org",
         extract: (u) => u.email || "",
         parse: (raw) => raw.trim().toLowerCase(),
+        validate: userText(255),
       },
       {
         key: "role",
@@ -49,6 +61,7 @@ export const usersTransferSchema: ModuleTransferSchema<UserTransferEntity> =
         required: true,
         sample: "teacher",
         extract: (u) => u.role || "viewer",
+        validate: userText(100),
       },
       {
         key: "status",
@@ -56,6 +69,7 @@ export const usersTransferSchema: ModuleTransferSchema<UserTransferEntity> =
         aliases: ["Account Status"],
         sample: "active",
         extract: (u) => u.status || "active",
+        validate: userText(50),
       },
       {
         key: "phone",
@@ -64,6 +78,7 @@ export const usersTransferSchema: ModuleTransferSchema<UserTransferEntity> =
         sample: "+923001234567",
         extract: (u) => u.phone || "",
         parse: (raw) => raw.trim().replace(/^'+/, ""),
+        validate: userText(50),
       },
       {
         key: "twoFactorEnabled",
@@ -75,6 +90,7 @@ export const usersTransferSchema: ModuleTransferSchema<UserTransferEntity> =
           const v = raw.trim().toLowerCase();
           return v === "yes" || v === "true" || v === "1";
         },
+        validate: z.union([z.boolean(), z.string()]),
       },
       {
         key: "notes",
@@ -82,6 +98,43 @@ export const usersTransferSchema: ModuleTransferSchema<UserTransferEntity> =
         aliases: ["Remarks"],
         sample: "Primary school branch admin",
         extract: (u) => u.notes || "",
+        validate: userText(2000),
+      },
+      {
+        key: "loginEmail",
+        label: "Login Email",
+        transfer: "export-only",
+        extract: (u) => u.loginEmail || "",
+      },
+      {
+        key: "roleSource",
+        label: "Role Source",
+        transfer: "export-only",
+        extract: (u) => u.roleSource || "manual",
+      },
+      {
+        key: "mustChangePassword",
+        label: "Must Change Password",
+        transfer: "export-only",
+        extract: (u) => (u.mustChangePassword ? "Yes" : "No"),
+      },
+      {
+        key: "lastLogin",
+        label: "Last Login",
+        transfer: "export-only",
+        extract: (u) => u.lastLogin || "",
+      },
+      {
+        key: "failedLoginAttempts",
+        label: "Failed Login Attempts",
+        transfer: "export-only",
+        extract: (u) => (u.failedLoginAttempts != null ? String(u.failedLoginAttempts) : "0"),
+      },
+      {
+        key: "emailVerifiedAt",
+        label: "Email Verified At",
+        transfer: "export-only",
+        extract: (u) => u.emailVerifiedAt || "",
       },
     ],
   });

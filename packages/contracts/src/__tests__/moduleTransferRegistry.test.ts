@@ -10,15 +10,17 @@ import {
 import { contactsTransferSchema } from "../contacts/contactsTransferSchema.js";
 
 describe("moduleTransferRegistry (Coverage & Catalog)", () => {
-  it("catalogs all 17 form-containing modules across the workspace", () => {
+  it("catalogs all form-containing transfer schemas across the workspace", () => {
     const coverage = getAllModuleTransferCoverage();
-    expect(coverage.length).toBe(17);
+    expect(coverage.length).toBe(19);
 
     const moduleIds = coverage.map((c) => c.moduleId);
     // P1 Core
     expect(moduleIds).toContain("contacts");
     expect(moduleIds).toContain("students");
     expect(moduleIds).toContain("faculty");
+    expect(moduleIds).toContain("faculty-departments");
+    expect(moduleIds).toContain("faculty-designations");
     expect(moduleIds).toContain("sessions");
     expect(moduleIds).toContain("enrollments");
 
@@ -52,7 +54,7 @@ describe("moduleTransferRegistry (Coverage & Catalog)", () => {
     expect(record?.formSurfaces.length).toBeGreaterThan(0);
   });
 
-  it("correctly tracks all 17 modules as implemented with active schemas", () => {
+  it("correctly tracks all transfer schemas as implemented", () => {
     const studentRecord = getModuleTransferCoverage("students");
     expect(studentRecord).toBeDefined();
     expect(studentRecord?.status).toBe("implemented");
@@ -66,10 +68,10 @@ describe("moduleTransferRegistry (Coverage & Catalog)", () => {
     expect(attendanceRecord?.migrationPriority).toBe("P3");
     expect(isModuleTransferImplemented("attendance")).toBe(true);
 
-    // Verify all 17 modules are implemented
+    // Verify every cataloged transfer schema is implemented
     const allCoverage = getAllModuleTransferCoverage();
     const implementedCount = allCoverage.filter((c) => c.status === "implemented").length;
-    expect(implementedCount).toBe(17);
+    expect(implementedCount).toBe(19);
   });
 
   it("allows registering a dynamic transfer schema and updates coverage status", () => {

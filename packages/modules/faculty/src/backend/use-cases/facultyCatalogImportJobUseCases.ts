@@ -51,11 +51,13 @@ export async function runFacultyDepartmentsImportJob(
   for (let i = 0; i < total; i += 1) {
     const row = rows[i];
     try {
-      const key = norm(row.name);
+      const name = row.name?.trim();
+      if (!name) throw new Error("Department name is required");
+      const key = norm(name);
       const id = idByName.get(key) ?? randomUUID();
       await saveFacultyDepartment(context.tenant, {
         id,
-        name: row.name,
+        name,
         description: row.description ?? null,
         status: row.status ?? "active",
         updatedBy: context.userId,
@@ -97,24 +99,33 @@ export async function runFacultyDesignationsImportJob(
   );
 
   // First pass: upsert rows without parents (keeps existing parent when already linked).
-  const saved: Array<{ id: string; departmentId: string; row: (typeof rows)[number] }> = [];
+  const saved: Array<{
+    id: string;
+    departmentId: string;
+    name: string;
+    row: (typeof rows)[number];
+  }> = [];
   for (let i = 0; i < total; i += 1) {
     const row = rows[i];
     try {
-      const departmentId = deptIdByName.get(norm(row.department));
-      if (!departmentId) throw new Error(`Unknown department "${row.department}"`);
-      const key = keyOf(departmentId, row.name);
+      const department = row.department?.trim();
+      const name = row.name?.trim();
+      if (!department) throw new Error("Department is required");
+      if (!name) throw new Error("Designation name is required");
+      const departmentId = deptIdByName.get(norm(department));
+      if (!departmentId) throw new Error(`Unknown department "${department}"`);
+      const key = keyOf(departmentId, name);
       const id = idByKey.get(key) ?? randomUUID();
       await saveFacultyDesignation(context.tenant, {
         id,
         departmentId,
-        name: row.name,
+        name,
         parentDesignationId: parentIdByKey.get(key) ?? null,
         status: row.status ?? "active",
         updatedBy: context.userId,
       });
       idByKey.set(key, id);
-      saved.push({ id, departmentId, row });
+      saved.push({ id, departmentId, name, row });
       imported += 1;
     } catch (error: unknown) {
       logger.warn(
@@ -142,7 +153,7 @@ export async function runFacultyDesignationsImportJob(
       await saveFacultyDesignation(context.tenant, {
         id: entry.id,
         departmentId: entry.departmentId,
-        name: entry.row.name,
+        name: entry.name,
         parentDesignationId: parentId,
         status: entry.row.status ?? "active",
         updatedBy: context.userId,
@@ -164,11 +175,4 @@ export async function runFacultyDesignationsImportJob(
   }
 
   return { imported, failed: total - imported, total };
-}
-
-export function buildCatalogImportJobLabel(entity: string, result: CatalogImportJobResult): string {
-  if (result.failed > 0) {
-    return `Imported ${result.imported}/${result.total} ${entity} (${result.failed} failed)`;
-  }
-  return `Imported ${result.imported} ${entity}`;
 }

@@ -148,7 +148,7 @@ function normalizeSelectedColumns(
     const column = byId.get(id);
     // Unknown or forbidden ids (e.g. deleted columns without trash access) are dropped, never
     // emitted as an empty header the operator would trust.
-    if (column) selected.push({ id: column.id, label: entry.label?.trim() || column.label });
+    if (column) selected.push({ id: column.id, label: column.label });
   }
   return selected.length > 0 ? selected : available;
 }

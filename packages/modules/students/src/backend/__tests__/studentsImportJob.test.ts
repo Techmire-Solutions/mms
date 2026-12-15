@@ -1,15 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImportPipelineContext } from "@mms/contracts";
 
-const mockRegisterRunner = vi.fn();
 const mockUpsertContact = vi.fn();
 const mockFindContacts = vi.fn();
 const mockCreateStudent = vi.fn();
 const mockBroadcastCollection = vi.fn();
-
-vi.mock("@mms/be-core/jobs", () => ({
-  registerModuleCsvImportJobRunner: (...args: unknown[]) => mockRegisterRunner(...args),
-}));
 
 vi.mock("@mms/db/context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mms/db/context")>()),
@@ -31,6 +26,7 @@ vi.mock("@mms/be-core/realtime", () => ({
   broadcastCollection: (...args: unknown[]) => mockBroadcastCollection(...args),
 }));
 
+import { hasBackgroundJobRunner } from "@mms/be-core/jobs";
 import {
   registerStudentsImportJobRunner,
   studentsImportService,
@@ -58,9 +54,7 @@ describe("students CSV import", () => {
   it("registers a students:import job runner", () => {
     registerStudentsImportJobRunner();
 
-    expect(mockRegisterRunner).toHaveBeenCalledWith(
-      expect.objectContaining({ moduleId: "students", entityNounPlural: "students" }),
-    );
+    expect(hasBackgroundJobRunner("students:import")).toBe(true);
   });
 
   it("exposes an import service bound to the students module", () => {

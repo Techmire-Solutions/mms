@@ -23,10 +23,11 @@ describe("validateImportRows", () => {
       { id: "b", score: "not-a-number" },
       { id: "c", score: 20 },
     ];
-    const { valid, errors } = validateImportRows(raw, schema);
+    const { valid, rowNumbers, errors } = validateImportRows(raw, schema);
     expect(valid).toHaveLength(2);
     expect(valid[0]).toEqual({ id: "a", score: 10 });
     expect(valid[1]).toEqual({ id: "c", score: 20 });
+    expect(rowNumbers).toEqual([1, 3]);
     expect(errors).toHaveLength(1);
     expect(errors[0]?.row).toBe(2);
     expect(errors[0]?.reason).toContain("score");
@@ -89,7 +90,44 @@ describe("runImportPipeline", () => {
     expect(result.total).toBe(3);
     expect(result.imported).toBe(2);
     expect(result.failed).toBe(1);
+    expect(result.errors?.some((error) => error.row === 3)).toBe(true);
     expect(updateProgress).toHaveBeenCalled();
+  });
+
+  it("reports transform failures against the source row even after earlier invalid rows", async () => {
+    const strict = z.object({ code: z.string().min(1) });
+    const raw = [{ code: "ok" }, { code: "" }, { code: "bad" }];
+    const persistContexts: Array<{ rowNumbers?: number[]; offset?: number }> = [];
+
+    const result = await runImportPipeline(
+      raw,
+      {
+        rowSchema: strict,
+        maxBatch: 2,
+        transform: (row) => {
+          if (row.code === "bad") throw new Error("Rejected syntax");
+          return row;
+        },
+      },
+      async (_chunk, ctx) => {
+        persistContexts.push({ rowNumbers: ctx.rowNumbers, offset: ctx.offset });
+        return { imported: _chunk.length };
+      },
+      {
+        tenant: "demo",
+        userId: "u1",
+        jobId: "j1",
+        viewerRole: "admin",
+        rowNumberOffset: 1,
+        updateProgress: vi.fn(),
+      },
+    );
+
+    expect(result.imported).toBe(1);
+    expect(result.failed).toBe(2);
+    expect(result.errors?.find((error) => error.reason === "Rejected syntax")?.row).toBe(4);
+    expect(result.errors?.find((error) => error.reason.includes("code"))?.row).toBe(3);
+    expect(persistContexts[0]?.rowNumbers).toEqual([2]);
   });
 });
 

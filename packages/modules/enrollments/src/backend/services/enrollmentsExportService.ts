@@ -1,12 +1,11 @@
 import {
   ENROLLMENTS_MODULE_MANIFEST,
   buildCsvContent,
-  buildEnrollmentsExportRows,
-  extractEnrollmentCell,
-  filterEnrollmentExportColumnsForViewer,
-  resolveAllEnrollmentExportColumns,
+  enrollmentsTransferSchema,
+  resolveTransferColumns,
   type Enrollment,
   type EnrollmentExportColumn,
+  type EnrollmentTransferEntity,
   type EnrollmentsListQuery,
 } from "@mms/contracts";
 import {
@@ -24,14 +23,39 @@ export type EnrollmentsExportResult = ModuleExportResult;
 export type EnrollmentsCsvExportOptions = EnrollmentsExportOptions;
 export type EnrollmentsCsvExportResult = EnrollmentsExportResult;
 
+function enrollmentToTransferEntity(enrollment: Enrollment): EnrollmentTransferEntity {
+  const timeline = enrollment.timeline ?? [];
+  return {
+    studentName: enrollment.studentName ?? "",
+    studentId: enrollment.studentId,
+    sessionName: enrollment.sessionName ?? "",
+    sessionId: enrollment.sessionId,
+    className: enrollment.className,
+    classId: enrollment.classId,
+    sectionId: enrollment.sectionId,
+    enrolledDate: enrollment.enrolledDate,
+    baseFee: enrollment.baseFee,
+    discountType: enrollment.discountType,
+    discountLabel: enrollment.discountLabel,
+    discountPct: enrollment.discountPct,
+    discountAmt: enrollment.discountAmt,
+    finalFee: enrollment.finalFee,
+    status: enrollment.status,
+    paymentStatus: enrollment.paymentStatus,
+    invoiceId: enrollment.invoiceId ?? "",
+    notes: enrollment.notes,
+    timelineCount: String(timeline.length),
+    timelineSummary: timeline.map((item) => `${item.ts}: ${item.event} (${item.by})`).join("; "),
+  };
+}
+
 async function prepareEnrollmentsExport(
   options: EnrollmentsExportOptions,
 ): Promise<{ columns: EnrollmentExportColumn[]; context: undefined }> {
-  const requestedColumns =
-    options.columns && options.columns.length > 0
-      ? options.columns
-      : resolveAllEnrollmentExportColumns();
-  const columns = filterEnrollmentExportColumnsForViewer(requestedColumns);
+  const columns = resolveTransferColumns(
+    enrollmentsTransferSchema.exportColumns,
+    options.columns?.map((column) => column.id).filter((id): id is string => Boolean(id)),
+  );
   return { columns, context: undefined };
 }
 
@@ -65,8 +89,9 @@ const enrollmentsCsv = createModuleExportService<
     function* gen(): Generator<string, void, undefined> {
       for (let i = 0; i < enrollments.length; i += chunkSize) {
         const chunk = enrollments.slice(i, i + chunkSize);
-        const chunkExportRows = buildEnrollmentsExportRows(chunk, columns);
-        const dataRows = chunkExportRows.slice(1);
+        const dataRows = enrollmentsTransferSchema
+          .buildGrid(chunk.map(enrollmentToTransferEntity), columns)
+          .slice(1);
         if (dataRows.length > 0) {
           yield "\n" + buildCsvContent(dataRows);
         }
@@ -74,7 +99,8 @@ const enrollmentsCsv = createModuleExportService<
     }
     return gen();
   },
-  extractCell: extractEnrollmentCell,
+  extractCell: (enrollment, columnId) =>
+    enrollmentsTransferSchema.extractCell(enrollmentToTransferEntity(enrollment), columnId),
 });
 
 export const generateEnrollmentsCsvStreamChunks = enrollmentsCsv.generateStreamChunks;

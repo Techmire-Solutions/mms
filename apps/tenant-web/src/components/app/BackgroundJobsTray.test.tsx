@@ -12,6 +12,45 @@ vi.mock("@mms/fe-core/i18n", () => ({
 }));
 
 describe("BackgroundJobsTray", () => {
+  it("offers cancellation for a running job", async () => {
+    const jobs: BackgroundJobRecord[] = [
+      {
+        id: "job-cancel",
+        kind: "export",
+        label: "Export Contacts",
+        status: "running",
+        moduleId: "contacts",
+        createdAt: "2026-09-27T10:00:00.000Z",
+        progress: { current: 5, total: 10 },
+      },
+    ];
+    const onCancel = vi.fn().mockResolvedValue(undefined);
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<BackgroundJobsTray jobs={jobs} activeJobs={jobs} onCancel={onCancel} />);
+    });
+
+    const trigger = container.querySelector("button");
+    await act(async () => {
+      trigger?.click();
+    });
+
+    const cancelBtn = document.body.querySelector("button[aria-label='backgroundJobs.cancel']");
+    expect(cancelBtn).not.toBeNull();
+    await act(async () => {
+      (cancelBtn as HTMLButtonElement)?.click();
+    });
+    expect(onCancel).toHaveBeenCalledWith("job-cancel");
+
+    await act(async () => {
+      root.unmount();
+    });
+    document.body.removeChild(container);
+  });
+
   it("renders null when jobs array is empty", () => {
     const markup = renderToStaticMarkup(<BackgroundJobsTray jobs={[]} />);
     expect(markup).toBe("");

@@ -86,6 +86,7 @@ export async function runContactsImportJob(
 ): Promise<ContactsImportJobResult> {
   const contacts = Array.isArray(payload.contacts) ? payload.contacts : [];
   const total = contacts.length;
+  const sourceRowOffset = payload.sourceRowOffset ?? 0;
   // Evaluate the acting user's *current* role + tenant catalog, not the
   // queue-time role string (revoked/edited roles must not run imports).
   const canRestore = await tenantUserHasPermission(
@@ -105,7 +106,7 @@ export async function runContactsImportJob(
     await recordContactsImportAudit(context, 0, total, total);
     const errors = contacts
       .slice(0, MAX_ROW_ERRORS)
-      .map((_, index) => ({ row: index + 1, reason: failures[0] ?? "" }));
+      .map((_, index) => ({ row: sourceRowOffset + index + 1, reason: failures[0] ?? "" }));
     return { imported: 0, failed: total, total, failures, errors };
   }
   const language = payload.language || "en";
@@ -158,7 +159,7 @@ export async function runContactsImportJob(
       }
       if (errors.length < MAX_ROW_ERRORS) {
         errors.push({
-          row: index + 1,
+          row: sourceRowOffset + index + 1,
           reason: describeImportFailure(rows[index] as Contact | undefined, error),
         });
       }

@@ -147,6 +147,43 @@ describe("useTenantDatabaseUpdates", () => {
     });
   });
 
+  it("maps a job-cancelled event to cancelled and fetches the final job state", async () => {
+    mockPatch.mockReturnValue(true);
+    mockFetchBackgroundJob.mockResolvedValue({
+      id: "job-303",
+      moduleId: "students",
+      kind: "export",
+      status: "cancelled",
+      label: "Export",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      completedAt: "2026-01-01T00:01:00.000Z",
+    });
+
+    renderHook();
+
+    await act(async () => {
+      capturedHandlers?.onJobEvent?.({
+        event: "job-cancelled",
+        tenantId: "tenant-1",
+        jobId: "job-303",
+        moduleId: "students",
+        completedAt: "2026-01-01T00:01:00.000Z",
+      });
+    });
+
+    expect(mockPatch).toHaveBeenCalledWith(
+      "job-303",
+      expect.objectContaining({
+        status: "cancelled",
+        completedAt: "2026-01-01T00:01:00.000Z",
+      }),
+    );
+    expect(mockFetchBackgroundJob).toHaveBeenCalledWith("job-303");
+    expect(mockUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "job-303", status: "cancelled" }),
+    );
+  });
+
   it("disconnects socket on unmount", async () => {
     renderHook();
     expect(capturedHandlers).not.toBeNull();

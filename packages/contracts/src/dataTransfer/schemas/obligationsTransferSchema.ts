@@ -10,11 +10,16 @@
  * Name resolution for the donor/type/representative columns belongs to the export/import job
  * runners (deferred: the module registers none yet), so the cells carry ids for now.
  */
+import { z } from "zod";
+import { isoDateSchema } from "../../core/isoDateSchema.js";
+import { nonNegativeMoneyDecimalAmountSchema } from "../../money/moneySchemas.js";
 import {
   createModuleTransferSchema,
   registerModuleTransferSchema,
   type ModuleTransferSchema,
 } from "../index.js";
+
+const obligationText = (max: number) => z.string().trim().max(max);
 
 export interface ObligationTransferEntity {
   receiptNo: string;
@@ -33,6 +38,8 @@ export const obligationsTransferSchema: ModuleTransferSchema<ObligationTransferE
     moduleId: "obligations",
     entityNounPlural: "obligations",
     defaultFilename: "obligations.csv",
+    duplicateKey: (row) => row.receiptNo?.trim().toLowerCase() || null,
+    strictImport: true,
     fields: [
       {
         key: "receiptNo",
@@ -41,6 +48,8 @@ export const obligationsTransferSchema: ModuleTransferSchema<ObligationTransferE
         required: true,
         sample: "OB-2026-0001",
         extract: (o) => o.receiptNo || "",
+        validate: z.string().trim().min(1).max(100),
+        importRequired: true,
       },
       {
         key: "receivedDate",
@@ -49,13 +58,18 @@ export const obligationsTransferSchema: ModuleTransferSchema<ObligationTransferE
         required: true,
         sample: "2026-10-24",
         extract: (o) => o.receivedDate || "",
+        validate: isoDateSchema,
+        importRequired: true,
       },
       {
         key: "donorName",
         label: "Donor",
         aliases: ["donor", "sender", "payer"],
+        required: true,
         sample: "Haji Ghulam",
         extract: (o) => o.donorName || "",
+        validate: z.string().trim().min(1).max(200),
+        importRequired: true,
       },
       {
         key: "representative",
@@ -64,6 +78,8 @@ export const obligationsTransferSchema: ModuleTransferSchema<ObligationTransferE
         required: true,
         sample: "Sayyid Ja'far",
         extract: (o) => o.representative || "",
+        validate: z.string().trim().min(1).max(200),
+        importRequired: true,
       },
       {
         key: "obligationType",
@@ -72,6 +88,8 @@ export const obligationsTransferSchema: ModuleTransferSchema<ObligationTransferE
         required: true,
         sample: "Zakat",
         extract: (o) => o.obligationType || "",
+        validate: obligationText(200),
+        importRequired: true,
       },
       {
         key: "amount",
@@ -80,6 +98,14 @@ export const obligationsTransferSchema: ModuleTransferSchema<ObligationTransferE
         required: true,
         sample: "50000.00",
         extract: (o) => (o.amount != null ? String(o.amount) : "0.00"),
+        validate: z.preprocess(
+          (value) => (typeof value === "number" ? String(value) : value),
+          nonNegativeMoneyDecimalAmountSchema.refine(
+            (value) => /^-?\d{1,12}(\.\d{1,2})?$/.test(value),
+            { message: "obligations.import.amountScale" },
+          ),
+        ),
+        importRequired: true,
       },
       {
         key: "currency",
@@ -87,6 +113,7 @@ export const obligationsTransferSchema: ModuleTransferSchema<ObligationTransferE
         aliases: ["curr"],
         sample: "PKR",
         extract: (o) => o.currency || "PKR",
+        validate: z.string().trim().min(3).max(10),
       },
       {
         key: "paymentMode",
@@ -94,6 +121,7 @@ export const obligationsTransferSchema: ModuleTransferSchema<ObligationTransferE
         aliases: ["mode", "method"],
         sample: "Cash",
         extract: (o) => o.paymentMode || "Cash",
+        validate: z.enum(["Cash", "Online"]),
       },
       {
         key: "reference",
@@ -101,6 +129,7 @@ export const obligationsTransferSchema: ModuleTransferSchema<ObligationTransferE
         aliases: ["ref", "reference_id"],
         sample: "Bank slip 88213",
         extract: (o) => o.reference || "",
+        validate: obligationText(200),
       },
     ],
   });

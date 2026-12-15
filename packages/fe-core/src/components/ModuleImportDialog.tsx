@@ -1,8 +1,10 @@
 import React, { useRef, useState } from "react";
-import { Download, FileSpreadsheet, Upload, AlertCircle, CheckCircle2, X } from "lucide-react";
-import type { BackgroundJobRecord } from "@mms/contracts";
+import { Download, FileSpreadsheet, Upload, CheckCircle2, X } from "lucide-react";
+import type { BackgroundJobRecord, ImportDuplicatePolicy } from "@mms/contracts";
 import { DashedFileDropZone } from "@mms/ui/app/DashedFileDropZone";
 import { Modal } from "./Modal";
+import { ModuleImportFileDiagnostics } from "./ModuleImportFileDiagnostics.js";
+import { ModuleImportDuplicatePolicySelect } from "./ModuleImportDuplicatePolicySelect.js";
 import { Alert } from "@mms/ui";
 import { Button } from "@mms/ui";
 import { useTranslation } from "../i18n/index.js";
@@ -17,7 +19,13 @@ export interface ModuleImportDialogProps<TRow = Record<string, unknown>> {
     fileName: string;
     parsedRows: TRow[];
     missingHeaders: string[];
+    headerErrors?: string[];
+    unexpectedHeaders?: string[];
+    fileWarnings?: string[];
     rowErrors: Array<{ row: number; error: string }>;
+    /** Shared schema-backed route supports rowNumbers/duplicatePolicy in the import body. */
+    duplicatePolicy?: ImportDuplicatePolicy;
+    setDuplicatePolicy?: (policy: ImportDuplicatePolicy) => void;
     preflightErrors: Array<{ row: number; reason: string }>;
     preflightUnavailable: string | null;
     isPreflighting: boolean;
@@ -26,6 +34,7 @@ export interface ModuleImportDialogProps<TRow = Record<string, unknown>> {
     completedJob: BackgroundJobRecord | null;
     handleFileSelect: (file: File) => void | Promise<void>;
     handleDownloadTemplate: () => void;
+    handleDownloadFailedRows?: () => void;
     handleStartImport: () => void | Promise<void>;
     resetState: () => void;
   };
@@ -49,7 +58,12 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
     fileName,
     parsedRows,
     missingHeaders,
+    headerErrors = [],
+    unexpectedHeaders = [],
+    fileWarnings = [],
     rowErrors,
+    duplicatePolicy,
+    setDuplicatePolicy,
     preflightErrors,
     preflightUnavailable,
     isPreflighting,
@@ -58,6 +72,7 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
     completedJob,
     handleFileSelect,
     handleDownloadTemplate,
+    handleDownloadFailedRows,
     handleStartImport,
     resetState,
   } = actions;
@@ -100,36 +115,13 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
           </Button>
         </div>
 
-        {missingHeaders.length > 0 && (
-          <div
-            role="alert"
-            className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-xs text-destructive space-y-1"
-          >
-            <div className="font-semibold flex items-center gap-1.5">
-              <AlertCircle className="w-4 h-4" aria-hidden="true" />
-              {t("module.import.missingColumns")}
-            </div>
-            <p>{missingHeaders.join(", ")}</p>
-          </div>
-        )}
-
-        {rowErrors.length > 0 && (
-          <div
-            role="alert"
-            className="p-3 bg-warning/10 border border-warning/20 rounded-lg text-xs text-warning max-h-32 overflow-y-auto space-y-1"
-          >
-            <div className="font-semibold flex items-center gap-1.5">
-              <AlertCircle className="w-4 h-4" aria-hidden="true" />
-              {t("module.import.formattingWarnings", { count: rowErrors.length })}
-            </div>
-            {rowErrors.slice(0, 5).map((err, idx) => (
-              <p key={idx}>{t("module.import.rowError", { row: err.row, error: err.error })}</p>
-            ))}
-            {rowErrors.length > 5 && (
-              <p>{t("module.import.andMoreIssues", { count: rowErrors.length - 5 })}</p>
-            )}
-          </div>
-        )}
+        <ModuleImportFileDiagnostics
+          missingHeaders={missingHeaders}
+          headerErrors={headerErrors}
+          unexpectedHeaders={unexpectedHeaders}
+          fileWarnings={fileWarnings}
+          rowErrors={rowErrors}
+        />
 
         {completedJob ? (
           <div className="p-4 bg-success/10 border border-success/20 rounded-lg text-xs text-success space-y-2 text-center">
@@ -171,9 +163,22 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
                 ) : null}
               </div>
             ) : null}
-            <Button variant="outline" size="sm" onClick={handleReset} className="cursor-pointer">
-              {t("module.import.importAnother")}
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {completedJob.errors && completedJob.errors.length > 0 && handleDownloadFailedRows ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDownloadFailedRows}
+                  className="gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  {t("module.import.downloadFailedRows")}
+                </Button>
+              ) : null}
+              <Button variant="outline" size="sm" onClick={handleReset} className="cursor-pointer">
+                {t("module.import.importAnother")}
+              </Button>
+            </div>
           </div>
         ) : parsedRows.length > 0 ? (
           <div className="p-4 bg-card border border-border rounded-lg space-y-3">
@@ -202,6 +207,11 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
               ) : null}
             </div>
 
+            <ModuleImportDuplicatePolicySelect
+              value={duplicatePolicy}
+              onChange={setDuplicatePolicy}
+              disabled={isImporting}
+            />
             {isPreflighting ? (
               <p role="status" className="text-xs text-muted-foreground">
                 {t("module.import.validating")}
@@ -254,6 +264,7 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
                   onClick={() => void handleStartImport()}
                   disabled={
                     missingHeaders.length > 0 ||
+                    headerErrors.length > 0 ||
                     parsedRows.length === 0 ||
                     preflightErrors.length > 0 ||
                     isPreflighting

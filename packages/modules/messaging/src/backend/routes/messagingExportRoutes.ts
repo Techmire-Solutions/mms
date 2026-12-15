@@ -7,8 +7,9 @@ import {
   MESSAGING_MODULE_MANIFEST,
   messagingCsvExportBodySchema,
   messagingImportBodySchema,
+  messagingImportRowSchema,
 } from "@mms/contracts";
-import { getCsvRouteDeps } from "@mms/be-core/http/routes";
+import { registerModuleCsvImportRoutes } from "@mms/be-core/http/routes";
 import { createStrictRateLimitGuard } from "../deps.js";
 import { getRequestTenant } from "@mms/be-core/http";
 import { sendForbidden } from "@mms/be-core/http/errors";
@@ -111,7 +112,7 @@ export const messagingExportRoutes: FastifyPluginAsync = async (fastify) => {
         actionType: "VIEW",
         realUserId: String(user.id),
         newState: {
-          summary: `Queued messaging export "${label}"`,
+          summary: "Queued messaging export",
           action: "messaging.export.queue",
         },
       });
@@ -119,9 +120,10 @@ export const messagingExportRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(202).send({ job });
     });
 
-    getCsvRouteDeps().registerCsvImportRoutes(scoped, {
+    registerModuleCsvImportRoutes(scoped, {
       canWrite: (user: any) => canWriteMessaging(user),
       bodySchema: messagingImportBodySchema,
+      preflight: { rowSchema: messagingImportRowSchema },
       moduleId: MESSAGING_MODULE_MANIFEST.moduleId,
       defaultLabel: "Importing messaging templates…",
       entityNoun: "template",

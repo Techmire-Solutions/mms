@@ -1,3 +1,4 @@
+import { configureTransferJobRuntime } from "./configureTransferJobRuntime.js";
 import { configureContactsKernelAdapters } from "../modules/contacts/adapters.js";
 import { configureHasanatAdapters } from "../modules/hasanat/adapters.js";
 import { configureMessagingAdapters } from "../modules/messaging/adapters.js";
@@ -22,6 +23,7 @@ let configured = false;
  */
 export function configureModuleAdapters(): void {
   if (configured) return;
+  configureTransferJobRuntime();
   configureContactsKernelAdapters();
   configureHasanatAdapters();
   configureMessagingAdapters();

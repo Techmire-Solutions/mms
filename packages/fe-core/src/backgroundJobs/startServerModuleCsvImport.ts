@@ -10,6 +10,7 @@ export async function startServerModuleCsvImport(options: {
     rows: unknown[];
     label?: string;
     idempotencyKey?: string;
+    sourceRowOffset?: number;
   };
   onProgress?: (job: BackgroundJobRecord) => void;
 }): Promise<BackgroundJobRecord> {

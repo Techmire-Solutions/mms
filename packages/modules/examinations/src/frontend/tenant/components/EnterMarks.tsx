@@ -274,6 +274,7 @@ export function EnterMarks({
           canWrite={!isPublished}
           apiPath={`/api/examinations/exams/${exam.id}/results/import`}
           schema={examinationsMarksTransferSchema}
+          supportsImportPolicy={false}
           title={t("common.import")}
           onSuccess={() => invalidateExaminationsQueries(queryClient)}
         />

@@ -11,7 +11,7 @@ import {
   nextCsvExportAttempt,
   type CsvExportAttempt,
 } from "./csvExportAttemptKey.js";
-import { BackgroundJobTimeoutError } from "../backgroundJobs/index.js";
+import { BackgroundJobCancelledError, BackgroundJobTimeoutError } from "../backgroundJobs/index.js";
 import { notify } from "../notify.js";
 import { safeAudit } from "./safeAudit.js";
 
@@ -140,6 +140,11 @@ export function useModuleServerCsvExportActions<
       } catch (err) {
         if (err instanceof BackgroundJobTimeoutError) {
           // Still running server-side: keep the attempt key so a retry dedupes onto it.
+          notify.info(label);
+          return;
+        }
+        if (err instanceof BackgroundJobCancelledError) {
+          attemptRef.current = null;
           notify.info(label);
           return;
         }

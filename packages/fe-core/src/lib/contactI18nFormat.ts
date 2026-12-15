@@ -47,15 +47,29 @@ export function formatContactCellValue(
   return String(value);
 }
 
-/** Formats gender with i18n lookup and fallback to TitleCase. */
+/**
+ * Built-in gender lookup values. Tenant gender lookups can contain custom options
+ * ("not preferred", "prefer not to say", …): those are data, not translation keys.
+ * Calling `t()` for them used to report an i18n subset miss on every render.
+ */
+const CONTACT_GENDER_I18N_KEYS: Record<string, AppTranslationKey> = {
+  male: "contacts.gender.male",
+  female: "contacts.gender.female",
+  other: "contacts.gender.other",
+  unspecified: "contacts.gender.unspecified",
+};
+
+/** Formats gender with i18n lookup for built-ins and TitleCase for custom options. */
 export function formatContactGenderLabel(
   gender: string | undefined | null,
   t: (key: AppTranslationKey) => string,
 ): string {
-  if (!gender) return "";
-  const key = `contacts.gender.${gender.toLowerCase()}` as AppTranslationKey;
+  const trimmed = gender?.trim() ?? "";
+  if (!trimmed) return "";
+  const key = CONTACT_GENDER_I18N_KEYS[trimmed.toLowerCase()];
+  if (!key) return toTitleCase(trimmed);
   const translated = t(key);
-  return translated === key ? toTitleCase(gender) : translated;
+  return translated === key ? toTitleCase(trimmed) : translated;
 }
 
 /** Resolves localized label for duplicate detection fields. */

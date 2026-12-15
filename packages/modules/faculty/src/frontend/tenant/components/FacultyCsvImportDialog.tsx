@@ -30,6 +30,7 @@ export function FacultyCsvImportDialog({
 
   const facultyActions = useModuleCsvImportActions<FacultyTransferEntity>({
     apiPath: "/api/faculty/import",
+    preflightPath: "/api/faculty/import/preflight",
     schema: facultyTransferSchema,
     defaultLabel: t("faculty.io.importFacultiesJob"),
     onSuccess: onClose,
@@ -37,6 +38,7 @@ export function FacultyCsvImportDialog({
 
   const departmentActions = useModuleCsvImportActions<FacultyDepartmentCsvRow>({
     apiPath: "/api/faculty/departments/import",
+    preflightPath: "/api/faculty/departments/import/preflight",
     schema: facultyDepartmentTransferSchema,
     defaultLabel: t("faculty.io.importDepartmentsJob"),
     onSuccess: onClose,
@@ -44,6 +46,7 @@ export function FacultyCsvImportDialog({
 
   const designationActions = useModuleCsvImportActions<FacultyDesignationCsvRow>({
     apiPath: "/api/faculty/designations/import",
+    preflightPath: "/api/faculty/designations/import/preflight",
     schema: facultyDesignationTransferSchema,
     defaultLabel: t("faculty.io.importDesignationsJob"),
     onSuccess: onClose,

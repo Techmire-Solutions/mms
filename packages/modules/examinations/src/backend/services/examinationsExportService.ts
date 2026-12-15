@@ -1,9 +1,11 @@
 import {
   buildCsvContent,
-  buildExaminationsExportRows,
-  resolveExaminationsExportColumns,
+  ensureAppLanguagePack,
+  examinationsTransferSchema,
+  localizeTransferColumns,
+  resolveTransferColumns,
   type Exam,
-  type ExaminationsExportColumn,
+  type ExaminationTransferEntity,
 } from "@mms/contracts";
 import { getRequestTenant } from "@mms/be-core/http";
 import { throwIfBackgroundJobAborted } from "@mms/be-core/jobs/backgroundJobAbort";
@@ -28,6 +30,7 @@ const MAX_EXPORT_ROWS = 10_000;
 export interface ExaminationsCsvExportOptions {
   columns?: unknown;
   filename?: string;
+  language?: string;
   viewerRole?: string;
   allowDeleted?: boolean;
 }
@@ -44,6 +47,33 @@ function requireTenant(tenant?: string): string {
   return subdomain;
 }
 
+function examToTransferEntity(
+  exam: Exam,
+  classNamesById: ReadonlyMap<string, string>,
+): ExaminationTransferEntity {
+  return {
+    title: exam.name,
+    subject: exam.subject,
+    examDate: exam.date,
+    totalMarks: exam.totalMarks,
+    passingMarks: exam.passingMarks,
+    className: (exam.classIds ?? [])
+      .map((classId) => classNamesById.get(classId) ?? classId)
+      .join(" | "),
+    status: exam.status,
+    notes: exam.description,
+    classIds: exam.classIds,
+    resultsFinalizedAt: exam.resultsFinalizedAt ?? null,
+  };
+}
+
+function requestedColumnIds(columns: unknown): string[] | undefined {
+  if (!Array.isArray(columns)) return undefined;
+  return columns
+    .map((column) => (column as { id?: unknown }).id)
+    .filter((id): id is string => typeof id === "string" && Boolean(id));
+}
+
 export async function buildExaminationsCsvExport(
   _query: Record<string, unknown>,
   options: ExaminationsCsvExportOptions,
@@ -51,9 +81,14 @@ export async function buildExaminationsCsvExport(
   signal?: AbortSignal,
 ): Promise<ExaminationsCsvExportResult> {
   const subdomain = requireTenant(tenant);
-  const columns = resolveExaminationsExportColumns(
-    options.columns as ReadonlyArray<{ id?: string; label: string }> | undefined,
-  ) as ExaminationsExportColumn[];
+  await ensureAppLanguagePack(options.language ?? "en");
+  const columns = localizeTransferColumns(
+    resolveTransferColumns(
+      examinationsTransferSchema.exportColumns,
+      requestedColumnIds(options.columns),
+    ),
+    options.language ?? "en",
+  );
 
   const exams: Exam[] = [];
   for (let offset = 0; exams.length < MAX_EXPORT_ROWS; offset += PAGE_SIZE) {
@@ -68,8 +103,16 @@ export async function buildExaminationsCsvExport(
   }
   throwIfBackgroundJobAborted(signal);
 
+  const sessionClasses = await examinationsRepository.listSessionClassNames(subdomain);
+  const classNamesById = new Map(sessionClasses.map((entry) => [entry.id, entry.name]));
+
   return {
-    csv: buildCsvContent(buildExaminationsExportRows(exams, columns)),
+    csv: buildCsvContent(
+      examinationsTransferSchema.buildGrid(
+        exams.map((exam) => examToTransferEntity(exam, classNamesById)),
+        columns,
+      ),
+    ),
     filename: options.filename?.trim() || "examinations.csv",
     count: exams.length,
   };

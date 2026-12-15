@@ -4,7 +4,6 @@ import { registerCountRoute, registerMetricsRoute } from "@mms/be-core/http/crud
 
 import { enrollmentsUseCases } from "./use-cases/index.js";
 import { enrollmentExportRoutes } from "./routes/enrollmentExportRoutes.js";
-import { enrollmentImportPreflightRoutes } from "./routes/enrollmentImportPreflightRoutes.js";
 import { admissionsRouter } from "./routes/admissionsRouter.js";
 import { enrollmentOperationsRouter } from "./routes/enrollmentOperationsRouter.js";
 import { enrollmentContractRouter } from "./routes/enrollmentContractRouter.js";
@@ -24,7 +23,6 @@ export default async function enrollmentsRoutes(
   await fastify.register(
     async (sub) => {
       await sub.register(enrollmentExportRoutes);
-      await sub.register(enrollmentImportPreflightRoutes);
 
       registerCountRoute(sub, {
         collection: ENROLLMENTS_COLLECTION,

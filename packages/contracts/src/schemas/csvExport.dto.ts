@@ -31,6 +31,10 @@ export function csvExportBodySchema<TQuery extends z.ZodType>(listQuerySchema: T
       columns: z.array(exportColumnSchema).max(200).optional(),
       filename: z.string().min(1).max(200).optional(),
       label: z.string().min(1).max(500).optional(),
+      /** Output transport: CSV (default) or streamed JSON/XLSX for modules that support it. */
+      format: z.enum(["csv", "json", "xlsx"]).optional(),
+      /** UI language for localized export headers. */
+      language: z.enum(["en", "ar", "ur", "fa"]).optional(),
       /** Client retry key — reused as the background job id when provided. */
       idempotencyKey: exportIdempotencyKeySchema,
     })

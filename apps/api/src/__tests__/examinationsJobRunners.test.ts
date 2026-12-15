@@ -7,8 +7,9 @@ vi.mock("@mms/mod-examinations/backend/use-cases", () => ({
 }));
 
 const listExamsByWorkspace = vi.hoisted(() => vi.fn());
+const listSessionClassNames = vi.hoisted(() => vi.fn());
 vi.mock("@mms/mod-examinations/backend/repository", () => ({
-  examinationsRepository: { listExamsByWorkspace },
+  examinationsRepository: { listExamsByWorkspace, listSessionClassNames },
 }));
 
 import { configureBillingAdapters } from "../modules/billing/adapters.js";
@@ -39,12 +40,19 @@ import {
 import { mapExaminationsImportRow } from "@mms/mod-examinations/backend/services";
 
 const exportOptions: ExaminationsCsvExportOptions = { viewerRole: "admin" };
-const CLASSES = new Map([["class 5 - a", "cls-1"]]);
+const CLASSES = new Map([
+  ["class 5 - a", "cls-1"],
+  ["class 6 - b", "cls-2"],
+]);
 
 beforeEach(() => {
   configureModuleAdapters();
   vi.clearAllMocks();
   listExamsByWorkspace.mockResolvedValue([]);
+  listSessionClassNames.mockResolvedValue([
+    { id: "cls-1", name: "Class 5 - A" },
+    { id: "cls-2", name: "Class 6 - B" },
+  ]);
 });
 
 describe("examinations background job runners", () => {
@@ -121,6 +129,19 @@ describe("examinations import mapping", () => {
       expect(first.record.passingMarks).toBe(50);
       expect(first.record.classIds).toEqual(["cls-1"]);
     }
+  });
+
+  it("resolves the multi-class value produced by the manifest export", () => {
+    const mapped = mapExaminationsImportRow(
+      {
+        title: "Midterm",
+        subject: "Quran",
+        examDate: "2026-03-10",
+        className: "Class 5 - A | Class 6 - B",
+      },
+      CLASSES,
+    );
+    expect("record" in mapped && mapped.record.classIds).toEqual(["cls-1", "cls-2"]);
   });
 
   it("rejects rows with a missing title, invalid date, unknown class or bad bounds", () => {

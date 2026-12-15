@@ -20,6 +20,7 @@ export function broadcastLocalJobEvent(jobEvent: {
   label?: string;
   hasDownload?: boolean;
   error?: string;
+  completedAt?: string;
 }): void {
   const normSubdomain = jobEvent.tenantId.trim().toLowerCase();
   const tenantSet = getTenantConnections(normSubdomain);
@@ -38,6 +39,7 @@ export function broadcastLocalJobEvent(jobEvent: {
     ...(jobEvent.label ? { label: String(jobEvent.label) } : {}),
     ...(jobEvent.hasDownload !== undefined ? { hasDownload: Boolean(jobEvent.hasDownload) } : {}),
     ...(jobEvent.error ? { error: String(jobEvent.error) } : {}),
+    ...(jobEvent.completedAt ? { completedAt: String(jobEvent.completedAt) } : {}),
   };
   const message = JSON.stringify(sanitizedEvent);
 
@@ -58,7 +60,7 @@ export function broadcastLocalJobEvent(jobEvent: {
             connection.socket.terminate();
             continue;
           }
-          if (buffered > WS_TELEMETRY_BUFFERED_LIMIT && jobEvent.event === "progress") {
+          if (buffered > WS_TELEMETRY_BUFFERED_LIMIT && jobEvent.event === "job-progress") {
             logger.warn(
               { userId: connection.userId, jobId: jobEvent.jobId, bufferedAmount: buffered },
               "WS socket buffer > 64KB: coalescing intermediate progress frame under backpressure",

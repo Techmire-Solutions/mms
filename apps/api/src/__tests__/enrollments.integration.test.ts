@@ -696,6 +696,7 @@ describe("enrollments REST routes integration", () => {
         viewerRole: "admin",
         allowDeleted: true,
       }),
+      expect.any(String),
     );
     expect(mockRecordAudit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -730,6 +731,7 @@ describe("enrollments REST routes integration", () => {
       expect.objectContaining({
         query: expect.objectContaining({ includeIds: ["enr-1", "enr-2"] }),
       }),
+      expect.any(String),
     );
     await app.close();
   });
@@ -775,6 +777,7 @@ describe("enrollments REST routes integration", () => {
         allowDeleted: false,
         query: { search: "ali" },
       }),
+      expect.any(String),
     );
     await app.close();
   });
@@ -872,7 +875,25 @@ describe("enrollments REST routes integration", () => {
     }
   });
 
-  it("rejects an invalid import pre-flight body before touching the database", async () => {
+  it("rejects a malformed import pre-flight body before touching the database", async () => {
+    const app = await buildApp();
+    try {
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/enrollments/import/preflight",
+        headers: {
+          host: "demo.localhost",
+          authorization: `Bearer ${adminToken(app, { name: "Admin" })}`,
+        },
+        payload: { rows: "not-an-array" },
+      });
+      expect(res.statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("returns per-row schema errors for an invalid import pre-flight row", async () => {
     const app = await buildApp();
     try {
       const res = await app.inject({
@@ -884,7 +905,10 @@ describe("enrollments REST routes integration", () => {
         },
         payload: { rows: [{}] },
       });
-      expect(res.statusCode).toBe(400);
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toMatchObject({ total: 1, valid: 0, invalid: 1 });
+      expect(res.json().errors.length).toBeGreaterThan(0);
+      expect(res.json().errors[0].row).toBe(1);
     } finally {
       await app.close();
     }

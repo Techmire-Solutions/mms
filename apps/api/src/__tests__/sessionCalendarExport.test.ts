@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Session } from "@mms/contracts";
+import { academicCalendarTransferSchema, type Session } from "@mms/contracts";
 import { streamTimetableCsv, streamTimetableIcs } from "@mms/mod-sessions/backend/use-cases";
 import {
   streamAcademicCalendarCsv,
@@ -96,8 +96,13 @@ describe("academic calendar exports", () => {
 
   it("streams CSV with a header and escaped values", () => {
     const text = Array.from(streamAcademicCalendarCsv([...events])).join("");
-    expect(text.split("\n")[0]).toContain('"title","kind","startOn"');
+    expect(text.split("\n")[0]).toContain('"Event Title","Event Kind","Start Date"');
     expect(text).toContain("Eid holiday");
+
+    const parsed = academicCalendarTransferSchema.fromImportCsv(text);
+    expect(parsed.missingHeaders).toHaveLength(0);
+    expect(parsed.rowErrors).toHaveLength(0);
+    expect(parsed.rows).toHaveLength(1);
   });
 
   it("emits all-day events with an exclusive DTEND", () => {

@@ -87,7 +87,6 @@ export function defaultUsersExportColumns(
     { id: "twoFactorEnabled", label: t("users.col2fa") },
     { id: "mustChangePassword", label: t("users.colPasswordReset") },
     { id: "lastLogin", label: t("users.colLastLogin") },
-    { id: "createdDate", label: t("users.colCreated") },
     { id: "failedLoginAttempts", label: t("users.colFailedLogins") },
   ];
   return mergeCustomUserExportColumns(base, customColumns);

@@ -17,6 +17,10 @@ export interface ContactsKernelDeps {
   enqueueBackgroundJob(...args: any[]): Promise<any>;
   /** Fetch a background job row for the tray/polling. */
   getUserBackgroundJob(...args: any[]): Promise<any>;
+  /** Non-PII request fingerprint for idempotency verification. */
+  getUserBackgroundJobDigest(...args: any[]): Promise<string | null>;
+  /** Retry a failed job with a new payload when its explicit key + digest match. */
+  retryFailedBackgroundJob(...args: any[]): Promise<any>;
   hasBackgroundJobRunner(key: string): boolean;
   registerBackgroundJobRunner(key: string, runner: any): void;
   resolveTenantExportKey(tenantId: string, filename: string): string;
@@ -56,6 +60,10 @@ function deps(): ContactsKernelDeps {
 export const getLinkedContactId = (userId: string) => deps().getLinkedContactId(userId);
 export const enqueueBackgroundJob = (...args: any[]) => deps().enqueueBackgroundJob(...args);
 export const getUserBackgroundJob = (...args: any[]) => deps().getUserBackgroundJob(...args);
+export const getUserBackgroundJobDigest = (...args: any[]) =>
+  deps().getUserBackgroundJobDigest(...args);
+export const retryFailedBackgroundJob = (...args: any[]) =>
+  deps().retryFailedBackgroundJob(...args);
 export const hasBackgroundJobRunner = (key: string) => deps().hasBackgroundJobRunner(key);
 export const registerBackgroundJobRunner = (key: string, runner: any) =>
   deps().registerBackgroundJobRunner(key, runner);

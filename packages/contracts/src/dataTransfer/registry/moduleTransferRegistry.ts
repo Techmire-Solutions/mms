@@ -72,6 +72,22 @@ const MODULE_TRANSFER_COVERAGE: ModuleTransferCoverageRecord[] = [
     ],
   },
   {
+    moduleId: "faculty-departments",
+    moduleTitle: "Faculty Departments",
+    entityNounPlural: "departments",
+    status: "implemented",
+    migrationPriority: "P1",
+    formSurfaces: ["Department"],
+  },
+  {
+    moduleId: "faculty-designations",
+    moduleTitle: "Faculty Designations",
+    entityNounPlural: "designations",
+    status: "implemented",
+    migrationPriority: "P1",
+    formSurfaces: ["Designation"],
+  },
+  {
     moduleId: "sessions",
     moduleTitle: "Sessions",
     entityNounPlural: "sessions",

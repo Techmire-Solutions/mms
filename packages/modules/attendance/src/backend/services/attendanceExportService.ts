@@ -1,12 +1,12 @@
 import {
   ATTENDANCE_MODULE_MANIFEST,
+  attendanceTransferSchema,
   buildCsvContent,
-  buildAttendanceExportRows,
-  extractAttendanceCell,
-  resolveAttendanceExportColumns,
-  type AttendanceExportColumn,
+  resolveTransferColumns,
   type AttendanceListQuery,
   type AttendanceRecord,
+  type AttendanceTransferEntity,
+  type ExportColumn,
 } from "@mms/contracts";
 import {
   createModuleExportService,
@@ -28,8 +28,29 @@ import { attendanceRepository } from "../repository/attendanceRepositoryAdapter.
  */
 
 export type AttendanceExportQueryInput = ModuleExportQueryInput<AttendanceListQuery>;
+export type AttendanceExportColumn = ExportColumn;
 export type AttendanceExportOptions = ModuleExportOptions<AttendanceExportColumn>;
 export type AttendanceExportResult = ModuleExportResult;
+
+function attendanceToTransferEntity(record: AttendanceRecord): AttendanceTransferEntity {
+  return {
+    date: record.date ?? "",
+    personName: record.studentName ?? "",
+    personType: "student",
+    sessionName: record.sessionName ?? "",
+    className: "",
+    status: record.status ?? "",
+    notes: record.notes ?? "",
+    studentName: record.studentName ?? "",
+    studentId: record.studentId ?? "",
+    rollNo: record.rollNo ?? "",
+    timeIn: record.timeIn ?? "",
+    timeOut: record.timeOut ?? "",
+    classId: record.classId ?? "",
+    sectionId: record.sectionId ?? "",
+    markedBy: record.markedBy ?? "",
+  };
+}
 
 function requireTenant(): string {
   const tenant = getRequestTenant()?.trim().toLowerCase();
@@ -48,8 +69,12 @@ const attendanceExport = createModuleExportService<
     includeDeleted: normalizeIncludeDeletedFlag(query.includeDeleted, allowDeleted),
   }),
   prepareExport: (options) => ({
-    // The catalog is the allowlist: a client-supplied column outside it is dropped, never echoed.
-    columns: resolveAttendanceExportColumns(options.columns),
+    // The manifest catalog is the allowlist: a client-supplied column outside it is
+    // dropped and a client-supplied label is never used as a header.
+    columns: resolveTransferColumns(
+      attendanceTransferSchema.exportColumns,
+      options.columns?.map((column) => column.id).filter((id): id is string => Boolean(id)),
+    ),
     context: undefined,
   }),
   loadByIds: async (ids) => attendanceRepository.findAttendanceRecordsByIds(requireTenant(), ids),
@@ -71,7 +96,10 @@ const attendanceExport = createModuleExportService<
     function* gen(): Generator<string, void, undefined> {
       for (let index = 0; index < records.length; index += chunkSize) {
         const chunk = records.slice(index, index + chunkSize);
-        const grid = buildAttendanceExportRows(chunk, columns);
+        const grid = attendanceTransferSchema.buildGrid(
+          chunk.map(attendanceToTransferEntity),
+          columns,
+        );
         // The grid carries the header row first; the stream writes it once.
         const dataRows = grid.slice(1);
         if (dataRows.length > 0) yield `\n${buildCsvContent(dataRows)}`;
@@ -79,7 +107,8 @@ const attendanceExport = createModuleExportService<
     }
     return gen();
   },
-  extractCell: extractAttendanceCell,
+  extractCell: (record, columnId) =>
+    attendanceTransferSchema.extractCell(attendanceToTransferEntity(record), columnId),
 });
 
 export const generateAttendanceCsvStreamChunks = attendanceExport.generateStreamChunks;

@@ -49,7 +49,6 @@ export * from "../attendance/attendanceModuleSettings.js";
 export * from "../attendance/absenceStreaks.js";
 export * from "../attendance/attendanceApiSchemas.js";
 export * from "../attendance/attendanceCommandMetrics.js";
-export * from "../attendance/attendanceExportUtils.js";
 export * from "../attendance/attendanceMatrix.js";
 export * from "../attendance/checkInTime.js";
 // Contract response schemas (page envelope, day-submission, preferences) are part of the public DTO
@@ -83,7 +82,6 @@ export * from "../obligations/obligationsReportAggregates.js";
 // ---------------------------------------------------------------------------
 export * from "../examinations/examLifecycle.js";
 export * from "../examinations/examErrorDetails.js";
-export * from "../examinations/examinationsExportUtils.js";
 export * from "../examinations/resultScoring.js";
 export * from "../examinations/examinationsListQuery.js";
 export * from "../examinations/examinationsModuleManifest.js";

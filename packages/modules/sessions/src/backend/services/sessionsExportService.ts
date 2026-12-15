@@ -1,15 +1,15 @@
 import {
   SESSIONS_MODULE_MANIFEST,
   buildCsvContent,
-  buildSessionsExportRows,
-  extractSessionCell,
   filterSessionExportColumnsForViewer,
-  resolveAllSessionExportColumns,
   mergeCustomSessionExportColumns,
+  resolveTransferColumns,
+  sessionsTransferSchema,
   type Session,
   type SessionExportColumn,
   type SessionsListQuery,
   type SessionsSettings,
+  type SessionTransferEntity,
 } from "@mms/contracts";
 import {
   createModuleExportService,
@@ -35,15 +35,41 @@ async function loadSessionsFieldSettings(): Promise<SessionsSettings | null> {
   }
 }
 
+function sessionToTransferEntity(session: Session): SessionTransferEntity {
+  return {
+    name: session.name,
+    type: session.type,
+    status: session.status,
+    startDate: session.startDate,
+    endDate: session.endDate,
+    baseFee: session.baseFee,
+    currency: session.currency,
+    description: session.description,
+    classes: (session.classes ?? []).map((cls) => ({
+      name: cls.name,
+      maxStudents: cls.maxStudents,
+      enrolled: cls.enrolled,
+    })),
+    faculty: (session.faculty ?? []).map((member) => ({
+      facultyId: member.facultyId,
+      facultyName: member.facultyName,
+    })),
+  };
+}
+
 async function prepareSessionsExport(
   options: SessionsExportOptions,
 ): Promise<{ columns: SessionExportColumn[]; context: undefined }> {
   const settings = await loadSessionsFieldSettings();
-  const requestedColumns =
-    options.columns && options.columns.length > 0
-      ? mergeCustomSessionExportColumns(options.columns, settings)
-      : resolveAllSessionExportColumns(settings);
-  const columns = filterSessionExportColumnsForViewer(requestedColumns, settings);
+  const serverCatalog = mergeCustomSessionExportColumns(
+    [...sessionsTransferSchema.exportColumns],
+    settings,
+  );
+  const requested = resolveTransferColumns(
+    serverCatalog,
+    options.columns?.map((column) => column.id).filter((id): id is string => Boolean(id)),
+  );
+  const columns = filterSessionExportColumnsForViewer(requested, settings);
   return { columns, context: undefined };
 }
 
@@ -77,8 +103,9 @@ const sessionsCsv = createModuleExportService<
     function* gen(): Generator<string, void, undefined> {
       for (let i = 0; i < sessionRows.length; i += chunkSize) {
         const chunk = sessionRows.slice(i, i + chunkSize);
-        const chunkExportRows = buildSessionsExportRows(chunk, columns);
-        const dataRows = chunkExportRows.slice(1);
+        const dataRows = sessionsTransferSchema
+          .buildGrid(chunk.map(sessionToTransferEntity), columns)
+          .slice(1);
         if (dataRows.length > 0) {
           yield "\n" + buildCsvContent(dataRows);
         }
@@ -86,7 +113,8 @@ const sessionsCsv = createModuleExportService<
     }
     return gen();
   },
-  extractCell: extractSessionCell,
+  extractCell: (session, columnId) =>
+    sessionsTransferSchema.extractCell(sessionToTransferEntity(session), columnId),
 });
 
 export const generateSessionsCsvStreamChunks = sessionsCsv.generateStreamChunks;

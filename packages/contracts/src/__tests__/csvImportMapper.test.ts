@@ -88,6 +88,77 @@ describe("csvImportMapper", () => {
     expect(result.rows[0]).toEqual({ name: "Bilal", age: 30 });
     expect(result.rowErrors).toHaveLength(1);
     expect(result.rowErrors[0].row).toBe(3);
+    expect(result.rowNumbers).toEqual([2]);
+  });
+
+  it("rejects duplicate headers after normalization", () => {
+    const grid = [
+      ["Full Name", "Email", "email"],
+      ["Ahmed", "a@example.com", "b@example.com"],
+    ];
+    const mappings = [
+      { key: "name", header: "Full Name" },
+      { key: "email", header: "Email" },
+    ];
+
+    const result = mapCsvGridToObjects(grid, mappings);
+
+    expect(result.rows).toHaveLength(0);
+    expect(result.headerErrors).toHaveLength(1);
+    expect(result.headerErrors[0]).toContain("Duplicate header");
+  });
+
+  it("warns on unknown headers while mapping known columns", () => {
+    const grid = [
+      ["Full Name", "Email", "Legacy Code"],
+      ["Ahmed", "a@example.com", "LEG-1"],
+    ];
+    const mappings = [
+      { key: "name", header: "Full Name" },
+      { key: "email", header: "Email" },
+    ];
+
+    const result = mapCsvGridToObjects(grid, mappings);
+
+    expect(result.rows).toHaveLength(1);
+    expect(result.unexpectedHeaders).toEqual(["Legacy Code"]);
+    expect(result.headerErrors).toHaveLength(0);
+  });
+
+  it("rejects rows with non-empty cells beyond the header", () => {
+    const grid = [
+      ["Full Name", "Email"],
+      ["Ahmed", "a@example.com", "unexpected"],
+    ];
+    const mappings = [
+      { key: "name", header: "Full Name" },
+      { key: "email", header: "Email" },
+    ];
+
+    const result = mapCsvGridToObjects(grid, mappings);
+
+    expect(result.rows).toHaveLength(0);
+    expect(result.rowErrors).toHaveLength(1);
+    expect(result.rowErrors[0]?.row).toBe(2);
+  });
+
+  it("keeps source row numbers parallel to valid rows after skipped rows", () => {
+    const grid = [
+      ["Full Name", "Email"],
+      ["", "a@example.com"],
+      ["Ahmed", "ahmed@example.com"],
+      ["Fatima", "fatima@example.com"],
+    ];
+    const mappings = [
+      { key: "name", header: "Full Name", required: true },
+      { key: "email", header: "Email", required: true },
+    ];
+
+    const result = mapCsvGridToObjects(grid, mappings);
+
+    expect(result.rowErrors).toHaveLength(1);
+    expect(result.rowErrors[0]?.row).toBe(2);
+    expect(result.rowNumbers).toEqual([3, 4]);
   });
 });
 

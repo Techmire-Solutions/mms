@@ -1,8 +1,8 @@
 import {
+  resolveStudentClearanceForRole,
   type Student,
   type User,
   type StudentClearanceOptions,
-  roleHasPermission,
 } from "@mms/contracts";
 import { createCollectionAuditHelper } from "../lib/createCollectionAuditHelper.js";
 import { studentUseCases } from "../use-cases/index.js";
@@ -15,17 +15,7 @@ export const auditStudent = createCollectionAuditHelper("students", { subjectSco
 
 /** Resolves PII clearance flags based on the requesting user's institutional role. */
 export function resolveUserStudentClearance(user: User): StudentClearanceOptions {
-  const normalizedRole = (user.role ?? "").trim().toLowerCase();
-  const isAdminTier = ["super_admin", "admin", "principal", "registrar", "super_user"].includes(
-    normalizedRole,
-  );
-
-  return {
-    canViewNotes: roleHasPermission(user.role, "students.notes.read"),
-    canViewMedical: roleHasPermission(user.role, "students.medical.read"),
-    canViewIep: roleHasPermission(user.role, "students.iep.read"),
-    canViewSensitivePii: isAdminTier,
-  };
+  return resolveStudentClearanceForRole(user.role);
 }
 
 /** Strips student properties the viewer role cannot read (field-config + viewer role + PII clearance). */

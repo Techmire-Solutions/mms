@@ -1,4 +1,4 @@
-import type { BackgroundJobRecord } from "@mms/contracts";
+import type { BackgroundJobRecord, WorkspaceRole } from "@mms/contracts";
 
 /**
  * Execution context handed to a registered background-job runner.
@@ -20,6 +20,8 @@ export interface BackgroundJobRunContext {
   viewerRole?: string | null;
   /** Whether the current role may view soft-deleted rows (delete/trash permission). */
   allowDeleted?: boolean;
+  /** Tenant role catalog used to resolve permissions for custom/composite roles. */
+  roleCatalog?: readonly WorkspaceRole[];
   updateProgress: (current: number, total: number) => Promise<void>;
   complete: (patch?: Partial<BackgroundJobRecord>) => Promise<void>;
   fail: (error: string) => Promise<void>;

@@ -6,7 +6,10 @@ import {
   useModuleServerCsvExportActions,
   type UseModuleServerCsvExportActionsOptions,
 } from "@mms/fe-core/lib/useModuleServerCsvExportActions";
-import { BackgroundJobTimeoutError } from "@mms/fe-core/backgroundJobs";
+import {
+  BackgroundJobCancelledError,
+  BackgroundJobTimeoutError,
+} from "@mms/fe-core/backgroundJobs";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
@@ -194,6 +197,21 @@ describe("useModuleServerCsvExportActions", () => {
   it("reports a poll timeout as in-progress instead of a failed export", async () => {
     renderHook({ hasActiveFilters: true });
     startExport.mockRejectedValue(new BackgroundJobTimeoutError());
+
+    await act(async () => {
+      await actions.handleExportCSV();
+    });
+
+    expect(notify.info).toHaveBeenCalledWith("Exporting contacts…");
+    expect(onError).not.toHaveBeenCalled();
+    expect(logExportAudit.mutateAsync).not.toHaveBeenCalled();
+    expect(downloadBackgroundJobArtifact).not.toHaveBeenCalled();
+    expect(actions.isExporting).toBe(false);
+  });
+
+  it("reports cancellation as a neutral state instead of a failed export", async () => {
+    renderHook({ hasActiveFilters: true });
+    startExport.mockRejectedValue(new BackgroundJobCancelledError());
 
     await act(async () => {
       await actions.handleExportCSV();

@@ -74,6 +74,7 @@ describe("registerModuleCsvExportJobRunner artifact storage", () => {
       "job-1",
       "id,name\n1,Ali\n",
       "contacts.csv",
+      "text/csv; charset=utf-8",
     );
     expect(mocks.saveStreamedExportArtifact).not.toHaveBeenCalled();
     expect(mocks.deleteStorageObject).toHaveBeenCalledTimes(1);
@@ -89,8 +90,110 @@ describe("registerModuleCsvExportJobRunner artifact storage", () => {
     expect(mocks.saveStreamedExportArtifact).toHaveBeenCalledWith(
       "u-1",
       "job-1",
-      expect.objectContaining({ storageType: "local", filename: "contacts.csv" }),
+      expect.objectContaining({
+        storageType: "local",
+        filename: "contacts.csv",
+        sha256: expect.stringMatching(/^[a-f0-9]{64}$/),
+      }),
     );
     expect(mocks.deleteStorageObject).not.toHaveBeenCalled();
+  });
+
+  it("passes the requested language to the streaming generator", async () => {
+    let seenLanguage: string | undefined;
+    registerModuleCsvExportJobRunner({
+      moduleId: "language-test",
+      entityNounPlural: "rows",
+      buildExport: async () => ({ csv: "", filename: "x.csv", count: 0 }),
+      async *generateStreamChunks(_query, options) {
+        seenLanguage = options.language;
+        yield "id\n";
+        return { count: 1, filename: "rows.csv" };
+      },
+    });
+    const runner = mocks.runners.get("language-test:export")!;
+    await runner({ viewerRole: "admin", language: "ar" }, ctx());
+
+    expect(seenLanguage).toBe("ar");
+  });
+
+  it("forwards a generator's running row count to updateProgress with an unknown total", async () => {
+    registerModuleCsvExportJobRunner({
+      moduleId: "progress-test",
+      entityNounPlural: "rows",
+      buildExport: async () => ({ csv: "", filename: "rows.csv", count: 0 }),
+      async *generateStreamChunks(_query, options) {
+        yield "id\n1\n";
+        options.onProgress?.(5);
+        return { count: 5, filename: "rows.csv" };
+      },
+    });
+    const runner = mocks.runners.get("progress-test:export")!;
+    const runCtx = ctx();
+    await runner({ viewerRole: "admin" }, runCtx);
+
+    expect(runCtx.updateProgress).toHaveBeenCalledWith(5, 0);
+  });
+
+  it("streams JSON to an inline artifact with the JSON content type", async () => {
+    let seenFormat: string | undefined;
+    registerModuleCsvExportJobRunner({
+      moduleId: "json-export-test",
+      entityNounPlural: "rows",
+      formats: ["csv", "json", "xlsx"],
+      buildExport: async () => ({ csv: "", filename: "rows.csv", count: 0 }),
+      generateStreamChunks: async function* (_query, options) {
+        seenFormat = options.format;
+        yield "[";
+        yield '{"Name":"Ali"}';
+        yield "]";
+        return { count: 1, filename: "rows.json" };
+      },
+    });
+    const runner = mocks.runners.get("json-export-test:export")!;
+    await runner({ viewerRole: "admin", format: "json", filename: "rows.csv" }, ctx());
+
+    expect(seenFormat).toBe("json");
+    expect(mocks.saveExportArtifact).toHaveBeenCalledWith(
+      "u-1",
+      "job-1",
+      '[{"Name":"Ali"}]',
+      "rows.json",
+      "application/json; charset=utf-8",
+    );
+    expect(mocks.saveStreamedExportArtifact).not.toHaveBeenCalled();
+  });
+
+  it("streams XLSX as a binary blob with the XLSX content type", async () => {
+    registerModuleCsvExportJobRunner({
+      moduleId: "xlsx-export-test",
+      entityNounPlural: "rows",
+      formats: ["csv", "json", "xlsx"],
+      buildExport: async () => ({ csv: "", filename: "rows.csv", count: 0 }),
+      generateStreamChunks: async function* () {
+        yield Buffer.from("PK\u0003\u0004xlsx");
+        return { count: 1, filename: "rows.xlsx" };
+      },
+    });
+    const runner = mocks.runners.get("xlsx-export-test:export")!;
+    await runner({ viewerRole: "admin", format: "xlsx", filename: "rows.csv" }, ctx());
+
+    expect(mocks.saveExportArtifact).not.toHaveBeenCalled();
+    expect(mocks.saveStreamedExportArtifact).toHaveBeenCalledWith(
+      "u-1",
+      "job-1",
+      expect.objectContaining({
+        filename: "rows.xlsx",
+        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        storageType: "local",
+      }),
+    );
+  });
+
+  it("rejects a format the module did not declare", async () => {
+    const runner = register(["id\n"]);
+    await expect(runner({ viewerRole: "admin", format: "json" }, ctx())).rejects.toThrow(
+      /not supported/i,
+    );
   });
 });

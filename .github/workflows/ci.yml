@@ -428,6 +428,9 @@ jobs:
       - name: Module exports resolve
         run: pnpm run check:module-exports
 
+      - name: CSV transfer orchestration has one implementation
+        run: pnpm run check:transfer-ssot
+
       # fe-core must not import modules or apps (it is the shared client core).
       - name: fe-core boundaries
         run: pnpm run check:fe-core-boundaries

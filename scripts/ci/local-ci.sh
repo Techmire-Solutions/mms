@@ -252,6 +252,7 @@ run_required "web-app-isolation" pnpm run check:web-app-isolation
 run_required "package-boundaries" pnpm run check:package-boundaries
 run_required "routes-inventory" pnpm run check:routes-inventory
 run_required "module-exports" pnpm run check:module-exports
+run_required "transfer-ssot" pnpm run check:transfer-ssot
 if [[ "$NEED_FE" -eq 1 || "$NEED_BE_UNIT" -eq 1 ]]; then
   if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
     run_required "modules-test" pnpm exec turbo run test --concurrency=4 --filter="./packages/modules/*"

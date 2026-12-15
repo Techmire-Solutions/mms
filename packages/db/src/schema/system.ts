@@ -64,6 +64,11 @@ export const backgroundJobs = pgTable(
     status: text("status").notNull().default("pending"),
     label: text("label").notNull(),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    /**
+     * SHA-256 fingerprint of the idempotent request fields (canonical JSON). Survives terminal
+     * payload clearing so a completed/failed job can still reject a mismatched retry.
+     */
+    payloadDigest: text("payload_digest"),
     progressCurrent: integer("progress_current"),
     progressTotal: integer("progress_total"),
     artifactId: text("artifact_id"),
@@ -76,6 +81,8 @@ export const backgroundJobs = pgTable(
     completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    /** Set when the owner requests cancellation; the worker acknowledges it by moving to `cancelled`. */
+    cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true, mode: "date" }),
   },
   (table) => [
     foreignKey({

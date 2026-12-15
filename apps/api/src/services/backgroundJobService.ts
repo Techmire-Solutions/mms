@@ -13,6 +13,7 @@ import {
   listBackgroundJobRowsForUser,
   resolveEffectiveTenantUserId,
   rowToJobRecord,
+  selectBackgroundJobDigest,
   selectBackgroundJobPayload,
   selectBackgroundJobRow,
   upsertBackgroundJobRow,
@@ -114,6 +115,7 @@ export async function createDatabaseBackgroundJob(
   userId: string,
   job: BackgroundJobRecord,
   payload: unknown,
+  payloadDigest?: string,
 ): Promise<boolean> {
   return withTenant(tenantId, async (tx) => {
     const effectiveUserId = await resolveEffectiveTenantUserId(tx, tenantId, userId);
@@ -126,6 +128,7 @@ export async function createDatabaseBackgroundJob(
       status: job.status,
       label: job.label,
       payload: payload as Record<string, unknown>,
+      payloadDigest: payloadDigest ?? null,
       progressCurrent: job.progress?.current ?? null,
       progressTotal: job.progress?.total ?? null,
       hasDownload: job.hasDownload ?? false,
@@ -176,6 +179,21 @@ export async function getUserBackgroundJob(
     } catch {
       return null;
     }
+  });
+}
+
+/** Returns the non-PII request fingerprint stored on a user job. */
+export async function getUserBackgroundJobDigest(
+  userId: string,
+  jobId: string,
+  explicitTenantId?: string,
+): Promise<string | null> {
+  const tenantId = explicitTenantId ?? getRequestTenant();
+  if (!tenantId) return null;
+
+  return withTenant(tenantId, async (tx) => {
+    const effectiveUserId = await resolveEffectiveTenantUserId(tx, tenantId, userId);
+    return selectBackgroundJobDigest(tx, tenantId, jobId, userId, effectiveUserId);
   });
 }
 

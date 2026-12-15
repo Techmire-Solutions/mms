@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { deepSanitizeStrings } from "../schemas/sanitize.js";
+import { sourceRowOffsetSchema } from "../schemas/csvImport.dto.js";
 import { isoDateSchema } from "../core/isoDateSchema.js";
 
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Time must be HH:mm");
@@ -35,6 +36,7 @@ export const sessionTimetableImportBodySchema = z.preprocess(
     .object({
       rows: z.array(sessionTimetableImportRowSchema).min(1).max(500),
       dryRun: z.boolean().optional(),
+      sourceRowOffset: sourceRowOffsetSchema,
     })
     .strict(),
 );

@@ -19,6 +19,7 @@ export function registerExaminationsJobRunners(): void {
       buildExaminationsCsvExport(query, {
         columns: options.columns,
         filename: options.filename,
+        language: options.language,
         viewerRole: options.viewerRole,
         allowDeleted: options.allowDeleted,
       }),

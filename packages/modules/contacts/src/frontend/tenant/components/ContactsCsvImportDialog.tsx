@@ -5,6 +5,7 @@ import type { BackgroundJobRecord, Contact } from "@mms/contracts";
 import { CONTACTS_IMPORT_MAX_BATCH, contactsTransferSchema } from "@mms/contracts";
 import { StandardModuleCsvImportDialog } from "@mms/fe-core/components/StandardModuleCsvImportDialog";
 import type {
+  ModuleCsvImportAttemptContext,
   ModuleCsvImportProgress,
   ModuleCsvImportSubmitRows,
 } from "@mms/fe-core/backgroundJobs";
@@ -28,6 +29,7 @@ async function submitContactRows(
   rows: Contact[],
   onProgress: (progress: ModuleCsvImportProgress) => void,
   t: TranslationFunction,
+  context: ModuleCsvImportAttemptContext,
 ): Promise<BackgroundJobRecord> {
   const total = rows.length;
   const batches = chunkContactsForImport(rows.map(toContactImportRow), CONTACTS_IMPORT_MAX_BATCH);
@@ -35,15 +37,20 @@ async function submitContactRows(
   let failed = 0;
   let lastJob: BackgroundJobRecord | null = null;
   let lastError: unknown;
-  // File-relative row numbers (1 = first data row) across every batch.
+  // Source-file row numbers across every batch; the hook supplies them from the manifest mapper.
   const errors: Array<{ row: number; reason: string }> = [];
-  let offset = 0;
+  let batchStart = 0;
 
-  for (const batch of batches) {
+  for (const [batchIndex, batch] of batches.entries()) {
+    const batchRowNumbers = context.sourceRowNumbers.slice(batchStart, batchStart + batch.length);
+    const batchSourceRowOffset =
+      (batchRowNumbers[0] ?? context.sourceRowOffset + batchStart + 1) - 1;
     try {
       const job = await startServerContactsImport({
         contacts: batch,
         label: t("contacts.import.importing", { count: total }),
+        idempotencyKey: `${context.idempotencyKey}-b${batchIndex}`,
+        sourceRowOffset: batchSourceRowOffset,
         // Overall counts across batches: the job reports its own batch progress.
         onProgress: (jobState) => {
           onProgress({ current: imported + (jobState.progress?.current ?? 0), total });
@@ -54,15 +61,20 @@ async function submitContactRows(
       imported += batchImported;
       failed += Math.max(batch.length - batchImported, 0);
       for (const issue of job.errors ?? []) {
-        errors.push({ row: offset + issue.row, reason: issue.reason });
+        errors.push({ row: issue.row, reason: issue.reason });
       }
     } catch (error) {
       lastError = error;
       failed += batch.length;
       const reason = error instanceof Error ? error.message : t("contacts.import.failed");
-      batch.forEach((_, index) => errors.push({ row: offset + index + 1, reason }));
+      batch.forEach((_, index) =>
+        errors.push({
+          row: batchRowNumbers[index] ?? context.sourceRowOffset + batchStart + index + 1,
+          reason,
+        }),
+      );
     }
-    offset += batch.length;
+    batchStart += batch.length;
     onProgress({ current: imported, total });
   }
 
@@ -90,7 +102,7 @@ export function ContactsCsvImportDialog({
   const { t } = useTranslation();
   const invalidateContacts = useInvalidateContactsQueries();
   const submitRows = useCallback<ModuleCsvImportSubmitRows<Contact>>(
-    (rows, onProgress) => submitContactRows(rows, onProgress, t),
+    (rows, onProgress, context) => submitContactRows(rows, onProgress, t, context),
     [t],
   );
 

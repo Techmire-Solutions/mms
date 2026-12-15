@@ -1,36 +1,20 @@
-import { buildCsvContent, type AcademicCalendarEvent } from "@mms/contracts";
+import {
+  academicCalendarTransferSchema,
+  buildCsvContent,
+  type AcademicCalendarEvent,
+} from "@mms/contracts";
 import { streamIcalCalendar } from "@mms/be-core/datetime/icalFormat";
-
-const CSV_HEADER = [
-  "title",
-  "kind",
-  "startOn",
-  "endOn",
-  "scope",
-  "sessionId",
-  "classId",
-  "sectionId",
-  "notes",
-];
 
 export function* streamAcademicCalendarCsv(
   events: AcademicCalendarEvent[],
 ): Generator<string, void, undefined> {
-  yield buildCsvContent([CSV_HEADER]);
+  const columns = academicCalendarTransferSchema.exportColumns;
+  yield buildCsvContent([columns.map((column) => column.label)]);
   for (const event of events) {
-    yield `\n${buildCsvContent([
-      [
-        event.title,
-        event.kind,
-        event.startOn,
-        event.endOn,
-        event.scope,
-        event.sessionId ?? "",
-        event.classId ?? "",
-        event.sectionId ?? "",
-        event.notes ?? "",
-      ],
-    ])}`;
+    const dataRows = academicCalendarTransferSchema.buildGrid([event], columns).slice(1);
+    if (dataRows.length > 0) {
+      yield `\n${buildCsvContent(dataRows)}`;
+    }
   }
 }
 

@@ -6,6 +6,7 @@ import { sendDatabaseError, sendNotFound, sendServiceUnavailable } from "@mms/be
 import { parseRequest, replyValidationError } from "@mms/be-core/http/routes";
 import { canReadContacts, canDeleteContacts } from "@mms/be-core/rbac";
 import { hasBackgroundJobRunner } from "../../deps.js";
+import { ARTIFACT_RATE_LIMIT, createStrictRateLimitGuard } from "@mms/be-core/http/rate-limit";
 import { contactUseCases } from "../../use-cases/index.js";
 import {
   buildContactMergeBodySchema,
@@ -25,11 +26,16 @@ import { loadContactFieldConfig } from "../../use-cases/index.js";
 
 /** Contact CSV export queue, merge, and audit logging routes. */
 export const contactAuditExportRoutes: FastifyPluginAsync = async (fastify) => {
+  const transferRateLimit =
+    typeof fastify.createRateLimit === "function"
+      ? createStrictRateLimitGuard(fastify, ARTIFACT_RATE_LIMIT)
+      : null;
   registerModuleCsvExportRoutes(fastify, {
     canRead: canReadContacts,
     canDeleteTrash: canDeleteContacts,
     bodySchema: contactsCsvExportBodySchema,
     moduleId: CONTACTS_MODULE_MANIFEST.moduleId,
+    formats: ["csv", "json", "xlsx"],
     defaultLabel: "Exporting contacts…",
     entityNoun: "contact",
     exportAuditAction: "contact.export",
@@ -44,69 +50,80 @@ export const contactAuditExportRoutes: FastifyPluginAsync = async (fastify) => {
    * Queued vCard import. One job per batch (client chunks > `CONTACTS_IMPORT_MAX_BATCH`) so a
    * large import no longer costs one POST per contact; the worker upserts and audits.
    */
-  fastify.post("/import", { bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
-    const user = request.user as User;
-    if (!requireContactPermission(reply, user, "write")) return;
+  fastify.post(
+    "/import",
+    transferRateLimit
+      ? { bodyLimit: 2 * 1024 * 1024, preHandler: transferRateLimit }
+      : { bodyLimit: 2 * 1024 * 1024 },
+    async (request, reply) => {
+      const user = request.user as User;
+      if (!requireContactPermission(reply, user, "write")) return;
 
-    const parsed = parseRequest(contactsImportBodySchema, request.body);
-    if (!parsed.ok) return replyValidationError(reply, parsed.message);
+      const parsed = parseRequest(contactsImportBodySchema, request.body);
+      if (!parsed.ok) return replyValidationError(reply, parsed.message);
 
-    // Fail closed: never enqueue a job the worker cannot run (mirrors the shared registrar).
-    if (!hasBackgroundJobRunner(`${CONTACTS_MODULE_MANIFEST.moduleId}:import`)) {
-      return sendServiceUnavailable(
-        reply,
-        "CSV import is not available for contacts on this deployment",
-      );
-    }
+      // Fail closed: never enqueue a job the worker cannot run (mirrors the shared registrar).
+      if (!hasBackgroundJobRunner(`${CONTACTS_MODULE_MANIFEST.moduleId}:import`)) {
+        return sendServiceUnavailable(
+          reply,
+          "CSV import is not available for contacts on this deployment",
+        );
+      }
 
-    const label = parsed.data.label?.trim() || "Importing contacts…";
-    const job = await enqueueContactBackgroundJob({
-      moduleId: CONTACTS_MODULE_MANIFEST.moduleId,
-      kind: "import",
-      label,
-      payload: {
-        contacts: parsed.data.contacts,
+      const label = parsed.data.label?.trim() || "Importing contacts…";
+      const job = await enqueueContactBackgroundJob({
+        moduleId: CONTACTS_MODULE_MANIFEST.moduleId,
+        kind: "import",
         label,
-        viewerRole: user.role,
-        language: (request.headers?.["accept-language"] as string | undefined) || "en",
-      },
-      idempotencyKey: parsed.data.idempotencyKey,
-      user,
-    });
-    await auditContact(
-      user,
-      "contact.import.queue",
-      `Queued contact import "${label}" (${parsed.data.contacts.length} contacts)`,
-      job.id,
-    );
-    return reply.status(202).send({ job });
-  });
+        payload: {
+          contacts: parsed.data.contacts,
+          label,
+          viewerRole: user.role,
+          language: (request.headers?.["accept-language"] as string | undefined) || "en",
+          sourceRowOffset: parsed.data.sourceRowOffset ?? 0,
+        },
+        idempotencyPayload: {
+          contacts: parsed.data.contacts,
+          sourceRowOffset: parsed.data.sourceRowOffset ?? 0,
+        },
+        idempotencyKey: parsed.data.idempotencyKey,
+        user,
+      });
+      await auditContact(
+        user,
+        "contact.import.queue",
+        `Queued contact import (${parsed.data.contacts.length} contacts)`,
+        job.id,
+      );
+      return reply.status(202).send({ job });
+    },
+  );
 
-  fastify.post("/export/vcf", async (request, reply) => {
-    const user = request.user as User;
-    if (!requireContactPermission(reply, user, "read")) return;
+  fastify.post(
+    "/export/vcf",
+    transferRateLimit ? { preHandler: transferRateLimit } : {},
+    async (request, reply) => {
+      const user = request.user as User;
+      if (!requireContactPermission(reply, user, "read")) return;
 
-    const parsed = parseRequest(contactsVcfExportBodySchema, request.body ?? {});
-    if (!parsed.ok) return replyValidationError(reply, parsed.message);
+      const parsed = parseRequest(contactsVcfExportBodySchema, request.body ?? {});
+      if (!parsed.ok) return replyValidationError(reply, parsed.message);
 
-    const label = parsed.data.label?.trim() || "Exporting Apple Contacts…";
-    const filename = parsed.data.filename?.trim() || "contacts.vcf";
-    const job = await enqueueContactBackgroundJob({
-      moduleId: CONTACTS_MODULE_MANIFEST.moduleId,
-      kind: "export-vcf",
-      label,
-      payload: { filename, label, viewerRole: user.role },
-      idempotencyKey: parsed.data.idempotencyKey,
-      user,
-    });
-    await auditContact(
-      user,
-      "contact.export.queue",
-      `Queued contact VCF export "${label}"`,
-      job.id,
-    );
-    return reply.status(202).send({ job });
-  });
+      const label = parsed.data.label?.trim() || "Exporting Apple Contacts…";
+      const filename = parsed.data.filename?.trim() || "contacts.vcf";
+      const job = await enqueueContactBackgroundJob({
+        moduleId: CONTACTS_MODULE_MANIFEST.moduleId,
+        kind: "export-vcf",
+        label,
+        payload: { filename, label, viewerRole: user.role },
+        idempotencyPayload: { filename, viewerRole: user.role },
+        idempotencyKey: parsed.data.idempotencyKey,
+        user,
+      });
+      await auditContact(user, "contact.export.queue", `Queued contact VCF export`, job.id);
+      return reply.status(202).send({ job });
+    },
+  );
 
   fastify.post("/identity-match", async (request, reply) => {
     const user = request.user as User;

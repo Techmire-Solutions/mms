@@ -27,6 +27,7 @@ export function registerHasanatJobRunners(): void {
   registerModuleCsvExportJobRunner({
     moduleId: "hasanat",
     entityNounPlural: "hasanat cards",
+    formats: ["csv", "json", "xlsx"],
     buildExport: (query, options) =>
       buildHasanatCsvExport(query as HasanatExportQueryInput, options as HasanatExportOptions),
     generateStreamChunks: (query, options) =>

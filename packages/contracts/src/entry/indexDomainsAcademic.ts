@@ -69,6 +69,7 @@ export {
 export * from "../messaging/socialPlatformUtils.js";
 export * from "../contacts/contactNestedSchemas.js";
 export * from "../core/csvParserCore.js";
+export * from "../core/csvEncoding.js";
 export * from "../contacts/contactsCsvParser.js";
 export * from "../contacts/contactsCsvHeaderMap.js";
 export * from "../contacts/contactsCsvRowParser.js";

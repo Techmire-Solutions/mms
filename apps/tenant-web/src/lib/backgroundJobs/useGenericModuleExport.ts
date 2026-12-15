@@ -7,6 +7,7 @@ import {
 import { useOptionalTenant } from "@mms/fe-core/tenant";
 import { startServerModuleCsvExport } from "@mms/fe-core/lib/startServerModuleCsvExport";
 import { downloadBackgroundJobArtifact } from "@mms/fe-core/backgroundJobs/api";
+import { BackgroundJobCancelledError } from "@mms/fe-core/backgroundJobs";
 import { notify } from "@mms/fe-core/notify";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { apiJson } from "@mms/fe-core/api/client";
@@ -76,6 +77,10 @@ export function useGenericModuleExport({
 
       notify.success(t("common.export"));
     } catch (err) {
+      if (err instanceof BackgroundJobCancelledError) {
+        notify.info(t("backgroundJobs.cancelled"));
+        return;
+      }
       notify.error(t("common.export"), {
         description: err instanceof Error ? err.message : String(err),
       });

@@ -1,29 +1,33 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
-  parseCsvRows,
-  mapCsvGridToObjects,
+  DEFAULT_IMPORT_DUPLICATE_POLICY,
   generateCsvTemplate,
+  localizeImportMappings,
+  localizeTemplateColumns,
+  type BackgroundJobRecord,
   type CsvImportFieldMapping,
   type CsvTemplateColumn,
-  type BackgroundJobRecord,
+  type ImportDuplicatePolicy,
   type ModuleTransferSchema,
 } from "@mms/contracts";
 import { triggerFileDownload } from "@mms/fe-core/api/download";
-import { notify } from "@mms/fe-core/notify";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { startServerModuleCsvImport } from "@mms/fe-core/backgroundJobs/startServerModuleCsvImport";
 import { apiJson } from "@mms/fe-core/api/client";
+import {
+  mapServerRowToSource,
+  parseModuleCsvImportFile,
+  FILE_SOURCE_ROW_OFFSET,
+} from "./moduleCsvImportFileParser";
+import { buildFailedRowsCsv } from "./moduleCsvImportFailedRows";
+import { submitModuleCsvImport } from "./moduleCsvImportRun";
+import type { ModuleCsvImportSubmitRows } from "./moduleCsvImportTypes";
+import type { CsvImportAttempt } from "../lib/csvImportAttemptKey.js";
 
-export interface ModuleCsvImportProgress {
-  current: number;
-  total: number;
-}
-
-/** Custom submitter for modules whose import route expects a body other than `{ rows }`. */
-export type ModuleCsvImportSubmitRows<TRow = Record<string, unknown>> = (
-  rows: TRow[],
-  onProgress: (progress: ModuleCsvImportProgress) => void,
-) => Promise<BackgroundJobRecord>;
+export type {
+  ModuleCsvImportAttemptContext,
+  ModuleCsvImportProgress,
+  ModuleCsvImportSubmitRows,
+} from "./moduleCsvImportTypes.js";
 
 export interface UseModuleCsvImportActionsOptions<TRow = Record<string, unknown>> {
   apiPath: string;
@@ -34,32 +38,47 @@ export interface UseModuleCsvImportActionsOptions<TRow = Record<string, unknown>
   defaultLabel?: string;
   submitRows?: ModuleCsvImportSubmitRows<TRow>;
   maxRows?: number;
-  /** Optional server pre-flight endpoint (body `{ rows }`) that blocks the enqueue. */
+  /** Optional server pre-flight endpoint (body `{ rows, sourceRowOffset }`) that blocks the enqueue. */
   preflightPath?: string;
+  /**
+   * Send source-row numbers and the duplicate policy to the shared import route. Defaults
+   * to true for schema-backed imports; custom import bodies (for example exam marks) opt out.
+   */
+  supportsImportPolicy?: boolean;
   onSuccess?: () => void;
 }
 
 export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
   options: UseModuleCsvImportActionsOptions<TRow>,
 ) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { apiPath, schema, submitRows, onSuccess, maxRows, preflightPath } = options;
+  const supportsImportPolicy =
+    options.supportsImportPolicy !== false && Boolean(schema) && !submitRows;
   const effectiveModuleId = schema?.moduleId ?? options.moduleId ?? "module";
   const effectiveMappings = useMemo(
-    () => schema?.importMappings ?? options.mappings ?? [],
-    [schema?.importMappings, options.mappings],
+    () => localizeImportMappings(schema?.importMappings ?? options.mappings ?? [], language),
+    [schema?.importMappings, options.mappings, language],
   );
   const effectiveTemplateColumns = useMemo(
-    () => schema?.templateColumns ?? options.templateColumns ?? [],
-    [schema?.templateColumns, options.templateColumns],
+    () =>
+      localizeTemplateColumns(schema?.templateColumns ?? options.templateColumns ?? [], language),
+    [schema?.templateColumns, options.templateColumns, language],
   );
   const defaultLabel =
     options.defaultLabel ||
     (schema ? `Importing ${schema.entityNounPlural}` : `Importing ${effectiveModuleId}`);
   const [isOpen, setIsOpen] = useState(false);
+  const [duplicatePolicy, setDuplicatePolicy] = useState<ImportDuplicatePolicy>(
+    schema?.duplicatePolicy ?? DEFAULT_IMPORT_DUPLICATE_POLICY,
+  );
   const [fileName, setFileName] = useState("");
   const [parsedRows, setParsedRows] = useState<TRow[]>([]);
+  const [parsedRowNumbers, setParsedRowNumbers] = useState<number[]>([]);
   const [missingHeaders, setMissingHeaders] = useState<string[]>([]);
+  const [headerErrors, setHeaderErrors] = useState<string[]>([]);
+  const [unexpectedHeaders, setUnexpectedHeaders] = useState<string[]>([]);
+  const [fileWarnings, setFileWarnings] = useState<string[]>([]);
   const [rowErrors, setRowErrors] = useState<Array<{ row: number; error: string }>>([]);
   const [isImporting, setIsImporting] = useState(false);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
@@ -69,15 +88,20 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
   );
   const [isPreflighting, setIsPreflighting] = useState(false);
   const [preflightUnavailable, setPreflightUnavailable] = useState<string | null>(null);
-  // Monotonic selection token: `file.text()` and the optional preflight are async,
-  // so a slow read of a previously selected file must not overwrite the rows of a
-  // newer selection that resolved first.
+  // Monotonic selection token: reading/preflight are async, so a slow read of a previously
+  // selected file must not overwrite the rows of a newer selection that resolved first.
   const selectionTokenRef = useRef(0);
+  const fileMetaRef = useRef<{ name: string; size: number; lastModified: number } | null>(null);
+  const attemptRef = useRef<CsvImportAttempt | null>(null);
 
   const resetState = useCallback(() => {
     setFileName("");
     setParsedRows([]);
+    setParsedRowNumbers([]);
     setMissingHeaders([]);
+    setHeaderErrors([]);
+    setUnexpectedHeaders([]);
+    setFileWarnings([]);
     setRowErrors([]);
     setIsImporting(false);
     setProgress(null);
@@ -85,16 +109,42 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
     setPreflightErrors([]);
     setPreflightUnavailable(null);
     setIsPreflighting(false);
-  }, []);
+    setDuplicatePolicy(schema?.duplicatePolicy ?? DEFAULT_IMPORT_DUPLICATE_POLICY);
+    fileMetaRef.current = null;
+    attemptRef.current = null;
+  }, [schema?.duplicatePolicy]);
 
   const handleDownloadTemplate = useCallback(() => {
-    const csvContent = schema
-      ? schema.generateTemplate()
-      : generateCsvTemplate(effectiveTemplateColumns);
+    const csvContent = generateCsvTemplate(effectiveTemplateColumns);
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const filename = schema?.defaultFilename ?? `${effectiveModuleId}_import_template.csv`;
     triggerFileDownload(blob, filename);
-  }, [effectiveModuleId, effectiveTemplateColumns, schema]);
+  }, [effectiveModuleId, effectiveTemplateColumns, schema?.defaultFilename]);
+
+  const handleDownloadFailedRows = useCallback(() => {
+    const issues = completedJob?.errors;
+    if (!issues || issues.length === 0) return;
+    const payload = buildFailedRowsCsv({
+      errors: issues,
+      mappings: effectiveMappings,
+      schema,
+      moduleId: effectiveModuleId,
+      parsedRows,
+      parsedRowNumbers,
+    });
+    if (!payload) return;
+    triggerFileDownload(
+      new Blob([payload.csvContent], { type: "text/csv;charset=utf-8;" }),
+      payload.filename,
+    );
+  }, [
+    completedJob?.errors,
+    effectiveMappings,
+    effectiveModuleId,
+    parsedRowNumbers,
+    parsedRows,
+    schema,
+  ]);
 
   const handleFileSelect = useCallback(
     async (file: File) => {
@@ -102,59 +152,57 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
       const token = selectionTokenRef.current;
       resetState();
       setFileName(file.name);
+      fileMetaRef.current = {
+        name: file.name,
+        size: file.size,
+        lastModified: typeof file.lastModified === "number" ? file.lastModified : 0,
+      };
       // Guard before reading: a multi-MB/100k-row CSV is parsed synchronously on the main
       // thread and would freeze the tab, only to be rejected by the 500-row server cap.
-      const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
       const effectiveMaxRows = maxRows ?? (submitRows ? 10_000 : 500);
-      if (file.size > MAX_IMPORT_FILE_BYTES) {
-        setRowErrors([{ row: 0, error: t("module.import.fileTooLarge") }]);
-        return;
-      }
       const isCurrentSelection = (): boolean => selectionTokenRef.current === token;
       try {
-        const isExcel = /\.(xlsx|xls)$/i.test(file.name);
-        let result;
-        if (isExcel) {
-          const buffer = await file.arrayBuffer();
-          if (!isCurrentSelection()) return;
-          const XLSX = await import("xlsx");
-          const workbook = XLSX.read(buffer, { type: "array" });
-          const firstSheetName = workbook.SheetNames[0];
-          const sheet = firstSheetName ? workbook.Sheets[firstSheetName] : undefined;
-          const rawGrid = sheet
-            ? (XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "" }) as unknown[][])
-            : [];
-          const grid: string[][] = rawGrid.map((row) =>
-            Array.isArray(row) ? row.map((cell) => (cell == null ? "" : String(cell))) : [],
-          );
-          result = schema
-            ? schema.mapGrid(grid)
-            : mapCsvGridToObjects<TRow>(grid, effectiveMappings);
-        } else {
-          const text = await file.text();
-          if (!isCurrentSelection()) return;
-          result = schema
-            ? schema.fromImportCsv(text)
-            : mapCsvGridToObjects<TRow>(parseCsvRows(text), effectiveMappings);
-        }
-
-        setMissingHeaders(result.missingHeaders);
-        if (result.rows.length > effectiveMaxRows) {
-          setRowErrors([{ row: 0, error: t("module.import.tooManyRows") }]);
-          setParsedRows([]);
+        const result = await parseModuleCsvImportFile({
+          file,
+          schema,
+          mappings: effectiveMappings,
+          maxRows: effectiveMaxRows,
+          t,
+        });
+        if (!isCurrentSelection()) return;
+        if (!result.ok) {
+          setFileWarnings(result.fileWarnings ?? []);
+          setRowErrors(result.rowErrors);
           return;
         }
-        setRowErrors(result.rowErrors);
-        setParsedRows(result.rows);
-        if (preflightPath && result.rows.length > 0) {
+        const data = result.data;
+        setFileWarnings(data.fileWarnings);
+        setMissingHeaders(data.missingHeaders);
+        setHeaderErrors(data.headerErrors);
+        setUnexpectedHeaders(data.unexpectedHeaders);
+        setParsedRowNumbers(data.rowNumbers);
+        setRowErrors(data.rowErrors);
+        setParsedRows(data.rows);
+        if (preflightPath && data.rows.length > 0) {
           setIsPreflighting(true);
           try {
             const preflight = await apiJson<{ errors?: Array<{ row: number; reason: string }> }>(
               preflightPath,
-              { method: "POST", body: JSON.stringify({ rows: result.rows }) },
+              {
+                method: "POST",
+                body: JSON.stringify({
+                  rows: data.rows,
+                  sourceRowOffset: FILE_SOURCE_ROW_OFFSET,
+                }),
+              },
             );
             if (!isCurrentSelection()) return;
-            setPreflightErrors(preflight.errors ?? []);
+            setPreflightErrors(
+              (preflight.errors ?? []).map((issue) => ({
+                ...issue,
+                row: mapServerRowToSource(issue.row, data.rowNumbers, FILE_SOURCE_ROW_OFFSET),
+              })),
+            );
           } catch {
             if (!isCurrentSelection()) return;
             // A preflight outage must not lose the parsed file: the job still validates rows.
@@ -173,45 +221,50 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
   );
 
   const handleStartImport = useCallback(async () => {
-    if (parsedRows.length === 0 || isImporting || preflightErrors.length > 0) return;
+    if (
+      parsedRows.length === 0 ||
+      isImporting ||
+      preflightErrors.length > 0 ||
+      headerErrors.length > 0
+    ) {
+      return;
+    }
     setIsImporting(true);
     setProgress({ current: 0, total: parsedRows.length });
-
     try {
-      const job = submitRows
-        ? await submitRows(parsedRows, (nextProgress) => setProgress(nextProgress))
-        : await startServerModuleCsvImport({
-            path: apiPath,
-            body: {
-              rows: parsedRows,
-              label: defaultLabel,
-            },
-            onProgress: (updatedJob) => {
-              if (updatedJob.progress) {
-                setProgress(updatedJob.progress);
-              }
-            },
-          });
-
-      // The completed panel owns the outcome feedback (label + counts); a success
-      // toast would duplicate it now that the dialog stays open (S-01).
-      setCompletedJob(job);
-      onSuccess?.();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      notify.error(t("module.import.failed"), msg ? { description: msg } : undefined);
+      await submitModuleCsvImport({
+        apiPath,
+        defaultLabel,
+        effectiveModuleId,
+        submitRows,
+        parsedRows,
+        parsedRowNumbers,
+        fileMeta: fileMetaRef.current,
+        duplicatePolicy,
+        supportsImportPolicy,
+        attemptRef,
+        t,
+        onSuccess,
+        setProgress,
+        setCompletedJob: (job) => setCompletedJob(job),
+      });
     } finally {
       setIsImporting(false);
     }
   }, [
     apiPath,
     defaultLabel,
+    effectiveModuleId,
+    headerErrors.length,
     isImporting,
     onSuccess,
+    parsedRowNumbers,
     parsedRows,
     preflightErrors.length,
     submitRows,
     t,
+    duplicatePolicy,
+    supportsImportPolicy,
   ]);
 
   return {
@@ -219,7 +272,11 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
     setIsOpen,
     fileName,
     parsedRows,
+    parsedRowNumbers,
     missingHeaders,
+    headerErrors,
+    unexpectedHeaders,
+    fileWarnings,
     preflightErrors,
     preflightUnavailable,
     isPreflighting,
@@ -227,9 +284,12 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
     isImporting,
     progress,
     completedJob,
+    duplicatePolicy: supportsImportPolicy ? duplicatePolicy : undefined,
+    setDuplicatePolicy: supportsImportPolicy ? setDuplicatePolicy : undefined,
     resetState,
     handleFileSelect,
     handleDownloadTemplate,
+    handleDownloadFailedRows,
     handleStartImport,
   };
 }

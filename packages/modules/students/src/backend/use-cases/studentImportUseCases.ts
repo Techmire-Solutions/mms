@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { z } from "zod";
 import {
   STUDENT_STATUS_VALUES,
-  type studentImportRowSchema,
+  type studentsTransferSchema,
   type Contact,
   type ImportBatchFn,
   type ImportRowError,
@@ -16,8 +16,8 @@ import { upsertContact } from "../deps.js";
 import { findContactsMatchingUniqueValues } from "../deps.js";
 import { createStudent } from "./studentWriteUseCases.js";
 
-/** One validated CSV row as produced by `studentImportRowSchema`. */
-export type StudentImportRow = z.infer<typeof studentImportRowSchema>;
+/** One validated CSV row as produced by the students transfer manifest. */
+export type StudentImportRow = z.infer<typeof studentsTransferSchema.importRowSchema>;
 
 const STUDENT_STATUS_SET = new Set<string>(STUDENT_STATUS_VALUES);
 
@@ -106,10 +106,14 @@ export const importStudentRows: ImportBatchFn<StudentImportRow> = async (rows, c
   const checkpointKey = ctx.jobId ? `mms:${ctx.tenant}:import-checkpoint:${ctx.jobId}` : null;
   const chunkStart = ctx.offset ?? 0;
   const chunkSize = rows.length;
+  if (chunkSize === 0) return { imported: 0 };
+  const hasSourceRows = Array.isArray(ctx.rowNumbers) && ctx.rowNumbers.length === chunkSize;
+  const sourceRowAt = (index: number): number =>
+    (hasSourceRows ? ctx.rowNumbers![index]! : null) ?? chunkStart + index + 1;
 
-  // The checkpoint stores the absolute count of rows processed for this job (not a
-  // chunk-local index): persist is called once per 200-row chunk under one job id, so a
-  // local index from a later chunk must never be applied to an earlier one.
+  // The checkpoint stores the last source-file row number processed for this job. The pipeline
+  // can skip validation/transform failures between chunks, so a raw chunk offset plus a local
+  // index is not a stable identifier; prefer the pipeline-provided source row numbers.
   let checkpoint = 0;
   if (checkpointKey) {
     try {
@@ -120,12 +124,17 @@ export const importStudentRows: ImportBatchFn<StudentImportRow> = async (rows, c
     }
   }
 
-  if (checkpoint >= chunkStart + chunkSize) {
+  if (checkpoint >= sourceRowAt(chunkSize - 1)) {
     // A previous attempt already persisted this whole chunk.
     return { imported: chunkSize };
   }
 
-  const startIndex = checkpoint > chunkStart ? checkpoint - chunkStart : 0;
+  let startIndex = 0;
+  if (hasSourceRows) {
+    while (startIndex < chunkSize && sourceRowAt(startIndex) <= checkpoint) startIndex += 1;
+  } else {
+    startIndex = checkpoint > chunkStart ? checkpoint - chunkStart : 0;
+  }
   const errors: ImportRowError[] = [];
   let imported = startIndex; // rows before startIndex were persisted by an earlier attempt
   // A row-level persistence failure freezes the checkpoint at the last contiguous success:
@@ -144,9 +153,9 @@ export const importStudentRows: ImportBatchFn<StudentImportRow> = async (rows, c
   for (let index = startIndex; index < chunkSize; index += 1) {
     throwIfBackgroundJobAborted(ctx.signal);
     const row = rows[index]!;
-    // `ctx.offset` is the chunk's position in the original file: one persist call per 200 rows
-    // would otherwise report every later chunk's errors as rows 1..200.
-    const rowNumber = chunkStart + index + 1;
+    // `ctx.rowNumbers` carries the exact source row after validation/transform removed rows.
+    // The fallback keeps direct `importStudentRows` callers (no pipeline context) working.
+    const rowNumber = sourceRowAt(index);
     const name = (row.name ?? "").trim();
     if (!name) {
       errors.push({ row: rowNumber, reason: "Name is required" });
@@ -194,12 +203,14 @@ export const importStudentRows: ImportBatchFn<StudentImportRow> = async (rows, c
     }
   }
 
-  // Persist the final contiguous position for this chunk so a crash between batches does not
-  // replay up to 19 already-imported rows.
-  if (!blocked) await advanceCheckpoint(chunkStart + chunkSize);
+  // Persist the final contiguous source-row position for this chunk so a crash between batches
+  // does not replay up to 19 already-imported rows.
+  if (!blocked) await advanceCheckpoint(sourceRowAt(chunkSize - 1));
 
   // Cleanup only when the whole file is done; earlier chunks keep the checkpoint for retries.
-  const isLastChunk = ctx.total === undefined || chunkStart + chunkSize >= ctx.total;
+  const sourceRowTotal =
+    ctx.total === undefined ? undefined : ctx.total + (ctx.rowNumberOffset ?? 0);
+  const isLastChunk = sourceRowTotal === undefined || sourceRowAt(chunkSize - 1) >= sourceRowTotal;
   if (checkpointKey && isLastChunk && !blocked) {
     try {
       await redisDel(checkpointKey);

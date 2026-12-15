@@ -1,4 +1,5 @@
-import type { BackgroundJobRecord } from "@mms/contracts";
+import type { ExportFormat } from "@mms/contracts";
+import type { BackgroundJobRecord, WorkspaceRole } from "@mms/contracts";
 
 /**
  * Structural mirror of the backend's CSV-import runner context. The accounting
@@ -33,7 +34,11 @@ export interface AccountingCsvImportJobRunnerOptions {
 export interface AccountingCsvExportJobOptions {
   columns?: unknown;
   filename?: string;
+  language?: string;
+  format?: ExportFormat;
+  onProgress?: (current: number) => void;
   viewerRole: string;
+  roleCatalog?: readonly WorkspaceRole[];
   allowDeleted?: boolean;
 }
 
@@ -42,6 +47,7 @@ export interface AccountingCsvExportJobRunnerOptions {
   /** Background job kind suffix; defaults to `export` (e.g. `export-ledger`). */
   kind?: string;
   entityNounPlural: string;
+  formats?: readonly ExportFormat[];
   buildExport: (
     query: Record<string, unknown>,
     options: AccountingCsvExportJobOptions,
@@ -52,7 +58,7 @@ export interface AccountingCsvExportJobRunnerOptions {
     query: Record<string, unknown>,
     options: AccountingCsvExportJobOptions,
     tenant?: string,
-  ) => AsyncGenerator<string, { count: number; filename: string }, undefined>;
+  ) => AsyncGenerator<string | Uint8Array, { count: number; filename: string }, undefined>;
 }
 
 /** Context handed to `${moduleId}:<kind>` handlers; mirrors the backend runner context. */

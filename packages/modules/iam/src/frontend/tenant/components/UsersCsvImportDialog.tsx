@@ -28,6 +28,7 @@ export function UsersCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath={`${USERS_MODULE_MANIFEST.restBasePath}/import`}
+      preflightPath={`${USERS_MODULE_MANIFEST.restBasePath}/import/preflight`}
       schema={usersTransferSchema}
       navKey="page.users.title"
       onSuccess={() => {

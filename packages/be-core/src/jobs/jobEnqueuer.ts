@@ -1,4 +1,4 @@
-import type { BackgroundJobRecord } from "@mms/contracts";
+import type { BackgroundJobRecord, ExportFormat } from "@mms/contracts";
 
 /** Thrown when the BullMQ-backed task queue cannot accept a new job. */
 export class QueueUnavailableError extends Error {
@@ -28,8 +28,10 @@ export type EnqueueCsvExportJobInput = {
   kind?: string;
   label: string;
   query: Record<string, unknown>;
-  columns?: Array<{ id: string; label: string }>;
+  columns?: Array<{ id: string; label?: string }>;
   filename?: string;
+  format?: ExportFormat;
+  language?: string;
   viewerRole: string;
   allowDeleted: boolean;
   idempotencyKey?: string;
@@ -55,15 +57,31 @@ export function normalizeExportQuery(
  * startup with the real queue-backed implementation.
  */
 export interface JobEnqueuer {
-  getUserJob(userId: string, jobId: string): Promise<BackgroundJobRecord | null>;
+  getUserJob(userId: string, jobId: string, tenantId?: string): Promise<BackgroundJobRecord | null>;
+  getUserJobPayload(
+    userId: string,
+    jobId: string,
+    tenantId?: string,
+  ): Promise<Record<string, unknown> | null>;
+  /** Non-PII fingerprint stored on the job row; survives terminal payload clearing. */
+  getUserJobDigest(userId: string, jobId: string, tenantId?: string): Promise<string | null>;
   enqueueJob(
     tenant: string,
     userId: string,
     job: BackgroundJobRecord,
     payload: unknown,
+    payloadDigest?: string,
   ): Promise<BackgroundJobRecord>;
   enqueueCsvExport(input: EnqueueCsvExportJobInput): Promise<BackgroundJobRecord>;
+  retryFailedJob(
+    tenant: string,
+    userId: string,
+    job: BackgroundJobRecord,
+    payload: unknown,
+  ): Promise<BackgroundJobRecord>;
+  hasRunner(key: string): boolean;
   isQueueUnavailable(error: unknown): boolean;
+  isJobLimitError(error: unknown): boolean;
 }
 
 let enqueuer: JobEnqueuer | null = null;

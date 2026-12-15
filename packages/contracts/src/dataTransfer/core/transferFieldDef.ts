@@ -3,9 +3,30 @@
  * @description Single-source-of-truth (SSOT) field definition for module import/export.
  */
 
+import type { z } from "zod";
+import type { ImportDuplicatePolicy } from "./importDuplicatePolicy.js";
 import type { ExportColumn } from "./exportTypes.js";
 import type { CsvImportFieldMapping } from "../../core/csvImportMapper.js";
 import type { CsvTemplateColumn } from "../../core/csvTemplateGenerator.js";
+
+/** Which transfer directions a field participates in. Defaults to `both`. */
+export type TransferFieldMode = "both" | "export-only" | "import-only";
+
+/** One cross-field import issue contributed by a module manifest refiner. */
+export interface TransferRowRefinementIssue {
+  message: string;
+  path?: (string | number)[];
+}
+
+/**
+ * Optional cross-field refinement that needs access to the whole parsed row
+ * (e.g. "student id or student name must be present"). Shape-only checks stay
+ * on individual field validators.
+ */
+export type TransferRowRefiner<TEntity> = (
+  row: TEntity,
+  addIssue: (issue: TransferRowRefinementIssue) => void,
+) => void;
 
 /**
  * Definition of a single data-transfer field.
@@ -59,6 +80,30 @@ export interface TransferFieldDefinition<TEntity = Record<string, unknown>> {
    * If omitted, defaults to trimmed string value.
    */
   parse?: (rawValue: string) => unknown;
+
+  /**
+   * Shape validator for one imported cell after `parse` has run. The factory
+   * derives the module import-row schema from these field validators, so the
+   * export/import field catalog and the backend validator cannot drift apart.
+   * Business rules (cross-field checks, uniqueness, authorization) stay in the
+   * module's use cases.
+   */
+  validate?: z.ZodTypeAny;
+
+  /**
+   * Keep this field required in the derived import-row schema. By default the
+   * factory makes every field optional so a bad row is reported per-row by the
+   * import pipeline instead of rejecting the whole file. Set this when the API
+   * contract has always rejected the whole body for a missing field.
+   */
+  importRequired?: boolean;
+
+  /**
+   * Which transfer directions include this field. Defaults to `both`.
+   * Use `export-only` for computed columns (e.g. a combined display value) and
+   * `import-only` for input-only keys that are not part of the exported row.
+   */
+  transfer?: TransferFieldMode;
 }
 
 /**
@@ -86,6 +131,21 @@ export interface ModuleTransferConfig<TEntity = Record<string, unknown>, TSettin
     settings: TSettings | null | undefined,
     viewerRole: string,
   ) => ExportColumn[];
+  /** Reject unknown row keys instead of the default passthrough behaviour. */
+  strictImport?: boolean;
+  /** Optional whole-row refinement for cross-field import constraints. */
+  refineImportRow?: TransferRowRefiner<TEntity>;
+  /**
+   * Identity used to detect repeated rows within one import request. When omitted, the
+   * importer falls back to canonical equality of the validated row. Return null/undefined
+   * to exempt a row from duplicate detection.
+   */
+  duplicateKey?: (row: Partial<TEntity>) => string | null | undefined;
+  /**
+   * Module default for the duplicate-row policy. A request may override it; `allow`
+   * preserves historical behaviour.
+   */
+  duplicatePolicy?: ImportDuplicatePolicy;
 }
 
 export type { ExportColumn, CsvImportFieldMapping, CsvTemplateColumn };

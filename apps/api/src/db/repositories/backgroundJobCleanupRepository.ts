@@ -27,7 +27,7 @@ export async function resolveEffectiveTenantUserId(
 }
 
 /** Statuses that `clear-finished` may delete; queued/running work is preserved. */
-export const CLEARABLE_BACKGROUND_JOB_STATUSES = ["completed", "failed"] as const;
+export const CLEARABLE_BACKGROUND_JOB_STATUSES = ["completed", "failed", "cancelled"] as const;
 
 export async function clearFinishedUserBackgroundJobs(userId: string): Promise<string[]> {
   const tenantId = getRequestTenant();

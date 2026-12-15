@@ -2,8 +2,14 @@
  * @file workshopsExportService.ts
  * @description Workshops (events) CSV export, wired to the shared data-transfer schema SSOT.
  */
-import { buildTenantExportFilename, type ExportColumn, type WorkshopEvent } from "@mms/contracts";
-import { workshopsTransferSchema } from "@mms/contracts";
+import {
+  buildTenantExportFilename,
+  ensureAppLanguagePack,
+  localizeTransferColumns,
+  resolveTransferColumns,
+  workshopsTransferSchema,
+  type WorkshopEvent,
+} from "@mms/contracts";
 import { throwIfBackgroundJobAborted } from "@mms/be-core/jobs/backgroundJobAbort";
 import { workshopsRepository } from "../repository/workshopsRepositoryAdapter.js";
 
@@ -12,6 +18,7 @@ export type WorkshopsExportQuery = Record<string, unknown>;
 export type WorkshopsExportOptions = {
   columns?: unknown;
   filename?: string;
+  language?: string;
   viewerRole: string;
   allowDeleted?: boolean;
 };
@@ -27,10 +34,16 @@ export async function buildWorkshopsCsvExport(
   tenant?: string,
   signal?: AbortSignal,
 ): Promise<{ csv: string; filename: string; count: number }> {
-  const columns =
-    Array.isArray(options.columns) && options.columns.length > 0
-      ? (options.columns as ExportColumn[])
-      : workshopsTransferSchema.exportColumns;
+  const requestedIds = Array.isArray(options.columns)
+    ? (options.columns as Array<{ id?: unknown }>)
+        .map((column) => column?.id)
+        .filter((id): id is string => typeof id === "string" && Boolean(id))
+    : undefined;
+  await ensureAppLanguagePack(options.language ?? "en");
+  const columns = localizeTransferColumns(
+    resolveTransferColumns(workshopsTransferSchema.exportColumns, requestedIds),
+    options.language ?? "en",
+  );
 
   const all: WorkshopEvent[] = [];
   let page = 1;

@@ -938,6 +938,7 @@ describe("contacts REST routes", () => {
         viewerRole: "accountant",
         allowDeleted: false,
       }),
+      expect.any(String),
     );
     expect(mockRecordAudit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -970,6 +971,7 @@ describe("contacts REST routes", () => {
       expect.objectContaining({
         columns: filterNonMetadataColumns(DEFAULT_CONTACT_EXPORT_COLUMNS),
       }),
+      expect.any(String),
     );
     await app.close();
   });
@@ -997,6 +999,7 @@ describe("contacts REST routes", () => {
       expect.objectContaining({
         query: expect.objectContaining({ includeIds: ["c1", "c2"] }),
       }),
+      expect.any(String),
     );
     await app.close();
   });
@@ -1021,6 +1024,7 @@ describe("contacts REST routes", () => {
       "u-accountant",
       expect.objectContaining({ moduleId: "contacts", kind: "export-vcf", label: "Apple VCF" }),
       expect.objectContaining({ filename: "contacts.vcf", viewerRole: "accountant" }),
+      expect.any(String),
     );
     await app.close();
   });
@@ -1055,6 +1059,7 @@ describe("contacts REST routes", () => {
         ],
         viewerRole: expect.any(String),
       }),
+      expect.any(String),
     );
     expect(mockRecordAudit).toHaveBeenCalledWith(
       expect.objectContaining({ action: "contact.import.queue" }),
@@ -1349,6 +1354,7 @@ describe("contacts REST routes", () => {
         allowDeleted: false,
         query: { search: "ali" },
       }),
+      expect.any(String),
     );
     await app.close();
   });

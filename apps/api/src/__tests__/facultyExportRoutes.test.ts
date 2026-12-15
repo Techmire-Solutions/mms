@@ -10,6 +10,7 @@ import Fastify from "fastify";
 
 const mocks = vi.hoisted(() => ({
   enqueueBackgroundJob: vi.fn(),
+  enqueueCsvExport: vi.fn(),
   getUserBackgroundJob: vi.fn(),
   recordModernAuditEvent: vi.fn(),
 }));
@@ -47,13 +48,19 @@ vi.mock("@mms/be-core/audit", async (importOriginal) => ({
 }));
 
 import { bindRequestTenant } from "@mms/be-core/http";
-import { configureCsvRouteDeps } from "@mms/be-core/http/routes";
-import { registerModuleCsvExportRoutes } from "../lib/registerModuleCsvExportRoutes.js";
+import { configureJobEnqueuer } from "@mms/be-core/jobs";
 import { facultyExportRoutes } from "@mms/mod-faculty/backend/routes";
 
-configureCsvRouteDeps({
-  registerCsvExportRoutes: registerModuleCsvExportRoutes as never,
-  registerCsvImportRoutes: (() => undefined) as never,
+configureJobEnqueuer({
+  getUserJob: vi.fn().mockResolvedValue(null),
+  getUserJobPayload: vi.fn().mockResolvedValue(null),
+  getUserJobDigest: vi.fn().mockResolvedValue(null),
+  enqueueJob: vi.fn(),
+  enqueueCsvExport: (input) => mocks.enqueueCsvExport(input) as never,
+  retryFailedJob: vi.fn(),
+  hasRunner: () => true,
+  isQueueUnavailable: () => false,
+  isJobLimitError: () => false,
 });
 
 const ADMIN = { id: 7, role: "admin", email: "admin@test.com" };
@@ -76,6 +83,14 @@ describe("faculty export routes", () => {
     mocks.enqueueBackgroundJob.mockImplementation((_t: string, _u: string, job) =>
       Promise.resolve(job),
     );
+    mocks.enqueueCsvExport.mockResolvedValue({
+      id: "job-export",
+      moduleId: "faculty",
+      kind: "export",
+      status: "completed",
+      label: "Exported faculty",
+      createdAt: new Date().toISOString(),
+    });
   });
 
   it("no longer serves the client-forgeable `/export-audit` endpoint", async () => {

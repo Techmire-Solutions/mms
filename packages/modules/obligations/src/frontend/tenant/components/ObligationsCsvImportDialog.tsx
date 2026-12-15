@@ -20,6 +20,7 @@ export function ObligationsCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath="/api/obligations/import"
+      preflightPath="/api/obligations/import/preflight"
       schema={obligationsTransferSchema}
       navKey="nav.obligations"
     />
