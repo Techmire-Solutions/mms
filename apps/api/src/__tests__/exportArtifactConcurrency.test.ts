@@ -35,6 +35,7 @@ vi.mock("../config/storage.js", () => ({
 
 import {
   deleteExportArtifacts,
+  purgeExpiredExportArtifacts,
   saveStreamedExportArtifact,
 } from "../services/exportArtifactService.js";
 
@@ -101,5 +102,32 @@ describe("export artifact registry concurrency", () => {
     expect(removed).toBe(2);
     expect(storedMap()["user-1"]).toBeUndefined();
     expect(deleteStorageObject).toHaveBeenCalledTimes(2);
+  });
+
+  it("purges expired artifacts and deletes their blobs", async () => {
+    store.set(USER_EXPORT_ARTIFACTS_OBJECT_KEY, {
+      "user-1": {
+        "job-expired": {
+          filename: "old.csv",
+          expiresAt: new Date(Date.now() - 60_000).toISOString(),
+          key: "tenants/tenant-1/exports/old.csv",
+          storageType: "local",
+        },
+        "job-live": {
+          filename: "live.csv",
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          key: "tenants/tenant-1/exports/live.csv",
+          storageType: "local",
+        },
+      },
+    });
+
+    const removed = await purgeExpiredExportArtifacts();
+
+    expect(removed).toBe(1);
+    expect(deleteStorageObject).toHaveBeenCalledWith("tenants/tenant-1/exports/old.csv", "local");
+    expect(storedMap()["user-1"]).toEqual({
+      "job-live": expect.objectContaining({ key: "tenants/tenant-1/exports/live.csv" }),
+    });
   });
 });

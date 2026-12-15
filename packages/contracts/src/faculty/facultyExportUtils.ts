@@ -20,18 +20,11 @@ import { buildExportGrid } from "../dataTransfer/export/buildExportGrid.js";
 import type { ExportColumn, ExportCellExtractor } from "../dataTransfer/core/exportTypes.js";
 import {
   type FacultyExportColumn,
-  ALL_FACULTY_EXPORT_COLUMNS,
-  resolveAllFacultyExportColumns,
   mergeCustomFacultyExportColumns,
 } from "./facultyExportColumns.js";
 
 export type { FacultyExportColumn };
-export {
-  ALL_FACULTY_EXPORT_COLUMNS,
-  resolveAllFacultyExportColumns,
-  mergeCustomFacultyExportColumns,
-  DEFAULT_FACULTY_EXPORT_COLUMNS,
-};
+export { mergeCustomFacultyExportColumns, DEFAULT_FACULTY_EXPORT_COLUMNS };
 
 /** CSV identity columns always exported regardless of Setup field registry. */
 const FACULTY_EXPORT_ALWAYS_VISIBLE = new Set(["name", "employeeId"]);
@@ -52,12 +45,7 @@ export function filterFacultyExportColumnsForViewer(
   settings?: FacultySettings | null,
   viewerRole?: string,
 ): FacultyExportColumn[] {
-  const source =
-    columns.length > 0
-      ? columns.length >= DEFAULT_FACULTY_EXPORT_COLUMNS.length
-        ? mergeCustomFacultyExportColumns(columns, settings)
-        : columns
-      : resolveAllFacultyExportColumns(settings);
+  const source = columns;
   if (!settings) return source;
 
   const fields = resolveFacultyFieldsMapForColumnSync(settings.fields);

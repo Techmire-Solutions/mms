@@ -51,6 +51,8 @@ export interface BackgroundJobAccessContext {
   viewerRole: string | null;
   /** Whether the current role may view soft-deleted rows (delete/trash permission). */
   allowDeleted?: boolean;
+  /** Tenant role catalog for custom/composite role permission checks. */
+  roleCatalog: readonly WorkspaceRole[];
 }
 
 /**
@@ -75,7 +77,12 @@ export async function resolveBackgroundJobAccessContext(
     // custom/composite role can never export/import.
     roleCatalog = role && !isSystemRole(role) ? await getTenantRoleCatalog(tenant) : [];
   } catch {
-    return { denial: "MODULE_ACCESS_UNAVAILABLE", viewerRole: null, allowDeleted: undefined };
+    return {
+      denial: "MODULE_ACCESS_UNAVAILABLE",
+      viewerRole: null,
+      allowDeleted: undefined,
+      roleCatalog: [],
+    };
   }
   const can = (permission: Permission) =>
     role !== null && roleHasPermission(role, permission, roleCatalog);
@@ -86,6 +93,7 @@ export async function resolveBackgroundJobAccessContext(
       denial: getModuleAvailabilityDenial(availability, moduleId),
       viewerRole: null,
       allowDeleted: undefined,
+      roleCatalog,
     };
   }
   const actionDecision = evaluateModuleAccess({
@@ -99,5 +107,6 @@ export async function resolveBackgroundJobAccessContext(
     denial: actionDecision.allowed ? null : actionDecision.code,
     viewerRole: role,
     allowDeleted: deleteDecision.allowed,
+    roleCatalog,
   };
 }

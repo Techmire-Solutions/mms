@@ -16,7 +16,7 @@ export const backgroundJobUpsertSchema = z.preprocess(
       id: z.string().min(1),
       moduleId: z.string().min(1).max(64),
       kind: z.string().min(1).max(64),
-      status: z.enum(["running", "completed", "failed"]),
+      status: z.enum(["running", "completed", "failed", "cancelled"]),
       label: z.string().min(1).max(500),
       progress: progressSchema.optional(),
       error: z.string().max(500).optional(),

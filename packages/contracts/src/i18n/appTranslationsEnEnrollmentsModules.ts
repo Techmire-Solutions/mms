@@ -976,5 +976,6 @@ export const APP_TRANSLATIONS_EN_ENROLLMENTS_MODULES = {
   "enrollments.status.promoted": "Promoted",
   "enrollments.status.retained": "Retained",
   "enrollments.status.graduated": "Graduated",
-  "enrollments.status.left": "Left"
+  "enrollments.status.left": "Left",
+  "academicCatalog.emptyDeleted": "No deleted {items}",
 } as const;

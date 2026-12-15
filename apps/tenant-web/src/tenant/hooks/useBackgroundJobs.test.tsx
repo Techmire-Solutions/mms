@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@mms/fe-core/backgroundJobs/api", () => ({
   fetchBackgroundJobs: mocks.fetchBackgroundJobs,
+  cancelBackgroundJobRemote: vi.fn(),
 }));
 vi.mock("@mms/fe-core/auth/AuthContext", () => ({
   useAuth: () => ({ isAuthenticated: mocks.isAuthenticated }),
@@ -24,6 +25,7 @@ vi.mock("@mms/fe-core/backgroundJobs", () => ({
   dismissBackgroundJob: vi.fn(),
   getAllBackgroundJobs: () => [],
   mergeServerBackgroundJobs: (serverJobs: BackgroundJobRecord[]) => serverJobs,
+  upsertLocalBackgroundJob: vi.fn(),
 }));
 
 function renderHook(client: QueryClient): () => void {

@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { ImportBatchFn, ImportRowError } from "@mms/contracts";
+import {
+  enrollmentImportRowSchema,
+  validateImportRows,
+  type ImportBatchFn,
+  type ImportRowError,
+} from "@mms/contracts";
 import { runWithTenant } from "@mms/be-core/http";
 import { todayInTimeZone } from "@mms/be-core/http";
 import { throwIfBackgroundJobAborted } from "@mms/be-core/jobs/backgroundJobAbort";
@@ -19,7 +24,7 @@ export type { EnrollmentImportRow } from "./enrollmentImportPlan.js";
 export const importEnrollmentRows: ImportBatchFn<EnrollmentImportRow> = async (rows, ctx) => {
   const today = todayInTimeZone(await getTimezoneForImport(ctx.tenant));
   throwIfBackgroundJobAborted(ctx.signal);
-  const plan = await planEnrollmentImport(ctx.tenant, rows, ctx.offset ?? 0);
+  const plan = await planEnrollmentImport(ctx.tenant, rows, ctx.offset ?? 0, ctx.rowNumbers);
   const errors = [...plan.errors];
   let imported = 0;
 
@@ -74,7 +79,8 @@ export const importEnrollmentRows: ImportBatchFn<EnrollmentImportRow> = async (r
 /** Read-only pre-flight: resolves the whole batch and reports row errors/duplicates. */
 export async function preflightEnrollmentImport(
   tenant: string,
-  rows: readonly EnrollmentImportRow[],
+  rows: readonly unknown[],
+  sourceRowOffset = 0,
 ): Promise<{
   total: number;
   valid: number;
@@ -89,13 +95,29 @@ export async function preflightEnrollmentImport(
     status: string;
   }>;
 }> {
-  const plan = await planEnrollmentImport(tenant, rows, 0);
+  // The shared preflight body accepts untrusted rows so the schema can report per-row
+  // errors instead of rejecting the whole batch. Domain resolution then runs only on
+  // those valid rows, preserving their original source row numbers.
+  const validation = validateImportRows([...rows], enrollmentImportRowSchema);
+  const schemaErrors = validation.errors.map((error) => ({
+    ...error,
+    row: error.row + sourceRowOffset,
+  }));
+  const rowNumbers = validation.rowNumbers.map((row) => row + sourceRowOffset);
+  const plan = await planEnrollmentImport(
+    tenant,
+    validation.valid as EnrollmentImportRow[],
+    0,
+    rowNumbers,
+  );
+  const errors = [...schemaErrors, ...plan.errors];
+  const invalidRows = new Set(errors.map((error) => error.row));
   return {
     total: rows.length,
-    valid: rows.length - plan.errors.length,
-    invalid: plan.errors.length,
+    valid: Math.max(rows.length - invalidRows.size, 0),
+    invalid: invalidRows.size,
     duplicates: plan.duplicates,
-    errors: plan.errors.slice(0, 500),
+    errors: errors.slice(0, 500),
     preview: plan.planned.slice(0, 20).map((item) => ({
       row: item.rowNumber,
       studentId: item.studentId,

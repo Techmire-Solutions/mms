@@ -11,6 +11,8 @@ import { getLinkedContactId } from "../../services/auth/userService.js";
 import {
   enqueueBackgroundJob,
   getUserBackgroundJob,
+  getUserBackgroundJobDigest,
+  retryFailedBackgroundJob,
   hasBackgroundJobRunner,
   registerBackgroundJobRunner,
 } from "../../services/backgroundJobWorkerService.js";
@@ -28,6 +30,8 @@ export function configureContactsKernelAdapters(): void {
     getLinkedContactId,
     enqueueBackgroundJob,
     getUserBackgroundJob,
+    getUserBackgroundJobDigest,
+    retryFailedBackgroundJob,
     hasBackgroundJobRunner,
     registerBackgroundJobRunner,
     resolveTenantExportKey,

@@ -100,6 +100,7 @@ export async function planEnrollmentImport(
   tenant: string,
   rows: readonly EnrollmentImportRow[],
   offset = 0,
+  rowNumbers?: readonly number[],
 ): Promise<EnrollmentImportPlan> {
   const errors: ImportRowError[] = [];
   const { studentByIdentifier, studentsByName, sessionById, sessionsByName } = await buildLookups(
@@ -126,7 +127,7 @@ export async function planEnrollmentImport(
 
   for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index]!;
-    const rowNumber = offset + index + 1;
+    const rowNumber = rowNumbers?.[index] ?? offset + index + 1;
     const studentIdRaw = (row.studentId ?? "").trim();
     const nameRaw = norm(row.studentName);
     let student: ImportStudentRow | undefined;

@@ -3,13 +3,26 @@
  * @description Generic module export service factory with multi-format support (CSV/JSON/XLSX).
  */
 import type { ExportFormat } from "@mms/contracts";
-import { buildTenantExportFilename, buildExportGrid } from "@mms/contracts";
+import {
+  buildTenantExportFilename,
+  buildExportGrid,
+  ensureAppLanguagePack,
+  localizeTransferColumns,
+} from "@mms/contracts";
 import {
   buildCsvExportFromGenerator,
   generateCsvStreamChunks,
-  streamCsvExportFromGenerator,
+  streamExportFromGenerator,
 } from "./csvExportStreamFactory.js";
 import { getSerializer } from "./exportSerializerResolver.js";
+import {
+  effectiveAllowDeleted,
+  generateJsonStreamChunks,
+  generateXlsxStreamChunks,
+  iterateExportRowBatches,
+  resolveFormatFilename,
+  tooManyMaterializedRowsError,
+} from "./streamingExportFormats.js";
 
 /** JSON/XLSX materialize the result set; cap it at 10,000 to prevent worker heap OOM. */
 export const MAX_MATERIALIZED_EXPORT_ROWS = 10_000;
@@ -30,35 +43,13 @@ function resolveFilename(rawFilename: string, ext: string): string {
   return buildTenantExportFilename(getRequestTenant(), base);
 }
 
-function tooManyRowsError(): Error & { statusCode: number; type: string } {
-  const error = new Error(
-    `This export exceeds ${MAX_MATERIALIZED_EXPORT_ROWS.toLocaleString()} rows. ` +
-      "Narrow the filters or use CSV (streamed).",
-  ) as Error & { statusCode: number; type: string };
-  error.statusCode = 413;
-  error.type = "payload_too_large";
-  return error;
-}
-
-/**
- * The module manifest is the SSOT for soft-delete export policy. `exportsIncludeDeleted:
- * false` forbids archived rows in exports regardless of the caller's trash permission
- * (`mms-reports.md` §7 · `docs/soft-delete.md` §5 & §7.6).
- */
-function effectiveAllowDeleted(
-  manifest: { softDelete?: { exportsIncludeDeleted?: boolean } },
-  allowDeleted: boolean | undefined,
-): boolean {
-  return allowDeleted === true && manifest.softDelete?.exportsIncludeDeleted !== false;
-}
-
 export function createModuleExportService<
   TRow,
   TQuery,
   TCol extends ModuleCsvExportColumn,
   TContext = undefined,
 >(options: CreateModuleExportServiceOptions<TRow, TQuery, TCol, TContext>) {
-  async function* generateStreamChunks(
+  async function* generateCsvFormatStreamChunks(
     query: TQuery,
     exportOptions: ModuleExportOptions & { columns?: TCol[] },
   ): AsyncGenerator<string, { count: number; filename: string }, undefined> {
@@ -68,6 +59,8 @@ export function createModuleExportService<
     );
     const includeIds = normalized.includeIds?.map(String).filter(Boolean);
     const prepared = await options.prepareExport(exportOptions);
+    await ensureAppLanguagePack(exportOptions.language ?? "en");
+    const columns = localizeTransferColumns(prepared.columns, exportOptions.language ?? "en");
     const rawFilename = exportOptions.filename?.trim() || options.manifest.defaultExportFilename;
     const filename = resolveFilename(rawFilename, ".csv");
     const chunkSize = Math.max(1, exportOptions.chunkSize ?? options.manifest.exportChunkSize);
@@ -80,17 +73,108 @@ export function createModuleExportService<
     return yield* generateCsvStreamChunks({
       filename,
       chunkSize,
-      columns: prepared.columns,
+      columns,
       includeIds,
       loadByIds: loadChunk,
       loadPage: async (page, limit, afterId) => options.loadPage(normalized, page, limit, afterId),
-      yieldDataChunks: (rows, cols, size) =>
-        options.yieldDataChunks(rows as TRow[], cols as TCol[], size, prepared.context),
+      onProgress: exportOptions.onProgress,
+      yieldDataChunks: (rows, cols, size) => {
+        const safeRows = options.sanitizeRows
+          ? options.sanitizeRows(rows as TRow[], prepared.context)
+          : (rows as TRow[]);
+        return options.yieldDataChunks(safeRows, cols as TCol[], size, prepared.context);
+      },
     });
   }
 
+  function iterateExportRows(
+    normalized: TQuery & { includeIds?: Array<string | number> },
+    prepared: { columns: TCol[]; context: TContext },
+    exportOptions: ModuleExportOptions,
+  ) {
+    const batchSize = Math.min(
+      Math.max(1, exportOptions.chunkSize ?? options.manifest.exportChunkSize),
+      250,
+    );
+    return iterateExportRowBatches<TRow>({
+      includeIds: normalized.includeIds,
+      batchSize,
+      loadByIds: (ids) =>
+        options.loadByIdsWithQuery
+          ? options.loadByIdsWithQuery(ids, normalized)
+          : options.loadByIds(ids),
+      loadPage: (page, limit, afterId) => options.loadPage(normalized, page, limit, afterId),
+      sanitizeRows: (rows) =>
+        options.sanitizeRows ? options.sanitizeRows(rows, prepared.context) : rows,
+    });
+  }
+
+  async function* generateJsonFormatStreamChunks(
+    query: TQuery,
+    exportOptions: ModuleExportOptions & { columns?: TCol[] },
+  ): AsyncGenerator<string, { count: number; filename: string }, undefined> {
+    const normalized = options.normalizeQuery(
+      query,
+      effectiveAllowDeleted(options.manifest, exportOptions.allowDeleted),
+    );
+    const prepared = await options.prepareExport(exportOptions);
+    const language = exportOptions.language ?? "en";
+    await ensureAppLanguagePack(language);
+    const columns = normalizeExportColumns(localizeTransferColumns(prepared.columns, language));
+    const extractCell = options.extractCell;
+    if (!extractCell) {
+      throw new Error('Format "json" requires extractCell to be defined in options.');
+    }
+    const rawFilename = exportOptions.filename?.trim() || options.manifest.defaultExportFilename;
+    const filename = resolveFormatFilename(rawFilename, ".json");
+    return yield* generateJsonStreamChunks({
+      rowBatches: iterateExportRows(normalized, prepared, exportOptions),
+      columns,
+      filename,
+      extractCell,
+      onProgress: exportOptions.onProgress,
+    });
+  }
+
+  async function* generateXlsxFormatStreamChunks(
+    query: TQuery,
+    exportOptions: ModuleExportOptions & { columns?: TCol[] },
+  ): AsyncGenerator<Uint8Array, { count: number; filename: string }, undefined> {
+    const normalized = options.normalizeQuery(
+      query,
+      effectiveAllowDeleted(options.manifest, exportOptions.allowDeleted),
+    );
+    const prepared = await options.prepareExport(exportOptions);
+    const language = exportOptions.language ?? "en";
+    await ensureAppLanguagePack(language);
+    const columns = normalizeExportColumns(localizeTransferColumns(prepared.columns, language));
+    const extractCell = options.extractCell;
+    if (!extractCell) {
+      throw new Error('Format "xlsx" requires extractCell to be defined in options.');
+    }
+    const rawFilename = exportOptions.filename?.trim() || options.manifest.defaultExportFilename;
+    const filename = resolveFormatFilename(rawFilename, ".xlsx");
+    return yield* generateXlsxStreamChunks({
+      rowBatches: iterateExportRows(normalized, prepared, exportOptions),
+      columns,
+      filename,
+      extractCell,
+      onProgress: exportOptions.onProgress,
+    });
+  }
+
+  async function* generateStreamChunks(
+    query: TQuery,
+    exportOptions: ModuleExportOptions & { columns?: TCol[] },
+  ): AsyncGenerator<string | Uint8Array, { count: number; filename: string }, undefined> {
+    const format = exportOptions.format ?? "csv";
+    if (format === "json") return yield* generateJsonFormatStreamChunks(query, exportOptions);
+    if (format === "xlsx") return yield* generateXlsxFormatStreamChunks(query, exportOptions);
+    return yield* generateCsvFormatStreamChunks(query, exportOptions);
+  }
+
   function streamExport(query: TQuery, exportOptions: ModuleExportOptions & { columns?: TCol[] }) {
-    return streamCsvExportFromGenerator(generateStreamChunks(query, exportOptions));
+    return streamExportFromGenerator(generateStreamChunks(query, exportOptions));
   }
 
   async function loadAllExportRows(
@@ -106,7 +190,7 @@ export function createModuleExportService<
 
     if (includeIds && includeIds.length > 0) {
       if (includeIds.length > MAX_MATERIALIZED_EXPORT_ROWS) {
-        throw tooManyRowsError();
+        throw tooManyMaterializedRowsError(MAX_MATERIALIZED_EXPORT_ROWS);
       }
       const batchSize = options.manifest.exportChunkSize;
       for (let i = 0; i < includeIds.length; i += batchSize) {
@@ -128,7 +212,8 @@ export function createModuleExportService<
           );
         }
         allRows.push(...(pageResult.rows as TRow[]));
-        if (allRows.length > MAX_MATERIALIZED_EXPORT_ROWS) throw tooManyRowsError();
+        if (allRows.length > MAX_MATERIALIZED_EXPORT_ROWS)
+          throw tooManyMaterializedRowsError(MAX_MATERIALIZED_EXPORT_ROWS);
         if (!pageResult.hasMore) break;
         // Only advance a cursor when the pager emits one; otherwise stay on
         // OFFSET paging so the caller's sort (e.g. contacts by name) is kept and
@@ -150,7 +235,7 @@ export function createModuleExportService<
       const rawFilename = exportOptions.filename?.trim() || options.manifest.defaultExportFilename;
       const filename = resolveFilename(rawFilename, ".csv");
       const result = await buildCsvExportFromGenerator(
-        generateStreamChunks(query, exportOptions),
+        generateCsvFormatStreamChunks(query, exportOptions),
         filename,
       );
       return {
@@ -169,11 +254,17 @@ export function createModuleExportService<
 
     const allRows = await loadAllExportRows(query, exportOptions);
     const prepared = await options.prepareExport(exportOptions);
-    const exportColumns = normalizeExportColumns(prepared.columns);
+    await ensureAppLanguagePack(exportOptions.language ?? "en");
+    const safeRows = options.sanitizeRows
+      ? options.sanitizeRows(allRows, prepared.context)
+      : allRows;
+    const exportColumns = normalizeExportColumns(
+      localizeTransferColumns(prepared.columns, exportOptions.language ?? "en"),
+    );
     const serializer = getSerializer(format);
     const rawFilename = exportOptions.filename?.trim() || options.manifest.defaultExportFilename;
     const filename = resolveFilename(rawFilename, serializer.fileExtension);
-    const grid = buildExportGrid(allRows, exportColumns, options.extractCell);
+    const grid = buildExportGrid(safeRows, exportColumns, options.extractCell);
 
     if (format === "xlsx") {
       const buf = await xlsxSerializer.serializeBufferAsync(grid);
@@ -181,7 +272,7 @@ export function createModuleExportService<
         content: buf.toString("base64"),
         csv: "",
         filename,
-        count: allRows.length,
+        count: safeRows.length,
         format: "xlsx",
         contentType: serializer.contentType,
       };
@@ -192,7 +283,7 @@ export function createModuleExportService<
       content,
       csv: "",
       filename,
-      count: allRows.length,
+      count: safeRows.length,
       format,
       contentType: serializer.contentType,
     };

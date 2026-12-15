@@ -6,6 +6,17 @@ export type ModuleCsvImportJobPayload<TRow = unknown> = {
   label?: string;
   viewerRole: string;
   language?: string;
+  /** Header/preamble row offset for source-file numbering; the browser sends 1 for a header. */
+  sourceRowOffset?: number;
+  /**
+   * Exact source rows for server-parsed files. When present, the runner reports returned
+   * row errors against these numbers instead of sequential compact positions.
+   */
+  rowNumbers?: number[];
+  /** Duplicate rows filtered by the route (skip policy); kept in the final job errors. */
+  preErrors?: Array<{ row: number; reason: string }>;
+  /** Submitted rows before duplicate filtering; keeps final progress/total aligned with the file. */
+  originalTotal?: number;
 };
 
 export type RegisterModuleCsvImportJobRunnerOptions<TRow = unknown> = {
@@ -19,6 +30,7 @@ export type RegisterModuleCsvImportJobRunnerOptions<TRow = unknown> = {
       jobId: string;
       viewerRole: string;
       signal?: AbortSignal;
+      sourceRowOffset: number;
       updateProgress: (current: number, total: number) => Promise<void>;
     },
   ) => Promise<{
@@ -29,6 +41,18 @@ export type RegisterModuleCsvImportJobRunnerOptions<TRow = unknown> = {
   }>;
 };
 
+function remapImportErrors<T extends { row: number }>(
+  errors: T[] | undefined,
+  rowCount: number,
+  rowNumbers: number[] | undefined,
+): T[] | undefined {
+  if (!errors || !rowNumbers || rowNumbers.length !== rowCount) return errors;
+  return errors.map((error) => {
+    const sourceRow = rowNumbers[error.row - 1];
+    return sourceRow === undefined ? error : { ...error, row: sourceRow };
+  });
+}
+
 /**
  * Register `${moduleId}:import` background job runner.
  */
@@ -38,11 +62,29 @@ export function registerModuleCsvImportJobRunner<TRow = unknown>(
   registerBackgroundJobRunner(`${options.moduleId}:import`, async (payload, ctx) => {
     const importPayload = payload as ModuleCsvImportJobPayload<TRow>;
     const rows = Array.isArray(importPayload.rows) ? importPayload.rows : [];
-    const total = rows.length;
+    const rowNumbers = Array.isArray(importPayload.rowNumbers)
+      ? importPayload.rowNumbers
+      : undefined;
+    if (rowNumbers && rowNumbers.length !== rows.length) {
+      throw new Error("Import rowNumbers must align with rows");
+    }
+    const preErrors = Array.isArray(importPayload.preErrors) ? importPayload.preErrors : [];
+    const total = Math.max(importPayload.originalTotal ?? rows.length, rows.length);
+    const noun = options.entityNounPlural;
 
     throwIfBackgroundJobAborted(ctx.signal);
     await ctx.updateProgress(0, Math.max(total, 1));
     throwIfBackgroundJobAborted(ctx.signal);
+
+    if (rows.length === 0) {
+      const label = importPayload.label?.trim() || `Imported 0 of ${total} ${noun}`;
+      await ctx.complete({
+        label,
+        progress: { current: 0, total: Math.max(total, 1) },
+        ...(preErrors.length > 0 ? { errors: preErrors.slice(0, 500) } : {}),
+      });
+      return;
+    }
 
     const result = await options.importBatch(rows, {
       tenant: ctx.tenant,
@@ -51,15 +93,19 @@ export function registerModuleCsvImportJobRunner<TRow = unknown>(
       // Re-scope to the current role (resolved at execution); the enqueue snapshot is stale.
       viewerRole: ctx.viewerRole ?? importPayload.viewerRole,
       signal: ctx.signal,
-      updateProgress: (current, tot) => ctx.updateProgress(current, tot),
+      sourceRowOffset: importPayload.sourceRowOffset ?? 0,
+      // Duplicate rows were removed before this call; keep reported totals aligned to the file.
+      updateProgress: (current, tot) =>
+        ctx.updateProgress(current, importPayload.originalTotal ?? tot),
     });
 
     throwIfBackgroundJobAborted(ctx.signal);
-    const finalTotal = result.total ?? total;
+    const finalTotal = importPayload.originalTotal ?? result.total ?? total;
     const importedCount = result.imported;
-    const noun = options.entityNounPlural;
     const label =
       importPayload.label?.trim() || `Imported ${importedCount} of ${finalTotal} ${noun}`;
+    const remapped = remapImportErrors(result.errors, rows.length, rowNumbers);
+    const errors = [...preErrors, ...(remapped ?? [])];
 
     await ctx.complete({
       label,
@@ -67,7 +113,7 @@ export function registerModuleCsvImportJobRunner<TRow = unknown>(
         current: importedCount,
         total: Math.max(finalTotal, 1),
       },
-      ...(result.errors && result.errors.length > 0 ? { errors: result.errors.slice(0, 500) } : {}),
+      ...(errors.length > 0 ? { errors: errors.slice(0, 500) } : {}),
     });
   });
 }

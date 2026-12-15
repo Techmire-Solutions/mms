@@ -4,15 +4,19 @@ import {
   EXAMINATIONS_MODULE_MANIFEST,
   examinationsCsvExportBodySchema,
   examinationsImportBodySchema,
+  examinationsImportRowSchema,
 } from "@mms/contracts";
-import { getCsvRouteDeps } from "@mms/be-core/http/routes";
+import {
+  registerModuleCsvExportRoutes,
+  registerModuleCsvImportRoutes,
+} from "@mms/be-core/http/routes";
 import { canDeleteCollection, canReadCollection } from "@mms/be-core/rbac";
 
 const COLLECTION = EXAMINATIONS_MODULE_MANIFEST.collectionKey;
 
 /** Examinations CSV export queue, import queue, and export audit logging. */
 export const examinationsExportRoutes: FastifyPluginAsync = async (fastify) => {
-  getCsvRouteDeps().registerCsvExportRoutes(fastify, {
+  registerModuleCsvExportRoutes(fastify, {
     canRead: (user: User) => canReadCollection(user, COLLECTION),
     canDeleteTrash: (user: User) => canDeleteCollection(user, COLLECTION),
     bodySchema: examinationsCsvExportBodySchema,
@@ -23,11 +27,12 @@ export const examinationsExportRoutes: FastifyPluginAsync = async (fastify) => {
     queueAuditAction: "examination.export.queue",
   });
 
-  getCsvRouteDeps().registerCsvImportRoutes(fastify, {
+  registerModuleCsvImportRoutes(fastify, {
     // The exams CSV import creates/edits scoring frames and status: controller authority, not the
     // ordinary write grant. The marks import (per exam) keeps `examinations.write` + section scope.
     canWrite: (user: User) => canDeleteCollection(user, COLLECTION),
     bodySchema: examinationsImportBodySchema,
+    preflight: { rowSchema: examinationsImportRowSchema },
     moduleId: EXAMINATIONS_MODULE_MANIFEST.moduleId,
     defaultLabel: "Importing examinations…",
     entityNoun: "examination",

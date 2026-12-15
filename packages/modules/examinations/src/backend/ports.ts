@@ -17,6 +17,7 @@ export interface ExaminationsPorts {
   enqueueBackgroundJob: (...args: any[]) => Promise<any>;
   getUserBackgroundJob: (...args: any[]) => Promise<any>;
   getUserBackgroundJobPayload: (...args: any[]) => Promise<any>;
+  getUserBackgroundJobDigest: (...args: any[]) => Promise<string | null>;
   retryFailedBackgroundJob: (...args: any[]) => Promise<any>;
   findLiveBackgroundJobForEntity: (...args: any[]) => Promise<any>;
   teacherScope: {
@@ -58,6 +59,11 @@ export function examinationsGetUserBackgroundJobPayload(
   ...args: Parameters<ExaminationsPorts["getUserBackgroundJobPayload"]>
 ) {
   return requirePorts().getUserBackgroundJobPayload(...args);
+}
+export function examinationsGetUserBackgroundJobDigest(
+  ...args: Parameters<ExaminationsPorts["getUserBackgroundJobDigest"]>
+) {
+  return requirePorts().getUserBackgroundJobDigest(...args);
 }
 export function examinationsRetryFailedBackgroundJob(
   ...args: Parameters<ExaminationsPorts["retryFailedBackgroundJob"]>

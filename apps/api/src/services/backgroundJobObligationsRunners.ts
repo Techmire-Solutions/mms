@@ -69,6 +69,7 @@ export function registerObligationsImportJobRunner(): void {
       }
 
       let imported = 0;
+      const rowOffset = ctx.sourceRowOffset ?? 0;
       const errors: Array<{ row: number; reason: string }> = [];
       for (let index = 0; index < rows.length; index += 1) {
         throwIfBackgroundJobAborted(ctx.signal);
@@ -76,20 +77,23 @@ export function registerObligationsImportJobRunner(): void {
         const typeId = typeByName.get((row.obligationType ?? "").trim().toLowerCase());
         if (!typeId) {
           errors.push({
-            row: index + 1,
+            row: rowOffset + index + 1,
             reason: `Obligation type "${row.obligationType}" not found`,
           });
         } else {
           const repId = repByName.get((row.representative ?? "").trim().toLowerCase());
           if (!repId) {
             errors.push({
-              row: index + 1,
+              row: rowOffset + index + 1,
               reason: `Representative "${row.representative}" not found`,
             });
           } else {
             const senderId = donorByName.get((row.donorName ?? "").trim().toLowerCase());
             if (!senderId) {
-              errors.push({ row: index + 1, reason: `Donor "${row.donorName}" not found` });
+              errors.push({
+                row: rowOffset + index + 1,
+                reason: `Donor "${row.donorName}" not found`,
+              });
             } else {
               try {
                 await obligationsUseCases.createObligationCollection({
@@ -107,7 +111,7 @@ export function registerObligationsImportJobRunner(): void {
                 imported += 1;
               } catch (error) {
                 errors.push({
-                  row: index + 1,
+                  row: rowOffset + index + 1,
                   reason: error instanceof Error ? error.message.slice(0, 300) : "Invalid row",
                 });
               }

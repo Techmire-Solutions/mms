@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  ALL_FACULTY_EXPORT_COLUMNS,
-  DEFAULT_FACULTY_EXPORT_COLUMNS,
   DEFAULT_FACULTY_STATUS,
   DEFAULT_FACULTY_SETTINGS,
+  facultyTransferSchema,
   buildFacultyExportRows,
   filterFacultyExportColumnsForViewer,
   type FacultyMember,
@@ -12,11 +11,11 @@ import {
 } from "../index.js";
 
 const ALL_COLUMNS: FacultyExportColumn[] = [
-  ...DEFAULT_FACULTY_EXPORT_COLUMNS,
+  ...facultyTransferSchema.exportColumns,
   { id: "custom:extraNote", label: "Extra" },
 ];
 
-describe("filterFacultyExportColumnsForViewer", () => {
+describe("faculty export column filtering", () => {
   it("keeps always-visible employeeId even when the seed field is disabled", () => {
     const settings: FacultySettings = {
       ...DEFAULT_FACULTY_SETTINGS,
@@ -90,9 +89,28 @@ describe("filterFacultyExportColumnsForViewer", () => {
     expect(filtered.some((col) => col.id === "custom:extraNote")).toBe(false);
   });
 
-  it("returns all tabs columns when columns are empty and settings are absent", () => {
-    const filtered = filterFacultyExportColumnsForViewer([]);
-    expect(filtered.map((col) => col.id)).toEqual(ALL_FACULTY_EXPORT_COLUMNS.map((col) => col.id));
+  it("keeps the standard Faculty work columns in the manifest catalog", () => {
+    const ids = facultyTransferSchema.exportColumns.map((col) => col.id);
+    for (const id of [
+      "name",
+      "employeeId",
+      "designation",
+      "department",
+      "reportingFacultyName",
+      "employDesignationStatus",
+      "profileStatus",
+      "designationStartDate",
+      "designationEndDate",
+      "status",
+      "employmentStartDate",
+      "employmentEndDate",
+      "specialization",
+      "qualification",
+      "performanceRating",
+      "notes",
+    ]) {
+      expect(ids).toContain(id);
+    }
   });
 });
 

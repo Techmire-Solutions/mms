@@ -57,18 +57,19 @@ function collectSqlParams(clause: unknown): unknown[] {
 }
 
 describe("clearFinishedUserBackgroundJobs", () => {
-  it("deletes only completed and failed jobs and returns their ids", async () => {
+  it("deletes only completed, failed, and cancelled jobs and returns their ids", async () => {
     const removed = await clearFinishedUserBackgroundJobs("user-1");
 
     expect(removed).toEqual(["job-1", "job-2"]);
     const params = collectSqlParams(whereClauses[0]);
     expect(params).toContain("completed");
     expect(params).toContain("failed");
+    expect(params).toContain("cancelled");
     expect(params).not.toContain("running");
     expect(params).not.toContain("pending");
   });
 
   it("pins the clearable status allow-list", () => {
-    expect([...CLEARABLE_BACKGROUND_JOB_STATUSES]).toEqual(["completed", "failed"]);
+    expect([...CLEARABLE_BACKGROUND_JOB_STATUSES]).toEqual(["completed", "failed", "cancelled"]);
   });
 });

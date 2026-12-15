@@ -3,11 +3,15 @@ import {
   buildCsvContent,
   buildFacultyExportRows,
   createFacultyCellExtractor,
+  facultyTransferSchema,
   filterFacultyExportColumnsForViewer,
-  resolveAllFacultyExportColumns,
   mergeCustomFacultyExportColumns,
+  resolveFacultyFieldConfigSnapshot,
+  resolveTransferColumns,
+  sanitizeFacultyListForViewer,
   type Faculty,
   type FacultyExportColumn,
+  type FacultyFieldConfigSnapshot,
   type FacultyListQuery,
   type FacultySettings,
 } from "@mms/contracts";
@@ -24,22 +28,33 @@ import { loadFacultyByIds, loadFacultyPage } from "./facultyService.js";
 export type FacultyExportQueryInput = ModuleExportQueryInput<FacultyListQuery>;
 export type FacultyExportOptions = ModuleExportOptions<FacultyExportColumn>;
 export type FacultyExportResult = ModuleExportResult;
-type FacultyExportContext = { settings: FacultySettings | null };
+type FacultyExportContext = {
+  settings: FacultySettings | null;
+  viewerRole: string;
+  snapshot: FacultyFieldConfigSnapshot | null;
+};
 
 async function prepareFacultyExport(
   options: FacultyExportOptions,
 ): Promise<{ columns: FacultyExportColumn[]; context: FacultyExportContext }> {
   const settings = (await loadFacultyFieldConfig()) as FacultySettings | null;
-  const requestedColumns =
-    options.columns && options.columns.length > 0
-      ? mergeCustomFacultyExportColumns(options.columns, settings)
-      : resolveAllFacultyExportColumns(settings);
-  const columns = filterFacultyExportColumnsForViewer(
-    requestedColumns,
+  const serverCatalog = mergeCustomFacultyExportColumns(
+    [...facultyTransferSchema.exportColumns],
     settings,
-    options.viewerRole,
   );
-  return { columns, context: { settings } };
+  const requested = resolveTransferColumns(
+    serverCatalog,
+    options.columns?.map((column) => column.id).filter((id): id is string => Boolean(id)),
+  );
+  const columns = filterFacultyExportColumnsForViewer(requested, settings, options.viewerRole);
+  return {
+    columns,
+    context: {
+      settings,
+      viewerRole: options.viewerRole,
+      snapshot: resolveFacultyFieldConfigSnapshot(settings),
+    },
+  };
 }
 
 const facultyCsv = createModuleExportService<
@@ -54,6 +69,10 @@ const facultyCsv = createModuleExportService<
     includeDeleted: normalizeIncludeDeletedFlag(query.includeDeleted, allowDeleted),
   }),
   prepareExport: prepareFacultyExport,
+  sanitizeRows: (rows, context) =>
+    context.snapshot
+      ? sanitizeFacultyListForViewer(rows, context.viewerRole, context.snapshot)
+      : rows,
   loadByIds: (ids) => loadFacultyByIds(ids) as Promise<Faculty[]>,
   loadPage: async (query, page, limit, afterId) => {
     const pageResult = await loadFacultyPage({

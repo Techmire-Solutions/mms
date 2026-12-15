@@ -1,5 +1,9 @@
 import type { FastifyPluginAsync } from "fastify";
-import { ATTENDANCE_MODULE_MANIFEST, academicCalendarCsvImportBodySchema } from "@mms/contracts";
+import {
+  ATTENDANCE_MODULE_MANIFEST,
+  academicCalendarCsvImportBodySchema,
+  academicCalendarImportRowSchema,
+} from "@mms/contracts";
 import { registerModuleCsvImportRoutes } from "../lib/registerModuleCsvImportRoutes.js";
 import { userHasPermission } from "@mms/be-core/rbac";
 
@@ -14,6 +18,7 @@ export const academicCalendarImportRoutes: FastifyPluginAsync = async (fastify) 
   registerModuleCsvImportRoutes(fastify, {
     canWrite: (user) => userHasPermission(user, ATTENDANCE_MODULE_MANIFEST.permissions.setupWrite),
     bodySchema: academicCalendarCsvImportBodySchema,
+    preflight: { rowSchema: academicCalendarImportRowSchema },
     moduleId: "attendance-calendar",
     defaultLabel: "Importing academic calendar…",
     entityNoun: "academic calendar event",

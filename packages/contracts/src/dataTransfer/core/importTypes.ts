@@ -54,8 +54,10 @@ export interface ImportSpec<TRow> {
   /**
    * Optional post-validation transform applied after Zod parse succeeds.
    * Throw an `Error` to reject the row; the message becomes the `reason`.
+   * The second argument is the row's 1-based source row number (including any
+   * caller-supplied header offset).
    */
-  transform?: (row: TRow, rowIndex: number) => TRow | Promise<TRow>;
+  transform?: (row: TRow, sourceRowNumber: number) => TRow | Promise<TRow>;
 }
 
 export { CSV_IMPORT_MAX_BATCH_DEFAULT };

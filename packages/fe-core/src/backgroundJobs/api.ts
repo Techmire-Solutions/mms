@@ -23,6 +23,18 @@ export async function upsertBackgroundJobRemote(
   return jobResponse.job;
 }
 
+/** Requests cancellation of a queued/running background job owned by the caller. */
+export async function cancelBackgroundJobRemote(jobId: string): Promise<BackgroundJobRecord> {
+  const jobResponse = await apiJson<{ job: BackgroundJobRecord }>(
+    `${BACKGROUND_JOBS_API_PATH}/${jobId}/cancel`,
+    {
+      method: "POST",
+      priority: "low",
+    },
+  );
+  return jobResponse.job;
+}
+
 export async function dismissBackgroundJobRemote(jobId: string): Promise<void> {
   await apiFetch(`${BACKGROUND_JOBS_API_PATH}/${jobId}`, { method: "DELETE" });
 }

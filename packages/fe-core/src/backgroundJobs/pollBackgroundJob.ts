@@ -23,6 +23,14 @@ export class BackgroundJobTimeoutError extends Error {
   }
 }
 
+/** Terminal user-cancelled state: callers must stop waiting and not report success. */
+export class BackgroundJobCancelledError extends Error {
+  constructor(message = "Background job cancelled") {
+    super(message);
+    this.name = "BackgroundJobCancelledError";
+  }
+}
+
 export async function fetchBackgroundJob(jobId: string): Promise<BackgroundJobRecord | null> {
   try {
     const jobResponse = await apiJson<{ job: BackgroundJobRecord }>(
@@ -35,9 +43,10 @@ export async function fetchBackgroundJob(jobId: string): Promise<BackgroundJobRe
 }
 
 /**
- * Polls until a background job completes, fails, or times out.
+ * Polls until a background job completes, fails, is cancelled, or times out.
  *
  * @throws {Error} when the job itself failed (message = worker error).
+ * @throws {BackgroundJobCancelledError} when the owner cancelled the job.
  * @throws {BackgroundJobTimeoutError} when the poll budget elapsed first — the job may still finish.
  */
 export async function pollBackgroundJobUntilDone(
@@ -53,6 +62,9 @@ export async function pollBackgroundJobUntilDone(
       upsertLocalBackgroundJob(job);
       options?.onUpdate?.(job);
       if (job.status === "completed") return job;
+      if (job.status === "cancelled") {
+        throw new BackgroundJobCancelledError();
+      }
       if (job.status === "failed") {
         throw new Error(job.error ?? "Background job failed");
       }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { contactRecordSchema } from "../contacts/contactsModuleManifest.js";
 import { WHATSAPP_STATUS_VALUES } from "../contacts/contactEntityTypes.js";
 import { deepSanitizeStrings } from "./sanitize.js";
+import { sourceRowOffsetSchema } from "./csvImport.dto.js";
 
 /** Parsed contacts may still carry the pre-verification `unknown` WhatsApp state. */
 const importContactRecordSchema = contactRecordSchema.extend({
@@ -50,6 +51,7 @@ export const contactsImportBodySchema = z.preprocess(
       contacts: z.array(importContactRecordSchema).min(1).max(CONTACTS_IMPORT_MAX_BATCH),
       label: z.string().min(1).max(200).optional(),
       idempotencyKey: importIdempotencyKeySchema,
+      sourceRowOffset: sourceRowOffsetSchema,
     })
     .strict(),
 );
@@ -63,4 +65,5 @@ export interface ContactsImportJobPayload {
   /** Enqueuing user's role — the worker applies delete-permission gating for restores. */
   viewerRole: string;
   language?: string;
+  sourceRowOffset?: number;
 }

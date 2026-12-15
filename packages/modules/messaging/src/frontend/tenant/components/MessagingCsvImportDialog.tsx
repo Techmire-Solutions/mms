@@ -20,6 +20,7 @@ export function MessagingCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath="/api/messaging/import"
+      preflightPath="/api/messaging/import/preflight"
       schema={messagingTransferSchema}
       navKey="nav.messaging"
     />

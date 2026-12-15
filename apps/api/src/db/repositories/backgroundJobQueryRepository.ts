@@ -38,6 +38,7 @@ export function rowToJobRecord(row: {
   progressTotal?: number | null;
   error?: string | null;
   errors?: Array<{ row: number; reason: string }> | null;
+  cancelRequestedAt?: Date | string | null | undefined;
   createdAt: Date | string | null | undefined;
   completedAt?: Date | string | null | undefined;
   [key: string]: unknown;
@@ -66,12 +67,34 @@ export function rowToJobRecord(row: {
   }
   if (row.error) record.error = String(row.error);
   if (row.errors && Array.isArray(row.errors)) record.errors = row.errors;
+  if (row.cancelRequestedAt) {
+    const safeCancelRequested = toSafeIsoString(row.cancelRequestedAt, "");
+    if (safeCancelRequested) record.cancelRequestedAt = safeCancelRequested;
+  }
   if (row.completedAt) {
     const safeCompleted = toSafeIsoString(row.completedAt, "");
     if (safeCompleted) record.completedAt = safeCompleted;
   }
 
   return record;
+}
+
+/** Lightweight cancellation-state read for the worker's running-job poller. */
+export async function selectBackgroundJobCancellationState(
+  tenantId: string,
+  jobId: string,
+): Promise<{ status: string; cancelRequestedAt: Date | null } | null> {
+  return withTenant(tenantId, async (tx) => {
+    const [row] = await tx
+      .select({
+        status: backgroundJobs.status,
+        cancelRequestedAt: backgroundJobs.cancelRequestedAt,
+      })
+      .from(backgroundJobs)
+      .where(and(eq(backgroundJobs.tenantId, tenantId), eq(backgroundJobs.id, jobId)))
+      .limit(1);
+    return row ?? null;
+  });
 }
 
 /** Number of retained jobs for the user (and the caller's effective identity). */

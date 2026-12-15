@@ -1,24 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_ENROLLMENT_EXPORT_COLUMNS,
-  resolveAllEnrollmentExportColumns,
   mergeCustomEnrollmentExportColumns,
-  filterEnrollmentExportColumnsForViewer,
-  extractEnrollmentCell,
-  buildEnrollmentsExportRows,
   type EnrollmentExportColumn,
 } from "../enrollments/enrollmentsExportUtils.js";
-import type { Enrollment } from "../enrollments/enrollmentsModuleManifest.js";
+import {
+  enrollmentsTransferSchema,
+  type EnrollmentTransferEntity,
+} from "../dataTransfer/schemas/enrollmentsTransferSchema.js";
 
-describe("enrollmentsExportUtils", () => {
-  const sampleEnrollment: Enrollment = {
-    id: "enr-1",
-    studentId: "stu-101",
+describe("enrollments transfer export", () => {
+  const sampleEnrollment: EnrollmentTransferEntity = {
     studentName: "Ahmad Raza",
-    sessionId: "sess-2026",
+    studentId: "stu-101",
     sessionName: "Spring 2026 Hifz",
-    classId: "cls-1",
+    sessionId: "sess-2026",
     className: "Grade 1 Hifz",
+    classId: "cls-1",
     enrolledDate: "2026-02-15",
     baseFee: 4000,
     discountType: "need_based",
@@ -30,66 +27,48 @@ describe("enrollmentsExportUtils", () => {
     paymentStatus: "paid",
     invoiceId: "inv-999",
     notes: "Approved by principal",
-    timeline: [
-      { ts: "2026-02-15T10:00:00Z", event: "enrolled", by: "admin" },
-      { ts: "2026-02-16T12:00:00Z", event: "payment_received", by: "cashier" },
-    ],
-    createdAt: "2026-02-15T09:00:00Z",
-    updatedAt: "2026-02-16T12:00:00Z",
+    timelineCount: "2",
+    timelineSummary: "enrolled; payment_received",
   };
 
-  it("resolves all columns covering all form tabs and financial details", () => {
-    const all = resolveAllEnrollmentExportColumns();
-    const ids = all.map((c) => c.id);
+  it("exposes the full financial and timeline projection", () => {
+    const ids = enrollmentsTransferSchema.exportColumns.map((column) => column.id);
     expect(ids).toContain("studentName");
     expect(ids).toContain("studentId");
     expect(ids).toContain("sessionName");
     expect(ids).toContain("sessionId");
+    expect(ids).toContain("className");
+    expect(ids).toContain("classId");
     expect(ids).toContain("baseFee");
     expect(ids).toContain("discountType");
+    expect(ids).toContain("discountLabel");
     expect(ids).toContain("discountPct");
+    expect(ids).toContain("discountAmt");
     expect(ids).toContain("finalFee");
     expect(ids).toContain("invoiceId");
+    expect(ids).toContain("timelineCount");
     expect(ids).toContain("timelineSummary");
     expect(ids).toContain("notes");
+    expect(ids).not.toContain("createdAt");
+    expect(ids).not.toContain("updatedAt");
   });
 
-  it("merges custom columns into the export list", () => {
-    const merged = mergeCustomEnrollmentExportColumns(
-      [...DEFAULT_ENROLLMENT_EXPORT_COLUMNS],
-      [{ id: "customSponsor", label: "Sponsor Name" }],
+  it("extracts the projected values from the same entity", () => {
+    expect(enrollmentsTransferSchema.extractCell(sampleEnrollment, "studentName")).toBe(
+      "Ahmad Raza",
     );
-    expect(merged.some((c) => c.id === "customSponsor")).toBe(true);
+    expect(enrollmentsTransferSchema.extractCell(sampleEnrollment, "classId")).toBe("cls-1");
+    expect(enrollmentsTransferSchema.extractCell(sampleEnrollment, "baseFee")).toBe("4000");
+    expect(enrollmentsTransferSchema.extractCell(sampleEnrollment, "discountAmt")).toBe("1000");
+    expect(enrollmentsTransferSchema.extractCell(sampleEnrollment, "timelineCount")).toBe("2");
+    expect(enrollmentsTransferSchema.extractCell(sampleEnrollment, "invoiceId")).toBe("inv-999");
   });
 
-  it("filters columns and defaults to all columns when empty", () => {
-    const resolved = filterEnrollmentExportColumnsForViewer([]);
-    expect(resolved.length).toBeGreaterThan(0);
-    expect(resolved.some((c) => c.id === "studentName")).toBe(true);
-  });
-
-  it("extracts cells from all tabs, timeline, and custom fields non-destructively", () => {
-    expect(extractEnrollmentCell(sampleEnrollment, "studentName")).toBe("Ahmad Raza");
-    expect(extractEnrollmentCell(sampleEnrollment, "studentId")).toBe("stu-101");
-    expect(extractEnrollmentCell(sampleEnrollment, "baseFee")).toBe("4000");
-    expect(extractEnrollmentCell(sampleEnrollment, "discountPct")).toBe("25");
-    expect(extractEnrollmentCell(sampleEnrollment, "finalFee")).toBe("3000");
-    expect(extractEnrollmentCell(sampleEnrollment, "invoiceId")).toBe("inv-999");
-    expect(extractEnrollmentCell(sampleEnrollment, "timelineCount")).toBe("2");
-    expect(extractEnrollmentCell(sampleEnrollment, "timelineSummary")).toContain("enrolled");
-    expect(extractEnrollmentCell(sampleEnrollment, "timelineSummary")).toContain(
-      "payment_received",
-    );
-  });
-
-  it("builds CSV export grid correctly", () => {
-    const columns: EnrollmentExportColumn[] = [
-      { id: "studentName", label: "Student" },
-      { id: "finalFee", label: "Fee" },
-    ];
-    const grid = buildEnrollmentsExportRows([sampleEnrollment], columns);
-    expect(grid).toHaveLength(2);
-    expect(grid[0]).toEqual(["Student", "Fee"]);
-    expect(grid[1]).toEqual(["Ahmad Raza", "3000"]);
+  it("merges custom columns into the picker list", () => {
+    const columns: EnrollmentExportColumn[] = [{ id: "studentName", label: "Student" }];
+    const merged = mergeCustomEnrollmentExportColumns(columns, [
+      { id: "customSponsor", label: "Sponsor Name" },
+    ]);
+    expect(merged.some((column) => column.id === "customSponsor")).toBe(true);
   });
 });

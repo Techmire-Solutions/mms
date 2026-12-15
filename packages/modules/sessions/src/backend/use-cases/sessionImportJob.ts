@@ -17,6 +17,7 @@ export function registerSessionImportJobRunner(): void {
     importBatch: async (rows, ctx) => {
       let imported = 0;
       let failed = 0;
+      const rowOffset = ctx.sourceRowOffset ?? 0;
       const errors: Array<{ row: number; reason: string }> = [];
       // Retries re-enter this loop with the same job id: deterministic row ids make the import
       // idempotent (imported rows are skipped), while progress writes are throttled.
@@ -61,19 +62,22 @@ export function registerSessionImportJobRunner(): void {
           status = parseSessionStatus(row.status ?? "draft");
         } catch {
           failed += 1;
-          errors.push({ row: index + 1, reason: `Unknown session status: ${String(row.status)}` });
+          errors.push({
+            row: rowOffset + index + 1,
+            reason: `Unknown session status: ${String(row.status)}`,
+          });
           await report(index + 1, rows.length);
           continue;
         }
         if (status !== "draft" && status !== "open") {
           failed += 1;
           errors.push({
-            row: index + 1,
+            row: rowOffset + index + 1,
             reason: `Imported sessions start as draft or open, not ${status}`,
           });
         } else if (!name) {
           failed += 1;
-          errors.push({ row: index + 1, reason: "Record name is required" });
+          errors.push({ row: rowOffset + index + 1, reason: "Record name is required" });
         } else {
           try {
             const sessionId = importIdForRow(index);
@@ -103,7 +107,7 @@ export function registerSessionImportJobRunner(): void {
           } catch (error) {
             failed += 1;
             errors.push({
-              row: index + 1,
+              row: rowOffset + index + 1,
               reason: error instanceof Error ? error.message : "Import failed",
             });
           }

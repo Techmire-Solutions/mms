@@ -6,7 +6,7 @@ import { examEligibilityRepository as eligibilityRepo } from "../repository/exam
 
 /** A submitted CSV row — only the roll number is needed to resolve the target section. */
 export interface MarksImportScopeRow {
-  rollNumber: string;
+  rollNumber?: string;
 }
 
 /**

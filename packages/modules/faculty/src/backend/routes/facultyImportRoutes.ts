@@ -1,7 +1,11 @@
 import type { User } from "@mms/contracts";
 import type { FastifyPluginAsync } from "fastify";
-import { FACULTY_MODULE_MANIFEST, facultyImportBodySchema } from "@mms/contracts";
-import { getCsvRouteDeps } from "@mms/be-core/http/routes";
+import {
+  FACULTY_MODULE_MANIFEST,
+  facultyImportBodySchema,
+  facultyTransferSchema,
+} from "@mms/contracts";
+import { registerModuleCsvImportRoutes } from "@mms/be-core/http/routes";
 import { canWriteCollection } from "@mms/be-core/rbac";
 
 /**
@@ -12,9 +16,10 @@ import { canWriteCollection } from "@mms/be-core/rbac";
  * for batch writes (`facultyWriteUseCases.ts`).
  */
 export const facultyImportRoutes: FastifyPluginAsync = async (fastify) => {
-  getCsvRouteDeps().registerCsvImportRoutes(fastify, {
+  registerModuleCsvImportRoutes(fastify, {
     canWrite: (user: User) => canWriteCollection(user, "faculty"),
     bodySchema: facultyImportBodySchema,
+    preflight: { rowSchema: facultyTransferSchema.importRowSchema },
     moduleId: FACULTY_MODULE_MANIFEST.moduleId,
     defaultLabel: "Importing faculty…",
     entityNoun: "faculty",

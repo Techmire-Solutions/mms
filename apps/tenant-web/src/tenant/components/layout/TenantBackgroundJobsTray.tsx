@@ -14,7 +14,7 @@ export interface TenantBackgroundJobsTrayProps {
 export function TenantBackgroundJobsTray({
   className,
 }: TenantBackgroundJobsTrayProps): React.JSX.Element | null {
-  const { jobs, activeJobs, dismiss, clearFinished, refresh } = useBackgroundJobs();
+  const { jobs, activeJobs, dismiss, cancel, clearFinished, refresh } = useBackgroundJobs();
 
   return (
     <BackgroundJobsTray
@@ -22,6 +22,7 @@ export function TenantBackgroundJobsTray({
       jobs={jobs}
       activeJobs={activeJobs}
       onDismiss={dismiss}
+      onCancel={cancel}
       onClearFinished={clearFinished}
       onRefresh={refresh}
       onDownload={downloadBackgroundJobArtifact}

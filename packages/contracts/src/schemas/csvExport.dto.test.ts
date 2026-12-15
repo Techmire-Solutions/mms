@@ -49,4 +49,19 @@ describe("csvExport.dto", () => {
       expect(result.data.filename).toBe("contacts.csv");
     }
   });
+
+  it("accepts a supported UI language and rejects an unsupported one", () => {
+    const accepted = contactsCsvExportBodySchema.safeParse({
+      label: "Localized",
+      language: "ar",
+    });
+    expect(accepted.success).toBe(true);
+    if (accepted.success) expect(accepted.data.language).toBe("ar");
+
+    const rejected = contactsCsvExportBodySchema.safeParse({
+      label: "Localized",
+      language: "de",
+    });
+    expect(rejected.success).toBe(false);
+  });
 });

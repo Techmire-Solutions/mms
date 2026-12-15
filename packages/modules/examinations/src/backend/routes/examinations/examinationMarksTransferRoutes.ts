@@ -11,8 +11,10 @@ import {
 } from "@mms/be-core/http/errors";
 import { parseRequest, replyValidationError } from "@mms/be-core/http/routes";
 import { getRequestTenant } from "@mms/be-core/http";
+import { ARTIFACT_RATE_LIMIT, createStrictRateLimitGuard } from "@mms/be-core/http/rate-limit";
 import {
   BackgroundJobLimitError,
+  buildPayloadDigest,
   hasBackgroundJobRunner,
   QueueUnavailableError,
 } from "@mms/be-core/jobs";
@@ -20,7 +22,7 @@ import {
   examinationsEnqueueBackgroundJob,
   examinationsFindLiveBackgroundJobForEntity,
   examinationsGetUserBackgroundJob,
-  examinationsGetUserBackgroundJobPayload,
+  examinationsGetUserBackgroundJobDigest,
   examinationsRetryFailedBackgroundJob,
 } from "../../ports.js";
 import { buildBackgroundJobId, buildDeterministicJobKey } from "@mms/be-core/jobs/backgroundJobIds";
@@ -75,10 +77,17 @@ async function auditBroadsheetExport(
  */
 export const examinationMarksTransferRoutes: FastifyPluginAsync = async (fastify) => {
   const loadExam = async (id: string) => examinationsUseCases.loadExamById(id, true);
+  const transferRateLimit =
+    typeof fastify.createRateLimit === "function"
+      ? createStrictRateLimitGuard(fastify, ARTIFACT_RATE_LIMIT)
+      : null;
 
   fastify.post(
     "/exams/:id/results/import",
-    { bodyLimit: 2 * 1024 * 1024 },
+    {
+      bodyLimit: 2 * 1024 * 1024,
+      ...(transferRateLimit ? { preHandler: transferRateLimit } : {}),
+    },
     async (request, reply) => {
       const user = request.user as User;
       if (!canWriteCollection(user, COLLECTION)) return sendForbidden(reply);
@@ -121,47 +130,58 @@ export const examinationMarksTransferRoutes: FastifyPluginAsync = async (fastify
       const label =
         parsed.data.label?.trim() || `Importing ${parsed.data.rows.length} marks into ${exam.name}`;
       const userId = String(user.id);
+      const operationPayload = {
+        examId,
+        rows: parsed.data.rows,
+        sourceRowOffset: parsed.data.sourceRowOffset ?? 0,
+      };
       const idempotencyKey =
         parsed.data.idempotencyKey ??
         buildDeterministicJobKey({
           moduleId: "examinations",
           kind: "marks-import",
-          payload: { examId, rows: parsed.data.rows },
+          payload: operationPayload,
         });
-      const jobId = buildBackgroundJobId(tenant, userId, idempotencyKey);
+      const digest = buildPayloadDigest(operationPayload);
+      let jobId = buildBackgroundJobId(tenant, userId, idempotencyKey);
 
       const clientKey = parsed.data.idempotencyKey?.trim();
-      const existing = await examinationsGetUserBackgroundJob(userId, jobId);
+      let existing = await examinationsGetUserBackgroundJob(userId, jobId);
+
+      if (
+        !clientKey &&
+        existing &&
+        (existing.status === "completed" || existing.status === "failed")
+      ) {
+        // A terminal content-hash job has discarded its payload and delivered its result:
+        // the same file is a new operation, never a silent no-op.
+        jobId = buildBackgroundJobId(tenant, userId);
+        existing = null;
+      }
       if (existing) {
-        const importPayload = { examId, rows: parsed.data.rows, label };
-        if (existing.status === "failed") {
-          return reply.status(202).send({
-            job: await examinationsRetryFailedBackgroundJob(
-              tenant,
-              userId,
-              existing,
-              importPayload,
-            ),
-          });
-        }
-        const stored = await examinationsGetUserBackgroundJobPayload(userId, jobId, tenant);
-        if (stored && stored.examId !== undefined) {
-          const mismatch =
-            stored.examId !== examId ||
-            JSON.stringify(stored.rows) !== JSON.stringify(parsed.data.rows);
-          if (mismatch) {
+        const importPayload = {
+          ...operationPayload,
+          label,
+        };
+        if (clientKey) {
+          const storedDigest = await examinationsGetUserBackgroundJobDigest(userId, jobId, tenant);
+          if (!storedDigest || storedDigest !== digest) {
             return reply.status(409).send({
               type: "exam_marks_import_conflict",
               message:
-                "This idempotency key was already used for a different exam or row set — start a new import",
+                "This idempotency key was already used for a different marks import — start a new import",
             });
           }
-        } else if (clientKey && existing.status === "completed") {
-          return reply.status(409).send({
-            type: "exam_marks_import_conflict",
-            message:
-              "This idempotency key belongs to a finished import whose rows were discarded — start a new import with a new key",
-          });
+          if (existing.status === "failed") {
+            return reply.status(202).send({
+              job: await examinationsRetryFailedBackgroundJob(
+                tenant,
+                userId,
+                existing,
+                importPayload,
+              ),
+            });
+          }
         }
         return reply.status(202).send({ job: existing });
       }
@@ -194,7 +214,13 @@ export const examinationMarksTransferRoutes: FastifyPluginAsync = async (fastify
             label,
             createdAt: new Date().toISOString(),
           },
-          { examId, rows: parsed.data.rows, label },
+          {
+            examId,
+            rows: parsed.data.rows,
+            label,
+            sourceRowOffset: parsed.data.sourceRowOffset ?? 0,
+          },
+          digest,
         );
         return reply.status(202).send({ job });
       } catch (error) {
@@ -209,83 +235,87 @@ export const examinationMarksTransferRoutes: FastifyPluginAsync = async (fastify
     },
   );
 
-  fastify.post("/exams/:id/results/export", async (request, reply) => {
-    const user = request.user as User;
-    if (!canReadCollection(user, COLLECTION)) return sendForbidden(reply);
-    if (!hasBackgroundJobRunner("examinations:results-export")) {
-      return sendServiceUnavailable(reply, "Marks export is not available on this deployment");
-    }
-    const tenant = getRequestTenant();
-    if (!tenant) return sendForbidden(reply);
-    const params = parseRequest(resourceIdParamsSchema, request.params);
-    if (!params.ok) return replyValidationError(reply, params.message);
-    const examId = params.data.id;
-    let exam;
-    try {
-      exam = await loadExam(examId);
-    } catch (error) {
-      const mapped = sendIfHttpDomainError(reply, error);
-      if (mapped) return mapped;
-      return sendDatabaseError(reply, "Failed to load the exam", error);
-    }
-    // The broadsheet obeys the same publication boundary as `GET /results`: a caller who cannot
-    // grade may only export published marks, and an unpublished exam is indistinguishable from a
-    // missing one. Graders keep the full sheet (they already see drafts in the grid).
-    const includeInternal = canWriteCollection(user, COLLECTION);
-    if (!exam || (!includeInternal && !exam.resultsFinalizedAt)) {
-      return reply.status(404).send({ type: "not_found", message: "Exam not found" });
-    }
-
-    const userId = String(user.id);
-    // The key includes the marks state: a double click dedupes, but an export requested after a
-    // correction produces a fresh artifact instead of the stale one.
-    const fingerprint = await loadExportFingerprint(examId);
-    const exportPayload = {
-      examId,
-      includeInternal,
-      fingerprint,
-      label: `Exported marks for ${exam.name}`,
-    };
-    const idempotencyKey = buildDeterministicJobKey({
-      moduleId: "examinations",
-      kind: "results-export",
-      payload: exportPayload,
-    });
-    const jobId = buildBackgroundJobId(tenant, userId, idempotencyKey);
-    const existing = await examinationsGetUserBackgroundJob(userId, jobId);
-    if (existing) {
-      const job =
-        existing.status === "failed"
-          ? await examinationsRetryFailedBackgroundJob(tenant, userId, existing, exportPayload)
-          : existing;
-      await auditBroadsheetExport(user, tenant, examId, includeInternal, job.id);
-      return reply.status(202).send({ job });
-    }
-
-    try {
-      const job = await examinationsEnqueueBackgroundJob(
-        tenant,
-        userId,
-        {
-          id: jobId,
-          moduleId: "examinations",
-          kind: "results-export",
-          status: "running",
-          label: `Exporting marks for ${exam.name}`,
-          createdAt: new Date().toISOString(),
-        },
-        exportPayload,
-      );
-      await auditBroadsheetExport(user, tenant, examId, includeInternal, job.id);
-      return reply.status(202).send({ job });
-    } catch (error) {
-      if (error instanceof BackgroundJobLimitError) {
-        return reply.status(429).send({ type: "background_job_limit", message: error.message });
+  fastify.post(
+    "/exams/:id/results/export",
+    transferRateLimit ? { preHandler: transferRateLimit } : {},
+    async (request, reply) => {
+      const user = request.user as User;
+      if (!canReadCollection(user, COLLECTION)) return sendForbidden(reply);
+      if (!hasBackgroundJobRunner("examinations:results-export")) {
+        return sendServiceUnavailable(reply, "Marks export is not available on this deployment");
       }
-      if (error instanceof QueueUnavailableError) {
-        return sendServiceUnavailable(reply, error.message);
+      const tenant = getRequestTenant();
+      if (!tenant) return sendForbidden(reply);
+      const params = parseRequest(resourceIdParamsSchema, request.params);
+      if (!params.ok) return replyValidationError(reply, params.message);
+      const examId = params.data.id;
+      let exam;
+      try {
+        exam = await loadExam(examId);
+      } catch (error) {
+        const mapped = sendIfHttpDomainError(reply, error);
+        if (mapped) return mapped;
+        return sendDatabaseError(reply, "Failed to load the exam", error);
       }
-      throw error;
-    }
-  });
+      // The broadsheet obeys the same publication boundary as `GET /results`: a caller who cannot
+      // grade may only export published marks, and an unpublished exam is indistinguishable from a
+      // missing one. Graders keep the full sheet (they already see drafts in the grid).
+      const includeInternal = canWriteCollection(user, COLLECTION);
+      if (!exam || (!includeInternal && !exam.resultsFinalizedAt)) {
+        return reply.status(404).send({ type: "not_found", message: "Exam not found" });
+      }
+
+      const userId = String(user.id);
+      // The key includes the marks state: a double click dedupes, but an export requested after a
+      // correction produces a fresh artifact instead of the stale one.
+      const fingerprint = await loadExportFingerprint(examId);
+      const exportPayload = {
+        examId,
+        includeInternal,
+        fingerprint,
+        label: `Exported marks for ${exam.name}`,
+      };
+      const idempotencyKey = buildDeterministicJobKey({
+        moduleId: "examinations",
+        kind: "results-export",
+        payload: exportPayload,
+      });
+      const jobId = buildBackgroundJobId(tenant, userId, idempotencyKey);
+      const existing = await examinationsGetUserBackgroundJob(userId, jobId);
+      if (existing) {
+        const job =
+          existing.status === "failed"
+            ? await examinationsRetryFailedBackgroundJob(tenant, userId, existing, exportPayload)
+            : existing;
+        await auditBroadsheetExport(user, tenant, examId, includeInternal, job.id);
+        return reply.status(202).send({ job });
+      }
+
+      try {
+        const job = await examinationsEnqueueBackgroundJob(
+          tenant,
+          userId,
+          {
+            id: jobId,
+            moduleId: "examinations",
+            kind: "results-export",
+            status: "running",
+            label: `Exporting marks for ${exam.name}`,
+            createdAt: new Date().toISOString(),
+          },
+          exportPayload,
+        );
+        await auditBroadsheetExport(user, tenant, examId, includeInternal, job.id);
+        return reply.status(202).send({ job });
+      } catch (error) {
+        if (error instanceof BackgroundJobLimitError) {
+          return reply.status(429).send({ type: "background_job_limit", message: error.message });
+        }
+        if (error instanceof QueueUnavailableError) {
+          return sendServiceUnavailable(reply, error.message);
+        }
+        throw error;
+      }
+    },
+  );
 };

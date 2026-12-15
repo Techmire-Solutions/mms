@@ -3,11 +3,14 @@
  * @description Standardized, DRY and symmetric SSOT data transfer schema for Messaging.
  */
 
+import { z } from "zod";
 import {
   createModuleTransferSchema,
   registerModuleTransferSchema,
   type ModuleTransferSchema,
 } from "../index.js";
+
+const messageText = (max: number) => z.string().trim().max(max);
 
 export interface MessagingTransferEntity {
   title: string;
@@ -29,6 +32,7 @@ export const messagingTransferSchema: ModuleTransferSchema<MessagingTransferEnti
         required: true,
         sample: "Fee Reminder Notice",
         extract: (m) => m.title || "",
+        validate: messageText(200),
       },
       {
         key: "channel",
@@ -37,6 +41,7 @@ export const messagingTransferSchema: ModuleTransferSchema<MessagingTransferEnti
         required: true,
         sample: "whatsapp",
         extract: (m) => m.channel || "sms",
+        validate: messageText(50),
       },
       {
         key: "message",
@@ -45,6 +50,7 @@ export const messagingTransferSchema: ModuleTransferSchema<MessagingTransferEnti
         required: true,
         sample: "Dear Guardian, fee for Term 1 is due next week. Thank you.",
         extract: (m) => m.message || "",
+        validate: messageText(5000),
       },
       {
         key: "category",
@@ -52,6 +58,7 @@ export const messagingTransferSchema: ModuleTransferSchema<MessagingTransferEnti
         aliases: ["category", "Category", "Category Type"],
         sample: "general",
         extract: (m) => m.category || "general",
+        validate: messageText(50),
       },
     ],
   });

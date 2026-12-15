@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BackgroundJobRecord } from "@mms/contracts";
-import { fetchBackgroundJobs } from "@mms/fe-core/backgroundJobs/api";
+import { cancelBackgroundJobRemote, fetchBackgroundJobs } from "@mms/fe-core/backgroundJobs/api";
 import {
   BACKGROUND_JOBS_EVENT,
   clearFinishedBackgroundJobs,
   dismissBackgroundJob,
   getAllBackgroundJobs,
   mergeServerBackgroundJobs,
+  upsertLocalBackgroundJob,
 } from "@mms/fe-core/backgroundJobs";
 import { useAuth } from "@mms/fe-core/auth/AuthContext";
 
@@ -58,7 +59,7 @@ export function useBackgroundJobs() {
     const _tick = localTick;
     return mergeServerBackgroundJobs(serverJobs.length > 0 ? serverJobs : getAllBackgroundJobs());
   })();
-  const activeJobs = jobs.filter((j) => j.status === "running");
+  const activeJobs = jobs.filter((j) => j.status === "running" || j.status === "pending");
 
   const refresh = () => {
     setLocalTick((n) => n + 1);
@@ -79,9 +80,21 @@ export function useBackgroundJobs() {
     );
   };
 
+  const cancel = async (id: string) => {
+    const job = await cancelBackgroundJobRemote(id);
+    upsertLocalBackgroundJob(job);
+    queryClient.setQueryData<BackgroundJobRecord[]>(BACKGROUND_JOBS_QUERY_KEY, (prev) =>
+      prev ? prev.map((stored) => (stored.id === id ? job : stored)) : prev,
+    );
+    void queryClient.invalidateQueries(
+      { queryKey: BACKGROUND_JOBS_QUERY_KEY },
+      { cancelRefetch: false },
+    );
+  };
+
   const clearFinished = async () => {
     queryClient.setQueryData<BackgroundJobRecord[]>(BACKGROUND_JOBS_QUERY_KEY, (prev) =>
-      prev ? prev.filter((j) => j.status === "running") : prev,
+      prev ? prev.filter((j) => j.status === "running" || j.status === "pending") : prev,
     );
     await clearFinishedBackgroundJobs();
     void queryClient.invalidateQueries(
@@ -95,6 +108,7 @@ export function useBackgroundJobs() {
     activeJobs,
     activeCount: activeJobs.length,
     dismiss,
+    cancel,
     clearFinished,
     refresh,
   };

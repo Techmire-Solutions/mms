@@ -1,6 +1,27 @@
 import { Readable } from "node:stream";
 import { buildCsvContent, isQueryFlagTrue } from "@mms/contracts";
 
+function positiveEnvInt(name: string, fallback: number): number {
+  const parsed = Number.parseInt(process.env[name] ?? "", 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+/** Hard ceiling for a streamed CSV export (row count is checked before yielding a batch). */
+export const MODULE_STREAM_EXPORT_MAX_ROWS = positiveEnvInt("EXPORT_STREAM_MAX_ROWS", 500_000);
+/** Hard ceiling for a streamed CSV export (bytes are checked before writing a chunk). */
+export const MODULE_STREAM_EXPORT_MAX_BYTES = positiveEnvInt(
+  "EXPORT_STREAM_MAX_BYTES",
+  512 * 1024 * 1024,
+);
+
+/** Thrown when a CSV export would exceed its configured safety ceiling. */
+export class CsvExportLimitError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CsvExportLimitError";
+  }
+}
+
 export type CsvExportMeta = { count: number; filename: string };
 
 export type CsvExportPageResult<TRow> = {
@@ -22,6 +43,11 @@ export type CsvStreamFactoryOptions<TRow, TCol extends { label: string }> = {
     columns: TCol[],
     chunkSize: number,
   ) => Generator<string, void, undefined>;
+  /** Called with the running row count after each persisted batch (unknown total). */
+  onProgress?: (exported: number) => void;
+  /** Safety ceiling overrides (defaults are the shared stream constants). */
+  maxRows?: number;
+  maxBytes?: number;
 };
 
 /** Coerce export query includeDeleted flags; strip when allowDeleted is false. */
@@ -41,28 +67,58 @@ export function normalizeIncludeDeletedFlag(
 export async function* generateCsvStreamChunks<TRow, TCol extends { label: string }>(
   options: CsvStreamFactoryOptions<TRow, TCol>,
 ): AsyncGenerator<string, CsvExportMeta, undefined> {
-  const { filename, chunkSize, columns, includeIds, loadByIds, loadPage, yieldDataChunks } =
-    options;
+  const {
+    filename,
+    chunkSize,
+    columns,
+    includeIds,
+    loadByIds,
+    loadPage,
+    yieldDataChunks,
+    maxRows = MODULE_STREAM_EXPORT_MAX_ROWS,
+    maxBytes = MODULE_STREAM_EXPORT_MAX_BYTES,
+    onProgress,
+  } = options;
 
-  yield buildCsvContent([columns.map((col) => col.label)]);
+  const header = buildCsvContent([columns.map((col) => col.label)]);
+  let totalBytes = Buffer.byteLength(header, "utf8");
+  if (totalBytes > maxBytes) {
+    throw new CsvExportLimitError(
+      `CSV export exceeds the maximum of ${maxBytes} bytes (header alone is ${totalBytes} bytes)`,
+    );
+  }
+  yield header;
 
   const batchSize = Math.min(Math.max(1, chunkSize), 250);
+  let exported = 0;
+
+  const yieldRows = function* (rows: TRow[]): Generator<string, void, undefined> {
+    if (exported + rows.length > maxRows) {
+      throw new CsvExportLimitError(`CSV export exceeds the maximum of ${maxRows} rows`);
+    }
+    for (const chunk of yieldDataChunks(rows, columns, batchSize)) {
+      totalBytes += Buffer.byteLength(chunk, "utf8");
+      if (totalBytes > maxBytes) {
+        throw new CsvExportLimitError(`CSV export exceeds the maximum of ${maxBytes} bytes`);
+      }
+      yield chunk;
+    }
+    exported += rows.length;
+    onProgress?.(exported);
+  };
 
   if (includeIds && includeIds.length > 0) {
-    let exported = 0;
     for (let i = 0; i < includeIds.length; i += batchSize) {
       const idChunk = includeIds.slice(i, i + batchSize);
       const rows = await loadByIds(idChunk);
       if (rows.length > 0) {
-        yield* yieldDataChunks(rows, columns, batchSize);
-        exported += rows.length;
+        yield* yieldRows(rows);
       }
     }
     return { count: exported, filename };
   }
 
   let page = 1;
-  let exported = 0;
   let currentCursor: string | undefined = undefined;
   for (;;) {
     const pageResult = await loadPage(page, batchSize, currentCursor);
@@ -73,8 +129,7 @@ export async function* generateCsvStreamChunks<TRow, TCol extends { label: strin
       );
     }
     if (pageResult.rows.length > 0) {
-      yield* yieldDataChunks(pageResult.rows, columns, batchSize);
-      exported += pageResult.rows.length;
+      yield* yieldRows(pageResult.rows);
     }
     if (!pageResult.hasMore) {
       return { count: exported, filename };
@@ -98,12 +153,15 @@ export function streamCsvExportFromGenerator(
   });
 }
 
-/** Thrown when a buffered CSV export would exceed the memory-safe byte cap. */
-export class CsvExportLimitError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "CsvExportLimitError";
-  }
+/** Streams any format's async generator (CSV/JSON text chunks or XLSX binary chunks). */
+export function streamExportFromGenerator(
+  generator: AsyncGenerator<string | Uint8Array, CsvExportMeta, undefined>,
+  options?: { highWaterMark?: number },
+): Readable {
+  return Readable.from(generator, {
+    highWaterMark: options?.highWaterMark ?? 16384,
+    objectMode: false,
+  });
 }
 
 /** Memory-safe cap for buffered (non-streamed) CSV exports. */

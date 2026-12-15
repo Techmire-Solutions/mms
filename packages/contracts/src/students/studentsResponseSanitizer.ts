@@ -2,8 +2,11 @@ import type { FieldDefinition, TabDefinition } from "../contacts/contactTypes.js
 import { canViewContactField, canViewContactTab } from "../contacts/contactFieldAccess.js";
 import type { Student } from "./studentTypes.js";
 import type { StudentsSettings } from "./studentsModuleSettings.js";
+import { normalizeStudentsSettings } from "./studentSettingsUtils.js";
+import { roleHasPermission } from "../auth/permissions.js";
+import type { WorkspaceRole } from "../auth/userEntityTypes.js";
 
-interface StudentsFieldConfigSnapshot {
+export interface StudentsFieldConfigSnapshot {
   fields: Record<string, FieldDefinition[]>;
   tabs: TabDefinition[];
 }
@@ -67,6 +70,48 @@ export interface StudentClearanceOptions {
   canViewMedical?: boolean;
   canViewIep?: boolean;
   canViewSensitivePii?: boolean;
+}
+
+/** Resolves PII clearance from the current role and the tenant role catalog. */
+export function resolveStudentClearanceForRole(
+  role: string | null | undefined,
+  roleCatalog?: readonly WorkspaceRole[],
+): StudentClearanceOptions {
+  const normalizedRole = (role ?? "").trim().toLowerCase();
+  const isAdminTier = ["super_admin", "admin", "principal", "registrar", "super_user"].includes(
+    normalizedRole,
+  );
+  return {
+    canViewNotes: roleHasPermission(role ?? undefined, "students.notes.read", roleCatalog),
+    canViewMedical: roleHasPermission(role ?? undefined, "students.medical.read", roleCatalog),
+    canViewIep: roleHasPermission(role ?? undefined, "students.iep.read", roleCatalog),
+    canViewSensitivePii: isAdminTier,
+  };
+}
+
+function studentsFieldConfigSnapshot(
+  settings: StudentsSettings | null,
+): StudentsFieldConfigSnapshot | null {
+  if (!settings) return null;
+  const fields =
+    settings.fields && typeof settings.fields === "object" && !Array.isArray(settings.fields)
+      ? (settings.fields as Record<string, FieldDefinition[]>)
+      : undefined;
+  if (!fields) return null;
+  return { fields, tabs: settings.formTabs ?? [] };
+}
+
+/**
+ * Builds the sanitizer's field-config snapshot. A workspace that never saved
+ * Setup → Fields uses the seeded defaults, matching the read-path sanitizer.
+ */
+export function resolveStudentsFieldConfigSnapshot(
+  settings: StudentsSettings | null,
+): StudentsFieldConfigSnapshot {
+  return (
+    studentsFieldConfigSnapshot(settings) ??
+    studentsFieldConfigSnapshot(normalizeStudentsSettings(null))!
+  );
 }
 
 /** Masks a national ID (CNIC/SSN) preserving only trailing digits: `***-**-1234`. */

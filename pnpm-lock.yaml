@@ -825,6 +825,9 @@ importers:
 
   packages/be-core:
     dependencies:
+      '@fastify/multipart':
+        specifier: ^10.1.9
+        version: 10.1.9
       '@fastify/rate-limit':
         specifier: ^11.3.0
         version: 11.3.0

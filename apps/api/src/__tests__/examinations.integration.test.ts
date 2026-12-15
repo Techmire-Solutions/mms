@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildPayloadDigest } from "@mms/be-core/jobs";
 import { buildApp } from "../app.js";
 import { registerBackgroundJobRunner } from "../services/backgroundJobWorkerService.js";
 
 const mockGetUserJob = vi.hoisted(() => vi.fn());
 const mockGetUserJobPayload = vi.hoisted(() => vi.fn());
+const mockGetUserJobDigest = vi.hoisted(() => vi.fn());
 const mockRetryJob = vi.hoisted(() => vi.fn());
 const mockEnqueueJob = vi.hoisted(() => vi.fn());
 vi.mock("../services/backgroundJobWorkerService.js", async (importOriginal) => {
@@ -11,6 +13,7 @@ vi.mock("../services/backgroundJobWorkerService.js", async (importOriginal) => {
   return {
     ...actual,
     getUserBackgroundJob: mockGetUserJob,
+    getUserBackgroundJobDigest: mockGetUserJobDigest,
     getUserBackgroundJobPayload: mockGetUserJobPayload,
     retryFailedBackgroundJob: mockRetryJob,
     enqueueBackgroundJob: mockEnqueueJob,
@@ -31,6 +34,7 @@ vi.mock("../services/backgroundJobService.js", async (importOriginal) => {
     ...actual,
     findLiveBackgroundJobForEntity: mockLiveJob,
     getUserBackgroundJob: mockGetUserJob,
+    getUserBackgroundJobDigest: mockGetUserJobDigest,
     getUserBackgroundJobPayload: mockGetUserJobPayload,
   };
 });
@@ -1183,6 +1187,7 @@ describe("examinations queued-job idempotency and recovery", () => {
     label: "Import",
     createdAt: "2026-01-01T00:00:00.000Z",
   };
+  const matchingDigest = buildPayloadDigest({ examId: "e-1", rows, sourceRowOffset: 0 });
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -1205,6 +1210,7 @@ describe("examinations queued-job idempotency and recovery", () => {
   it("retries a failed marks import with the same payload instead of returning the dead job", async () => {
     await arrangeExam();
     mockGetUserJob.mockResolvedValueOnce(idempotentJob);
+    mockGetUserJobDigest.mockResolvedValueOnce(matchingDigest);
     mockRetryJob.mockResolvedValueOnce({ ...idempotentJob, status: "pending" });
     mockLiveJob.mockResolvedValue(null);
     mockAssertMarksImportScope.mockResolvedValue(undefined);
@@ -1214,7 +1220,7 @@ describe("examinations queued-job idempotency and recovery", () => {
       method: "POST",
       url: "/api/examinations/exams/e-1/results/import",
       headers: headers(app),
-      payload: { rows },
+      payload: { rows, idempotencyKey: "retry-key-0001" },
     });
     expect(res.statusCode, res.body).toBe(202);
     expect(mockRetryJob).toHaveBeenCalledWith(
@@ -1226,13 +1232,51 @@ describe("examinations queued-job idempotency and recovery", () => {
     await app.close();
   });
 
+  it("returns an active marks import when the key and payload digest match", async () => {
+    await arrangeExam();
+    mockGetUserJob.mockResolvedValueOnce({ ...idempotentJob, status: "running" });
+    mockGetUserJobDigest.mockResolvedValueOnce(matchingDigest);
+    mockRetryJob.mockClear();
+    mockEnqueueJob.mockClear();
+
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/examinations/exams/e-1/results/import",
+      headers: headers(app),
+      payload: { rows, idempotencyKey: "same-key-0001" },
+    });
+    expect(res.statusCode, res.body).toBe(202);
+    expect(res.json()).toMatchObject({ job: { id: idempotentJob.id } });
+    expect(mockRetryJob).not.toHaveBeenCalled();
+    expect(mockEnqueueJob).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("starts a fresh marks import for a terminal content-hash job without a client key", async () => {
+    await arrangeExam();
+    mockGetUserJob.mockResolvedValueOnce({ ...idempotentJob, status: "completed" });
+    mockAssertMarksImportScope.mockResolvedValue(undefined);
+    mockLiveJob.mockResolvedValueOnce(null);
+    mockEnqueueJob.mockClear();
+    mockEnqueueJob.mockImplementationOnce(async (_tenant, _user, job) => job);
+
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/examinations/exams/e-1/results/import",
+      headers: headers(app),
+      payload: { rows },
+    });
+    expect(res.statusCode, res.body).toBe(202);
+    const enqueuedJob = mockEnqueueJob.mock.calls[0]?.[2] as { id: string };
+    expect(enqueuedJob.id).not.toBe(idempotentJob.id);
+    await app.close();
+  });
   it("rejects a reused key whose stored rows belong to a different import", async () => {
     await arrangeExam();
     mockGetUserJob.mockResolvedValueOnce({ ...idempotentJob, status: "completed" });
-    mockGetUserJobPayload.mockResolvedValueOnce({
-      examId: "e-1",
-      rows: [{ rollNumber: "9", marksObtained: 10 }],
-    });
+    mockGetUserJobDigest.mockResolvedValueOnce("different-payload-digest");
     mockAssertMarksImportScope.mockResolvedValue(undefined);
 
     const app = await buildApp();
@@ -1250,7 +1294,7 @@ describe("examinations queued-job idempotency and recovery", () => {
   it("rejects a finished key whose rows were discarded (unverifiable body)", async () => {
     await arrangeExam();
     mockGetUserJob.mockResolvedValueOnce({ ...idempotentJob, status: "completed" });
-    mockGetUserJobPayload.mockResolvedValueOnce(null);
+    mockGetUserJobDigest.mockResolvedValueOnce(null);
     mockAssertMarksImportScope.mockResolvedValue(undefined);
 
     const app = await buildApp();

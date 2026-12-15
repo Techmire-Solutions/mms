@@ -5,17 +5,18 @@ import {
   facultyCsvExportBodySchema,
   moduleFieldsPrefsAuditBodySchema as facultySetupAuditSchema,
 } from "@mms/contracts";
-import { getCsvRouteDeps } from "@mms/be-core/http/routes";
+import { registerModuleCsvExportRoutes } from "@mms/be-core/http/routes";
 import { registerModuleSetupAuditRoute } from "./registerModuleSetupAuditRoute.js";
 import { canDeleteCollection, canReadCollection } from "@mms/be-core/rbac";
 
 /** Faculty CSV export queue and Setup audit logging. */
 export const facultyExportRoutes: FastifyPluginAsync = async (fastify) => {
-  getCsvRouteDeps().registerCsvExportRoutes(fastify, {
+  registerModuleCsvExportRoutes(fastify, {
     canRead: (user: User) => canReadCollection(user, "faculty"),
     canDeleteTrash: (user: User) => canDeleteCollection(user, "faculty"),
     bodySchema: facultyCsvExportBodySchema,
     moduleId: FACULTY_MODULE_MANIFEST.moduleId,
+    formats: ["csv", "json", "xlsx"],
     defaultLabel: "Exporting faculty…",
     entityNoun: "faculty",
     exportAuditAction: "faculty.export",

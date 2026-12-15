@@ -55,6 +55,10 @@ const twoRowCsv = [
   '"Zayd ibn Ali","+923009876543","zayd@example.com","Lahore"',
 ].join("\n");
 
+vi.mock("@mms/fe-core/api/client", () => ({
+  apiJson: vi.fn().mockResolvedValue({ errors: [] }),
+}));
+
 describe("ContactsCsvImportDialog", () => {
   let container: HTMLDivElement;
   let root: Root;

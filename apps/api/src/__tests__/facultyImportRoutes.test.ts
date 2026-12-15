@@ -12,6 +12,7 @@ import Fastify, { type FastifyInstance, type FastifyPluginAsync } from "fastify"
 const mocks = vi.hoisted(() => ({
   enqueueBackgroundJob: vi.fn(),
   getUserBackgroundJob: vi.fn(),
+  getUserJobDigest: vi.fn(),
   recordModernAuditEvent: vi.fn(),
 }));
 
@@ -50,14 +51,33 @@ vi.mock("@mms/be-core/audit", async (importOriginal) => ({
 }));
 
 import { bindRequestTenant } from "@mms/be-core/http";
-import { configureCsvRouteDeps } from "@mms/be-core/http/routes";
-import { registerModuleCsvImportRoutes } from "../lib/registerModuleCsvImportRoutes.js";
+import { buildPayloadDigest, configureJobEnqueuer } from "@mms/be-core/jobs";
 import { facultyImportRoutes } from "@mms/mod-faculty/backend/routes";
 import { facultyCatalogIoRoutes } from "@mms/mod-faculty/backend/routes";
 
-configureCsvRouteDeps({
-  registerCsvExportRoutes: (() => undefined) as never,
-  registerCsvImportRoutes: registerModuleCsvImportRoutes as never,
+configureJobEnqueuer({
+  getUserJob: (userId, jobId, tenantId) =>
+    (mocks.getUserBackgroundJob as (...args: unknown[]) => unknown)(
+      userId,
+      jobId,
+      tenantId,
+    ) as never,
+  getUserJobPayload: vi.fn().mockResolvedValue(null),
+  getUserJobDigest: (userId, jobId, tenantId) =>
+    (mocks.getUserJobDigest as (...args: unknown[]) => unknown)(userId, jobId, tenantId) as never,
+  enqueueJob: (tenant, userId, job, payload, payloadDigest) =>
+    (mocks.enqueueBackgroundJob as (...args: unknown[]) => unknown)(
+      tenant,
+      userId,
+      job,
+      payload,
+      payloadDigest,
+    ) as never,
+  enqueueCsvExport: vi.fn(),
+  retryFailedJob: vi.fn(),
+  hasRunner: () => true,
+  isQueueUnavailable: () => false,
+  isJobLimitError: () => false,
 });
 
 const ADMIN = { id: 7, role: "admin", email: "admin@test.com", workspaceSubdomain: "demo" };
@@ -93,6 +113,7 @@ describe("faculty member import queue", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getUserBackgroundJob.mockResolvedValue(null);
+    mocks.getUserJobDigest.mockResolvedValue(null);
     mocks.recordModernAuditEvent.mockResolvedValue(undefined);
   });
 
@@ -122,6 +143,9 @@ describe("faculty member import queue", () => {
 
   it("does not append a second audit row when the idempotency key replays an existing job", async () => {
     mocks.getUserBackgroundJob.mockResolvedValue(queuedJob("job-existing", "faculty"));
+    mocks.getUserJobDigest.mockResolvedValue(
+      buildPayloadDigest({ rows: [{ employeeId: "EMP-1" }], sourceRowOffset: 0 }),
+    );
     const fastify = buildApp(facultyImportRoutes, "/api/faculty");
 
     const res = await post(fastify, "/api/faculty/import", {
@@ -152,6 +176,7 @@ describe("faculty catalog import queue", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getUserBackgroundJob.mockResolvedValue(null);
+    mocks.getUserJobDigest.mockResolvedValue(null);
     mocks.recordModernAuditEvent.mockResolvedValue(undefined);
     mocks.enqueueBackgroundJob.mockImplementation((_tenant: string, _user: string, job) =>
       Promise.resolve(job),

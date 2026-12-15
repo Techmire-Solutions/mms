@@ -8,6 +8,19 @@ export interface FacultyFieldConfigSnapshot {
   tabs: TabDefinition[];
 }
 
+/** Builds the sanitizer's field-config snapshot, or null when Setup has not published fields. */
+export function resolveFacultyFieldConfigSnapshot(
+  settings: FacultySettings | null,
+): FacultyFieldConfigSnapshot | null {
+  if (!settings) return null;
+  const fields =
+    settings.fields && typeof settings.fields === "object" && !Array.isArray(settings.fields)
+      ? (settings.fields as Record<string, FieldDefinition[]>)
+      : undefined;
+  if (!fields) return null;
+  return { fields, tabs: settings.formTabs ?? [] };
+}
+
 /**
  * Core faculty identity that stays visible regardless of the Setup field
  * registry (Work list + drawer must not break for restricted viewers).

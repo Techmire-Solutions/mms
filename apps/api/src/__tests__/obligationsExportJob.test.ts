@@ -68,6 +68,21 @@ describe("obligations export job", () => {
     expect(result.filename).toContain("obligations-export.csv");
   });
 
+  it("ignores client-supplied column labels", async () => {
+    mockRepo.listObligationTypesByWorkspace.mockResolvedValue([{ id: "ot-1", name: "Khums" }]);
+    mockRepo.listMujtahidRepsByWorkspace.mockResolvedValue([{ id: "rep-1", name: "Rep Sadat" }]);
+    mockRepo.listObligationCollectionsByWorkspace.mockResolvedValue([receipt()]);
+
+    const result = await buildObligationsCsvExport(
+      {},
+      { viewerRole: "accountant", columns: [{ id: "receipt_no", label: "Injected Header" }] },
+      "demo",
+    );
+
+    expect(result.csv).toContain("Receipt No");
+    expect(result.csv).not.toContain("Injected Header");
+  });
+
   it("exports the archive only when the request asks for it *and* the role may", async () => {
     mockRepo.listObligationTypesByWorkspace.mockResolvedValue([]);
     mockRepo.listMujtahidRepsByWorkspace.mockResolvedValue([]);

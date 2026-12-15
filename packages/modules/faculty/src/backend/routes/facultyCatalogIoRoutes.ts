@@ -6,8 +6,13 @@ import {
   facultyDepartmentImportBodySchema,
   facultyDesignationImportBodySchema,
   type User,
+  facultyDepartmentTransferSchema,
+  facultyDesignationTransferSchema,
 } from "@mms/contracts";
-import { getCsvRouteDeps } from "@mms/be-core/http/routes";
+import {
+  registerModuleCsvExportRoutes,
+  registerModuleCsvImportRoutes,
+} from "@mms/be-core/http/routes";
 import { canDeleteCollection, canReadCollection, canWriteCollection } from "@mms/be-core/rbac";
 import { userHasPermission } from "@mms/be-core/rbac";
 
@@ -25,7 +30,7 @@ function canSetupWrite(user: User): boolean {
 export const facultyCatalogIoRoutes: FastifyPluginAsync = async (fastify) => {
   await fastify.register(
     async (dept) => {
-      getCsvRouteDeps().registerCsvExportRoutes(dept, {
+      registerModuleCsvExportRoutes(dept, {
         canRead: (user: User) => canReadCollection(user, "faculty"),
         canDeleteTrash: (user: User) => canDeleteCollection(user, "faculty"),
         bodySchema: facultyDepartmentsCsvExportBodySchema,
@@ -36,9 +41,10 @@ export const facultyCatalogIoRoutes: FastifyPluginAsync = async (fastify) => {
         queueAuditAction: "faculty.departments.export.queue",
       });
 
-      getCsvRouteDeps().registerCsvImportRoutes(dept, {
+      registerModuleCsvImportRoutes(dept, {
         canWrite: canSetupWrite,
         bodySchema: facultyDepartmentImportBodySchema,
+        preflight: { rowSchema: facultyDepartmentTransferSchema.importRowSchema },
         moduleId: "faculty-departments",
         defaultLabel: "Importing departments…",
         entityNoun: "department",
@@ -50,7 +56,7 @@ export const facultyCatalogIoRoutes: FastifyPluginAsync = async (fastify) => {
 
   await fastify.register(
     async (desig) => {
-      getCsvRouteDeps().registerCsvExportRoutes(desig, {
+      registerModuleCsvExportRoutes(desig, {
         canRead: (user: User) => canReadCollection(user, "faculty"),
         canDeleteTrash: (user: User) => canDeleteCollection(user, "faculty"),
         bodySchema: facultyDesignationsCsvExportBodySchema,
@@ -61,9 +67,10 @@ export const facultyCatalogIoRoutes: FastifyPluginAsync = async (fastify) => {
         queueAuditAction: "faculty.designations.export.queue",
       });
 
-      getCsvRouteDeps().registerCsvImportRoutes(desig, {
+      registerModuleCsvImportRoutes(desig, {
         canWrite: canSetupWrite,
         bodySchema: facultyDesignationImportBodySchema,
+        preflight: { rowSchema: facultyDesignationTransferSchema.importRowSchema },
         moduleId: "faculty-designations",
         defaultLabel: "Importing designations…",
         entityNoun: "designation",

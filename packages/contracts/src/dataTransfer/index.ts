@@ -21,6 +21,12 @@ export type {
 export type { ImportRowError, ImportResult, ImportSpec } from "./core/importTypes.js";
 export { CSV_IMPORT_MAX_BATCH_DEFAULT } from "./core/importTypes.js";
 export {
+  DEFAULT_IMPORT_DUPLICATE_POLICY,
+  IMPORT_DUPLICATE_POLICIES,
+  importDuplicatePolicySchema,
+  type ImportDuplicatePolicy,
+} from "./core/importDuplicatePolicy.js";
+export {
   DataTransferError,
   ExportLimitError,
   ImportValidationError,
@@ -32,7 +38,21 @@ export {
   filterNonMetadataKeys,
   filterNonMetadataColumns,
 } from "./core/systemMetadata.js";
-export type { TransferFieldDefinition, ModuleTransferConfig } from "./core/transferFieldDef.js";
+export type {
+  TransferFieldDefinition,
+  ModuleTransferConfig,
+  TransferFieldMode,
+  TransferRowRefinementIssue,
+  TransferRowRefiner,
+} from "./core/transferFieldDef.js";
+export { TRANSFER_LABEL_KEYS, type TransferLabelKey } from "./core/transferLabelKeys.js";
+export {
+  getTransferLabelKey,
+  translateTransferLabel,
+  localizeTransferColumns,
+  localizeImportMappings,
+  localizeTemplateColumns,
+} from "./core/transferLabels.js";
 export {
   createModuleTransferSchema,
   type ModuleTransferSchema,
@@ -55,6 +75,7 @@ export {
   type FieldVisibilityContext,
 } from "./export/filterExportColumns.js";
 export { buildExportGrid, yieldExportGridChunks } from "./export/buildExportGrid.js";
+export { resolveTransferColumns } from "./export/resolveTransferColumns.js";
 export {
   registerSerializer,
   getSerializer,
@@ -74,6 +95,11 @@ export {
   type ImportPipelineContext,
   type ImportBatchFn,
 } from "./import/importPipelineRunner.js";
+export {
+  applyImportDuplicatePolicy,
+  type ImportDuplicateIssue,
+  type ResolvedImportRows,
+} from "./import/applyImportDuplicatePolicy.js";
 export {
   mapCsvGridToObjects,
   type CsvImportFieldMapping,

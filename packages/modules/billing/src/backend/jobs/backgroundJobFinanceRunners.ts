@@ -23,6 +23,7 @@ export function registerFinanceExportJobRunner(): void {
         {
           columns: options.columns,
           filename: options.filename,
+          language: options.language,
           viewerRole: options.viewerRole,
           allowDeleted: options.allowDeleted,
         },
@@ -55,6 +56,7 @@ export function registerFinanceImportJobRunner(): void {
       }
 
       let imported = 0;
+      const rowOffset = ctx.sourceRowOffset ?? 0;
       const errors: Array<{ row: number; reason: string }> = [];
       for (let index = 0; index < rows.length; index += 1) {
         throwIfBackgroundJobAborted(ctx.signal);
@@ -62,7 +64,7 @@ export function registerFinanceImportJobRunner(): void {
         const recipient = row.recipient?.trim() ?? "";
         const student = studentsByName.get(recipient.toLowerCase());
         if (!student) {
-          errors.push({ row: index + 1, reason: `Student "${recipient}" not found` });
+          errors.push({ row: rowOffset + index + 1, reason: `Student "${recipient}" not found` });
         } else {
           try {
             const amount = Number(row.amount ?? 0);
@@ -83,7 +85,7 @@ export function registerFinanceImportJobRunner(): void {
             imported += 1;
           } catch (error) {
             errors.push({
-              row: index + 1,
+              row: rowOffset + index + 1,
               reason: error instanceof Error ? error.message.slice(0, 300) : "Invalid row",
             });
           }

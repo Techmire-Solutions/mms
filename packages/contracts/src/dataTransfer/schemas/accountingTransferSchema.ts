@@ -3,11 +3,14 @@
  * @description Standardized, DRY and symmetric SSOT data transfer schema for Accounting.
  */
 
+import { z } from "zod";
 import {
   createModuleTransferSchema,
   registerModuleTransferSchema,
   type ModuleTransferSchema,
 } from "../index.js";
+
+const accountingText = (max: number) => z.string().trim().max(max);
 
 export interface AccountingTransferEntity {
   code: string;
@@ -25,6 +28,7 @@ export const accountingTransferSchema: ModuleTransferSchema<AccountingTransferEn
     moduleId: "accounting",
     entityNounPlural: "accounts",
     defaultFilename: "chart-of-accounts.csv",
+    duplicateKey: (row) => row.code?.trim().toLowerCase() || null,
     fields: [
       {
         key: "code",
@@ -33,6 +37,7 @@ export const accountingTransferSchema: ModuleTransferSchema<AccountingTransferEn
         required: true,
         sample: "1010",
         extract: (a) => a.code || "",
+        validate: accountingText(50),
       },
       {
         key: "name",
@@ -41,6 +46,7 @@ export const accountingTransferSchema: ModuleTransferSchema<AccountingTransferEn
         required: true,
         sample: "Main Operating Cash",
         extract: (a) => a.name || "",
+        validate: accountingText(200),
       },
       {
         key: "type",
@@ -49,6 +55,7 @@ export const accountingTransferSchema: ModuleTransferSchema<AccountingTransferEn
         required: true,
         sample: "asset",
         extract: (a) => a.type || "asset",
+        validate: accountingText(100),
       },
       {
         key: "category",
@@ -56,6 +63,7 @@ export const accountingTransferSchema: ModuleTransferSchema<AccountingTransferEn
         aliases: ["sub_type", "Subcategory"],
         sample: "Current Assets",
         extract: (a) => a.category || "",
+        validate: accountingText(100),
       },
       {
         key: "currency",
@@ -63,6 +71,7 @@ export const accountingTransferSchema: ModuleTransferSchema<AccountingTransferEn
         aliases: ["curr"],
         sample: "PKR",
         extract: (a) => a.currency || "PKR",
+        validate: accountingText(10),
       },
       {
         key: "balance",
@@ -70,6 +79,7 @@ export const accountingTransferSchema: ModuleTransferSchema<AccountingTransferEn
         aliases: ["current_balance", "Balance"],
         sample: "250000.00",
         extract: (a) => (a.balance != null ? String(a.balance) : "0.00"),
+        validate: z.union([z.string(), z.number()]),
       },
       {
         key: "status",
@@ -77,6 +87,7 @@ export const accountingTransferSchema: ModuleTransferSchema<AccountingTransferEn
         aliases: ["Account Status"],
         sample: "active",
         extract: (a) => a.status || "active",
+        validate: accountingText(50),
       },
       {
         key: "description",
@@ -84,6 +95,7 @@ export const accountingTransferSchema: ModuleTransferSchema<AccountingTransferEn
         aliases: ["notes", "Remarks"],
         sample: "Primary treasury cash account",
         extract: (a) => a.description || "",
+        validate: accountingText(2000),
       },
     ],
   });

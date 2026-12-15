@@ -2,7 +2,7 @@
  * @file createModuleExportServiceTypes.ts
  * @description Types for the generic module export service factory.
  */
-import type { ExportFormat, ExportColumn } from "@mms/contracts";
+import type { ExportFormat, ExportColumn, WorkspaceRole } from "@mms/contracts";
 import { isSystemMetadataKey } from "@mms/contracts";
 
 export type ModuleCsvExportColumn = { id?: string; label: string };
@@ -22,10 +22,19 @@ export type ModuleExportQueryInput<TQuery> = Omit<TQuery, "includeDeleted"> & {
 export type ModuleExportOptions<TCol extends ModuleCsvExportColumn = ModuleCsvExportColumn> = {
   columns?: TCol[];
   filename?: string;
+  /** UI language for localized headers; defaults to English. */
+  language?: string;
   viewerRole: string;
+  /** Tenant role catalog for custom-role permission/clearance resolution. */
+  roleCatalog?: readonly WorkspaceRole[];
   chunkSize?: number;
   allowDeleted?: boolean;
-  /** Output format — defaults to `'csv'`. Non-CSV formats are buffered. */
+  /** Running exported-row count for streamed formats (total is unknown until completion). */
+  onProgress?: (current: number) => void;
+  /**
+   * Output format — defaults to `'csv'`. Direct `buildExport` calls buffer non-CSV formats;
+   * the shared job runner streams JSON/XLSX for modules that declare them.
+   */
   format?: ExportFormat;
 };
 
@@ -72,6 +81,11 @@ export type CreateModuleExportServiceOptions<
     chunkSize: number,
     context: TContext,
   ) => Generator<string, void, undefined>;
+  /**
+   * Optional execution-time row sanitizer (PII/field visibility). Runs before CSV chunk
+   * generation and before the buffered JSON/XLSX grid is built.
+   */
+  sanitizeRows?: (rows: TRow[], context: TContext) => TRow[];
   /** Optional cell extractor used for non-CSV formats (JSON / XLSX). */
   extractCell?: (row: TRow, columnId: string) => string | number | boolean | null | undefined;
 };

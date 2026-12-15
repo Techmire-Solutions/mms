@@ -17,6 +17,7 @@ export interface QuestionBankImportContext {
   jobId: string;
   viewerRole: string;
   signal?: AbortSignal;
+  sourceRowOffset?: number;
   updateProgress: (current: number, total: number) => Promise<void>;
 }
 
@@ -54,12 +55,13 @@ export async function runQuestionBankImportJob(
   ctx: QuestionBankImportContext,
 ): Promise<QuestionBankImportResult> {
   const total = rows.length;
+  const rowOffset = ctx.sourceRowOffset ?? 0;
   const errors: QuestionBankImportResult["errors"] = [];
   const candidates: Array<{ index: number; value: QuestionImportCandidate }> = [];
   rows.forEach((row, index) => {
     const mapped = transferRowToQuestionInput(row);
     if (!mapped.ok) {
-      errors.push({ row: index + 1, reason: mapped.reason });
+      errors.push({ row: rowOffset + index + 1, reason: mapped.reason });
       return;
     }
     candidates.push({ index, value: mapped.value });

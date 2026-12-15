@@ -1,6 +1,5 @@
 import { vi } from "vitest";
 import { configureFacultyPorts } from "../deps.js";
-import { configureCsvRouteDeps } from "@mms/be-core/http/routes";
 
 // Deterministic defaults so unit tests that do not care about the app-bound
 // surfaces never hit an unconfigured-port error. Tests that assert behaviour
@@ -20,9 +19,4 @@ configureFacultyPorts({
   upsertUserModulePreferences: vi.fn(async () => undefined),
   invalidateTenantRbac: vi.fn(async () => undefined),
   registerModuleCsvExportJobRunner: vi.fn(),
-});
-
-configureCsvRouteDeps({
-  registerCsvExportRoutes: vi.fn(),
-  registerCsvImportRoutes: vi.fn(),
 });

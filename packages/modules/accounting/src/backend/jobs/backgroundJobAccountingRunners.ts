@@ -130,6 +130,7 @@ export async function importAccountingAccounts(
     tenant: string;
     userId: string;
     signal?: AbortSignal;
+    sourceRowOffset?: number;
     updateProgress: (current: number, total: number) => Promise<void>;
   },
 ): Promise<{ imported: number; failed: number; total: number; errors: RowError[] }> {
@@ -142,17 +143,18 @@ export async function importAccountingAccounts(
   const seenInFile = new Set<string>();
   const errors: RowError[] = [];
   const accounts: Account[] = [];
+  const rowOffset = ctx.sourceRowOffset ?? 0;
 
   rows.forEach((raw, index) => {
     const parsed = accountingImportRowSchema.safeParse(raw);
     if (!parsed.success) {
       errors.push({
-        row: index + 1,
+        row: rowOffset + index + 1,
         reason: parsed.error.issues[0]?.message ?? "invalid row",
       });
       return;
     }
-    const mapped = toAccount(parsed.data, index + 1, byCode, seenInFile);
+    const mapped = toAccount(parsed.data, rowOffset + index + 1, byCode, seenInFile);
     if ("error" in mapped) {
       errors.push(mapped.error);
       return;
@@ -187,7 +189,11 @@ function chartExportOptions(options: AccountingCsvExportJobOptions) {
   return {
     columns: options.columns as { id: string; label: string }[] | undefined,
     filename: options.filename,
+    language: options.language,
+    format: options.format,
+    onProgress: options.onProgress,
     viewerRole: options.viewerRole,
+    roleCatalog: options.roleCatalog,
     allowDeleted: options.allowDeleted,
   };
 }
@@ -214,6 +220,7 @@ export function registerAccountingBackgroundJobRunners(): void {
   deps.registerCsvExportJobRunner({
     moduleId,
     entityNounPlural: "accounts",
+    formats: ["csv", "json", "xlsx"],
     buildExport: (query, options) =>
       accountingChartExportService.buildExport(
         query as { page?: number },

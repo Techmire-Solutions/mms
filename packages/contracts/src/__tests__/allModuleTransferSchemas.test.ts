@@ -8,7 +8,7 @@ import {
 describe("All Module Transfer Schemas (Monorepo Symmetry & Whitelist)", () => {
   it("provides an implemented, registered schema for every cataloged module", () => {
     const coverage = getAllModuleTransferCoverage();
-    expect(coverage).toHaveLength(17);
+    expect(coverage).toHaveLength(19);
     for (const record of coverage) {
       expect(record.status).toBe("implemented");
       const schema = getModuleTransferSchema(record.moduleId);
@@ -48,10 +48,20 @@ describe("All Module Transfer Schemas (Monorepo Symmetry & Whitelist)", () => {
       expect(schema).toBeDefined();
       if (!schema) continue;
 
-      const exportLabels = schema.exportColumns.map((c) => c.label);
       const importHeaders = schema.importMappings.map((m) => m.header);
-      expect(exportLabels).toEqual(importHeaders);
-      expect(exportLabels.length).toBeGreaterThan(0);
+      const importable = new Set(schema.importMappings.map((m) => m.key));
+      const exportable = new Set(schema.exportColumns.map((c) => c.id));
+      // Export-only and import-only fields are intentionally one-directional; every
+      // bidirectional field must keep the exact same header.
+      const exportLabels = schema.exportColumns
+        .filter((column) => importable.has(column.id))
+        .map((column) => column.label);
+      const bidirectionalImportHeaders = schema.importMappings
+        .filter((mapping) => exportable.has(mapping.key))
+        .map((mapping) => mapping.header);
+      expect(exportLabels).toEqual(bidirectionalImportHeaders);
+      expect(schema.exportColumns.length).toBeGreaterThan(0);
+      expect(importHeaders.length).toBeGreaterThan(0);
     }
   });
 
@@ -67,6 +77,69 @@ describe("All Module Transfer Schemas (Monorepo Symmetry & Whitelist)", () => {
       const firstLine = template.split("\n")[0];
       expect(firstLine).toContain(schema.exportColumns[0].label);
     }
+  });
+
+  it("derives the import row validator from each module's field catalog", async () => {
+    const coverage = getAllModuleTransferCoverage();
+    for (const record of coverage) {
+      const schema = getModuleTransferSchema(record.moduleId);
+      expect(schema).toBeDefined();
+      if (!schema) continue;
+      expect(typeof schema.importRowSchema.safeParse).toBe("function");
+    }
+
+    const { studentsTransferSchema } = await import("../dataTransfer/index.js");
+    expect(
+      studentsTransferSchema.importRowSchema.safeParse({ name: "x".repeat(201) }).success,
+    ).toBe(false);
+    expect(
+      studentsTransferSchema.importRowSchema.safeParse({
+        name: "Ali ibn Husayn",
+        discountPct: 10,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("keeps strict required validation for the marks transfer schema", async () => {
+    const { examinationsMarksTransferSchema } = await import("../dataTransfer/index.js");
+    expect(examinationsMarksTransferSchema.importRowSchema.safeParse({}).success).toBe(false);
+    expect(
+      examinationsMarksTransferSchema.importRowSchema.safeParse({
+        rollNumber: "EX-1092",
+        marksObtained: 85,
+      }).success,
+    ).toBe(true);
+    expect(
+      examinationsMarksTransferSchema.importRowSchema.safeParse({
+        rollNumber: "EX-1092",
+        marksObtained: 85,
+        extra: true,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("uses the enrollment manifest to enforce its id-or-name refinement", async () => {
+    const { enrollmentsImportBodySchema } = await import("../schemas/moduleImport.dto.js");
+    expect(
+      enrollmentsImportBodySchema.safeParse({
+        rows: [{ studentId: "STU-1", sessionId: "SES-1", classId: "CLS-1" }],
+      }).success,
+    ).toBe(true);
+    expect(
+      enrollmentsImportBodySchema.safeParse({
+        rows: [{ studentId: "STU-1", sessionId: "SES-1" }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("uses the manifest-derived row schema for the students import body", async () => {
+    const { studentsImportBodySchema } = await import("../schemas/moduleImport.dto.js");
+    expect(
+      studentsImportBodySchema.safeParse({ rows: [{ name: "Ali", discountPct: 20 }] }).success,
+    ).toBe(true);
+    expect(studentsImportBodySchema.safeParse({ rows: [{ name: "x".repeat(201) }] }).success).toBe(
+      false,
+    );
   });
 
   it("performs clean export-to-import roundtrip on studentTransferSchema", async () => {
@@ -160,9 +233,9 @@ describe("All Module Transfer Schemas (Monorepo Symmetry & Whitelist)", () => {
     });
   });
 
-  it("guarantees bidirectional export-to-import roundtrip across all 17 module schemas", () => {
+  it("guarantees bidirectional export-to-import roundtrip across all module schemas", () => {
     const coverage = getAllModuleTransferCoverage();
-    expect(coverage).toHaveLength(17);
+    expect(coverage).toHaveLength(19);
     for (const record of coverage) {
       const schema = getModuleTransferSchema(record.moduleId);
       expect(schema).toBeDefined();

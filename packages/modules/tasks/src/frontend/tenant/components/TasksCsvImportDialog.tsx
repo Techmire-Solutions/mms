@@ -20,6 +20,7 @@ export function TasksCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath="/api/tasks/import"
+      preflightPath="/api/tasks/import/preflight"
       schema={tasksTransferSchema}
       navKey="nav.tasks"
     />

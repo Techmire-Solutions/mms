@@ -3,6 +3,7 @@ import {
   TASKS_MODULE_MANIFEST,
   tasksCsvExportBodySchema,
   tasksImportBodySchema,
+  tasksImportRowSchema,
 } from "@mms/contracts";
 import { registerModuleCsvExportRoutes } from "../lib/registerModuleCsvExportRoutes.js";
 import { registerModuleCsvImportRoutes } from "../lib/registerModuleCsvImportRoutes.js";
@@ -29,6 +30,7 @@ export const tasksExportRoutes: FastifyPluginAsync = async (fastify) => {
   registerModuleCsvImportRoutes(fastify, {
     canWrite: (user) => canWriteCollection(user, COLLECTION),
     bodySchema: tasksImportBodySchema,
+    preflight: { rowSchema: tasksImportRowSchema },
     moduleId: TASKS_MODULE_MANIFEST.moduleId,
     defaultLabel: "Importing tasks…",
     entityNoun: "task",

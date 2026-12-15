@@ -39,6 +39,7 @@ export interface HasanatImportRunContext {
   userId: string;
   jobId: string;
   signal?: AbortSignal;
+  sourceRowOffset?: number;
   updateProgress: (current: number, total: number) => Promise<void>;
 }
 
@@ -82,6 +83,7 @@ export async function importHasanatRows(
     batches,
     studentsByName,
     fallbackDate,
+    ctx.sourceRowOffset ?? 0,
   );
 
   if (resolved.length === 0) {

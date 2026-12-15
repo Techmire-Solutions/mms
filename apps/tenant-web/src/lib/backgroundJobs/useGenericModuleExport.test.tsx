@@ -5,6 +5,7 @@ import { useGenericModuleExport } from "./useGenericModuleExport";
 import * as exportModule from "@mms/fe-core/lib/startServerModuleCsvExport";
 import * as jobApi from "@mms/fe-core/backgroundJobs/api";
 import { notify } from "@mms/fe-core/notify";
+import { BackgroundJobCancelledError } from "@mms/fe-core/backgroundJobs";
 
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({ t: (k: string) => k }),
@@ -18,6 +19,7 @@ vi.mock("@mms/fe-core/notify", () => ({
   notify: {
     success: vi.fn(),
     error: vi.fn(),
+    info: vi.fn(),
   },
 }));
 
@@ -88,6 +90,22 @@ describe("useGenericModuleExport", () => {
     });
     expect(jobApi.downloadBackgroundJobArtifact).toHaveBeenCalledWith("job-1", "demo_test.csv");
     expect(notify.success).toHaveBeenCalled();
+  });
+
+  it("treats cancellation as a neutral outcome", async () => {
+    vi.mocked(exportModule.startServerModuleCsvExport).mockRejectedValueOnce(
+      new BackgroundJobCancelledError(),
+    );
+
+    renderTestHook();
+
+    await act(async () => {
+      await hookResult.handleExport();
+    });
+
+    expect(notify.info).toHaveBeenCalledWith("backgroundJobs.cancelled");
+    expect(notify.error).not.toHaveBeenCalled();
+    expect(notify.success).not.toHaveBeenCalled();
   });
 
   it("handles failure gracefully and notifies error", async () => {

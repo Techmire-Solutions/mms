@@ -4,6 +4,7 @@ import {
   moduleFieldsPrefsAuditBodySchema as studentSetupAuditSchema,
   studentsCsvExportBodySchema,
   studentsImportBodySchema,
+  studentImportRowSchema,
 } from "@mms/contracts";
 import { registerModuleCsvExportRoutes } from "../lib/registerModuleCsvExportRoutes.js";
 import { registerModuleCsvImportRoutes } from "../lib/registerModuleCsvImportRoutes.js";
@@ -22,6 +23,7 @@ export const studentExportRoutes: FastifyPluginAsync = async (fastify) => {
     canDeleteTrash: (user) => canDeleteCollection(user, "students"),
     bodySchema: studentsCsvExportBodySchema,
     moduleId: STUDENTS_MODULE_MANIFEST.moduleId,
+    formats: ["csv", "json", "xlsx"],
     defaultLabel: "Exporting students…",
     entityNoun: "student",
     exportAuditAction: "student.export",
@@ -57,6 +59,7 @@ export const studentExportRoutes: FastifyPluginAsync = async (fastify) => {
   registerModuleCsvImportRoutes(fastify, {
     canWrite: (user) => canWriteCollection(user, "students"),
     bodySchema: studentsImportBodySchema,
+    preflight: { rowSchema: studentImportRowSchema },
     moduleId: STUDENTS_MODULE_MANIFEST.moduleId,
     defaultLabel: "Importing students…",
     entityNoun: "student",

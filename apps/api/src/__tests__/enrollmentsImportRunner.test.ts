@@ -4,7 +4,10 @@ vi.mock("../services/backgroundJobService.js", () => ({
   createDatabaseBackgroundJob: vi.fn(),
   rowToJobRecord: vi.fn(),
 }));
-vi.mock("../services/backgroundJobPatch.js", () => ({ patchJob: vi.fn().mockResolvedValue({}) }));
+vi.mock("../services/backgroundJobPatch.js", () => ({
+  patchJob: vi.fn().mockResolvedValue({}),
+  finalizeBackgroundJobIfNotCancelled: vi.fn().mockResolvedValue({}),
+}));
 vi.mock("../lib/backgroundJobModuleAccess.js", () => ({
   resolveBackgroundJobAccessContext: vi.fn().mockResolvedValue({
     denial: null,

@@ -12,6 +12,7 @@ export function registerUsersImportJobRunner(): void {
     moduleId: "users",
     entityNounPlural: "users",
     importBatch: async (rows, ctx) => {
+      const rowOffset = ctx.sourceRowOffset ?? 0;
       const actorRole = (await resolveCurrentTenantRole(ctx.tenant, ctx.userId))?.trim();
       if (!actorRole) {
         return {
@@ -19,7 +20,7 @@ export function registerUsersImportJobRunner(): void {
           failed: rows.length,
           total: rows.length,
           errors: rows.map((_, i) => ({
-            row: i + 1,
+            row: rowOffset + i + 1,
             reason: "Actor role is unavailable for bulk user import",
           })),
         };
@@ -56,7 +57,7 @@ export function registerUsersImportJobRunner(): void {
           imported += 1;
         } catch (error) {
           errors.push({
-            row: index + 1,
+            row: rowOffset + index + 1,
             reason: error instanceof Error ? error.message.slice(0, 300) : "Invalid row",
           });
         }

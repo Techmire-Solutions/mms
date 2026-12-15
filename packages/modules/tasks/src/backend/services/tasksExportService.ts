@@ -8,10 +8,15 @@
 import {
   buildCsvContent,
   buildTenantExportFilename,
+  ensureAppLanguagePack,
+  localizeTransferColumns,
+  resolveTransferColumns,
+  tasksTransferSchema,
   type TaskListQuery,
   type TaskRecord,
   type TaskPriority,
   type TaskStatus,
+  type TaskTransferEntity,
 } from "@mms/contracts";
 import { getRequestTenant } from "@mms/be-core/http";
 import { listTasks } from "../use-cases/tasksUseCases.js";
@@ -21,6 +26,7 @@ import { formatIsoDateInTimezone } from "@mms/be-core/datetime/workspaceDayBound
 export interface TasksExportOptions {
   columns?: unknown;
   filename?: string;
+  language?: string;
   allowDeleted?: boolean;
 }
 
@@ -32,15 +38,25 @@ export interface TasksCsvExportResult {
 
 const PAGE_SIZE = 250;
 
-const TASK_EXPORT_COLUMNS = [
-  "Task Title",
-  "Assigned User",
-  "Priority",
-  "Status",
-  "Due Date",
-  "Description",
-  "Notes / Comments",
-] as const;
+function requestedColumnIds(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const ids = value.flatMap((entry) => {
+    if (typeof entry === "string") return [entry];
+    if (entry && typeof entry === "object" && "id" in entry) {
+      const id = (entry as { id?: unknown }).id;
+      return typeof id === "string" ? [id] : [];
+    }
+    return [];
+  });
+  return ids.length > 0 ? ids : undefined;
+}
+
+function resolveTasksExportColumns(options: TasksExportOptions) {
+  return localizeTransferColumns(
+    resolveTransferColumns(tasksTransferSchema.exportColumns, requestedColumnIds(options.columns)),
+    options.language ?? "en",
+  );
+}
 
 function requireTenant(): string {
   const tenant = getRequestTenant()?.trim().toLowerCase();
@@ -104,20 +120,20 @@ async function loadExportPage(
   return { rows: result.tasks, hasMore: offset + result.tasks.length < result.total };
 }
 
-function taskToRow(task: TaskRecord, timezone: string): string[] {
+function taskToTransferEntity(task: TaskRecord, timezone: string): TaskTransferEntity {
   const assignees = (task.assignees ?? [])
     .map((assignee) => assignee.facultyName ?? assignee.userEmail ?? assignee.userId)
     .filter(Boolean)
     .join("; ");
-  return [
-    task.title,
-    assignees,
-    task.priority,
-    task.status,
-    task.dueAt ? formatIsoDateInTimezone(String(task.dueAt), timezone) : "",
-    task.description ?? "",
-    "",
-  ];
+  return {
+    title: task.title,
+    assignee: assignees,
+    priority: task.priority,
+    status: task.status,
+    dueDate: task.dueAt ? formatIsoDateInTimezone(String(task.dueAt), timezone) : "",
+    description: task.description ?? "",
+    notes: "",
+  };
 }
 
 /** Buffered CSV export (worker fallback when streaming is unavailable). */
@@ -129,17 +145,23 @@ export async function buildTasksCsvExport(
   const filename = resolveFilename(tenant, options.filename);
   const listQuery = toListQuery(query, options.allowDeleted === true);
   const timezone = await getWorkspaceTimezone(tenant);
-  const rows: string[][] = [TASK_EXPORT_COLUMNS.slice()];
+  await ensureAppLanguagePack(options.language ?? "en");
+  const columns = resolveTasksExportColumns(options);
 
+  const transferRows: TaskTransferEntity[] = [];
   let count = 0;
   for (let page = 1; ; page += 1) {
     const result = await loadExportPage(tenant, listQuery, page);
-    rows.push(...result.rows.map((task) => taskToRow(task, timezone)));
+    transferRows.push(...result.rows.map((task) => taskToTransferEntity(task, timezone)));
     count += result.rows.length;
     if (!result.hasMore) break;
   }
 
-  return { csv: buildCsvContent(rows), filename, count };
+  return {
+    csv: buildCsvContent(tasksTransferSchema.buildGrid(transferRows, columns)),
+    filename,
+    count,
+  };
 }
 
 /** Streaming CSV export used by the queued job (constant memory per chunk). */
@@ -151,13 +173,17 @@ export async function* generateTasksCsvStreamChunks(
   const filename = resolveFilename(tenant, options.filename);
   const listQuery = toListQuery(query, options.allowDeleted === true);
   const timezone = await getWorkspaceTimezone(tenant);
+  await ensureAppLanguagePack(options.language ?? "en");
+  const columns = resolveTasksExportColumns(options);
 
-  yield buildCsvContent([TASK_EXPORT_COLUMNS.slice()]);
+  yield buildCsvContent([columns.map((column) => column.label)]);
   let count = 0;
   for (let page = 1; ; page += 1) {
     const result = await loadExportPage(tenant, listQuery, page);
     if (result.rows.length > 0) {
-      yield "\n" + buildCsvContent(result.rows.map((task) => taskToRow(task, timezone)));
+      const mapped = result.rows.map((task) => taskToTransferEntity(task, timezone));
+      const dataRows = tasksTransferSchema.buildGrid(mapped, columns).slice(1);
+      yield "\n" + buildCsvContent(dataRows);
       count += result.rows.length;
     }
     if (!result.hasMore) break;

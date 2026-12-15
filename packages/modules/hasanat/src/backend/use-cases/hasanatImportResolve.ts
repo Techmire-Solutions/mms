@@ -35,6 +35,7 @@ export function resolveImportRows(
   batches: readonly { id: string; denominationId: string; remaining: number }[],
   studentsByName: ReadonlyMap<string, Array<{ studentId: string; studentName: string }>>,
   fallbackDate: string,
+  rowOffset = 0,
 ): {
   resolved: Array<{ rowNumber: number; item: ImportResolution }>;
   errors: Array<{ row: number; reason: string }>;
@@ -58,7 +59,7 @@ export function resolveImportRows(
   const errors: Array<{ row: number; reason: string }> = [];
 
   rows.forEach((row, index) => {
-    const rowNumber = index + 1;
+    const rowNumber = rowOffset + index + 1;
     const category = row.category?.trim().toLowerCase() ?? "";
     const person = row.targetPerson?.trim().toLowerCase() ?? "";
 

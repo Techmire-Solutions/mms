@@ -1,5 +1,8 @@
 import type { BackgroundJobRecord } from "@mms/contracts";
-import { patchBackgroundJobRow } from "../db/ports/backgroundJobsPort.js";
+import {
+  patchBackgroundJobRow,
+  patchBackgroundJobRowIfNotCancelled,
+} from "../db/ports/backgroundJobsPort.js";
 import { rowToJobRecord } from "./backgroundJobService.js";
 
 /**
@@ -38,7 +41,8 @@ export async function patchJob(
   if (patch.status !== undefined) updateValues.status = patch.status;
   // Terminal jobs keep their counts/labels/errors; the row payload (CSV import rows = PII) is
   // dropped so it cannot linger in `background_jobs` until the user dismisses the job.
-  if (patch.status === "completed" || patch.status === "failed") updateValues.payload = {};
+  if (patch.status === "completed" || patch.status === "failed" || patch.status === "cancelled")
+    updateValues.payload = {};
   if (patch.label !== undefined) updateValues.label = patch.label;
   if (patch.progress !== undefined) {
     updateValues.progressCurrent = patch.progress.current;
@@ -61,4 +65,54 @@ export async function patchJob(
   }
 
   return rowToJobRecord(updated);
+}
+
+export interface BackgroundJobTerminalPatch {
+  status: "completed" | "failed";
+  label?: string;
+  progress?: { current: number; total: number };
+  error?: string | null;
+  errors?: Array<{ row: number; reason: string }> | null;
+  hasDownload?: boolean;
+}
+
+/**
+ * Completed/failed transition that yields to a pending cancellation. Returns null when the job
+ * raced into another terminal state, so the caller must not publish a completion event.
+ */
+export async function finalizeBackgroundJobIfNotCancelled(
+  tenantId: string,
+  jobId: string,
+  patch: BackgroundJobTerminalPatch,
+): Promise<BackgroundJobRecord | null> {
+  if (!tenantId) throw new Error("Tenant context is required to patch background job");
+  const now = new Date();
+  const updateValues: {
+    status: string;
+    updatedAt: Date;
+    completedAt: Date;
+    payload: Record<string, unknown>;
+    label?: string;
+    progressCurrent?: number;
+    progressTotal?: number;
+    error?: string | null;
+    errors?: Array<{ row: number; reason: string }> | null;
+    hasDownload?: boolean;
+  } = {
+    status: patch.status,
+    updatedAt: now,
+    completedAt: now,
+    payload: {},
+  };
+  if (patch.label !== undefined) updateValues.label = patch.label;
+  if (patch.progress !== undefined) {
+    updateValues.progressCurrent = patch.progress.current;
+    updateValues.progressTotal = patch.progress.total;
+  }
+  if (patch.error !== undefined) updateValues.error = patch.error;
+  if (patch.errors !== undefined) updateValues.errors = patch.errors;
+  if (patch.hasDownload !== undefined) updateValues.hasDownload = patch.hasDownload;
+
+  const updated = await patchBackgroundJobRowIfNotCancelled(tenantId, jobId, updateValues);
+  return updated ? rowToJobRecord(updated) : null;
 }

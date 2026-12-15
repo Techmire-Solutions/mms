@@ -11,6 +11,8 @@ configureContactsKernelDeps({
   getLinkedContactId: async () => null,
   enqueueBackgroundJob: async () => ({ id: "test-job" }),
   getUserBackgroundJob: async () => null,
+  getUserBackgroundJobDigest: async () => null,
+  retryFailedBackgroundJob: async (_tenant, _userId, existing) => existing,
   hasBackgroundJobRunner: () => false,
   registerBackgroundJobRunner: () => {},
   resolveTenantExportKey: (tenantId: string, filename: string) => `${tenantId}/${filename}`,

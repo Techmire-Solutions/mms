@@ -3,11 +3,14 @@
  * @description Standardized, DRY and symmetric SSOT data transfer schema for Examinations.
  */
 
+import { z } from "zod";
 import {
   createModuleTransferSchema,
   registerModuleTransferSchema,
   type ModuleTransferSchema,
 } from "../index.js";
+
+const examText = (max: number) => z.string().trim().max(max);
 
 export interface ExaminationTransferEntity {
   title: string;
@@ -18,6 +21,8 @@ export interface ExaminationTransferEntity {
   className?: string;
   status?: string;
   notes?: string;
+  classIds?: string[];
+  resultsFinalizedAt?: string | null;
 }
 
 export const examinationsTransferSchema: ModuleTransferSchema<ExaminationTransferEntity> =
@@ -33,6 +38,7 @@ export const examinationsTransferSchema: ModuleTransferSchema<ExaminationTransfe
         required: true,
         sample: "Midterm Evaluation 2024",
         extract: (e) => e.title || "",
+        validate: examText(200),
       },
       {
         key: "subject",
@@ -40,6 +46,7 @@ export const examinationsTransferSchema: ModuleTransferSchema<ExaminationTransfe
         aliases: ["course", "Discipline"],
         sample: "Tajweed Rules",
         extract: (e) => e.subject || "",
+        validate: examText(200),
       },
       {
         key: "examDate",
@@ -47,6 +54,7 @@ export const examinationsTransferSchema: ModuleTransferSchema<ExaminationTransfe
         aliases: ["date", "Schedule"],
         sample: "2024-11-15",
         extract: (e) => e.examDate || "",
+        validate: examText(50),
       },
       {
         key: "totalMarks",
@@ -55,6 +63,7 @@ export const examinationsTransferSchema: ModuleTransferSchema<ExaminationTransfe
         sample: 100,
         extract: (e) => (e.totalMarks != null ? String(e.totalMarks) : "100"),
         parse: (raw) => (raw ? Number(raw) : undefined),
+        validate: z.union([z.string(), z.number()]),
       },
       {
         key: "passingMarks",
@@ -63,6 +72,7 @@ export const examinationsTransferSchema: ModuleTransferSchema<ExaminationTransfe
         sample: 50,
         extract: (e) => (e.passingMarks != null ? String(e.passingMarks) : "50"),
         parse: (raw) => (raw ? Number(raw) : undefined),
+        validate: z.union([z.string(), z.number()]),
       },
       {
         key: "className",
@@ -71,6 +81,7 @@ export const examinationsTransferSchema: ModuleTransferSchema<ExaminationTransfe
         required: true,
         sample: "Class 5 - A",
         extract: (e) => e.className || "",
+        validate: examText(255),
       },
       {
         key: "status",
@@ -78,6 +89,7 @@ export const examinationsTransferSchema: ModuleTransferSchema<ExaminationTransfe
         aliases: ["Exam Status"],
         sample: "scheduled",
         extract: (e) => e.status || "scheduled",
+        validate: examText(50),
       },
       {
         key: "notes",
@@ -85,6 +97,19 @@ export const examinationsTransferSchema: ModuleTransferSchema<ExaminationTransfe
         aliases: ["instructions", "Remarks"],
         sample: "Oral evaluation in room 302",
         extract: (e) => e.notes || "",
+        validate: examText(2000),
+      },
+      {
+        key: "classes",
+        label: "Classes",
+        transfer: "export-only",
+        extract: (e) => (e.classIds ?? []).join(" | "),
+      },
+      {
+        key: "resultsFinalizedAt",
+        label: "Results Published At",
+        transfer: "export-only",
+        extract: (e) => e.resultsFinalizedAt || "",
       },
     ],
   });

@@ -65,11 +65,12 @@ export const sessionTimetableImportRoutes: FastifyPluginAsync = async (fastify) 
       timetables: (cls.timetables ?? []).map((tt) => ({ ...tt, periods: [...(tt.periods ?? [])] })),
     }));
     const errors: Array<{ row: number; reason: string }> = [];
+    const rowOffset = parsed.data.sourceRowOffset ?? 0;
     let imported = 0;
 
     for (let index = 0; index < parsed.data.rows.length; index += 1) {
       const row = parsed.data.rows[index];
-      const rowNumber = index + 1;
+      const rowNumber = rowOffset + index + 1;
       const fail = (reason: string) => errors.push({ row: rowNumber, reason });
       if (
         !row.date ||

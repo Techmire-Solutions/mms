@@ -20,6 +20,7 @@ export function AccountingCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath="/api/accounting/import"
+      preflightPath="/api/accounting/import/preflight"
       schema={accountingTransferSchema}
       navKey="nav.accounting"
     />

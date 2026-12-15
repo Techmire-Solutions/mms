@@ -2,19 +2,20 @@ import { z } from "zod";
 import { isoDateSchema as isoDate } from "../core/isoDateSchema.js";
 import { deepSanitizeStrings } from "../schemas/sanitize.js";
 import { csvImportBodySchema } from "../schemas/csvImport.dto.js";
+import { academicCalendarTransferSchema } from "../dataTransfer/schemas/academicCalendarTransferSchema.js";
+import {
+  ACADEMIC_CALENDAR_EVENT_KINDS,
+  ACADEMIC_CALENDAR_SCOPES,
+  type AcademicCalendarEventKind,
+  type AcademicCalendarScope,
+} from "./academicCalendarConstants.js";
 
-/** Academic calendar exceptions (Attendance → Setup → Calendar). */
-export const ACADEMIC_CALENDAR_EVENT_KINDS = [
-  "holiday",
-  "makeup_day",
-  "exam_period",
-  "event",
-] as const;
-export type AcademicCalendarEventKind = (typeof ACADEMIC_CALENDAR_EVENT_KINDS)[number];
-
-/** Narrowest scope wins: section > class > session > workspace. */
-export const ACADEMIC_CALENDAR_SCOPES = ["workspace", "session", "class", "section"] as const;
-export type AcademicCalendarScope = (typeof ACADEMIC_CALENDAR_SCOPES)[number];
+export {
+  ACADEMIC_CALENDAR_EVENT_KINDS,
+  ACADEMIC_CALENDAR_SCOPES,
+  type AcademicCalendarEventKind,
+  type AcademicCalendarScope,
+};
 
 const optionalId = z
   .string()
@@ -104,10 +105,8 @@ export type AcademicCalendarExportQuery = z.infer<typeof academicCalendarExportQ
 /** Error type returned (409) when attendance is marked on a non-instructional day. */
 export const NON_INSTRUCTIONAL_DAY_ERROR_TYPE = "non_instructional_day";
 
-/** One row of a bulk academic-calendar import (same write shape as the PUT body). */
-export const academicCalendarImportRowSchema = academicCalendarEventWriteSchema
-  .extend({ id: z.string().trim().min(1).max(64).optional() })
-  .strict();
+/** One row of a bulk academic-calendar import, derived from the transfer manifest. */
+export const academicCalendarImportRowSchema = academicCalendarTransferSchema.importRowSchema;
 
 export const academicCalendarImportBodySchema = z.preprocess(
   deepSanitizeStrings,

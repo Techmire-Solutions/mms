@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { enrollmentImportRowSchema } from "../schemas/moduleImport.dto.js";
+import { sourceRowOffsetSchema } from "../schemas/csvImport.dto.js";
 
 /** Read-only validation of an enrollment import before it is queued. */
 export const enrollmentImportPreflightBodySchema = z
   .object({
     rows: z.array(enrollmentImportRowSchema).min(1).max(500),
+    sourceRowOffset: sourceRowOffsetSchema,
   })
   .strict();
 

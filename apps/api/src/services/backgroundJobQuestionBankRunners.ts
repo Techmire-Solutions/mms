@@ -34,6 +34,7 @@ export function registerQuestionBankBackgroundJobRunners(): void {
         jobId: ctx.jobId,
         viewerRole: ctx.viewerRole,
         signal: ctx.signal,
+        sourceRowOffset: ctx.sourceRowOffset,
         updateProgress: ctx.updateProgress,
       }),
   });

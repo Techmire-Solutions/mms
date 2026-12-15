@@ -101,18 +101,23 @@ export function useTenantDatabaseUpdates(): void {
         },
 
         onJobEvent: (message: BackgroundJobEventMessage) => {
+          const statusByEvent = {
+            "job-progress": "running",
+            "job-completed": "completed",
+            "job-failed": "failed",
+            "job-cancelled": "cancelled",
+          } as const;
+          const status = statusByEvent[message.event as keyof typeof statusByEvent];
+          if (!status) return;
+
           // Optimistically patch local job state to avoid hammering the backend on rapid progress events
           const patched = patchLocalBackgroundJobOnly(message.jobId, {
-            status:
-              message.event === "job-progress"
-                ? "running"
-                : message.event === "job-failed"
-                  ? "failed"
-                  : "completed",
-            progress: message.progress,
-            hasDownload: message.hasDownload,
-            error: message.error,
-            completedAt: message.completedAt,
+            status,
+            ...(message.progress ? { progress: message.progress } : {}),
+            ...(message.hasDownload !== undefined ? { hasDownload: message.hasDownload } : {}),
+            ...(message.error !== undefined ? { error: message.error } : {}),
+            ...(message.completedAt ? { completedAt: message.completedAt } : {}),
+            ...(message.label ? { label: message.label } : {}),
           });
 
           // Only fetch if missing locally or if it's the final event (to ensure we don't miss final DB state)

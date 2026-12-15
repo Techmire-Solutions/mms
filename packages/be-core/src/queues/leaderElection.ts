@@ -14,6 +14,7 @@ export const LEADER_LOCK_WAITLIST_OFFERS = 918_273_646;
 export const LEADER_LOCK_ATTENDANCE_ABSENCE = 918_273_647;
 /** Scheduled finance automation (overdue/reminders, billing, revaluation, IAS 29). */
 export const LEADER_LOCK_FINANCE_AUTOMATION = 918_273_648;
+export const LEADER_LOCK_EXPORT_ARTIFACT_PURGE = 918_273_649;
 
 export interface LeaderLease {
   /** True while this process still holds the session-level advisory lock. */

@@ -5,7 +5,7 @@ import {
   academicCalendarExportQuerySchema,
   buildTenantExportFilename,
 } from "@mms/contracts";
-import { buildContentDisposition } from "@mms/be-core/http/contentDisposition";
+import { applyPrivateDownloadHeaders } from "@mms/be-core/http";
 import { getRequestTenant } from "@mms/be-core/http";
 import { getWorkspaceTimezone } from "../deps.js";
 import { parseRequest } from "@mms/be-core/http/routes";
@@ -80,11 +80,10 @@ export const academicCalendarExportRoutes: FastifyPluginAsync = async (fastify) 
       format === "ics"
         ? Readable.from(streamAcademicCalendarIcs(events, timeZone))
         : Readable.from(streamAcademicCalendarCsv(events));
-    reply.header(
-      "Content-Type",
-      format === "ics" ? "text/calendar; charset=utf-8" : "text/csv; charset=utf-8",
-    );
-    reply.header("Content-Disposition", buildContentDisposition(filename));
+    applyPrivateDownloadHeaders(reply, {
+      contentType: format === "ics" ? "text/calendar; charset=utf-8" : "text/csv; charset=utf-8",
+      filename,
+    });
     return reply.send(body);
   };
 

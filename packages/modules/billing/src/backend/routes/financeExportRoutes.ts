@@ -4,6 +4,7 @@ import {
   financeCsvExportBodySchema,
   financeImportBodySchema,
   moduleExportAuditBodySchema,
+  financeImportRowSchema,
 } from "@mms/contracts";
 import { registerModuleCsvExportRoutes } from "../lib/registerModuleCsvExportRoutes.js";
 import { registerModuleCsvImportRoutes } from "../lib/registerModuleCsvImportRoutes.js";
@@ -28,6 +29,7 @@ export const financeExportRoutes: FastifyPluginAsync = async (fastify) => {
   registerModuleCsvImportRoutes(fastify, {
     canWrite: (user) => canWriteCollection(user, COLLECTION),
     bodySchema: financeImportBodySchema,
+    preflight: { rowSchema: financeImportRowSchema },
     moduleId: FINANCE_MODULE_MANIFEST.moduleId,
     defaultLabel: "Importing invoices…",
     entityNoun: "invoice",

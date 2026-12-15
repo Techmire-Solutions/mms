@@ -32,6 +32,7 @@ function OpenExaminationsCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath="/api/examinations/import"
+      preflightPath="/api/examinations/import/preflight"
       schema={examinationsTransferSchema}
       navKey="nav.examinations"
       onSuccess={() => invalidateExaminationsQueries(queryClient)}

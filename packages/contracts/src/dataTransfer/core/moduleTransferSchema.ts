@@ -3,10 +3,19 @@
  * @description Standardized, DRY and symmetric import/export schema factory.
  */
 
+import { z } from "zod";
 import type { ExportColumn, ExportSpec, ExportCellExtractor } from "./exportTypes.js";
 import type { CsvImportFieldMapping, CsvImportMapResult } from "../../core/csvImportMapper.js";
+import {
+  DEFAULT_IMPORT_DUPLICATE_POLICY,
+  type ImportDuplicatePolicy,
+} from "./importDuplicatePolicy.js";
 import type { CsvTemplateColumn } from "../../core/csvTemplateGenerator.js";
-import type { TransferFieldDefinition, ModuleTransferConfig } from "./transferFieldDef.js";
+import type {
+  TransferFieldDefinition,
+  ModuleTransferConfig,
+  TransferFieldMode,
+} from "./transferFieldDef.js";
 import { isSystemMetadataKey } from "./systemMetadata.js";
 import { generateCsvTemplate } from "../../core/csvTemplateGenerator.js";
 import { buildExportGrid } from "../export/buildExportGrid.js";
@@ -23,6 +32,12 @@ export interface ModuleTransferSchema<TEntity = Record<string, unknown>, TSettin
   readonly extractCell: ExportCellExtractor<TEntity>;
   readonly importMappings: CsvImportFieldMapping<TEntity>[];
   readonly templateColumns: CsvTemplateColumn[];
+  /** Shape validator derived from the importable fields (`.passthrough()`). */
+  readonly importRowSchema: z.ZodType<Partial<TEntity>>;
+  /** Default duplicate-row policy for this module's import requests. */
+  readonly duplicatePolicy: ImportDuplicatePolicy;
+  /** Module-declared duplicate identity; absent means canonical row equality. */
+  readonly duplicateKey?: (row: Partial<TEntity>) => string | null | undefined;
   readonly exportSpec: ExportSpec<TEntity, TSettings>;
   generateTemplate(): string;
   buildGrid(entities: TEntity[], columns?: ExportColumn[]): unknown[][];
@@ -33,9 +48,15 @@ export interface ModuleTransferSchema<TEntity = Record<string, unknown>, TSettin
 
 function defaultExtract<TEntity>(entity: TEntity, key: string): unknown {
   const record = entity as Record<string, unknown>;
-  const val = record[key];
+  const customFields =
+    record.customFields && typeof record.customFields === "object"
+      ? (record.customFields as Record<string, unknown>)
+      : undefined;
+  const val = record[key] ?? customFields?.[key];
   if (val === undefined || val === null) return "";
   if (typeof val === "boolean") return val ? "Yes" : "No";
+  if (Array.isArray(val)) return val.map(String).filter(Boolean).join("; ");
+  if (typeof val === "object") return JSON.stringify(val);
   return val;
 }
 
@@ -49,14 +70,28 @@ function defaultExtract<TEntity>(entity: TEntity, key: string): unknown {
 export function createModuleTransferSchema<TEntity = Record<string, unknown>, TSettings = unknown>(
   config: ModuleTransferConfig<TEntity, TSettings>,
 ): ModuleTransferSchema<TEntity, TSettings> {
-  const { moduleId, entityNounPlural, defaultFilename, filterColumns } = config;
+  const {
+    moduleId,
+    entityNounPlural,
+    defaultFilename,
+    filterColumns,
+    strictImport,
+    refineImportRow,
+    duplicateKey,
+    duplicatePolicy,
+  } = config;
   // Enforce Field Whitelist: strip any internal system metadata keys from keys & labels.
   const fields = config.fields.filter(
     (f) => !isSystemMetadataKey(f.key) && (!f.label || !isSystemMetadataKey(f.label)),
   );
 
+  const directionOf = (field: TransferFieldDefinition<TEntity>): TransferFieldMode =>
+    field.transfer ?? "both";
+  const exportFields = fields.filter((field) => directionOf(field) !== "import-only");
+  const importFields = fields.filter((field) => directionOf(field) !== "export-only");
+
   // Derived Export Columns (Human-readable headers)
-  const exportColumns: ExportColumn[] = fields.map((f) => ({
+  const exportColumns: ExportColumn[] = exportFields.map((f) => ({
     id: f.key,
     label: f.label,
   }));
@@ -71,7 +106,7 @@ export function createModuleTransferSchema<TEntity = Record<string, unknown>, TS
   };
 
   // Symmetrical Import Mappings: primary header matches export label exactly!
-  const importMappings: CsvImportFieldMapping<TEntity>[] = fields.map((f) => {
+  const importMappings: CsvImportFieldMapping<TEntity>[] = importFields.map((f) => {
     const aliases = new Set<string>();
     // Register the property key and any defined non-metadata aliases
     if (!isSystemMetadataKey(f.key)) aliases.add(f.key);
@@ -90,11 +125,36 @@ export function createModuleTransferSchema<TEntity = Record<string, unknown>, TS
   });
 
   // Template Columns
-  const templateColumns: CsvTemplateColumn[] = fields.map((f) => ({
+  const templateColumns: CsvTemplateColumn[] = importFields.map((f) => ({
     header: f.label,
     sample: f.sample,
     required: f.required,
   }));
+
+  // One validator per importable field. Optional by default so malformed rows are
+  // reported per row; modules with an existing whole-body contract can opt into
+  // required fields or strict unknown-key rejection.
+  const importShape: Record<string, z.ZodTypeAny> = {};
+  for (const field of importFields) {
+    const validator = field.validate ?? z.string().trim();
+    importShape[field.key] = field.importRequired ? validator : validator.optional();
+  }
+  const baseImportSchema = z.object(importShape);
+  const importObjectSchema = strictImport
+    ? baseImportSchema.strict()
+    : baseImportSchema.passthrough();
+  let importRowSchema = importObjectSchema as z.ZodType<Partial<TEntity>>;
+  if (refineImportRow) {
+    importRowSchema = importRowSchema.superRefine((row, ctx) => {
+      refineImportRow(row as TEntity, (issue) => {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: issue.message,
+          path: issue.path ?? [],
+        });
+      });
+    });
+  }
 
   const exportSpec: ExportSpec<TEntity, TSettings> = {
     defaultColumns: exportColumns,
@@ -114,6 +174,9 @@ export function createModuleTransferSchema<TEntity = Record<string, unknown>, TS
     extractCell,
     importMappings,
     templateColumns,
+    importRowSchema,
+    duplicatePolicy: duplicatePolicy ?? DEFAULT_IMPORT_DUPLICATE_POLICY,
+    ...(duplicateKey ? { duplicateKey } : {}),
     exportSpec,
     generateTemplate: () => generateCsvTemplate(templateColumns),
     buildGrid: (entities, cols) => buildExportGrid(entities, cols ?? exportColumns, extractCell),

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { withTenant } from "@mms/db/context";
 import { backgroundJobs } from "@mms/db/schema";
 
@@ -20,6 +20,82 @@ export async function patchBackgroundJobRow(
       .update(backgroundJobs)
       .set(values)
       .where(and(eq(backgroundJobs.tenantId, tenantId), eq(backgroundJobs.id, jobId)))
+      .returning();
+    return updated ?? null;
+  });
+}
+
+/**
+ * Terminal write that loses to a cancellation request: the job may only complete/fail while
+ * no cancellation is pending. Returning null lets the worker acknowledge cancellation instead.
+ */
+export async function patchBackgroundJobRowIfNotCancelled(
+  tenantId: string,
+  jobId: string,
+  values: BackgroundJobUpdate,
+): Promise<typeof backgroundJobs.$inferSelect | null> {
+  return withTenant(tenantId, async (tx) => {
+    const [updated] = await tx
+      .update(backgroundJobs)
+      .set(values)
+      .where(
+        and(
+          eq(backgroundJobs.tenantId, tenantId),
+          eq(backgroundJobs.id, jobId),
+          inArray(backgroundJobs.status, ["pending", "running"]),
+          isNull(backgroundJobs.cancelRequestedAt),
+        ),
+      )
+      .returning();
+    return updated ?? null;
+  });
+}
+
+/** Conditionally stamps the cancellation request; later requests are idempotent no-ops. */
+export async function requestBackgroundJobCancellationRow(
+  tenantId: string,
+  jobId: string,
+  requestedAt: Date,
+): Promise<typeof backgroundJobs.$inferSelect | null> {
+  return withTenant(tenantId, async (tx) => {
+    const [updated] = await tx
+      .update(backgroundJobs)
+      .set({ cancelRequestedAt: requestedAt, updatedAt: requestedAt })
+      .where(
+        and(
+          eq(backgroundJobs.tenantId, tenantId),
+          eq(backgroundJobs.id, jobId),
+          inArray(backgroundJobs.status, ["pending", "running"]),
+          isNull(backgroundJobs.cancelRequestedAt),
+        ),
+      )
+      .returning();
+    return updated ?? null;
+  });
+}
+
+/** Marks a live job cancelled (terminal) and drops its payload, like other terminal states. */
+export async function markBackgroundJobCancelledRow(
+  tenantId: string,
+  jobId: string,
+  completedAt: Date,
+): Promise<typeof backgroundJobs.$inferSelect | null> {
+  return withTenant(tenantId, async (tx) => {
+    const [updated] = await tx
+      .update(backgroundJobs)
+      .set({
+        status: "cancelled",
+        completedAt,
+        payload: {},
+        updatedAt: completedAt,
+      })
+      .where(
+        and(
+          eq(backgroundJobs.tenantId, tenantId),
+          eq(backgroundJobs.id, jobId),
+          inArray(backgroundJobs.status, ["pending", "running"]),
+        ),
+      )
       .returning();
     return updated ?? null;
   });

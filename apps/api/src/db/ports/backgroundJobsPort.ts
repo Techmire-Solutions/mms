@@ -13,13 +13,20 @@ export {
   countBackgroundJobsForUser,
   findLiveBackgroundJob,
   rowToJobRecord,
+  selectBackgroundJobCancellationState,
 } from "../repositories/backgroundJobQueryRepository.js";
 export {
   dismissBackgroundJobRow,
   insertBackgroundJobRow,
   listBackgroundJobRowsForUser,
+  selectBackgroundJobDigest,
   selectBackgroundJobPayload,
   selectBackgroundJobRow,
   upsertBackgroundJobRow,
 } from "../repositories/backgroundJobStoreRepository.js";
-export { patchBackgroundJobRow } from "../repositories/backgroundJobPatchRepository.js";
+export {
+  markBackgroundJobCancelledRow,
+  patchBackgroundJobRow,
+  patchBackgroundJobRowIfNotCancelled,
+  requestBackgroundJobCancellationRow,
+} from "../repositories/backgroundJobPatchRepository.js";

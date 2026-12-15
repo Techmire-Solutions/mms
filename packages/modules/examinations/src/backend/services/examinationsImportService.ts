@@ -57,10 +57,16 @@ export function mapExaminationsImportRow(
   const date = toDbDate(row.examDate);
   if (!date) return { error: "Exam date must be a valid date (YYYY-MM-DD)" };
 
-  const className = String(row.className ?? "").trim();
-  if (!className) return { error: "A class is required (column: class)" };
-  const classId = classesByName.get(className.toLowerCase());
-  if (!classId) return { error: `Class "${className}" was not found in this workspace` };
+  const rawClassNames = String(row.className ?? "").trim();
+  if (!rawClassNames) return { error: "A class is required (column: class)" };
+  const classIds: string[] = [];
+  for (const className of rawClassNames.split("|").map((name) => name.trim())) {
+    if (!className) continue;
+    const classId = classesByName.get(className.toLowerCase());
+    if (!classId) return { error: `Class "${className}" was not found in this workspace` };
+    if (!classIds.includes(classId)) classIds.push(classId);
+  }
+  if (classIds.length === 0) return { error: "A class is required (column: class)" };
 
   const totalMarks = toNumber(row.totalMarks, 100);
   const passingMarks = toNumber(row.passingMarks, 50);
@@ -89,7 +95,7 @@ export function mapExaminationsImportRow(
       passingMarks,
       date,
       duration: 60,
-      classIds: [classId],
+      classIds,
       status,
       description: String(row.notes ?? ""),
     },
@@ -99,6 +105,7 @@ export function mapExaminationsImportRow(
 async function applyChunk(
   records: Exam[],
   startIndex: number,
+  rowOffset: number,
   errors: Array<{ row: number; reason: string }>,
   signal?: AbortSignal,
 ): Promise<number> {
@@ -116,7 +123,7 @@ async function applyChunk(
         imported += 1;
       } catch (error) {
         errors.push({
-          row: startIndex + offset + 1,
+          row: rowOffset + startIndex + offset + 1,
           reason: error instanceof Error ? error.message : "Failed to import this row",
         });
       }
@@ -131,6 +138,7 @@ export function registerExaminationsImportJobRunner(): void {
     entityNounPlural: "exams",
     importBatch: async (rows, ctx) => {
       const errors: Array<{ row: number; reason: string }> = [];
+      const rowOffset = ctx.sourceRowOffset ?? 0;
       let imported = 0;
       const classes = await examinationsRepository.listSessionClassNames(ctx.tenant);
       const classesByName = new Map(
@@ -144,12 +152,12 @@ export function registerExaminationsImportJobRunner(): void {
         for (const [offset, row] of slice.entries()) {
           const mapped = mapExaminationsImportRow(row, classesByName);
           if ("error" in mapped) {
-            errors.push({ row: start + offset + 1, reason: mapped.error });
+            errors.push({ row: rowOffset + start + offset + 1, reason: mapped.error });
             continue;
           }
           records.push(mapped.record);
         }
-        imported += await applyChunk(records, start, errors, ctx.signal);
+        imported += await applyChunk(records, start, rowOffset, errors, ctx.signal);
         await ctx.updateProgress(Math.min(start + slice.length, rows.length), rows.length);
       }
 

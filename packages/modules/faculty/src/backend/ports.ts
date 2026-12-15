@@ -1,3 +1,5 @@
+import type { ExportFormat, WorkspaceRole } from "@mms/contracts";
+
 /**
  * App-bound ports for the faculty module.
  *
@@ -15,7 +17,11 @@ export interface FacultyContactsPort {
 export interface FacultyCsvExportOptions {
   columns?: any;
   filename?: string;
+  language?: string;
+  format?: ExportFormat;
+  onProgress?: (current: number) => void;
   viewerRole: string;
+  roleCatalog?: readonly WorkspaceRole[];
   allowDeleted?: boolean;
 }
 
@@ -23,6 +29,7 @@ export interface FacultyCsvExportRunnerOptions {
   moduleId: string;
   kind?: string;
   entityNounPlural: string;
+  formats?: readonly ExportFormat[];
   buildExport: (
     query: Record<string, unknown>,
     options: FacultyCsvExportOptions,

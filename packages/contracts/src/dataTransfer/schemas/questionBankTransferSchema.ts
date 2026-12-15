@@ -3,11 +3,14 @@
  * @description Standardized, DRY and symmetric SSOT data transfer schema for Question Bank.
  */
 
+import { z } from "zod";
 import {
   createModuleTransferSchema,
   registerModuleTransferSchema,
   type ModuleTransferSchema,
 } from "../index.js";
+
+const questionText = (max: number) => z.string().trim().max(max);
 
 export interface QuestionBankTransferEntity {
   title: string;
@@ -36,6 +39,7 @@ export const questionBankTransferSchema: ModuleTransferSchema<QuestionBankTransf
         required: true,
         sample: "What is the significance of the event of Ghadir Khumm?",
         extract: (q) => q.title || "",
+        validate: questionText(500),
       },
       {
         key: "category",
@@ -44,6 +48,7 @@ export const questionBankTransferSchema: ModuleTransferSchema<QuestionBankTransf
         required: true,
         sample: "Islamic History",
         extract: (q) => q.category || "",
+        validate: questionText(200),
       },
       {
         key: "difficulty",
@@ -51,6 +56,7 @@ export const questionBankTransferSchema: ModuleTransferSchema<QuestionBankTransf
         aliases: ["level", "Difficulty"],
         sample: "intermediate",
         extract: (q) => q.difficulty || "medium",
+        validate: questionText(50),
       },
       {
         key: "type",
@@ -58,6 +64,7 @@ export const questionBankTransferSchema: ModuleTransferSchema<QuestionBankTransf
         aliases: ["question_type", "Kind"],
         sample: "open-ended",
         extract: (q) => q.type || "text",
+        validate: questionText(50),
       },
       {
         key: "options",
@@ -65,6 +72,7 @@ export const questionBankTransferSchema: ModuleTransferSchema<QuestionBankTransf
         aliases: ["choices", "Choices", "option_list"],
         sample: "Cairo | Alexandria | Giza",
         extract: (q) => q.options || "",
+        validate: questionText(2000),
       },
       {
         key: "points",
@@ -73,6 +81,7 @@ export const questionBankTransferSchema: ModuleTransferSchema<QuestionBankTransf
         sample: 5,
         extract: (q) => (q.points != null ? String(q.points) : ""),
         parse: (raw) => (raw ? Number(raw) : undefined),
+        validate: z.union([z.string(), z.number()]),
       },
       {
         key: "explanation",
@@ -80,6 +89,7 @@ export const questionBankTransferSchema: ModuleTransferSchema<QuestionBankTransf
         aliases: ["answer_key", "Solution"],
         sample: "Historical appointment described in multiple narrations.",
         extract: (q) => q.explanation || "",
+        validate: questionText(2000),
       },
       {
         key: "source",
@@ -87,6 +97,7 @@ export const questionBankTransferSchema: ModuleTransferSchema<QuestionBankTransf
         aliases: ["citation", "Book"],
         sample: "Kitab al-Irshad, Ch. 2",
         extract: (q) => q.source || "",
+        validate: questionText(200),
       },
       {
         key: "status",
@@ -94,6 +105,7 @@ export const questionBankTransferSchema: ModuleTransferSchema<QuestionBankTransf
         aliases: ["Review Status"],
         sample: "approved",
         extract: (q) => q.status || "draft",
+        validate: questionText(50),
       },
       {
         key: "notes",
@@ -101,6 +113,7 @@ export const questionBankTransferSchema: ModuleTransferSchema<QuestionBankTransf
         aliases: ["Remarks"],
         sample: "Used in Term 1 final exam",
         extract: (q) => q.notes || "",
+        validate: questionText(2000),
       },
     ],
   });

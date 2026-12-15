@@ -17,6 +17,8 @@ export interface StandardModuleCsvImportDialogProps<TRow = Record<string, unknow
   subtitle?: string;
   submitRows?: ModuleCsvImportSubmitRows<TRow>;
   preflightPath?: string;
+  /** Opt out for bespoke import bodies that do not accept rowNumbers/duplicatePolicy. */
+  supportsImportPolicy?: boolean;
   /** Called after the queued import job completes (invalidate module caches). */
   onSuccess?: () => void;
 }
@@ -36,6 +38,7 @@ export function StandardModuleCsvImportDialog<TRow = Record<string, unknown>>({
   subtitle,
   submitRows,
   preflightPath,
+  supportsImportPolicy,
   onSuccess,
 }: StandardModuleCsvImportDialogProps<TRow>): React.JSX.Element | null {
   const { t } = useTranslation();
@@ -45,6 +48,7 @@ export function StandardModuleCsvImportDialog<TRow = Record<string, unknown>>({
     schema,
     submitRows,
     preflightPath,
+    supportsImportPolicy,
     onSuccess,
     // Deliberately no `onSuccess: onClose`: closing on submit success unmounted the
     // dialog before `ModuleImportDialog` could render `completedJob`, so imported /

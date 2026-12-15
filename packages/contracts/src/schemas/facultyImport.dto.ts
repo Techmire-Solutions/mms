@@ -1,10 +1,15 @@
 import { z } from "zod";
-import { FACULTY_CATALOG_STATUS_VALUES, FACULTY_STATUS_VALUES } from "../faculty/facultyTypes.js";
+import { facultyDepartmentTransferSchema } from "../dataTransfer/schemas/facultyDepartmentTransferSchema.js";
+import { facultyDesignationTransferSchema } from "../dataTransfer/schemas/facultyDesignationTransferSchema.js";
+import {
+  facultyTransferSchema,
+  type FacultyTransferEntity,
+} from "../dataTransfer/schemas/facultyTransferSchema.js";
+import { importDuplicatePolicySchema } from "../dataTransfer/core/importDuplicatePolicy.js";
 import { deepSanitizeStrings } from "./sanitize.js";
-import { isoDateSchema } from "../core/isoDateSchema.js";
+import { sourceRowNumbersSchema, sourceRowOffsetSchema } from "./csvImport.dto.js";
 
 export const FACULTY_IMPORT_MAX_BATCH = 500;
-const calendarDate = z.string().trim().pipe(isoDateSchema);
 
 const importIdempotencyKeySchema = z
   .string()
@@ -13,25 +18,10 @@ const importIdempotencyKeySchema = z
   .regex(/^[a-zA-Z0-9_-]+$/)
   .optional();
 
-const facultyImportRowSchema = z
-  .object({
-    name: z.string().trim().max(200).optional(),
-    employeeId: z.string().trim().max(100).optional(),
-    contactId: z.string().trim().max(100).optional(),
-    specialization: z.string().trim().max(200).optional(),
-    department: z.string().trim().max(255).optional(),
-    designation: z.string().trim().max(150).optional(),
-    status: z.enum(FACULTY_STATUS_VALUES).optional(),
-    qualification: z.string().trim().max(200).optional(),
-    employmentStartDate: calendarDate.optional(),
-    employmentEndDate: calendarDate.optional(),
-    /** @deprecated Legacy alias of `employmentStartDate`. */
-    joinDate: calendarDate.optional(),
-    phone: z.string().trim().max(50).optional(),
-    email: z.string().trim().max(255).optional(),
-    notes: z.string().trim().max(2000).optional(),
-  })
-  .passthrough();
+/** Legacy `joinDate` rows pass through the manifest schema and are validated there. */
+export type FacultyImportRow = Partial<FacultyTransferEntity> & { joinDate?: string };
+
+const facultyImportRowSchema = facultyTransferSchema.importRowSchema;
 
 export const facultyImportBodySchema = z.preprocess(
   (raw) => {
@@ -43,6 +33,9 @@ export const facultyImportBodySchema = z.preprocess(
       rows: z.array(facultyImportRowSchema).min(1).max(FACULTY_IMPORT_MAX_BATCH),
       label: z.string().min(1).max(200).optional(),
       idempotencyKey: importIdempotencyKeySchema,
+      sourceRowOffset: sourceRowOffsetSchema,
+      rowNumbers: sourceRowNumbersSchema(FACULTY_IMPORT_MAX_BATCH),
+      duplicatePolicy: importDuplicatePolicySchema.optional(),
     })
     .strict(),
 );
@@ -50,19 +43,14 @@ export const facultyImportBodySchema = z.preprocess(
 export type FacultyImportBody = z.infer<typeof facultyImportBodySchema>;
 
 export interface FacultyImportJobPayload {
-  rows: FacultyImportBody["rows"];
+  rows: FacultyImportRow[];
   label?: string;
   viewerRole: string;
   language?: string;
+  sourceRowOffset?: number;
 }
 
-const departmentImportRowSchema = z
-  .object({
-    name: z.string().trim().min(1).max(255),
-    description: z.string().trim().max(2000).optional(),
-    status: z.enum(FACULTY_CATALOG_STATUS_VALUES).optional(),
-  })
-  .strict();
+const departmentImportRowSchema = facultyDepartmentTransferSchema.importRowSchema;
 
 export const facultyDepartmentImportBodySchema = z.preprocess(
   (raw) => {
@@ -74,20 +62,16 @@ export const facultyDepartmentImportBodySchema = z.preprocess(
       rows: z.array(departmentImportRowSchema).min(1).max(FACULTY_IMPORT_MAX_BATCH),
       label: z.string().min(1).max(200).optional(),
       idempotencyKey: importIdempotencyKeySchema,
+      sourceRowOffset: sourceRowOffsetSchema,
+      rowNumbers: sourceRowNumbersSchema(FACULTY_IMPORT_MAX_BATCH),
+      duplicatePolicy: importDuplicatePolicySchema.optional(),
     })
     .strict(),
 );
 
 export type FacultyDepartmentImportBody = z.infer<typeof facultyDepartmentImportBodySchema>;
 
-const designationImportRowSchema = z
-  .object({
-    department: z.string().trim().min(1).max(255),
-    name: z.string().trim().min(1).max(150),
-    parentDesignation: z.string().trim().max(150).optional(),
-    status: z.enum(FACULTY_CATALOG_STATUS_VALUES).optional(),
-  })
-  .strict();
+const designationImportRowSchema = facultyDesignationTransferSchema.importRowSchema;
 
 export const facultyDesignationImportBodySchema = z.preprocess(
   (raw) => {
@@ -99,6 +83,9 @@ export const facultyDesignationImportBodySchema = z.preprocess(
       rows: z.array(designationImportRowSchema).min(1).max(FACULTY_IMPORT_MAX_BATCH),
       label: z.string().min(1).max(200).optional(),
       idempotencyKey: importIdempotencyKeySchema,
+      sourceRowOffset: sourceRowOffsetSchema,
+      rowNumbers: sourceRowNumbersSchema(FACULTY_IMPORT_MAX_BATCH),
+      duplicatePolicy: importDuplicatePolicySchema.optional(),
     })
     .strict(),
 );

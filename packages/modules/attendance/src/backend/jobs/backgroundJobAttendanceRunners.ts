@@ -37,6 +37,7 @@ export function registerAttendanceJobRunners(): void {
   registerModuleCsvExportJobRunner({
     moduleId: ATTENDANCE_MODULE_MANIFEST.moduleId,
     entityNounPlural: "attendance records",
+    formats: ["csv", "json", "xlsx"],
     // The runner passes `unknown` for columns; the service narrows them against the catalog.
     buildExport: buildAttendanceCsvExport as never,
     generateStreamChunks: generateAttendanceCsvStreamChunks as never,

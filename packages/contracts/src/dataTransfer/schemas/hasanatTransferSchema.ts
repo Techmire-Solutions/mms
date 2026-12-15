@@ -3,11 +3,14 @@
  * @description Standardized, DRY and symmetric SSOT data transfer schema for Hasanat.
  */
 
+import { z } from "zod";
 import {
   createModuleTransferSchema,
   registerModuleTransferSchema,
   type ModuleTransferSchema,
 } from "../index.js";
+
+const hasanatText = (max: number) => z.string().trim().max(max);
 
 export interface HasanatTransferEntity {
   title: string;
@@ -32,6 +35,7 @@ export const hasanatTransferSchema: ModuleTransferSchema<HasanatTransferEntity> 
         required: true,
         sample: "Community Quran Circle Volunteering",
         extract: (h) => h.title || "",
+        validate: hasanatText(200),
       },
       {
         key: "category",
@@ -40,6 +44,7 @@ export const hasanatTransferSchema: ModuleTransferSchema<HasanatTransferEntity> 
         required: true,
         sample: "Volunteering",
         extract: (h) => h.category || "",
+        validate: hasanatText(100),
       },
       {
         key: "targetPerson",
@@ -47,6 +52,7 @@ export const hasanatTransferSchema: ModuleTransferSchema<HasanatTransferEntity> 
         aliases: ["student", "Participant", "Name"],
         sample: "Ali ibn Husayn",
         extract: (h) => h.targetPerson || "",
+        validate: hasanatText(200),
       },
       {
         key: "points",
@@ -55,6 +61,7 @@ export const hasanatTransferSchema: ModuleTransferSchema<HasanatTransferEntity> 
         sample: 25,
         extract: (h) => (h.points != null ? String(h.points) : "0"),
         parse: (raw) => (raw ? Number(raw) : undefined),
+        validate: z.union([z.string(), z.number()]),
       },
       {
         key: "date",
@@ -62,6 +69,7 @@ export const hasanatTransferSchema: ModuleTransferSchema<HasanatTransferEntity> 
         aliases: ["activity_date", "Day"],
         sample: "2024-09-10",
         extract: (h) => h.date || "",
+        validate: hasanatText(50),
       },
       {
         key: "description",
@@ -69,6 +77,7 @@ export const hasanatTransferSchema: ModuleTransferSchema<HasanatTransferEntity> 
         aliases: ["details", "Summary"],
         sample: "Assisted younger students in recitation practice",
         extract: (h) => h.description || "",
+        validate: hasanatText(2000),
       },
       {
         key: "notes",
@@ -76,6 +85,7 @@ export const hasanatTransferSchema: ModuleTransferSchema<HasanatTransferEntity> 
         aliases: ["Remarks"],
         sample: "Verified by teacher",
         extract: (h) => h.notes || "",
+        validate: hasanatText(2000),
       },
     ],
   });

@@ -1,7 +1,7 @@
 import { backgroundJobUpsertSchema } from "../schemas/backgroundJob.dto.js";
 export { backgroundJobUpsertSchema };
 /** Cross-module background job record. */
-export type BackgroundJobStatus = "pending" | "running" | "completed" | "failed";
+export type BackgroundJobStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
 
 export interface BackgroundJobRecord {
   id: string;
@@ -15,6 +15,8 @@ export interface BackgroundJobRecord {
   errors?: Array<{ row: number; reason: string }>;
   /** When true, GET /api/background-jobs/:id/download serves a server-generated file. */
   hasDownload?: boolean;
+  /** Set when the owner requested cancellation; the worker acknowledges it by moving to `cancelled`. */
+  cancelRequestedAt?: string;
   createdAt: string;
   completedAt?: string;
 }
@@ -27,7 +29,7 @@ export const BACKGROUND_JOBS_MAX_PER_USER = 50;
 
 /** WebSocket PubSub payload for background job events. */
 export interface BackgroundJobEventMessage {
-  event: "job-progress" | "job-completed" | "job-failed";
+  event: "job-progress" | "job-completed" | "job-failed" | "job-cancelled";
   tenantId: string;
   userId?: string;
   jobId: string;

@@ -4,6 +4,7 @@ import {
   buildContactsMap,
   formatContactCellValue,
   formatContactDobWithAge,
+  formatContactGenderLabel,
   getDuplicateFieldValue,
 } from "./contactI18nFormat.js";
 
@@ -39,6 +40,24 @@ describe("formatContactDobWithAge", () => {
     expect(result).toContain("DOB");
     expect(result).toContain("01/01/1990");
     expect(result).toContain("(");
+  });
+});
+
+describe("formatContactGenderLabel", () => {
+  it("localizes the built-in gender values case-insensitively", () => {
+    expect(formatContactGenderLabel("female", t)).toBe("Female");
+    expect(formatContactGenderLabel(" MALE ", t)).toBe("Male");
+  });
+
+  it("title-cases a custom gender without pretending it is an i18n key", () => {
+    const calls: AppTranslationKey[] = [];
+    const spyT = (key: AppTranslationKey) => {
+      calls.push(key);
+      return DICT[key] ?? key;
+    };
+
+    expect(formatContactGenderLabel("not preferred", spyT)).toBe("Not Preferred");
+    expect(calls).toEqual([]);
   });
 });
 

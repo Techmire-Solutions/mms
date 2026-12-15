@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import { translateAppParams, registerLanguagePack } from "./appTranslations.js";
 import { APP_TRANSLATIONS_EN } from "./appTranslationsEn.js";
 import { APP_TRANSLATIONS_EN_SESSIONS_MODULES } from "./appTranslationsEnSessionsModules.js";
+import { APP_TRANSLATIONS_EN_CORE } from "./appTranslationsEnCore.js";
+import { APP_TRANSLATIONS_EN_CORE_DEFERRED } from "./appTranslationsEnCoreDeferred.js";
+import { APP_TRANSLATIONS_EN_MODULES } from "./appTranslationsEnModules.js";
 import { APP_TRANSLATIONS_AR } from "./appTranslationsAr.js";
 import { APP_TRANSLATIONS_UR } from "./appTranslationsUr.js";
 import { APP_TRANSLATIONS_FA } from "./appTranslationsFa.js";
@@ -154,6 +157,18 @@ describe("Translation System Enhancements", () => {
       const closeCount = (val.match(/\}/g) || []).length;
       expect(openCount).toBe(closeCount);
     }
+  });
+
+  it("ships every English key in a runtime dictionary pack", () => {
+    const runtimeKeys = new Set([
+      ...Object.keys(APP_TRANSLATIONS_EN_CORE),
+      ...Object.keys(APP_TRANSLATIONS_EN_CORE_DEFERRED),
+      ...Object.keys(APP_TRANSLATIONS_EN_MODULES),
+    ]);
+    const missing = Object.keys(APP_TRANSLATIONS_EN).filter((key) => !runtimeKeys.has(key));
+    expect(missing, `English keys in no runtime pack: ${missing.slice(0, 10).join(", ")}`).toEqual(
+      [],
+    );
   });
 
   it("Persian covers every English key so it can load without the Arabic chunk", () => {

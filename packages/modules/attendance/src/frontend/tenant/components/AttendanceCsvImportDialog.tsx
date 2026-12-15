@@ -20,6 +20,7 @@ export function AttendanceCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath="/api/attendance/import"
+      preflightPath="/api/attendance/import/preflight"
       schema={attendanceTransferSchema}
       navKey="nav.attendance"
     />

@@ -23,6 +23,7 @@ export function StudentsCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath="/api/students/import"
+      preflightPath="/api/students/import/preflight"
       schema={studentsTransferSchema}
       onSuccess={() => invalidateStudentsQueries(queryClient)}
       navKey="nav.students"

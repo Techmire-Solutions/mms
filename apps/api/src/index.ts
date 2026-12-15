@@ -5,6 +5,7 @@ import { buildApp } from "./app.js";
 import { closeDatabase } from "./db/database.js";
 import { startAuthArtifactPurgeScheduler } from "./services/auth/authArtifactPurgeScheduler.js";
 import { startAuditVerificationScheduler } from "./services/auditVerificationScheduler.js";
+import { startExportArtifactPurgeScheduler } from "./services/exportArtifactPurgeScheduler.js";
 import { startUserRoleExpiryScheduler } from "./services/userRoleExpiryScheduler.js";
 import { closeAllQueues } from "./worker/queues/index.js";
 import { disconnectRedis } from "./lib/redis.js";
@@ -29,11 +30,13 @@ async function startServer(): Promise<void> {
 
   const stopArtifactPurge = startAuthArtifactPurgeScheduler(app.log);
   const stopAuditVerification = startAuditVerificationScheduler(app.log);
+  const stopExportArtifactPurge = startExportArtifactPurgeScheduler(app.log);
   const stopUserRoleExpiry = startUserRoleExpiryScheduler(app.log);
 
   // Encapsulate all resource teardowns inside Fastify's native onClose lifecycle
   app.addHook("onClose", async () => {
     stopAuditVerification();
+    stopExportArtifactPurge();
     stopArtifactPurge();
     stopUserRoleExpiry();
     await closeAllQueues();

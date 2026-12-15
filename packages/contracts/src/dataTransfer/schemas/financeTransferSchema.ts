@@ -3,11 +3,14 @@
  * @description Standardized, DRY and symmetric SSOT data transfer schema for Finance & Invoicing.
  */
 
+import { z } from "zod";
 import {
   createModuleTransferSchema,
   registerModuleTransferSchema,
   type ModuleTransferSchema,
 } from "../index.js";
+
+const financeText = (max: number) => z.string().trim().max(max);
 
 export interface FinanceTransferEntity {
   invoiceNumber: string;
@@ -26,6 +29,7 @@ export const financeTransferSchema: ModuleTransferSchema<FinanceTransferEntity> 
     moduleId: "finance",
     entityNounPlural: "invoices",
     defaultFilename: "invoices.csv",
+    duplicateKey: (row) => row.invoiceNumber?.trim().toLowerCase() || null,
     fields: [
       {
         key: "invoiceNumber",
@@ -34,6 +38,7 @@ export const financeTransferSchema: ModuleTransferSchema<FinanceTransferEntity> 
         required: true,
         sample: "INV-2024-001",
         extract: (f) => f.invoiceNumber || "",
+        validate: financeText(100),
       },
       {
         key: "recipient",
@@ -42,6 +47,7 @@ export const financeTransferSchema: ModuleTransferSchema<FinanceTransferEntity> 
         required: true,
         sample: "Ali ibn Husayn",
         extract: (f) => f.recipient || "",
+        validate: financeText(200),
       },
       {
         key: "issueDate",
@@ -49,6 +55,7 @@ export const financeTransferSchema: ModuleTransferSchema<FinanceTransferEntity> 
         aliases: ["issue_date", "Invoice Date", "Date"],
         sample: "2024-09-01",
         extract: (f) => f.issueDate || "",
+        validate: financeText(50),
       },
       {
         key: "dueDate",
@@ -56,6 +63,7 @@ export const financeTransferSchema: ModuleTransferSchema<FinanceTransferEntity> 
         aliases: ["due_date", "Payment Due"],
         sample: "2024-09-15",
         extract: (f) => f.dueDate || "",
+        validate: financeText(50),
       },
       {
         key: "amount",
@@ -64,6 +72,7 @@ export const financeTransferSchema: ModuleTransferSchema<FinanceTransferEntity> 
         required: true,
         sample: "15000.00",
         extract: (f) => (f.amount != null ? String(f.amount) : "0.00"),
+        validate: z.union([z.string(), z.number()]),
       },
       {
         key: "currency",
@@ -71,6 +80,7 @@ export const financeTransferSchema: ModuleTransferSchema<FinanceTransferEntity> 
         aliases: ["curr"],
         sample: "PKR",
         extract: (f) => f.currency || "PKR",
+        validate: financeText(10),
       },
       {
         key: "status",
@@ -78,6 +88,7 @@ export const financeTransferSchema: ModuleTransferSchema<FinanceTransferEntity> 
         aliases: ["invoice_status", "Status"],
         sample: "unpaid",
         extract: (f) => f.status || "unpaid",
+        validate: financeText(50),
       },
       {
         key: "paymentMethod",
@@ -85,6 +96,7 @@ export const financeTransferSchema: ModuleTransferSchema<FinanceTransferEntity> 
         aliases: ["payment_mode", "Channel"],
         sample: "Bank Transfer",
         extract: (f) => f.paymentMethod || "",
+        validate: financeText(100),
       },
       {
         key: "notes",
@@ -92,6 +104,7 @@ export const financeTransferSchema: ModuleTransferSchema<FinanceTransferEntity> 
         aliases: ["terms", "Remarks"],
         sample: "Net 15 days term",
         extract: (f) => f.notes || "",
+        validate: financeText(2000),
       },
     ],
   });

@@ -1,9 +1,10 @@
-import type { BackgroundJobRecord } from "@mms/contracts";
+import type { BackgroundJobRecord, ExportFormat } from "@mms/contracts";
 import { buildBackgroundJobId, buildDeterministicJobKey } from "@mms/be-core/jobs/backgroundJobIds";
+import { buildPayloadDigest } from "@mms/be-core/jobs";
 import {
   enqueueBackgroundJob,
   getUserBackgroundJob,
-  getUserBackgroundJobPayload,
+  getUserBackgroundJobDigest,
   retryFailedBackgroundJob,
 } from "../services/backgroundJobWorkerService.js";
 import { ConflictError } from "./httpErrors.js";
@@ -28,8 +29,10 @@ export type EnqueueCsvExportJobInput = {
   kind?: string;
   label: string;
   query: Record<string, unknown>;
-  columns?: Array<{ id: string; label: string }>;
+  columns?: Array<{ id: string; label?: string }>;
   filename?: string;
+  format?: ExportFormat;
+  language?: string;
   viewerRole: string;
   allowDeleted: boolean;
   idempotencyKey?: string;
@@ -37,61 +40,94 @@ export type EnqueueCsvExportJobInput = {
   correlationId?: string;
 };
 
+/** Operation-defining export fields, excluding labels, language presentation and trace context. */
+function idempotencyPayload(input: EnqueueCsvExportJobInput): Record<string, unknown> {
+  return {
+    query: input.query,
+    columns: input.columns,
+    filename: input.filename,
+    format: input.format ?? "csv",
+    allowDeleted: input.allowDeleted,
+    viewerRole: input.viewerRole,
+  };
+}
+
+function conflictMessage(existing: BackgroundJobRecord): string {
+  if (existing.status === "completed") {
+    return "This idempotency key belongs to a finished export with a different payload — start a new export with a new key";
+  }
+  return "This idempotency key was already used for a different export — start a new export";
+}
+
 /**
- * Idempotent CSV export job enqueue. Returns an existing job when the idempotency key hits.
+ * Idempotent CSV export job enqueue.
+ *
+ * Explicit keys are bound to a SHA-256 digest of the operation fields, so a finished job can
+ * still reject a mismatched retry after its PII payload has been cleared. Without a key the
+ * content hash only deduplicates jobs that are still pending/running; a finished or failed
+ * export is never silently reused.
  */
 export async function enqueueCsvExportJob(
   input: EnqueueCsvExportJobInput,
 ): Promise<BackgroundJobRecord> {
-  const idempotencyKey =
-    input.idempotencyKey ??
-    buildDeterministicJobKey({
+  const kind = input.kind ?? "export";
+  const operationPayload = idempotencyPayload(input);
+  const digest = buildPayloadDigest(operationPayload);
+  const clientKey = input.idempotencyKey?.trim();
+  const exportPayload = {
+    ...operationPayload,
+    label: input.label,
+    language: input.language,
+    correlationId: input.correlationId,
+  };
+
+  let jobId: string;
+  let existing: BackgroundJobRecord | null = null;
+
+  if (clientKey) {
+    jobId = buildBackgroundJobId(input.tenant, input.userId, clientKey);
+    existing = await getUserBackgroundJob(input.userId, jobId, input.tenant);
+  } else {
+    const deterministicKey = buildDeterministicJobKey({
       moduleId: input.moduleId,
-      kind: input.kind ?? "export",
-      payload: {
-        query: input.query,
-        columns: input.columns,
-        filename: input.filename,
-        allowDeleted: input.allowDeleted,
-        viewerRole: input.viewerRole,
-      },
+      kind,
+      payload: operationPayload,
     });
-  const jobId = buildBackgroundJobId(input.tenant, input.userId, idempotencyKey);
-  const existing = await getUserBackgroundJob(input.userId, jobId);
+    const deterministicJobId = buildBackgroundJobId(input.tenant, input.userId, deterministicKey);
+    const deterministicExisting = await getUserBackgroundJob(
+      input.userId,
+      deterministicJobId,
+      input.tenant,
+    );
+
+    if (
+      deterministicExisting &&
+      (deterministicExisting.status === "pending" || deterministicExisting.status === "running")
+    ) {
+      // Double-click/HTTP retry while the original export is still in flight.
+      return deterministicExisting;
+    }
+
+    // A terminal job must not be silently reused: its payload is gone and its artifact may have
+    // expired. Start a genuinely new job instead.
+    jobId = deterministicExisting
+      ? buildBackgroundJobId(input.tenant, input.userId)
+      : deterministicJobId;
+  }
+
   if (existing) {
-    const exportPayload = {
-      query: input.query,
-      columns: input.columns,
-      filename: input.filename,
-      allowDeleted: input.allowDeleted,
-      viewerRole: input.viewerRole,
-      correlationId: input.correlationId,
-    };
+    const storedDigest = await getUserBackgroundJobDigest(input.userId, jobId, input.tenant);
+    if (!storedDigest || storedDigest !== digest) {
+      throw new ConflictError(conflictMessage(existing));
+    }
+
     if (existing.status === "failed") {
-      // A terminal failure cleared the stored payload; re-run with the payload we already hold.
-      return retryFailedBackgroundJob(input.tenant, input.userId, existing, {
-        ...exportPayload,
-        label: input.label,
-      });
+      return retryFailedBackgroundJob(input.tenant, input.userId, existing, exportPayload);
     }
-    const stored = await getUserBackgroundJobPayload(input.userId, jobId);
-    if (stored && stored.query !== undefined) {
-      const mismatch =
-        JSON.stringify(stored.query) !== JSON.stringify(input.query) ||
-        JSON.stringify(stored.columns ?? null) !== JSON.stringify(input.columns ?? null) ||
-        (stored.filename ?? "") !== (input.filename ?? "") ||
-        (stored.allowDeleted === true) !== input.allowDeleted ||
-        (typeof stored.viewerRole === "string" && stored.viewerRole !== input.viewerRole);
-      if (mismatch) {
-        throw new ConflictError(
-          "This idempotency key was already used for a different export — start a new export",
-        );
-      }
-    }
+    // Pending/running or completed with the same operation payload: return the existing job.
     return existing;
   }
 
-  const kind = input.kind ?? "export";
   const runningJob: BackgroundJobRecord = {
     id: jobId,
     moduleId: input.moduleId,
@@ -101,13 +137,5 @@ export async function enqueueCsvExportJob(
     createdAt: new Date().toISOString(),
   };
 
-  return enqueueBackgroundJob(input.tenant, input.userId, runningJob, {
-    query: input.query,
-    columns: input.columns,
-    filename: input.filename,
-    label: input.label,
-    viewerRole: input.viewerRole,
-    allowDeleted: input.allowDeleted,
-    correlationId: input.correlationId,
-  });
+  return enqueueBackgroundJob(input.tenant, input.userId, runningJob, exportPayload, digest);
 }

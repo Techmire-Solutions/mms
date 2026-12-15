@@ -19,7 +19,7 @@ describe("defaultUsersExportColumns", () => {
     (_locale, pack) => {
       const t = (key: AppTranslationKey) => pack[key] ?? key;
       const cols = defaultUsersExportColumns(t);
-      expect(cols.length).toBeGreaterThanOrEqual(12);
+      expect(cols.length).toBeGreaterThanOrEqual(11);
       for (const col of cols) {
         expect(col.label.trim().length).toBeGreaterThan(0);
         expect(col.label).not.toMatch(/^users\./);

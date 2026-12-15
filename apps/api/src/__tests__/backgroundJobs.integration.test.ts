@@ -46,6 +46,7 @@ const mockListUserBackgroundJobs = vi.fn();
 const mockUpsertUserBackgroundJob = vi.fn();
 const mockDismissUserBackgroundJob = vi.fn();
 const mockClearFinishedUserBackgroundJobs = vi.fn();
+const mockCancelUserBackgroundJob = vi.fn();
 
 vi.mock("../services/backgroundJobService.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/backgroundJobService.js")>();
@@ -65,6 +66,10 @@ const mockGetExportArtifact = vi.fn();
 const mockDeleteExportArtifact = vi.fn();
 const mockDeleteExportArtifacts = vi.fn();
 
+vi.mock("../services/backgroundJobCancelService.js", () => ({
+  cancelUserBackgroundJob: (...args: unknown[]) => mockCancelUserBackgroundJob(...args),
+}));
+
 vi.mock("../services/exportArtifactService.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/exportArtifactService.js")>();
   return {
@@ -77,6 +82,13 @@ vi.mock("../services/exportArtifactService.js", async (importOriginal) => {
 });
 
 const mockGetUserBackgroundJob = vi.fn();
+
+const mockRecordModernAuditEvent = vi.hoisted(() => vi.fn());
+
+vi.mock("@mms/be-core/audit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@mms/be-core/audit")>()),
+  recordModernAuditEvent: mockRecordModernAuditEvent,
+}));
 
 vi.mock("../services/backgroundJobWorkerService.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/backgroundJobWorkerService.js")>();
@@ -106,12 +118,16 @@ describe("background jobs REST routes", () => {
     mockUpsertUserBackgroundJob.mockReset().mockResolvedValue(sampleJob);
     mockDismissUserBackgroundJob.mockReset().mockResolvedValue("u-teacher");
     mockClearFinishedUserBackgroundJobs.mockReset().mockResolvedValue(["job-1"]);
-    mockGetExportArtifact
-      .mockReset()
-      .mockResolvedValue({ filename: "contacts.csv", content: "id,name\n1,Ali" });
+    mockCancelUserBackgroundJob.mockReset();
+    mockGetExportArtifact.mockReset().mockResolvedValue({
+      filename: "contacts.csv",
+      content: "id,name\n1,Ali",
+      sha256: "b".repeat(64),
+    });
     mockDeleteExportArtifact.mockReset().mockResolvedValue(undefined);
     mockDeleteExportArtifacts.mockReset().mockResolvedValue(1);
     mockGetUserBackgroundJob.mockReset().mockResolvedValue(sampleJob);
+    mockRecordModernAuditEvent.mockReset().mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -145,6 +161,81 @@ describe("background jobs REST routes", () => {
     await app.close();
   });
 
+  it("POST /api/background-jobs/:id/cancel requests cancellation of a running job", async () => {
+    const running = {
+      ...sampleJob,
+      moduleId: "students",
+      status: "running" as const,
+      completedAt: undefined,
+      cancelRequestedAt: "2026-06-26T12:02:00.000Z",
+      hasDownload: false,
+    };
+    mockGetUserBackgroundJob.mockResolvedValueOnce(running);
+    mockCancelUserBackgroundJob.mockResolvedValueOnce({
+      job: running,
+      outcome: "requested",
+      changed: true,
+    });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/background-jobs/job-1/cancel",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${teacherToken(app)}`,
+      },
+    });
+    expect(res.statusCode).toBe(202);
+    expect(res.json()).toEqual({ job: running });
+    expect(mockCancelUserBackgroundJob).toHaveBeenCalledWith("demo", "u-teacher", running);
+    expect(mockRecordModernAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tableName: "students",
+        recordId: "job-1",
+        actionType: "VIEW",
+        newState: expect.objectContaining({ action: "students.export.cancel" }),
+      }),
+    );
+    await app.close();
+  });
+
+  it("POST /api/background-jobs/:id/cancel reports an already-completed job as not cancellable", async () => {
+    mockGetUserBackgroundJob.mockResolvedValueOnce({ ...sampleJob, moduleId: "students" });
+    mockCancelUserBackgroundJob.mockResolvedValueOnce({
+      job: { ...sampleJob, moduleId: "students" },
+      outcome: "terminal",
+      changed: false,
+    });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/background-jobs/job-1/cancel",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${teacherToken(app)}`,
+      },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ type: "job_not_cancellable" });
+    await app.close();
+  });
+
+  it("DELETE /api/background-jobs/:id refuses to dismiss an active job", async () => {
+    mockGetUserBackgroundJob.mockResolvedValueOnce({ ...sampleJob, status: "running" });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "DELETE",
+      url: "/api/background-jobs/job-1",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${teacherToken(app)}`,
+      },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(mockDismissUserBackgroundJob).not.toHaveBeenCalled();
+    await app.close();
+  });
+
   it("GET /api/background-jobs/:id/download serves export artifact", async () => {
     mockGetUserBackgroundJob.mockResolvedValueOnce({ ...sampleJob, moduleId: "students" });
     const app = await buildApp();
@@ -161,8 +252,21 @@ describe("background jobs REST routes", () => {
     expect(res.headers["content-disposition"]).toBe(
       `attachment; filename="contacts.csv"; filename*=UTF-8''contacts.csv`,
     );
+    expect(res.headers["cache-control"]).toBe("no-store, private");
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["x-content-sha256"]).toBe("b".repeat(64));
     expect(res.body).toBe("id,name\n1,Ali");
     expect(mockGetExportArtifact).toHaveBeenCalledWith("u-teacher", "job-1");
+    expect(mockRecordModernAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceSubdomain: "demo",
+        tableName: "students",
+        recordId: "job-1",
+        actionType: "VIEW",
+        realUserId: "u-teacher",
+        newState: expect.objectContaining({ action: "students.export.download" }),
+      }),
+    );
     await app.close();
   });
 
@@ -184,6 +288,27 @@ describe("background jobs REST routes", () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-disposition"]).toContain("filename*=UTF-8''");
     expect(res.headers["content-disposition"]).toContain(encodeURIComponent("سجل_الرسائل.csv"));
+    await app.close();
+  });
+
+  it("infers the JSON content type for an inline artifact without a stored content type", async () => {
+    mockGetUserBackgroundJob.mockResolvedValueOnce({ ...sampleJob, moduleId: "students" });
+    mockGetExportArtifact.mockResolvedValueOnce({
+      filename: "students.json",
+      content: '[{"Name":"Ali"}]',
+    });
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/background-jobs/job-1/download",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${teacherToken(app)}`,
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.body).toBe('[{"Name":"Ali"}]');
     await app.close();
   });
 

@@ -7,3 +7,4 @@ export * from "./contentDisposition.js";
 export * from "./occHeaders.js";
 export * from "./dbDate.js";
 export * from "./rate-limit/index.js";
+export * from "./downloadHeaders.js";

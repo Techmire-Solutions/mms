@@ -15,6 +15,7 @@ export async function startServerContactsImport(options: {
   contacts: Contact[];
   label: string;
   idempotencyKey?: string;
+  sourceRowOffset?: number;
   onProgress?: (job: BackgroundJobRecord) => void;
 }): Promise<BackgroundJobRecord> {
   return startServerBackgroundJob({
@@ -23,6 +24,7 @@ export async function startServerContactsImport(options: {
       contacts: options.contacts,
       label: options.label,
       idempotencyKey: options.idempotencyKey,
+      sourceRowOffset: options.sourceRowOffset,
     },
     onProgress: options.onProgress,
   });

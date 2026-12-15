@@ -70,6 +70,7 @@
     "check:contracts": "node scripts/check-finance-contract-parity.mjs",
     "check:module-boundaries": "node scripts/check-module-boundaries.mjs",
     "check:module-exports": "node scripts/check-module-exports.mjs",
+    "check:transfer-ssot": "node scripts/check-transfer-ssot.mjs",
     "check:ci-gate-parity": "node scripts/check-ci-gate-parity.mjs",
     "report:dead-sources": "node scripts/report-dead-sources.mjs",
     "prune:dead-copies": "node scripts/prune-dead-copies.mjs",

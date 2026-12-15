@@ -1,6 +1,8 @@
 import type { QuestionBankTransferEntity } from "@mms/contracts";
 import {
   buildCsvContent,
+  ensureAppLanguagePack,
+  localizeTransferColumns,
   questionBankTransferSchema,
   questionToTransferEntity,
 } from "@mms/contracts";
@@ -24,7 +26,7 @@ const MAX_EXPORT_ROWS = 5000;
  */
 export async function buildQuestionBankCsvExport(
   query: Record<string, unknown>,
-  options: { filename?: string; allowDeleted?: boolean; viewerRole: string },
+  options: { filename?: string; allowDeleted?: boolean; viewerRole: string; language?: string },
   tenant?: string,
   signal?: AbortSignal,
 ): Promise<{ csv: string; filename: string; count: number }> {
@@ -55,8 +57,13 @@ export async function buildQuestionBankCsvExport(
 
   throwIfBackgroundJobAborted(signal);
   const rows = entities.slice(0, MAX_EXPORT_ROWS);
+  await ensureAppLanguagePack(options.language ?? "en");
+  const columns = localizeTransferColumns(
+    questionBankTransferSchema.exportColumns,
+    options.language ?? "en",
+  );
   return {
-    csv: questionBankTransferSchema.toExportCsv(rows),
+    csv: questionBankTransferSchema.toExportCsv(rows, columns),
     filename: options.filename?.trim() || "question-bank.csv",
     count: rows.length,
   };
@@ -70,7 +77,7 @@ export async function buildQuestionBankCsvExport(
  */
 export async function* generateQuestionBankCsvStreamChunks(
   query: Record<string, unknown>,
-  options: { filename?: string; allowDeleted?: boolean; viewerRole: string },
+  options: { filename?: string; allowDeleted?: boolean; viewerRole: string; language?: string },
   tenant?: string,
 ): AsyncGenerator<string, { count: number; filename: string }, undefined> {
   const tenantId = tenant?.trim().toLowerCase();
@@ -81,8 +88,13 @@ export async function* generateQuestionBankCsvStreamChunks(
     ? new Set(query.includeIds.map((id) => String(id)))
     : null;
   const filename = options.filename?.trim() || "question-bank.csv";
+  await ensureAppLanguagePack(options.language ?? "en");
+  const columns = localizeTransferColumns(
+    questionBankTransferSchema.exportColumns,
+    options.language ?? "en",
+  );
 
-  yield buildCsvContent(questionBankTransferSchema.buildGrid([]));
+  yield buildCsvContent(questionBankTransferSchema.buildGrid([], columns));
 
   let count = 0;
   let page = 1;
@@ -97,7 +109,7 @@ export async function* generateQuestionBankCsvStreamChunks(
       : result.questions;
     if (questions.length > 0) {
       const rows = questions.map(questionToTransferEntity);
-      const grid = questionBankTransferSchema.buildGrid(rows).slice(1);
+      const grid = questionBankTransferSchema.buildGrid(rows, columns).slice(1);
       yield `\n${buildCsvContent(grid)}`;
       count += rows.length;
     }

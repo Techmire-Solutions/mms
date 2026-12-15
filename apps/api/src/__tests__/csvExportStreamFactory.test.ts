@@ -68,6 +68,38 @@ describe("csvExportStreamFactory", () => {
       expect(step.value).toEqual({ count: 2, filename: "export.csv" });
     });
 
+    it("throws CsvExportLimitError before yielding data beyond the row cap", async () => {
+      const generator = generateCsvStreamChunks({
+        filename: "rows.csv",
+        chunkSize: 10,
+        columns,
+        includeIds: ["id1", "id2"],
+        loadByIds: async (ids) => ids.map((id) => ({ id, name: `Name-${id}` })),
+        loadPage: async () => ({ rows: [], hasMore: false }),
+        yieldDataChunks: mockYieldChunks,
+        maxRows: 1,
+      });
+
+      const header = await generator.next();
+      expect(header.done).toBe(false);
+      await expect(generator.next()).rejects.toBeInstanceOf(CsvExportLimitError);
+    });
+
+    it("throws when the CSV header alone exceeds the byte cap", async () => {
+      const generator = generateCsvStreamChunks({
+        filename: "bytes.csv",
+        chunkSize: 10,
+        columns,
+        includeIds: ["id1"],
+        loadByIds: async () => [],
+        loadPage: async () => ({ rows: [], hasMore: false }),
+        yieldDataChunks: mockYieldChunks,
+        maxBytes: 1,
+      });
+
+      await expect(generator.next()).rejects.toBeInstanceOf(CsvExportLimitError);
+    });
+
     it("handles includeIds with zero matching rows", async () => {
       const generator = generateCsvStreamChunks({
         filename: "empty.csv",

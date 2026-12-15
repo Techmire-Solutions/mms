@@ -46,6 +46,10 @@ vi.mock("@mms/fe-core/backgroundJobs/startServerModuleCsvImport", () => ({
   startServerModuleCsvImport: (...args: unknown[]) => mockStartServerImport(...args),
 }));
 
+vi.mock("@mms/fe-core/api/client", () => ({
+  apiJson: vi.fn().mockResolvedValue({ errors: [] }),
+}));
+
 describe("FacultyCsvImportDialog", () => {
   let container: HTMLDivElement;
   let root: Root;

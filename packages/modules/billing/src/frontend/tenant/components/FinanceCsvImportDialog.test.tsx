@@ -35,6 +35,10 @@ vi.mock("@mms/fe-core/backgroundJobs/startServerModuleCsvImport", () => ({
   startServerModuleCsvImport: (...args: unknown[]) => mockStartServerImport(...args),
 }));
 
+vi.mock("@mms/fe-core/api/client", () => ({
+  apiJson: vi.fn().mockResolvedValue({ errors: [] }),
+}));
+
 describe("FinanceCsvImportDialog", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -88,7 +92,7 @@ describe("FinanceCsvImportDialog", () => {
     expect(triggerFileDownload).toHaveBeenCalledWith(expect.any(Blob), "invoices.csv");
   });
 
-  it("accepts a valid exported invoice CSV and initiates background import(", async () => {
+  it("accepts a valid exported invoice CSV and initiates background import", async () => {
     const onClose = vi.fn();
 
     act(() => {
@@ -125,7 +129,7 @@ describe("FinanceCsvImportDialog", () => {
 
     expect(mockStartServerImport).toHaveBeenCalledWith(
       expect.objectContaining({
-        path: "/api/finance/import(",
+        path: "/api/finance/import",
         body: expect.objectContaining({
           rows: [
             expect.objectContaining({

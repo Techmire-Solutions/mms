@@ -4,49 +4,18 @@
  */
 import type { FieldDefinition, TabDefinition } from "../contacts/contactTypes.js";
 import type { StudentsSettings } from "./studentsModuleSettings.js";
+import { isStudentSeedFormTab } from "../settings/moduleFieldSetupPersons.js";
 
 export interface StudentExportColumn {
   id: string;
   label: string;
 }
 
-/** Standard export columns covering all student form tabs. */
-export const ALL_STUDENT_EXPORT_COLUMNS: readonly StudentExportColumn[] = [
-  { id: "name", label: "Name" },
-  { id: "grNumber", label: "GR Number" },
-  { id: "studentId", label: "Student ID" },
-  { id: "gender", label: "Gender" },
-  { id: "dob", label: "Date of Birth" },
-  { id: "solarDob", label: "Solar DOB" },
-  { id: "lunarDob", label: "Lunar DOB" },
-  { id: "phone", label: "Phone" },
-  { id: "email", label: "Email" },
-  { id: "city", label: "City" },
-  { id: "cnic", label: "CNIC" },
-  { id: "parents", label: "Parents" },
-  { id: "fatherName", label: "Father Name" },
-  { id: "motherName", label: "Mother Name" },
-  { id: "guardianName", label: "Guardian Name" },
-  { id: "status", label: "Status" },
-  { id: "registeredDate", label: "Registration Date" },
-  { id: "enrollmentDate", label: "Enrollment Date" },
-  { id: "enrolledSessions", label: "Enrolled Sessions" },
-  { id: "discountType", label: "Discount Type" },
-  { id: "discountPct", label: "Discount %" },
-  { id: "registrationType", label: "Registration Type" },
-  { id: "notes", label: "Notes" },
-  { id: "createdAt", label: "Created At" },
-  { id: "updatedAt", label: "Updated At" },
-] as const;
-
-/** Resolves all export columns including custom fields and dynamic tabs. */
-export function resolveAllStudentExportColumns(
-  settings?: StudentsSettings | null,
-): StudentExportColumn[] {
-  return mergeCustomStudentExportColumns([...ALL_STUDENT_EXPORT_COLUMNS], settings);
-}
-
-import { isStudentSeedFormTab } from "../settings/moduleFieldSetupPersons.js";
+/**
+ * The standard column catalog lives in `studentsTransferSchema.exportColumns`.
+ * This helper only extends a caller-supplied catalog with tenant custom fields
+ * and dynamic tabs.
+ */
 
 /** Merges custom fields from tenant settings into the given columns. */
 export function mergeCustomStudentExportColumns(

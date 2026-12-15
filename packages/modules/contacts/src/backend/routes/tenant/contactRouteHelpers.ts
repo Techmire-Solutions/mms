@@ -14,7 +14,13 @@ import {
 } from "@mms/contracts";
 import { createCollectionAuditHelper } from "../createCollectionAuditHelper.js";
 import { canReadContacts, canWriteContacts, canDeleteContacts } from "@mms/be-core/rbac";
-import { enqueueBackgroundJob, getUserBackgroundJob } from "../../deps.js";
+import {
+  enqueueBackgroundJob,
+  getUserBackgroundJob,
+  getUserBackgroundJobDigest,
+  retryFailedBackgroundJob,
+} from "../../deps.js";
+import { buildPayloadDigest } from "@mms/be-core/jobs";
 import { getRequestTenant } from "@mms/be-core/http";
 import { sendForbidden } from "@mms/be-core/http/errors";
 import { loadContactFieldConfig } from "../../use-cases/index.js";
@@ -56,11 +62,20 @@ export function requireContactPermission(
  * Idempotent 202 background-job enqueue shared by the VCF export + duplicate scan:
  * returns the existing job for a repeated `idempotencyKey`, otherwise enqueues a fresh one.
  */
+function idempotencyConflict(message: string): Error & { statusCode: number; code: string } {
+  const error = new Error(message) as Error & { statusCode: number; code: string };
+  error.statusCode = 409;
+  error.code = "conflict";
+  return error;
+}
+
 export async function enqueueContactBackgroundJob(options: {
   moduleId: string;
   kind: string;
   label: string;
   payload?: Record<string, unknown>;
+  /** Operation-defining fields used for the idempotency digest (labels are excluded). */
+  idempotencyPayload?: Record<string, unknown>;
   idempotencyKey?: string | null;
   user: User;
 }): Promise<BackgroundJobRecord> {
@@ -70,18 +85,40 @@ export async function enqueueContactBackgroundJob(options: {
   }
 
   const userId = String(options.user.id);
-  // A client key wins; otherwise hash the payload so a double submit / HTTP retry of the same
-  // body reuses the existing job instead of enqueuing a second one (no random-UUID fallback).
-  const idempotencyKey =
-    options.idempotencyKey ??
-    buildDeterministicJobKey({
+  const payload = options.payload ?? {};
+  const digest = buildPayloadDigest(options.idempotencyPayload ?? payload);
+  const clientKey = options.idempotencyKey?.trim();
+  let jobId: string;
+
+  if (clientKey) {
+    jobId = buildBackgroundJobId(tenant, userId, clientKey);
+    const existing = await getUserBackgroundJob(userId, jobId, tenant);
+    if (existing) {
+      const storedDigest = await getUserBackgroundJobDigest(userId, jobId, tenant);
+      if (!storedDigest || storedDigest !== digest) {
+        throw idempotencyConflict(
+          "This idempotency key was already used for a different operation — start a new one",
+        );
+      }
+      if (existing.status === "failed") {
+        return retryFailedBackgroundJob(tenant, userId, existing, payload);
+      }
+      return existing;
+    }
+  } else {
+    const deterministicKey = buildDeterministicJobKey({
       moduleId: options.moduleId,
       kind: options.kind,
-      payload: options.payload ?? {},
+      payload: options.idempotencyPayload ?? payload,
     });
-  const jobId = buildBackgroundJobId(tenant, userId, idempotencyKey);
-  const existing = await getUserBackgroundJob(userId, jobId);
-  if (existing) return existing;
+    const deterministicJobId = buildBackgroundJobId(tenant, userId, deterministicKey);
+    const existing = await getUserBackgroundJob(userId, deterministicJobId, tenant);
+    if (existing && (existing.status === "pending" || existing.status === "running")) {
+      return existing;
+    }
+    // A terminal job's payload is cleared and its artifact may be gone: never reuse it.
+    jobId = existing ? buildBackgroundJobId(tenant, userId) : deterministicJobId;
+  }
 
   const runningJob: BackgroundJobRecord = {
     id: jobId,
@@ -91,7 +128,7 @@ export async function enqueueContactBackgroundJob(options: {
     label: options.label,
     createdAt: new Date().toISOString(),
   };
-  return enqueueBackgroundJob(tenant, userId, runningJob, options.payload ?? {});
+  return enqueueBackgroundJob(tenant, userId, runningJob, payload, digest);
 }
 
 export function savedReportViewer(user: User): ContactsSavedReportViewer {

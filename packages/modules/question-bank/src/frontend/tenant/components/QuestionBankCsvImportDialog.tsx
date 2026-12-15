@@ -20,6 +20,7 @@ export function QuestionBankCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath="/api/question-bank/import"
+      preflightPath="/api/question-bank/import/preflight"
       schema={questionBankTransferSchema}
       navKey="nav.questionBank"
     />

@@ -32,6 +32,7 @@ export function registerTasksBackgroundJobRunners(): void {
       runTasksImportJob(rows, {
         tenant: ctx.tenant,
         userId: ctx.userId,
+        sourceRowOffset: ctx.sourceRowOffset,
         updateProgress: ctx.updateProgress,
       }),
   });
