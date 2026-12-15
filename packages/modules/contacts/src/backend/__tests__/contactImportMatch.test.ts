@@ -11,7 +11,7 @@ const existingAnam: Contact = {
   lastName: "Zehra Rizvi",
   name: "Syeda Anam Zehra Rizvi",
   dob: "1990-03-14",
-  phones: [{ number: "+923001112222", countryCode: "+92", isPrimary: true }],
+  phones: [{ number: "+923001112222", countryCode: "+92", isPrimary: true, label: "Mobile" }],
   emails: [],
 };
 
@@ -24,10 +24,12 @@ describe("matchImportRowsToExistingContacts", () => {
     // Arrange
     const repo = repoReturning([existingAnam]);
     const row: Contact = {
+      id: "",
+      name: "Syeda Anam Zehra Rizvi",
       firstName: "Syeda Anam",
       lastName: "Zehra Rizvi",
       dob: "1990-03-14",
-      phones: [{ number: "+923339998888", countryCode: "+92", isPrimary: true }],
+      phones: [{ number: "+923339998888", countryCode: "+92", isPrimary: true, label: "Mobile" }],
     };
 
     // Act
@@ -49,34 +51,48 @@ describe("matchImportRowsToExistingContacts", () => {
   it("given the same name but a different birth date, should keep the row as a new contact", async () => {
     // Arrange
     const repo = repoReturning([{ ...existingAnam, dob: "1990-03-14" }]);
-    const row: Contact = { firstName: "Syeda Anam", lastName: "Zehra Rizvi", dob: "1992-07-01" };
+    const row: Contact = {
+      id: "",
+      name: "Syeda Anam Zehra Rizvi",
+      firstName: "Syeda Anam",
+      lastName: "Zehra Rizvi",
+      dob: "1992-07-01",
+    };
 
     // Act
     const [matched] = await matchImportRowsToExistingContacts("demo", [row], "+92", repo);
 
     // Assert
-    expect(matched.id).toBeUndefined();
+    expect(matched.id).toBe("");
   });
 
   it("given two existing contacts with the same name and birth date, should not guess", async () => {
     // Arrange
     const repo = repoReturning([existingAnam, { ...existingAnam, id: "c-anam-2" }]);
-    const row: Contact = { firstName: "Syeda Anam", lastName: "Zehra Rizvi", dob: "1990-03-14" };
+    const row: Contact = {
+      id: "",
+      name: "Syeda Anam Zehra Rizvi",
+      firstName: "Syeda Anam",
+      lastName: "Zehra Rizvi",
+      dob: "1990-03-14",
+    };
 
     // Act
     const [matched] = await matchImportRowsToExistingContacts("demo", [row], "+92", repo);
 
     // Assert
-    expect(matched.id).toBeUndefined();
+    expect(matched.id).toBe("");
   });
 
   it("given a shared phone, should match on it and leave the row's phones as sent", async () => {
     // Arrange
     const repo = repoReturning([existingAnam]);
     const row: Contact = {
+      id: "",
+      name: "Syeda Anam Zehra Rizvi",
       firstName: "Syeda Anam",
       lastName: "Zehra Rizvi",
-      phones: [{ number: "+923001112222", countryCode: "+92", isPrimary: true }],
+      phones: [{ number: "+923001112222", countryCode: "+92", isPrimary: true, label: "Mobile" }],
     };
 
     // Act
@@ -89,7 +105,7 @@ describe("matchImportRowsToExistingContacts", () => {
   it("given a row without phone, email or a valid birth date, should skip the lookup", async () => {
     // Arrange
     const repo = repoReturning([existingAnam]);
-    const row: Contact = { firstName: "Syeda Anam", dob: "14/03/1990" };
+    const row: Contact = { id: "", name: "Syeda Anam", firstName: "Syeda Anam", dob: "14/03/1990" };
 
     // Act
     const [matched] = await matchImportRowsToExistingContacts("demo", [row], "+92", repo);
@@ -103,8 +119,13 @@ describe("matchImportRowsToExistingContacts", () => {
 describe("importNameKey", () => {
   it("given a surname typed into both name boxes, should key the same as the plain name", () => {
     // Arrange
-    const doubled: Contact = { firstName: "Asra Jawed", lastName: "Jawed" };
-    const plain: Contact = { firstName: "Asra Jawed" };
+    const doubled: Contact = {
+      id: "c-1",
+      name: "Asra Jawed Jawed",
+      firstName: "Asra Jawed",
+      lastName: "Jawed",
+    };
+    const plain: Contact = { id: "c-2", name: "Asra Jawed", firstName: "Asra Jawed" };
 
     // Act
     const keys = [importNameKey(doubled), importNameKey(plain)];
