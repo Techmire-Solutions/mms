@@ -38,7 +38,9 @@ describe("toContactImportRow", () => {
 
   it("applies the export's phone, email and address types and country codes", () => {
     const row = toContactImportRow({
+      id: "",
       name: "A",
+      firstName: "",
       phone: "'+923001234567; 4155552671",
       phoneLabel: "Work; Mobile",
       phoneCountryCode: "'+92; '+1",
@@ -47,7 +49,7 @@ describe("toContactImportRow", () => {
       line1: "House 1",
       city: "Karachi",
       addressLabel: "Office",
-    } as Contact);
+    });
     expect(row.phones).toEqual([
       { label: "Work", number: "+923001234567", countryCode: "+92", isPrimary: true },
       { label: "Mobile", number: "4155552671", countryCode: "+1", isPrimary: false },
@@ -69,11 +71,13 @@ describe("toContactImportRow", () => {
 
   it("rebuilds social links and never sends the detail columns as fields", () => {
     const row = toContactImportRow({
+      id: "",
       name: "A",
+      firstName: "",
       socialPlatform: "Facebook; ",
       socialUrl: "https://fb.com/a; https://example.com",
       phoneLabel: "",
-    } as Contact);
+    });
     expect(row.socials).toEqual([
       { platform: "Facebook", url: "https://fb.com/a" },
       { platform: "Website", url: "https://example.com" },
