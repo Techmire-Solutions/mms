@@ -35,4 +35,58 @@ describe("toContactImportRow", () => {
     expect(row.line1).toBeUndefined();
     expect(row.addresses?.map((a) => a.city)).toEqual(["Karachi", "Lahore"]);
   });
+
+  it("applies the export's phone, email and address types and country codes", () => {
+    const row = toContactImportRow({
+      name: "A",
+      phone: "'+923001234567; 4155552671",
+      phoneLabel: "Work; Mobile",
+      phoneCountryCode: "'+92; '+1",
+      email: "a@x.com",
+      emailLabel: "Work",
+      line1: "House 1",
+      city: "Karachi",
+      addressLabel: "Office",
+    } as Contact);
+    expect(row.phones).toEqual([
+      { label: "Work", number: "+923001234567", countryCode: "+92", isPrimary: true },
+      { label: "Mobile", number: "4155552671", countryCode: "+1", isPrimary: false },
+    ]);
+    expect(row.emails).toEqual([{ label: "Work", address: "a@x.com", isPrimary: true }]);
+    expect(row.email).toBeUndefined();
+    expect(row.addresses).toEqual([
+      {
+        label: "Office",
+        line1: "House 1",
+        city: "Karachi",
+        state: "",
+        country: "",
+        isPrimary: true,
+      },
+    ]);
+    expect(row.line1).toBeUndefined();
+  });
+
+  it("rebuilds social links and never sends the detail columns as fields", () => {
+    const row = toContactImportRow({
+      name: "A",
+      socialPlatform: "Facebook; ",
+      socialUrl: "https://fb.com/a; https://example.com",
+      phoneLabel: "",
+    } as Contact);
+    expect(row.socials).toEqual([
+      { platform: "Facebook", url: "https://fb.com/a" },
+      { platform: "Website", url: "https://example.com" },
+    ]);
+    for (const key of [
+      "phoneLabel",
+      "phoneCountryCode",
+      "emailLabel",
+      "addressLabel",
+      "socialPlatform",
+      "socialUrl",
+    ]) {
+      expect(row).not.toHaveProperty(key);
+    }
+  });
 });

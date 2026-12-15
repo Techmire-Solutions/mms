@@ -111,7 +111,11 @@ export const contactAuditExportRoutes: FastifyPluginAsync = async (fastify) => {
         `Queued contact import (${parsed.data.contacts.length} contacts)`,
         job.id,
       );
-      return reply.status(202).send({ job });
+      // Rejected rows travel with the 202 too, so the client can name each one's reason
+      // even when the worker that runs the job does not report them.
+      return reply
+        .status(202)
+        .send({ job, ...(partition.errors.length > 0 ? { rejected: partition.errors } : {}) });
     },
   );
 

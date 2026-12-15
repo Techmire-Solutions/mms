@@ -131,4 +131,45 @@ describe("contactsTransferSchema (Symmetric SSOT Example)", () => {
       isSyed: true,
     });
   });
+
+  it("recognizes the per-item detail columns the Contacts export writes", () => {
+    const grid = [
+      [
+        "Full Name",
+        "Phone Type",
+        "Phone Number",
+        "Phone Country Code",
+        "Email Type",
+        "Address Type",
+        "Social Platform",
+        "Social URL",
+      ],
+      [
+        "Ali Raza",
+        "Work",
+        "+923001112233",
+        "+92",
+        "Personal",
+        "Home",
+        "Facebook",
+        "https://fb.com/ali",
+      ],
+    ];
+    const result = contactsTransferSchema.mapGrid(grid);
+    expect(result.unexpectedHeaders).toEqual([]);
+    expect(result.rows[0]).toMatchObject({
+      phoneLabel: "Work",
+      phoneCountryCode: "+92",
+      emailLabel: "Personal",
+      addressLabel: "Home",
+      socialPlatform: "Facebook",
+      socialUrl: "https://fb.com/ali",
+    });
+  });
+
+  it("keeps the detail columns out of its own export", () => {
+    const labels = contactsTransferSchema.exportColumns.map((column) => column.label);
+    expect(labels).not.toContain("Phone Type");
+    expect(labels).not.toContain("Social URL");
+  });
 });

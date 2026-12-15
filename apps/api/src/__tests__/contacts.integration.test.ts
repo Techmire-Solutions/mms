@@ -1067,6 +1067,40 @@ describe("contacts REST routes", () => {
     await app.close();
   });
 
+  it("POST /api/contacts/import returns rejected rows with their reasons in the 202", async () => {
+    const app = await buildApp();
+    mockEnqueueBackgroundJob.mockClear();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/contacts/import",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${adminToken(app)}`,
+      },
+      payload: {
+        contacts: [{ firstName: "Ali", lastName: "Khan" }, { lastName: "NoFirstName" }],
+        rowNumbers: [2, 3],
+      },
+    });
+    expect(res.statusCode).toBe(202);
+    const body = res.json() as { rejected?: Array<{ row: number; reason: string }> };
+    expect(body.rejected).toEqual([
+      expect.objectContaining({ row: 3, reason: expect.stringContaining("NoFirstName") }),
+    ]);
+    expect(mockEnqueueBackgroundJob).toHaveBeenCalledWith(
+      "demo",
+      expect.any(String),
+      expect.anything(),
+      expect.objectContaining({
+        contacts: [{ firstName: "Ali", lastName: "Khan" }],
+        preErrors: [expect.objectContaining({ row: 3 })],
+        originalTotal: 2,
+      }),
+      expect.any(String),
+    );
+    await app.close();
+  });
+
   it("POST /api/contacts/import derives the viewer role from the session, not the body", async () => {
     const app = await buildApp();
     mockEnqueueBackgroundJob.mockClear();
