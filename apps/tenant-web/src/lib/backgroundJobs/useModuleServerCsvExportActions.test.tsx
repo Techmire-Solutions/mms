@@ -310,7 +310,9 @@ describe("useModuleServerCsvExportActions", () => {
 
     expect(downloadBackgroundJobArtifact).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledWith(
-      expect.objectContaining({ message: "Export file not found or expired" }),
+      expect.objectContaining({
+        message: "Export file not found or expired (code: no-download; job completed)",
+      }),
       "contacts.server_export_csv",
     );
     expect(notify.success).not.toHaveBeenCalled();
