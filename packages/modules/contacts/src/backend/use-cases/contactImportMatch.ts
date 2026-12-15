@@ -3,10 +3,53 @@ import type { ContactsRepository } from "../repository/contactsRepository.js";
 
 type MatchRepo = Pick<ContactsRepository, "findActiveContactsMatchingUniqueValues">;
 
-function nameKey(contact: Partial<Contact>): string {
+/**
+ * Lower-cased full name with repeated adjacent words collapsed, so a surname typed into both
+ * name boxes ("Asra Jawed" + "Jawed" → "asra jawed jawed") keys the same as "Asra Jawed".
+ */
+export function importNameKey(contact: Partial<Contact>): string {
   const full =
     contact.name?.trim() || [contact.firstName, contact.lastName].filter(Boolean).join(" ");
-  return full.toLowerCase().replace(/\s+/g, " ").trim();
+  const words = full.toLowerCase().split(/\s+/).filter(Boolean);
+  return words.filter((word, index) => index === 0 || word !== words[index - 1]).join(" ");
+}
+
+/** `YYYY-MM-DD` birth date, or "" when the value is absent or not an ISO date. */
+function dobKey(contact: Partial<Contact>): string {
+  const raw = String(contact.dob ?? "")
+    .trim()
+    .slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : "";
+}
+
+/**
+ * A name + birth-date match can differ in phone/email (that is why it was not caught by the
+ * unique indexes), so keep the existing rows and add the incoming ones instead of replacing
+ * them. Duplicates are removed when the record is prepared (`dedupeContactCollections`).
+ */
+function mergeCollectionsInto(row: Contact, existing: Contact): Contact {
+  const merged: Contact = { ...row };
+  if (row.phones?.length && existing.phones?.length) {
+    const hasPrimary = existing.phones.some((phone) => phone.isPrimary);
+    merged.phones = [
+      ...existing.phones,
+      ...row.phones.map((phone) => (hasPrimary ? { ...phone, isPrimary: false } : phone)),
+    ];
+  }
+  if (row.emails?.length && existing.emails?.length) {
+    const hasPrimary = existing.emails.some((email) => email.isPrimary);
+    merged.emails = [
+      ...existing.emails,
+      ...row.emails.map((email) => (hasPrimary ? { ...email, isPrimary: false } : email)),
+    ];
+  }
+  if (row.addresses?.length && existing.addresses?.length) {
+    merged.addresses = [...existing.addresses, ...row.addresses];
+  }
+  if (row.socials?.length && existing.socials?.length) {
+    merged.socials = [...existing.socials, ...row.socials];
+  }
+  return merged;
 }
 
 function phoneDigitsOf(contact: Partial<Contact>, defaultCountryCode: string): string[] {
@@ -45,9 +88,11 @@ function emailsOf(contact: Partial<Contact>): string[] {
 /**
  * Re-imported rows (e.g. MMS's own export) carry no id, so each would be created
  * as a new contact and fail on the active phone/email unique indexes. Give a row
- * the id of the existing contact it describes: exactly one active contact that
- * shares a phone or email **and** has the same name. Anything ambiguous is left
- * alone so the write reports the conflict instead of overwriting another person.
+ * the id of the existing contact it describes: exactly one active contact with the
+ * same name that shares a phone or email, **or** the same birth date. A name + birth
+ * date match keeps the existing phones/emails and adds the new ones. Anything
+ * ambiguous is left alone so the write reports the conflict instead of overwriting
+ * another person.
  */
 export async function matchImportRowsToExistingContacts(
   tenant: string,
@@ -58,21 +103,27 @@ export async function matchImportRowsToExistingContacts(
   const keys = rows.map((row) =>
     row.id != null && String(row.id).trim()
       ? null
-      : { phones: phoneDigitsOf(row, defaultCountryCode), emails: emailsOf(row) },
+      : {
+          phones: phoneDigitsOf(row, defaultCountryCode),
+          emails: emailsOf(row),
+          dob: importNameKey(row) ? dobKey(row) : "",
+        },
   );
   const phoneDigits = [...new Set(keys.flatMap((key) => key?.phones ?? []))];
   const emails = [...new Set(keys.flatMap((key) => key?.emails ?? []))];
-  if (phoneDigits.length === 0 && emails.length === 0) return rows;
+  const dobs = [...new Set(keys.map((key) => key?.dob ?? "").filter(Boolean))];
+  if (phoneDigits.length === 0 && emails.length === 0 && dobs.length === 0) return rows;
 
   const existing = await repo.findActiveContactsMatchingUniqueValues(
     tenant,
-    { phoneDigits, emails, scalars: [] },
+    { phoneDigits, emails, scalars: dobs.map((normalized) => ({ fieldKey: "dob", normalized })) },
     [],
   );
   if (existing.length === 0) return rows;
   const indexed = existing.map((contact) => ({
     contact,
-    name: nameKey(contact),
+    name: importNameKey(contact),
+    dob: dobKey(contact),
     phones: new Set(phoneDigitsOf(contact, defaultCountryCode)),
     emails: new Set(emailsOf(contact)),
   }));
@@ -81,18 +132,23 @@ export async function matchImportRowsToExistingContacts(
   return rows.map((row, index) => {
     const key = keys[index];
     if (!key) return row;
-    const name = nameKey(row);
-    const candidates = indexed.filter(
+    const name = importNameKey(row);
+    const sameName = indexed.filter((entry) => entry.name === name);
+    const byUnique = sameName.filter(
       (entry) =>
-        entry.name === name &&
-        (key.phones.some((digits) => entry.phones.has(digits)) ||
-          key.emails.some((address) => entry.emails.has(address))),
+        key.phones.some((digits) => entry.phones.has(digits)) ||
+        key.emails.some((address) => entry.emails.has(address)),
     );
+    // A shared phone/email wins; the birth date is only a fallback for rows that share neither.
+    const byDob =
+      byUnique.length === 0 && key.dob ? sameName.filter((entry) => entry.dob === key.dob) : [];
+    const candidates = byUnique.length > 0 ? byUnique : byDob;
     if (candidates.length !== 1) return row;
-    const id = String(candidates[0].contact.id);
+    const match = candidates[0].contact;
+    const id = String(match.id);
     // Two file rows for the same contact: only the first updates it.
     if (claimed.has(id)) return row;
     claimed.add(id);
-    return { ...row, id };
+    return byUnique.length > 0 ? { ...row, id } : { ...mergeCollectionsInto(row, match), id };
   });
 }
