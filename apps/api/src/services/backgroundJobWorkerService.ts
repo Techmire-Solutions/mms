@@ -263,4 +263,5 @@ export {
   QueueUnavailableError,
   enqueueBackgroundJob,
   retryFailedBackgroundJob,
+  retryTerminalBackgroundJob,
 } from "./backgroundJobEnqueue.js";

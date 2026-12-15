@@ -22,18 +22,29 @@ export { QueueUnavailableError };
  * the payload it is about to enqueue. Every examination runner is replay-safe (deterministic ids,
  * OCC, artifact overwrite, audit delta), so a retry applies the same work instead of duplicating it.
  */
-export async function retryFailedBackgroundJob(
+async function retryTerminalJob(
   tenant: string,
   userId: string,
   job: BackgroundJobRecord,
   payload: unknown,
 ): Promise<BackgroundJobRecord> {
-  if (job.status !== "failed") return job;
-
-  const reset = { ...job, status: "pending" as const, error: undefined, completedAt: undefined };
+  const reset: BackgroundJobRecord = {
+    ...job,
+    status: "pending",
+    error: undefined,
+    errors: undefined,
+    progress: undefined,
+    hasDownload: false,
+    cancelRequestedAt: undefined,
+    completedAt: undefined,
+  };
   await patchJob(tenant, userId, job.id, {
     status: "pending",
     error: null,
+    errors: null,
+    progress: null,
+    hasDownload: false,
+    cancelRequestedAt: null,
     completedAt: null,
     deadLetteredAt: null,
   });
@@ -50,6 +61,31 @@ export async function retryFailedBackgroundJob(
     throw new QueueUnavailableError();
   }
   return reset;
+}
+
+/** Re-runs a failed job with the payload from the new request (legacy name). */
+export async function retryFailedBackgroundJob(
+  tenant: string,
+  userId: string,
+  job: BackgroundJobRecord,
+  payload: unknown,
+): Promise<BackgroundJobRecord> {
+  if (job.status !== "failed") return job;
+  return retryTerminalJob(tenant, userId, job, payload);
+}
+
+/**
+ * Re-runs a terminal job that no longer has a usable result (for example an export whose
+ * artifact expired). Reusing the row and queue id keeps the caller's idempotency key intact.
+ */
+export async function retryTerminalBackgroundJob(
+  tenant: string,
+  userId: string,
+  job: BackgroundJobRecord,
+  payload: unknown,
+): Promise<BackgroundJobRecord> {
+  if (job.status === "pending" || job.status === "running") return job;
+  return retryTerminalJob(tenant, userId, job, payload);
 }
 
 /** Persists a running job and delegates execution to the out-of-process worker queue. */

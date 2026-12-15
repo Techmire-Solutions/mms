@@ -47,6 +47,7 @@ const mockUpsertUserBackgroundJob = vi.fn();
 const mockDismissUserBackgroundJob = vi.fn();
 const mockClearFinishedUserBackgroundJobs = vi.fn();
 const mockCancelUserBackgroundJob = vi.fn();
+const mockPatchJob = vi.fn();
 
 vi.mock("../services/backgroundJobService.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/backgroundJobService.js")>();
@@ -80,6 +81,11 @@ vi.mock("../services/exportArtifactService.js", async (importOriginal) => {
     saveExportArtifact: vi.fn(),
   };
 });
+
+vi.mock("../services/backgroundJobPatch.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/backgroundJobPatch.js")>()),
+  patchJob: (...args: unknown[]) => mockPatchJob(...args),
+}));
 
 const mockGetUserBackgroundJob = vi.fn();
 
@@ -127,6 +133,7 @@ describe("background jobs REST routes", () => {
     mockDeleteExportArtifact.mockReset().mockResolvedValue(undefined);
     mockDeleteExportArtifacts.mockReset().mockResolvedValue(1);
     mockGetUserBackgroundJob.mockReset().mockResolvedValue(sampleJob);
+    mockPatchJob.mockReset().mockResolvedValue(sampleJob);
     mockRecordModernAuditEvent.mockReset().mockResolvedValue(undefined);
   });
 
@@ -460,6 +467,31 @@ describe("background jobs REST routes", () => {
     await app.close();
   });
 
+  it("GET /api/background-jobs/:id/download clears the download flag when no artifact exists", async () => {
+    mockGetUserBackgroundJob.mockResolvedValueOnce({ ...sampleJob, moduleId: "students" });
+    mockGetExportArtifact.mockResolvedValueOnce(null);
+
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/background-jobs/job-1/download",
+      headers: {
+        host: "demo.localhost",
+        authorization: `Bearer ${teacherToken(app)}`,
+      },
+    });
+
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({
+      type: "not_found",
+      message: "Export file not found or expired",
+    });
+    expect(mockPatchJob).toHaveBeenCalledWith("demo", "u-teacher", "job-1", {
+      hasDownload: false,
+    });
+    await app.close();
+  });
+
   it("GET /api/background-jobs/:id/download returns 404 when the local artifact file is missing", async () => {
     mockGetUserBackgroundJob.mockResolvedValueOnce({ ...sampleJob, moduleId: "students" });
     mockGetExportArtifact.mockResolvedValueOnce({
@@ -483,6 +515,9 @@ describe("background jobs REST routes", () => {
     expect(res.json()).toEqual({
       type: "not_found",
       message: "Export file not found or expired",
+    });
+    expect(mockPatchJob).toHaveBeenCalledWith("demo", "u-teacher", "job-1", {
+      hasDownload: false,
     });
     await app.close();
   });

@@ -13,9 +13,14 @@ export async function patchJob(
   tenantId: string,
   _userId: string,
   jobId: string,
-  patch: Omit<Partial<BackgroundJobRecord>, "completedAt" | "error"> & {
+  patch: Omit<
+    Partial<BackgroundJobRecord>,
+    "completedAt" | "error" | "errors" | "progress" | "cancelRequestedAt"
+  > & {
     completedAt?: string | null;
     error?: string | null;
+    progress?: BackgroundJobRecord["progress"] | null;
+    cancelRequestedAt?: string | null;
     errors?: Array<{ row: number; reason: string }> | null;
     deadLetteredAt?: Date | null;
   },
@@ -31,6 +36,7 @@ export async function patchJob(
     errors?: Array<{ row: number; reason: string }> | null;
     hasDownload?: boolean;
     payload?: Record<string, unknown>;
+    cancelRequestedAt?: Date | null;
     completedAt?: Date | null;
     deadLetteredAt?: Date | null;
     updatedAt: Date;
@@ -44,12 +50,20 @@ export async function patchJob(
   if (patch.status === "completed" || patch.status === "failed" || patch.status === "cancelled")
     updateValues.payload = {};
   if (patch.label !== undefined) updateValues.label = patch.label;
-  if (patch.progress !== undefined) {
+  if (patch.progress === null) {
+    updateValues.progressCurrent = null;
+    updateValues.progressTotal = null;
+  } else if (patch.progress !== undefined) {
     updateValues.progressCurrent = patch.progress.current;
     updateValues.progressTotal = patch.progress.total;
   }
   if (patch.error !== undefined) updateValues.error = patch.error;
   if (patch.errors !== undefined) updateValues.errors = patch.errors;
+  if (patch.cancelRequestedAt !== undefined) {
+    updateValues.cancelRequestedAt = patch.cancelRequestedAt
+      ? new Date(patch.cancelRequestedAt)
+      : null;
+  }
   if (patch.hasDownload !== undefined) updateValues.hasDownload = patch.hasDownload;
   if (patch.completedAt !== undefined) {
     updateValues.completedAt = patch.completedAt ? new Date(patch.completedAt) : null;
