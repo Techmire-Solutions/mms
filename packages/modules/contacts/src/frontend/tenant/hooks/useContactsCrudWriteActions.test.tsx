@@ -109,6 +109,7 @@ describe("useContactsCrudWriteActions.importContacts", () => {
       0,
       "contacts.importSuccessOne",
       "contacts.importSuccess",
+      undefined,
     );
   });
 
@@ -125,6 +126,7 @@ describe("useContactsCrudWriteActions.importContacts", () => {
       3,
       "contacts.importSuccessOne",
       "contacts.importSuccess",
+      undefined,
     );
     expect(invalidateContacts).toHaveBeenCalledTimes(1);
   });
@@ -150,6 +152,7 @@ describe("useContactsCrudWriteActions.importContacts", () => {
       0,
       "contacts.importSuccessOne",
       "contacts.importSuccess",
+      undefined,
     );
     expect(invalidateContacts).toHaveBeenCalledTimes(1);
   });
@@ -170,6 +173,7 @@ describe("useContactsCrudWriteActions.importContacts", () => {
       3,
       "contacts.importSuccessOne",
       "contacts.importSuccess",
+      "queue unavailable",
     );
     expect(invalidateContacts).not.toHaveBeenCalled();
   });
@@ -223,6 +227,7 @@ describe("useContactsCrudWriteActions.importContacts", () => {
       120,
       "contacts.importSuccessOne",
       "contacts.importSuccess",
+      "Batch 2 network failure",
     );
     expect(invalidateContacts).toHaveBeenCalledTimes(1);
   });

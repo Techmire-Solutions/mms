@@ -93,8 +93,7 @@ export async function runContactsImportJob(
     Array.isArray(payload.rowNumbers) && payload.rowNumbers.length === contacts.length
       ? payload.rowNumbers
       : undefined;
-  const sourceRowAt = (index: number): number =>
-    rowNumbers?.[index] ?? sourceRowOffset + index + 1;
+  const sourceRowAt = (index: number): number => rowNumbers?.[index] ?? sourceRowOffset + index + 1;
   // Evaluate the acting user's *current* role + tenant catalog, not the
   // queue-time role string (revoked/edited roles must not run imports).
   const canRestore = await tenantUserHasPermission(

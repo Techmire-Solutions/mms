@@ -31,7 +31,10 @@ export function summarizeModuleImportOutcome(
   const imported = job.progress.current;
   const submitted = Math.max(job.progress.total, imported);
   const skippedRows = fileRowErrors.filter((issue) => issue.row > 0);
-  const serverIssues = (job.errors ?? []).map((issue) => ({ row: issue.row, reason: issue.reason }));
+  const serverIssues = (job.errors ?? []).map((issue) => ({
+    row: issue.row,
+    reason: issue.reason,
+  }));
   const skippedIssues = skippedRows.map((issue) => ({ row: issue.row, reason: issue.error }));
   const seen = new Set<string>();
   const issues = [...serverIssues, ...skippedIssues]

@@ -49,10 +49,7 @@ export const contactsImportBodySchema = z.preprocess(
   },
   z
     .object({
-      contacts: z
-        .array(z.record(z.string(), z.unknown()))
-        .min(1)
-        .max(CONTACTS_IMPORT_MAX_BATCH),
+      contacts: z.array(z.record(z.string(), z.unknown())).min(1).max(CONTACTS_IMPORT_MAX_BATCH),
       label: z.string().min(1).max(200).optional(),
       idempotencyKey: importIdempotencyKeySchema,
       sourceRowOffset: sourceRowOffsetSchema,
