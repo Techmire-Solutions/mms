@@ -28,6 +28,7 @@ vi.mock("../services/backgroundJobService.js", () => ({
 import {
   QueueUnavailableError,
   retryFailedBackgroundJob,
+  retryTerminalBackgroundJob,
 } from "../services/backgroundJobWorkerService.js";
 
 const failedJob = {
@@ -76,5 +77,45 @@ describe("retryFailedBackgroundJob", () => {
       retryFailedBackgroundJob("demo", "u-1", failedJob, payload),
     ).rejects.toBeInstanceOf(QueueUnavailableError);
     expect(patches.at(-1)).toMatchObject({ status: "failed" });
+  });
+
+  it("restarts a terminal job with a cleared artifact and cancellation state", async () => {
+    const completed = {
+      ...failedJob,
+      status: "completed",
+      error: undefined,
+      hasDownload: true,
+      progress: { current: 5, total: 5 },
+      cancelRequestedAt: "2026-01-01T00:01:00.000Z",
+    } as BackgroundJobRecord;
+    const job = await retryTerminalBackgroundJob("demo", "u-1", completed, payload);
+
+    expect(job).toMatchObject({
+      status: "pending",
+      hasDownload: false,
+      progress: undefined,
+      cancelRequestedAt: undefined,
+    });
+    expect(patches[0]).toMatchObject({
+      status: "pending",
+      hasDownload: false,
+      progress: null,
+      cancelRequestedAt: null,
+      completedAt: null,
+    });
+    expect(dispatch).toHaveBeenCalledWith(
+      "demo",
+      "u-1",
+      expect.objectContaining({ id: completed.id, status: "pending", hasDownload: false }),
+      payload,
+      { replaceExisting: true },
+    );
+  });
+
+  it("leaves an already active job untouched", async () => {
+    const running = { ...failedJob, status: "running" } as BackgroundJobRecord;
+    await retryTerminalBackgroundJob("demo", "u-1", running, payload);
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(patches).toHaveLength(0);
   });
 });

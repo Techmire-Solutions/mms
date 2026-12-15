@@ -138,7 +138,10 @@ field visibility or soft-delete policy.
   return it as `X-Content-SHA256` (inline artifacts are hashed on the way in; streamed CSVs
   are hashed as chunks are written). Expired artifacts are pruned on access and by an hourly
   leader-elected sweep across every workspace, which deletes orphaned blobs after the
-  registry commit.
+  registry commit. The registry keeps the 10 most recent artifacts per user while terminal
+  jobs persist for 30 days. A download against an expired/pruned artifact clears the job's
+  `hasDownload` flag, and a completed idempotency replay re-runs the same job row when its
+  artifact is gone instead of handing back an expired result.
 - **PII parity.** Export jobs carry the execution-time role catalog. Students and Faculty
   exports run their read-path sanitizers; the Student notes column follows notes clearance.
   Contacts already sanitizes its rows.

@@ -124,9 +124,10 @@ export function useModuleServerCsvExportActions<
       try {
         const job = await startExport(buildBody(attempt.key));
         attemptRef.current = null;
-        if (job.hasDownload && job.status === "completed") {
-          await downloadBackgroundJobArtifact(job.id, resolvedFilename);
+        if (job.status !== "completed" || !job.hasDownload) {
+          throw new Error("Export file not found or expired");
         }
+        await downloadBackgroundJobArtifact(job.id, resolvedFilename);
         notify.success(successMessage);
         if (logExportAudit) {
           safeAudit(

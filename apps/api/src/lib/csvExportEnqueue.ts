@@ -6,7 +6,9 @@ import {
   getUserBackgroundJob,
   getUserBackgroundJobDigest,
   retryFailedBackgroundJob,
+  retryTerminalBackgroundJob,
 } from "../services/backgroundJobWorkerService.js";
+import { getExportArtifact } from "../services/exportArtifactService.js";
 import { ConflictError } from "./httpErrors.js";
 
 /** Strip includeDeleted from export query when the viewer cannot access trash. */
@@ -124,7 +126,19 @@ export async function enqueueCsvExportJob(
     if (existing.status === "failed") {
       return retryFailedBackgroundJob(input.tenant, input.userId, existing, exportPayload);
     }
-    // Pending/running or completed with the same operation payload: return the existing job.
+    if (existing.status === "completed") {
+      // The artifact is the result of an export. A completed job whose artifact expired (or
+      // whose flag was cleared after a failed download) must not be handed back as a
+      // successful result: rerun the same job row so the caller's idempotency key still holds.
+      if (existing.hasDownload && (await getExportArtifact(input.userId, existing.id))) {
+        return existing;
+      }
+      return retryTerminalBackgroundJob(input.tenant, input.userId, existing, exportPayload);
+    }
+    if (existing.status === "cancelled") {
+      return retryTerminalBackgroundJob(input.tenant, input.userId, existing, exportPayload);
+    }
+    // Pending/running with the same operation payload: return the existing job.
     return existing;
   }
 

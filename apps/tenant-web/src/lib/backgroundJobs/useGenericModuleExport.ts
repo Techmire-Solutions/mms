@@ -58,9 +58,10 @@ export function useGenericModuleExport({
         },
       });
 
-      if (job.hasDownload && job.status === "completed") {
-        await downloadBackgroundJobArtifact(job.id, resolvedFilename);
+      if (job.status !== "completed" || !job.hasDownload) {
+        throw new Error("Export file not found or expired");
       }
+      await downloadBackgroundJobArtifact(job.id, resolvedFilename);
 
       if (auditPath) {
         safeAudit(

@@ -20,6 +20,7 @@ import {
   getExportArtifact,
 } from "../../services/exportArtifactService.js";
 import { getUserBackgroundJob } from "../../services/backgroundJobWorkerService.js";
+import { patchJob } from "../../services/backgroundJobPatch.js";
 import { readStreamFromStorage } from "../../config/storage.js";
 import { enforceModuleAccess } from "../../middleware/requireTenantModule.js";
 import { applyPrivateDownloadHeaders } from "@mms/be-core/http";
@@ -73,8 +74,12 @@ export default async function backgroundJobRoutes(
       return sendNotFound(reply, "Export file not found or expired");
     }
     if (!(await enforceModuleAccess(request, reply, job.moduleId, "export"))) return;
+    const tenant = getRequestTenant();
+    if (!tenant) return sendForbidden(reply);
     let payload: NodeJS.ReadableStream | Buffer | string;
     let contentType: string;
+    const clearDownload = () =>
+      patchJob(tenant, String(user.id), job.id, { hasDownload: false }).catch(() => undefined);
     try {
       const artifact = await getExportArtifact(String(user.id), params.data.id);
       if (!artifact) {
@@ -82,6 +87,7 @@ export default async function backgroundJobRoutes(
           { jobId: params.data.id, jobStatus: job.status },
           "Export download: no artifact registered for job",
         );
+        await clearDownload();
         return sendNotFound(reply, "Export file not found or expired");
       }
 
@@ -96,8 +102,6 @@ export default async function backgroundJobRoutes(
             : "text/csv; charset=utf-8";
       contentType = artifact.contentType || defaultType;
 
-      const tenant = getRequestTenant();
-      if (!tenant) return sendForbidden(reply);
       await recordModernAuditEvent({
         workspaceSubdomain: tenant,
         tableName: job.moduleId,
@@ -146,6 +150,7 @@ export default async function backgroundJobRoutes(
           { jobId: params.data.id, err },
           "Export download: artifact blob missing from storage",
         );
+        await clearDownload();
         return sendNotFound(reply, "Export file not found or expired");
       }
       request.log.error(err, "Failed to stream export artifact");

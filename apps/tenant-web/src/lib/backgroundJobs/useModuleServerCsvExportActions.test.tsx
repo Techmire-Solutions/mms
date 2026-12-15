@@ -299,4 +299,20 @@ describe("useModuleServerCsvExportActions", () => {
       "Al_Huda_Academy_contacts.csv",
     );
   });
+
+  it("fails instead of reporting success when a completed export has no artifact", async () => {
+    startExport.mockResolvedValue(completedJob({ hasDownload: false }));
+
+    renderHook();
+    await act(async () => {
+      await actions.handleExportCSV();
+    });
+
+    expect(downloadBackgroundJobArtifact).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "Export file not found or expired" }),
+      "contacts.server_export_csv",
+    );
+    expect(notify.success).not.toHaveBeenCalled();
+  });
 });

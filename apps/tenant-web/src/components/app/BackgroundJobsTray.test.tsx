@@ -11,6 +11,14 @@ vi.mock("@mms/fe-core/i18n", () => ({
   }),
 }));
 
+vi.mock("@mms/fe-core/notify", () => ({
+  notify: {
+    success: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+  },
+}));
+
 describe("BackgroundJobsTray", () => {
   it("offers cancellation for a running job", async () => {
     const jobs: BackgroundJobRecord[] = [
@@ -164,6 +172,54 @@ describe("BackgroundJobsTray", () => {
       footerButtons[0]?.click();
     });
     expect(document.body.querySelector("[data-slot='modal-footer']")).toEqual(null);
+
+    await act(async () => {
+      root.unmount();
+    });
+    document.body.removeChild(container);
+  });
+
+  it("refreshes after a failed download so stale download buttons disappear", async () => {
+    const jobs: BackgroundJobRecord[] = [
+      {
+        id: "job-missing",
+        kind: "export",
+        label: "Export Contacts",
+        status: "completed",
+        moduleId: "contacts",
+        createdAt: "2026-09-27T10:00:00.000Z",
+        hasDownload: true,
+      },
+    ];
+    const onDownload = vi.fn().mockRejectedValue(new Error("Export file not found or expired"));
+    const onRefresh = vi.fn();
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <BackgroundJobsTray
+          jobs={jobs}
+          activeJobs={[]}
+          onDownload={onDownload}
+          onRefresh={onRefresh}
+        />,
+      );
+    });
+
+    const trigger = container.querySelector("button");
+    await act(async () => {
+      trigger?.click();
+    });
+    const downloadBtn = document.body.querySelector("button[aria-label='backgroundJobs.download']");
+    expect(downloadBtn).not.toBeNull();
+    await act(async () => {
+      (downloadBtn as HTMLButtonElement)?.click();
+    });
+
+    expect(onDownload).toHaveBeenCalledWith("job-missing");
+    expect(onRefresh).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       root.unmount();

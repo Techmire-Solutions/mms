@@ -105,4 +105,28 @@ describe("useGenericModuleExport", () => {
       description: "Network error",
     });
   });
+
+  it("fails instead of reporting success when the export has no downloadable artifact", async () => {
+    vi.mocked(exportModule.startServerModuleCsvExport).mockResolvedValueOnce({
+      id: "job-2",
+      moduleId: "test",
+      kind: "export_csv",
+      label: "Export test",
+      status: "completed",
+      hasDownload: false,
+      createdAt: new Date().toISOString(),
+    });
+
+    renderTestHook();
+
+    await act(async () => {
+      await hookResult.handleExport();
+    });
+
+    expect(jobApi.downloadBackgroundJobArtifact).not.toHaveBeenCalled();
+    expect(notify.error).toHaveBeenCalledWith("common.export", {
+      description: "Export file not found or expired",
+    });
+    expect(notify.success).not.toHaveBeenCalled();
+  });
 });

@@ -76,6 +76,9 @@ export function BackgroundJobsTray({
       notify.error(t("backgroundJobs.download"), {
         description: err instanceof Error ? err.message : String(err),
       });
+      // The download route clears hasDownload when the artifact is gone; refresh so the
+      // stale download affordance disappears.
+      onRefresh?.();
     } finally {
       setDownloadingId(null);
     }

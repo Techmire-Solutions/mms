@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   getUserBackgroundJob: vi.fn(),
   getUserBackgroundJobDigest: vi.fn(),
   retryFailedBackgroundJob: vi.fn(),
+  retryTerminalBackgroundJob: vi.fn(),
+  getExportArtifact: vi.fn(),
 }));
 
 vi.mock("../services/backgroundJobWorkerService.js", () => ({
@@ -18,6 +20,11 @@ vi.mock("../services/backgroundJobWorkerService.js", () => ({
   getUserBackgroundJob: mocks.getUserBackgroundJob,
   getUserBackgroundJobDigest: mocks.getUserBackgroundJobDigest,
   retryFailedBackgroundJob: mocks.retryFailedBackgroundJob,
+  retryTerminalBackgroundJob: mocks.retryTerminalBackgroundJob,
+}));
+
+vi.mock("../services/exportArtifactService.js", () => ({
+  getExportArtifact: mocks.getExportArtifact,
 }));
 
 import { enqueueCsvExportJob, type EnqueueCsvExportJobInput } from "../lib/csvExportEnqueue.js";
@@ -63,12 +70,17 @@ beforeEach(() => {
   mocks.retryFailedBackgroundJob.mockImplementation(
     (_tenant: string, _userId: string, existing: BackgroundJobRecord) => Promise.resolve(existing),
   );
+  mocks.retryTerminalBackgroundJob.mockImplementation(
+    (_tenant: string, _userId: string, existing: BackgroundJobRecord) =>
+      Promise.resolve({ ...existing, status: "pending", hasDownload: false }),
+  );
+  mocks.getExportArtifact.mockResolvedValue({ filename: "export.csv", content: "ok" });
 });
 
 describe("enqueueCsvExportJob idempotency", () => {
   it("returns a completed explicit-key job when the operation digest matches", async () => {
     const jobId = buildBackgroundJobId("demo", "u-1", "export-key-1");
-    const existing = job({ id: jobId });
+    const existing = job({ id: jobId, hasDownload: true });
     mocks.getUserBackgroundJob.mockResolvedValue(existing);
     mocks.getUserBackgroundJobDigest.mockResolvedValue(digest);
 
@@ -179,6 +191,58 @@ describe("enqueueCsvExportJob idempotency", () => {
       expect.objectContaining({ id: expect.any(String) }),
       expect.objectContaining({ format: "json" }),
       jsonDigest,
+    );
+  });
+
+  it("restarts a completed explicit-key export when its artifact is gone", async () => {
+    const jobId = buildBackgroundJobId("demo", "u-1", "export-key-5");
+    const existing = job({ id: jobId, hasDownload: true });
+    mocks.getUserBackgroundJob.mockResolvedValue(existing);
+    mocks.getUserBackgroundJobDigest.mockResolvedValue(digest);
+    mocks.getExportArtifact.mockResolvedValueOnce(null);
+
+    const result = await enqueueCsvExportJob({ ...baseInput, idempotencyKey: "export-key-5" });
+
+    expect(result.status).toBe("pending");
+    expect(mocks.retryTerminalBackgroundJob).toHaveBeenCalledWith(
+      "demo",
+      "u-1",
+      existing,
+      expect.objectContaining({ query: baseInput.query, label: baseInput.label }),
+    );
+    expect(mocks.enqueueBackgroundJob).not.toHaveBeenCalled();
+  });
+
+  it("restarts a completed explicit-key export when its download flag was cleared", async () => {
+    const jobId = buildBackgroundJobId("demo", "u-1", "export-key-6");
+    const existing = job({ id: jobId, hasDownload: false });
+    mocks.getUserBackgroundJob.mockResolvedValue(existing);
+    mocks.getUserBackgroundJobDigest.mockResolvedValue(digest);
+
+    await enqueueCsvExportJob({ ...baseInput, idempotencyKey: "export-key-6" });
+
+    expect(mocks.getExportArtifact).not.toHaveBeenCalled();
+    expect(mocks.retryTerminalBackgroundJob).toHaveBeenCalledWith(
+      "demo",
+      "u-1",
+      existing,
+      expect.objectContaining({ query: baseInput.query }),
+    );
+  });
+
+  it("restarts a cancelled explicit-key export", async () => {
+    const jobId = buildBackgroundJobId("demo", "u-1", "export-key-7");
+    const existing = job({ id: jobId, status: "cancelled", hasDownload: false });
+    mocks.getUserBackgroundJob.mockResolvedValue(existing);
+    mocks.getUserBackgroundJobDigest.mockResolvedValue(digest);
+
+    await enqueueCsvExportJob({ ...baseInput, idempotencyKey: "export-key-7" });
+
+    expect(mocks.retryTerminalBackgroundJob).toHaveBeenCalledWith(
+      "demo",
+      "u-1",
+      existing,
+      expect.objectContaining({ query: baseInput.query }),
     );
   });
 });

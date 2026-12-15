@@ -108,6 +108,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Shared with the worker: streamed export artifacts and attachments are written to
+    # local storage when S3 is not configured, and the API must be able to read them.
+    volumes:
+      - mms-uploads:/app/apps/api/uploads
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5002/health >/dev/null 2>&1 || exit 1"]
       interval: 30s
@@ -135,7 +139,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    volumes:
+      - mms-uploads:/app/apps/api/uploads
 
 volumes:
   mms-pgdata:
   mms-redisdata:
+  mms-uploads:
