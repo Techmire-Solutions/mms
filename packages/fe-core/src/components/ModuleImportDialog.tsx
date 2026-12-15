@@ -1,9 +1,10 @@
 import React, { useRef, useState } from "react";
-import { Download, FileSpreadsheet, Upload, CheckCircle2, X } from "lucide-react";
+import { Download, FileSpreadsheet, Upload, X } from "lucide-react";
 import type { BackgroundJobRecord, ImportDuplicatePolicy } from "@mms/contracts";
 import { DashedFileDropZone } from "@mms/ui/app/DashedFileDropZone";
 import { Modal } from "./Modal";
 import { ModuleImportFileDiagnostics } from "./ModuleImportFileDiagnostics.js";
+import { ModuleImportCompletedPanel } from "./ModuleImportCompletedPanel.js";
 import { ModuleImportDuplicatePolicySelect } from "./ModuleImportDuplicatePolicySelect.js";
 import { Alert } from "@mms/ui";
 import { Button } from "@mms/ui";
@@ -124,62 +125,12 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
         />
 
         {completedJob ? (
-          <div className="p-4 bg-success/10 border border-success/20 rounded-lg text-xs text-success space-y-2 text-center">
-            <CheckCircle2 className="w-8 h-8 mx-auto text-success" aria-hidden="true" />
-            <div className="font-semibold text-sm">{completedJob.label}</div>
-            {/* S-01: the dialog now stays open, so the outcome must be readable here:
-                imported/total from the job progress, and the failed remainder when the
-                import was partial. */}
-            {completedJob.progress ? (
-              <div className="space-y-0.5 text-muted-foreground" aria-live="polite">
-                <p>
-                  {t("module.import.importedOfTotal", {
-                    imported: completedJob.progress.current,
-                    total: completedJob.progress.total,
-                  })}
-                </p>
-                {completedJob.progress.total > completedJob.progress.current ? (
-                  <p className="text-destructive">
-                    {t("module.import.failedRows", {
-                      count: completedJob.progress.total - completedJob.progress.current,
-                    })}
-                  </p>
-                ) : null}
-                {completedJob.errors && completedJob.errors.length > 0 ? (
-                  <div role="alert" className="mt-2 space-y-0.5 text-start text-destructive">
-                    {completedJob.errors.slice(0, 10).map((issue, index) => (
-                      <p key={`${issue.row}-${index}`} className="break-words">
-                        {t("module.import.rowError", { row: issue.row, error: issue.reason })}
-                      </p>
-                    ))}
-                    {completedJob.errors.length > 10 ? (
-                      <p>
-                        {t("module.import.andMoreIssues", {
-                          count: completedJob.errors.length - 10,
-                        })}
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {completedJob.errors && completedJob.errors.length > 0 && handleDownloadFailedRows ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDownloadFailedRows}
-                  className="gap-1.5 cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                  {t("module.import.downloadFailedRows")}
-                </Button>
-              ) : null}
-              <Button variant="outline" size="sm" onClick={handleReset} className="cursor-pointer">
-                {t("module.import.importAnother")}
-              </Button>
-            </div>
-          </div>
+          <ModuleImportCompletedPanel
+            job={completedJob}
+            fileRowErrors={rowErrors}
+            onDownloadFailedRows={handleDownloadFailedRows}
+            onImportAnother={handleReset}
+          />
         ) : parsedRows.length > 0 ? (
           <div className="p-4 bg-card border border-border rounded-lg space-y-3">
             <div className="flex items-center justify-between gap-2">

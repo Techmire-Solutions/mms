@@ -50,6 +50,43 @@ describe("registerModuleCsvImportJobRunner source rows", () => {
     );
   });
 
+  it("remaps offset-numbered module errors (browser header offset) onto the exact source rows", async () => {
+    // Module runners report `sourceRowOffset + index + 1`; with the browser's header offset (1)
+    // the first submitted row is reported as row 2 and must map to rowNumbers[0], not [1].
+    registerModuleCsvImportJobRunner({
+      moduleId: "file-import-offset-remap",
+      entityNounPlural: "rows",
+      importBatch: async (rows, ctx) => ({
+        imported: rows.length - 2,
+        errors: [
+          { row: ctx.sourceRowOffset + 0 + 1, reason: "first bad" },
+          { row: ctx.sourceRowOffset + 2 + 1, reason: "third bad" },
+        ],
+      }),
+    });
+    const runner = getBackgroundJobRunner("file-import-offset-remap:import");
+    const ctx = runContext();
+
+    await runner!(
+      {
+        rows: [{ name: "A" }, { name: "B" }, { name: "C" }],
+        rowNumbers: [2, 5, 9],
+        sourceRowOffset: 1,
+        viewerRole: "admin",
+      },
+      ctx,
+    );
+
+    expect(ctx.complete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        errors: [
+          { row: 2, reason: "first bad" },
+          { row: 9, reason: "third bad" },
+        ],
+      }),
+    );
+  });
+
   it("fails a job whose source-row metadata does not align with the rows", async () => {
     registerModuleCsvImportJobRunner({
       moduleId: "file-import-misaligned",

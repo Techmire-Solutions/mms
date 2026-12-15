@@ -19,6 +19,14 @@ import {
 } from "./appleContactsIdentity.js";
 import { readAndParseAppleContactsFile } from "./appleContactsFileParser.js";
 
+export interface AppleContactsImportOutcome {
+  imported: number;
+  /** Contacts that already exist in the directory (not re-imported). */
+  skipped: number;
+  failed?: number;
+  failures?: string[];
+}
+
 export function useAppleContactsPanel({
   onImport,
   canWrite,
@@ -55,7 +63,7 @@ export function useAppleContactsPanel({
    */
   const importing = matchContactIdentity.isPending || isWriting || isParsing;
   const [exporting, setExporting] = useState(false);
-  const [result, setResult] = useState<{ imported: number; skipped: number } | null>(null);
+  const [result, setResult] = useState<AppleContactsImportOutcome | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -128,20 +136,27 @@ export function useAppleContactsPanel({
           ? importResult.failed
           : 0;
 
-      if (actuallyImported > 0 || previewList.length === 0) {
-        setResult({
-          imported: actuallyImported,
-          skipped: previewList.length - fresh.length + importFailed,
-        });
-        setPreviewList([]);
-      }
+      const failures =
+        importResult &&
+        typeof importResult === "object" &&
+        "failures" in importResult &&
+        Array.isArray(importResult.failures)
+          ? importResult.failures.filter((reason): reason is string => typeof reason === "string")
+          : [];
+      // Always report the outcome: contacts that already exist are skipped, and failures are
+      // listed with their reason instead of leaving the preview open with no feedback.
+      setResult({
+        imported: actuallyImported,
+        skipped: previewList.length - fresh.length,
+        failed: importFailed,
+        failures,
+      });
+      if (importFailed === 0) setPreviewList([]);
     } catch (err) {
       // Surface the API/validation detail (e.g. a duplicate phone) instead of a bare failure toast.
-      const validationMessage = getApiValidationMessage(err);
-      notify.error(
-        t("contacts.saveFailed"),
-        validationMessage ? { description: validationMessage } : undefined,
-      );
+      const reason =
+        getApiValidationMessage(err) || (err instanceof Error ? err.message : String(err));
+      notify.error(t("contacts.saveFailed"), reason ? { description: reason } : undefined);
       reportClientError(err, { scope: "contacts.import_identity_match" });
     } finally {
       setIsWriting(false);

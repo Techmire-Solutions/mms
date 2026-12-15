@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Contact } from "./contactTypes.js";
-import { mergeContacts } from "./contactMergeUtils.js";
+import { dedupeContactCollections, mergeContacts, socialLinkKey } from "./contactMergeUtils.js";
 
 const contact = (overrides: Partial<Contact>): Contact =>
   ({
@@ -268,5 +268,65 @@ describe("mergeContacts — existing collection behaviour stays intact", () => {
       number: "3333934543",
       isPrimary: true,
     });
+  });
+});
+
+describe("dedupeContactCollections", () => {
+  it("keeps one copy of a repeated social link, email, address and phone", () => {
+    const deduped = dedupeContactCollections(
+      contact({
+        socials: [
+          { platform: "Facebook", url: "https://www.facebook.com/duquran" },
+          { platform: "Facebook", url: "https://www.facebook.com/duquran" },
+          { platform: "Facebook", url: "facebook.com/duquran/" },
+          { platform: "YouTube", url: "https://youtube.com/@duquran" },
+        ],
+        emails: [
+          { label: "Personal", address: "A@x.com", isPrimary: true },
+          { label: "Work", address: "a@x.com " },
+        ],
+        addresses: [
+          { label: "Home", line1: "R5 Block 20", city: "Karachi", state: "", country: "" },
+          { label: "Home", line1: "r5 block 20", city: "karachi", state: "", country: "" },
+          { label: "Home", line1: "House 120", city: "Karachi", state: "", country: "" },
+        ],
+        phones: [
+          { label: "Mobile", number: "3001234567", countryCode: "+92" },
+          { label: "Mobile", number: "3001234567", countryCode: "+92", isPrimary: true },
+        ],
+      }),
+    );
+
+    expect(deduped.socials?.map((social) => social.url)).toEqual([
+      "https://www.facebook.com/duquran",
+      "https://youtube.com/@duquran",
+    ]);
+    expect(deduped.emails).toHaveLength(1);
+    expect(deduped.addresses).toHaveLength(2);
+    expect(deduped.phones).toEqual([
+      { label: "Mobile", number: "3001234567", countryCode: "+92", isPrimary: true },
+    ]);
+  });
+
+  it("does not add collections a partial patch omitted", () => {
+    const deduped = dedupeContactCollections(contact({}));
+    expect(deduped).not.toHaveProperty("socials");
+    expect(deduped).not.toHaveProperty("phones");
+  });
+
+  it("treats scheme, www and trailing slash as the same social link", () => {
+    expect(socialLinkKey("HTTPS://www.Facebook.com/x/")).toBe(socialLinkKey("facebook.com/x"));
+    expect(socialLinkKey("  ")).toBeNull();
+  });
+
+  it("merging two contacts never repeats a link that differs only in format", () => {
+    const merged = mergeContacts(
+      contact({ socials: [{ platform: "Facebook", url: "https://facebook.com/duquran" }] }),
+      contact({
+        id: "cnt-2",
+        socials: [{ platform: "Facebook", url: "https://www.facebook.com/duquran/" }],
+      }),
+    );
+    expect(merged.socials).toHaveLength(1);
   });
 });

@@ -94,8 +94,16 @@ export async function mergeContactsById(
       ? (() => {
           const patched = mergeContactPatch(patchTarget, { ...viewerSafeInput, id: keepId });
           // Summary-list merges send `[]` for unhydrated heavy collections; preserve `baseUnion`.
+          // A merge never drops data: a list the client sent empty (or omitted) falls back to
+          // the server's fresh union of both records.
+          const keepUnion = <K extends "phones" | "emails" | "addresses" | "socials">(key: K) =>
+            patched[key]?.length || !baseUnion[key]?.length ? patched[key] : baseUnion[key];
           return {
             ...patched,
+            phones: keepUnion("phones"),
+            emails: keepUnion("emails"),
+            addresses: keepUnion("addresses"),
+            socials: keepUnion("socials"),
             education:
               patched.education?.length || !baseUnion.education?.length
                 ? patched.education

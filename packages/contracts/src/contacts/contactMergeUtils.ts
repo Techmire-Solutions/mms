@@ -1,5 +1,6 @@
 import { buildMergedContactName } from "./contactMergeSanitizer.js";
 import { dedupeContactPhones } from "./contactPhoneDedup.js";
+import { normalizeUniqueContactFieldValue } from "./contactUniqueFieldValues.js";
 import { type Contact, getContactTags } from "./contactTypes.js";
 
 export { dedupeContactPhones } from "./contactPhoneDedup.js";
@@ -44,6 +45,30 @@ function mergeUniqueEntries<T extends object>(
   }
   return out;
 }
+
+/**
+ * Comparison key for a social link: scheme, `www.`, trailing slashes, query-free case and
+ * surrounding space are presentation, so `https://www.facebook.com/x/` and `facebook.com/x`
+ * are the same link.
+ */
+export function socialLinkKey(url: string | undefined | null): string | null {
+  const trimmed = String(url ?? "")
+    .trim()
+    .toLowerCase();
+  if (!trimmed) return null;
+  return trimmed
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/\/+$/, "");
+}
+
+const emailKey = (email: { address?: string }): string | null =>
+  email.address ? email.address.trim().toLowerCase() : null;
+
+const addressKey = (addr: { line1?: string; city?: string; state?: string; country?: string }) =>
+  joinKey([addr.line1, addr.city, addr.state, addr.country]) || null;
+
+const socialKey = (social: { url?: string }): string | null => socialLinkKey(social.url);
 
 function joinKey(segments: ReadonlyArray<string | number | undefined | null>): string {
   return segments
@@ -105,15 +130,9 @@ export const mergeContacts = (keep: Contact, other: Contact): Contact => {
 
   merged.phones = dedupeContactPhones([...(keep.phones ?? []), ...(other.phones ?? [])]);
 
-  merged.emails = mergeUniqueEntries(keep.emails, other.emails, (email) =>
-    email.address ? email.address.trim().toLowerCase() : null,
-  );
-  merged.addresses = mergeUniqueEntries(keep.addresses, other.addresses, (addr) =>
-    joinKey([addr.line1, addr.city, addr.state, addr.country]),
-  );
-  merged.socials = mergeUniqueEntries(keep.socials, other.socials, (social) =>
-    social.url ? social.url.trim().toLowerCase() : null,
-  );
+  merged.emails = mergeUniqueEntries(keep.emails, other.emails, emailKey);
+  merged.addresses = mergeUniqueEntries(keep.addresses, other.addresses, addressKey);
+  merged.socials = mergeUniqueEntries(keep.socials, other.socials, socialKey);
 
   assignOptionalMergedArray(
     merged,
@@ -177,3 +196,45 @@ export const mergeContacts = (keep: Contact, other: Contact): Contact => {
 
   return merged;
 };
+
+/**
+ * Collapses repeated entries inside one contact's phone, email, address and social lists
+ * (same keys as {@link mergeContacts}). Only lists that are present are touched, so a partial
+ * patch never gains keys. Every server write runs this, so a re-imported row or a stale merge
+ * payload can no longer store the same link or number twice.
+ */
+export function dedupeContactCollections<T extends Contact>(contact: T): T {
+  const next: T = { ...contact };
+  if (Array.isArray(contact.phones)) {
+    // Exact same number only (country code + digits); format variants are the merge's job.
+    const seen = new Map<string, number>();
+    const phones: NonNullable<Contact["phones"]> = [];
+    for (const phone of contact.phones) {
+      if (!phone) continue;
+      const key = normalizeUniqueContactFieldValue("phones", "number", phone.number, {
+        row: { countryCode: phone.countryCode, number: phone.number },
+      });
+      const existing = key ? seen.get(key) : undefined;
+      if (existing === undefined) {
+        if (key) seen.set(key, phones.length);
+        phones.push(phone);
+      } else if (phone.isPrimary && phones[existing]) {
+        phones[existing] = { ...phones[existing], isPrimary: true };
+      }
+    }
+    next.phones = phones;
+  }
+  if (Array.isArray(contact.emails)) {
+    next.emails = mergeUniqueEntries(contact.emails, undefined, emailKey);
+  }
+  if (Array.isArray(contact.addresses)) {
+    // Blank-key rows (no address fields) are dropped by the key; keep them as typed.
+    const blank = contact.addresses.filter((addr) => addr && addressKey(addr) === null);
+    next.addresses = [...mergeUniqueEntries(contact.addresses, undefined, addressKey), ...blank];
+  }
+  if (Array.isArray(contact.socials)) {
+    const blank = contact.socials.filter((social) => social && socialKey(social) === null);
+    next.socials = [...mergeUniqueEntries(contact.socials, undefined, socialKey), ...blank];
+  }
+  return next;
+}

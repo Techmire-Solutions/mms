@@ -2,6 +2,7 @@ import type { Contact, AppTranslationKey } from "@mms/contracts";
 import type { TranslationFunction } from "@mms/fe-core/i18n";
 import { notify } from "@mms/fe-core/notify";
 import { reportClientError } from "@mms/fe-core/reporting/clientErrorReporting";
+import { getApiValidationMessage } from "@mms/fe-core/api/validationMessage";
 import { useContactMutations, useInvalidateContactsQueries } from "./useContactMutations.js";
 import { startServerContactsImport } from "@mms/mod-contacts/frontend/tenant/lib/startServerContactsImport";
 import { chunkContactsForImport } from "@mms/mod-contacts/frontend/tenant/lib/contactsImportBatching";
@@ -11,6 +12,7 @@ type NotifyBulkResult = (
   failed: number,
   singleSuccessKey: AppTranslationKey,
   multiSuccessKey: AppTranslationKey,
+  conflictDetail?: string,
 ) => void;
 
 function extractSavedContact(res: unknown): Contact {
@@ -97,10 +99,13 @@ export function useContactsCrudWriteActions({
   const importContacts = async (
     list: Contact[],
     options?: { onProgress?: (progress: { imported: number; total: number }) => void },
-  ): Promise<{ succeeded: number; failed: number }> => {
-    if (list.length === 0) return { succeeded: 0, failed: 0 };
+  ): Promise<{ succeeded: number; failed: number; failures: string[] }> => {
+    if (list.length === 0) return { succeeded: 0, failed: 0, failures: [] };
     let succeeded = 0;
     let failed = 0;
+    // Per-contact reasons from the worker (or the request error) so a failed vCard import says
+    // why instead of a bare "could not save" toast.
+    const failures: string[] = [];
     try {
       // One queued job per batch instead of one REST write per contact. A batch is capped
       // server-side (`CONTACTS_IMPORT_MAX_BATCH`), so larger vCards are chunked here.
@@ -119,16 +124,25 @@ export function useContactsCrudWriteActions({
         const imported = job.progress?.current ?? batch.length;
         succeeded += imported;
         failed += Math.max(batch.length - imported, 0);
+        for (const issue of job.errors ?? []) failures.push(issue.reason);
         options?.onProgress?.({ imported: succeeded + failed, total: list.length });
       }
     } catch (err) {
       failed = list.length - succeeded;
+      const reason = getApiValidationMessage(err) || (err instanceof Error ? err.message : "");
+      if (reason) failures.push(reason);
       reportClientError(err, { scope: "contacts.import_job" });
     } finally {
       if (succeeded > 0) invalidateContacts();
     }
-    notifyBulkResult(succeeded, failed, "contacts.importSuccessOne", "contacts.importSuccess");
-    return { succeeded, failed };
+    notifyBulkResult(
+      succeeded,
+      failed,
+      "contacts.importSuccessOne",
+      "contacts.importSuccess",
+      failed > 0 ? failures[0] : undefined,
+    );
+    return { succeeded, failed, failures };
   };
 
   const bulkTagContacts = async (

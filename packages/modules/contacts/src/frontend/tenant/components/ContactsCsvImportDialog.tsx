@@ -51,6 +51,8 @@ async function submitContactRows(
         label: t("contacts.import.importing", { count: total }),
         idempotencyKey: `${context.idempotencyKey}-b${batchIndex}`,
         sourceRowOffset: batchSourceRowOffset,
+        // Exact sheet rows: rows skipped by the file check leave gaps the offset cannot express.
+        ...(batchRowNumbers.length === batch.length ? { rowNumbers: batchRowNumbers } : {}),
         // Overall counts across batches: the job reports its own batch progress.
         onProgress: (jobState) => {
           onProgress({ current: imported + (jobState.progress?.current ?? 0), total });

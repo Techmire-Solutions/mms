@@ -85,8 +85,15 @@ export async function runContactsImportJob(
   repo: ContactsRepository = contactsRepository,
 ): Promise<ContactsImportJobResult> {
   const contacts = Array.isArray(payload.contacts) ? payload.contacts : [];
-  const total = contacts.length;
+  const preErrors = Array.isArray(payload.preErrors) ? payload.preErrors : [];
+  // Records the route rejected still count toward the file total so the job reports them.
+  const total = Math.max(payload.originalTotal ?? contacts.length, contacts.length);
   const sourceRowOffset = payload.sourceRowOffset ?? 0;
+  const rowNumbers =
+    Array.isArray(payload.rowNumbers) && payload.rowNumbers.length === contacts.length
+      ? payload.rowNumbers
+      : undefined;
+  const sourceRowAt = (index: number): number => rowNumbers?.[index] ?? sourceRowOffset + index + 1;
   // Evaluate the acting user's *current* role + tenant catalog, not the
   // queue-time role string (revoked/edited roles must not run imports).
   const canRestore = await tenantUserHasPermission(
@@ -104,14 +111,17 @@ export async function runContactsImportJob(
     // whole batch rather than writing with a stale grant (mms-auth-security §3).
     const failures = [`Permission revoked: ${CONTACTS_MODULE_MANIFEST.permissions.write}`];
     await recordContactsImportAudit(context, 0, total, total);
-    const errors = contacts
-      .slice(0, MAX_ROW_ERRORS)
-      .map((_, index) => ({ row: sourceRowOffset + index + 1, reason: failures[0] ?? "" }));
+    const errors = [
+      ...preErrors,
+      ...contacts.map((_, index) => ({ row: sourceRowAt(index), reason: failures[0] ?? "" })),
+    ]
+      .sort((a, b) => a.row - b.row)
+      .slice(0, MAX_ROW_ERRORS);
     return { imported: 0, failed: total, total, failures, errors };
   }
   const language = payload.language || "en";
   const failures: string[] = [];
-  const errors: Array<{ row: number; reason: string }> = [];
+  const errors: Array<{ row: number; reason: string }> = [...preErrors];
   const importedContactIds = new Set<string>();
   let imported = 0;
 
@@ -138,7 +148,7 @@ export async function runContactsImportJob(
   );
   const previousTargets = await loadPreviousRelationshipTargets(repo, context.tenant, payloadIds);
 
-  for (let index = 0; index < total; index += 1) {
+  for (let index = 0; index < contacts.length; index += 1) {
     try {
       const incoming = rows[index] as Contact;
       const saved = await upsertContact(incoming, {
@@ -159,15 +169,15 @@ export async function runContactsImportJob(
       }
       if (errors.length < MAX_ROW_ERRORS) {
         errors.push({
-          row: sourceRowOffset + index + 1,
+          row: sourceRowAt(index),
           reason: describeImportFailure(rows[index] as Contact | undefined, error),
         });
       }
     }
     // Every write is a round-trip; report progress often enough to feel live without
     // hammering the job row.
-    if ((index + 1) % 10 === 0 || index + 1 === total) {
-      await context.updateProgress(index + 1, total);
+    if ((index + 1) % 10 === 0 || index + 1 === contacts.length) {
+      await context.updateProgress(preErrors.length + index + 1, total);
     }
   }
 
@@ -193,7 +203,8 @@ export async function runContactsImportJob(
   const failed = total - imported;
   await recordContactsImportAudit(context, imported, failed, total);
 
-  return { imported, failed, total, failures, errors };
+  errors.sort((a, b) => a.row - b.row);
+  return { imported, failed, total, failures, errors: errors.slice(0, MAX_ROW_ERRORS) };
 }
 
 async function recordContactsImportAudit(

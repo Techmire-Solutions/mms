@@ -155,7 +155,7 @@ describe("useAppleContactsPanel import flow", () => {
     expect(panel.importing).toBe(false);
     expect(panel.importProgress).toBeNull();
     expect(panel.previewList).toHaveLength(0);
-    expect(panel.result).toEqual({ imported: 1, skipped: 0 });
+    expect(panel.result).toEqual({ imported: 1, skipped: 0, failed: 0, failures: [] });
   });
 
   it("ignores a second import click while the first is still writing", async () => {
@@ -226,8 +226,10 @@ describe("useAppleContactsPanel import flow", () => {
     expect(panel.previewList[0]?.phones?.[0]?.number).toBe("03001234567");
   });
 
-  it("does not report success result when onImport reports 0 succeeded", async () => {
-    const onImport = vi.fn().mockResolvedValue({ succeeded: 0, failed: 1 });
+  it("reports the failure (not success) and keeps the preview when onImport reports 0 succeeded", async () => {
+    const onImport = vi
+      .fn()
+      .mockResolvedValue({ succeeded: 0, failed: 1, failures: ["Row 1: phone is invalid"] });
     renderHook(onImport);
     readPreview();
 
@@ -235,7 +237,12 @@ describe("useAppleContactsPanel import flow", () => {
       await panel.handleImport();
     });
 
-    expect(panel.result).toBeNull();
+    expect(panel.result).toEqual({
+      imported: 0,
+      skipped: 0,
+      failed: 1,
+      failures: ["Row 1: phone is invalid"],
+    });
     expect(panel.previewList).toHaveLength(1);
   });
 });
