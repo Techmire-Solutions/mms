@@ -71,6 +71,12 @@ vi.mock("../services/backgroundJobCancelService.js", () => ({
   cancelUserBackgroundJob: (...args: unknown[]) => mockCancelUserBackgroundJob(...args),
 }));
 
+vi.mock("../services/exportArtifactDiagnostics.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/exportArtifactDiagnostics.js")>()),
+  // Another user's file is registered, none for this user: the response must say so.
+  describeExportArtifactRegistry: vi.fn().mockResolvedValue({ present: true, total: 2, mine: 0 }),
+}));
+
 vi.mock("../services/exportArtifactService.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/exportArtifactService.js")>();
   return {
@@ -484,7 +490,7 @@ describe("background jobs REST routes", () => {
     expect(res.statusCode).toBe(404);
     expect(res.json()).toEqual({
       type: "not_found",
-      message: "Export file not found or expired",
+      message: "Export file not found or expired (code: unregistered; saved files: 2, yours: 0)",
     });
     expect(mockPatchJob).toHaveBeenCalledWith("demo", "u-teacher", "job-1", {
       hasDownload: false,
@@ -514,7 +520,7 @@ describe("background jobs REST routes", () => {
     expect(res.statusCode).toBe(404);
     expect(res.json()).toEqual({
       type: "not_found",
-      message: "Export file not found or expired",
+      message: "Export file not found or expired (code: storage-missing)",
     });
     expect(mockPatchJob).toHaveBeenCalledWith("demo", "u-teacher", "job-1", {
       hasDownload: false,

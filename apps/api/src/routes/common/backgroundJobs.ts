@@ -21,6 +21,10 @@ import {
 } from "../../services/exportArtifactService.js";
 import { getUserBackgroundJob } from "../../services/backgroundJobWorkerService.js";
 import { patchJob } from "../../services/backgroundJobPatch.js";
+import {
+  describeExportArtifactRegistry,
+  missingExportArtifactMessage,
+} from "../../services/exportArtifactDiagnostics.js";
 import { readStreamFromStorage } from "../../config/storage.js";
 import { enforceModuleAccess } from "../../middleware/requireTenantModule.js";
 import { applyPrivateDownloadHeaders } from "@mms/be-core/http";
@@ -71,7 +75,7 @@ export default async function backgroundJobRoutes(
     }
     if (!job) {
       request.log.warn({ jobId: params.data.id }, "Export download: job not found for user");
-      return sendNotFound(reply, "Export file not found or expired");
+      return sendNotFound(reply, missingExportArtifactMessage("job-missing"));
     }
     if (!(await enforceModuleAccess(request, reply, job.moduleId, "export"))) return;
     const tenant = getRequestTenant();
@@ -83,12 +87,14 @@ export default async function backgroundJobRoutes(
     try {
       const artifact = await getExportArtifact(String(user.id), params.data.id);
       if (!artifact) {
+        // Name the failing step in the response: the user sees it in the toast without log access.
+        const registry = await describeExportArtifactRegistry(String(user.id)).catch(() => null);
         request.log.warn(
-          { jobId: params.data.id, jobStatus: job.status },
+          { jobId: params.data.id, jobStatus: job.status, registry },
           "Export download: no artifact registered for job",
         );
         await clearDownload();
-        return sendNotFound(reply, "Export file not found or expired");
+        return sendNotFound(reply, missingExportArtifactMessage("unregistered", registry));
       }
 
       const filename = artifact.filename || "contacts-export.csv";
@@ -151,7 +157,7 @@ export default async function backgroundJobRoutes(
           "Export download: artifact blob missing from storage",
         );
         await clearDownload();
-        return sendNotFound(reply, "Export file not found or expired");
+        return sendNotFound(reply, missingExportArtifactMessage("storage-missing"));
       }
       request.log.error(err, "Failed to stream export artifact");
       return sendDatabaseError(reply, "Failed to download export", err);

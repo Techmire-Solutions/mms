@@ -66,8 +66,9 @@ export interface UseModuleServerCsvExportActionsOptions<
 
 const MISSING_EXPORT_ARTIFACT = "Export file not found or expired";
 
-function missingExportArtifact(): Error {
-  return new Error(MISSING_EXPORT_ARTIFACT);
+/** The finished job carries no file (as opposed to a server 404, which names its own step). */
+function missingExportArtifact(job: BackgroundJobRecord): Error {
+  return new Error(`${MISSING_EXPORT_ARTIFACT} (code: no-download; job ${job.status})`);
 }
 
 function isMissingExportArtifact(error: unknown): boolean {
@@ -137,7 +138,7 @@ export function useModuleServerCsvExportActions<
       try {
         let job = await startExport(buildBody(attempt.key));
         try {
-          if (job.status !== "completed" || !job.hasDownload) throw missingExportArtifact();
+          if (job.status !== "completed" || !job.hasDownload) throw missingExportArtifact(job);
           await downloadBackgroundJobArtifact(job.id, resolvedFilename);
         } catch (downloadError) {
           if (!isMissingExportArtifact(downloadError)) throw downloadError;
@@ -145,7 +146,7 @@ export function useModuleServerCsvExportActions<
           // replayed job). The server cleared the job's download flag, so the same key now
           // re-runs the export once instead of surfacing "not found or expired".
           job = await startExport(buildBody(attempt.key));
-          if (job.status !== "completed" || !job.hasDownload) throw missingExportArtifact();
+          if (job.status !== "completed" || !job.hasDownload) throw missingExportArtifact(job);
           await downloadBackgroundJobArtifact(job.id, resolvedFilename);
         }
         attemptRef.current = null;
