@@ -30,7 +30,16 @@ describe("contactsTransferSchema (Symmetric SSOT Example)", () => {
 
   it("guarantees bidirectional symmetry between export headers and import headers", () => {
     const exportLabels = contactsTransferSchema.exportColumns.map((c) => c.label);
-    const importHeaders = contactsTransferSchema.importMappings.map((m) => m.header);
+    // Import-only detail columns (phone type, social URL, …) come from the full Contacts export,
+    // not this schema's own export; every other field must match header for header.
+    const importOnlyKeys = new Set(
+      contactsTransferSchema.fields
+        .filter((field) => field.transfer === "import-only")
+        .map((field) => field.key),
+    );
+    const importHeaders = contactsTransferSchema.importMappings
+      .filter((mapping) => !importOnlyKeys.has(String(mapping.key)))
+      .map((m) => m.header);
 
     expect(exportLabels).toEqual(importHeaders);
     expect(exportLabels).toContain("Full Name");
