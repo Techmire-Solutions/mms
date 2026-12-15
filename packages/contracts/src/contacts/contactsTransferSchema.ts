@@ -143,6 +143,51 @@ export const contactsTransferSchema: ModuleTransferSchema<Contact> =
         sample: "Pakistan",
         extract: (c) => c.addresses?.[0]?.country ?? "",
       },
+      // Per-item detail columns written by the Contacts export ("; "-joined, one slot per
+      // item). Import-only here: the client import folds them into the phone/email/address/
+      // social items, so an exported file round-trips without losing types or country codes.
+      {
+        key: "phoneLabel",
+        label: "Phone Type",
+        aliases: ["Phone Label", "phone_label"],
+        sample: "Mobile",
+        transfer: "import-only",
+      },
+      {
+        key: "phoneCountryCode",
+        label: "Phone Country Code",
+        aliases: ["Country Code", "phone_country_code"],
+        sample: "+92",
+        transfer: "import-only",
+      },
+      {
+        key: "emailLabel",
+        label: "Email Type",
+        aliases: ["Email Label", "email_label"],
+        sample: "Personal",
+        transfer: "import-only",
+      },
+      {
+        key: "addressLabel",
+        label: "Address Type",
+        aliases: ["Address Label", "address_label"],
+        sample: "Home",
+        transfer: "import-only",
+      },
+      {
+        key: "socialPlatform",
+        label: "Social Platform",
+        aliases: ["socials_platform"],
+        sample: "",
+        transfer: "import-only",
+      },
+      {
+        key: "socialUrl",
+        label: "Social URL",
+        aliases: ["Social Link", "socials_url"],
+        sample: "",
+        transfer: "import-only",
+      },
       {
         key: "tag",
         label: "Tag",

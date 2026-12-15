@@ -30,7 +30,16 @@ describe("contactsTransferSchema (Symmetric SSOT Example)", () => {
 
   it("guarantees bidirectional symmetry between export headers and import headers", () => {
     const exportLabels = contactsTransferSchema.exportColumns.map((c) => c.label);
-    const importHeaders = contactsTransferSchema.importMappings.map((m) => m.header);
+    // Import-only detail columns (phone type, social URL, …) come from the full Contacts export,
+    // not this schema's own export; every other field must match header for header.
+    const importOnlyKeys = new Set(
+      contactsTransferSchema.fields
+        .filter((field) => field.transfer === "import-only")
+        .map((field) => field.key),
+    );
+    const importHeaders = contactsTransferSchema.importMappings
+      .filter((mapping) => !importOnlyKeys.has(String(mapping.key)))
+      .map((m) => m.header);
 
     expect(exportLabels).toEqual(importHeaders);
     expect(exportLabels).toContain("Full Name");
@@ -130,5 +139,46 @@ describe("contactsTransferSchema (Symmetric SSOT Example)", () => {
       phone: "+923001112233",
       isSyed: true,
     });
+  });
+
+  it("recognizes the per-item detail columns the Contacts export writes", () => {
+    const grid = [
+      [
+        "Full Name",
+        "Phone Type",
+        "Phone Number",
+        "Phone Country Code",
+        "Email Type",
+        "Address Type",
+        "Social Platform",
+        "Social URL",
+      ],
+      [
+        "Ali Raza",
+        "Work",
+        "+923001112233",
+        "+92",
+        "Personal",
+        "Home",
+        "Facebook",
+        "https://fb.com/ali",
+      ],
+    ];
+    const result = contactsTransferSchema.mapGrid(grid);
+    expect(result.unexpectedHeaders).toEqual([]);
+    expect(result.rows[0]).toMatchObject({
+      phoneLabel: "Work",
+      phoneCountryCode: "+92",
+      emailLabel: "Personal",
+      addressLabel: "Home",
+      socialPlatform: "Facebook",
+      socialUrl: "https://fb.com/ali",
+    });
+  });
+
+  it("keeps the detail columns out of its own export", () => {
+    const labels = contactsTransferSchema.exportColumns.map((column) => column.label);
+    expect(labels).not.toContain("Phone Type");
+    expect(labels).not.toContain("Social URL");
   });
 });
