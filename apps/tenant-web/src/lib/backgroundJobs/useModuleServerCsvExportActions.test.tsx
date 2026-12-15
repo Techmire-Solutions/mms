@@ -315,4 +315,31 @@ describe("useModuleServerCsvExportActions", () => {
     );
     expect(notify.success).not.toHaveBeenCalled();
   });
+  it("re-runs the export once with the same key when the artifact is gone, then downloads it", async () => {
+    startExport
+      .mockResolvedValueOnce(completedJob({ hasDownload: false }))
+      .mockResolvedValueOnce(completedJob());
+
+    renderHook({ hasActiveFilters: true });
+    await act(async () => {
+      await actions.handleExportCSV();
+    });
+
+    expect(startExport).toHaveBeenCalledTimes(2);
+    const keys = startExport.mock.calls.map((call) => (call[0] as StartExportArgs).idempotencyKey);
+    expect(keys[0]).toBe(keys[1]);
+    expect(downloadBackgroundJobArtifact).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+    expect(notify.success).toHaveBeenCalled();
+  });
+
+  it("ignores a second click fired before the first click re-renders", async () => {
+    renderHook({ hasActiveFilters: true });
+    await act(async () => {
+      await Promise.all([actions.handleExportCSV(), actions.handleExportCSV()]);
+    });
+
+    expect(startExport).toHaveBeenCalledTimes(1);
+    expect(downloadBackgroundJobArtifact).toHaveBeenCalledTimes(1);
+  });
 });

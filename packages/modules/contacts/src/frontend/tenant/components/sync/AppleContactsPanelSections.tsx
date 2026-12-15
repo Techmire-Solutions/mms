@@ -1,9 +1,10 @@
 import type React from "react";
-import { CheckCircle2, Download } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download } from "lucide-react";
 import { Button, Input } from "@mms/ui";
 import { Alert } from "@mms/ui";
 import type { TranslationFunction } from "@mms/fe-core/i18n";
 import type { ChangeEvent, RefObject } from "react";
+import type { AppleContactsImportOutcome } from "../../hooks/useAppleContactsPanel.js";
 
 export { AppleContactsPreviewList } from "./AppleContactsPreviewList.js";
 
@@ -26,18 +27,23 @@ export function AppleContactsExportGuide({ t }: AppleContactsExportGuideProps): 
 }
 
 export interface AppleContactsImportResultProps {
-  result: { imported: number; skipped: number };
+  result: AppleContactsImportOutcome;
   t: TranslationFunction;
 }
+
+const MAX_LISTED_FAILURES = 10;
 
 export function AppleContactsImportResult({
   result,
   t,
 }: AppleContactsImportResultProps): React.JSX.Element {
+  const failed = result.failed ?? 0;
+  const failures = result.failures ?? [];
   return (
     <Alert
-      icon={CheckCircle2}
-      tone="success"
+      icon={failed > 0 ? AlertTriangle : CheckCircle2}
+      tone={failed > 0 ? "warning" : "success"}
+      role={failed > 0 ? "alert" : "status"}
       density="compact"
       title={t("contacts.sync.importComplete")}
       description={
@@ -46,6 +52,23 @@ export function AppleContactsImportResult({
           {result.skipped > 0
             ? ` · ${t("contacts.sync.skippedCount", { count: result.skipped })}`
             : ""}
+          {failed > 0 ? ` · ${t("module.import.failedRows", { count: failed })}` : ""}
+          {failures.length > 0 ? (
+            <span className="mt-1 block space-y-0.5 text-start">
+              {failures.slice(0, MAX_LISTED_FAILURES).map((reason, index) => (
+                <span key={`${index}-${reason}`} className="block break-words">
+                  {reason}
+                </span>
+              ))}
+              {failures.length > MAX_LISTED_FAILURES ? (
+                <span className="block">
+                  {t("module.import.andMoreIssues", {
+                    count: failures.length - MAX_LISTED_FAILURES,
+                  })}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
         </>
       }
     />

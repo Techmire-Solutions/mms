@@ -94,6 +94,30 @@ describe("runContactsImportJob", () => {
     expect(mockBroadcastTenantUpdate).toHaveBeenCalledWith("demo", "collection", "contacts");
   });
 
+  it("reports failures on the exact sheet rows and keeps route-rejected records in the total", async () => {
+    mockUpsertContact
+      .mockResolvedValueOnce({ contact: { id: "c-1" }, created: true })
+      .mockRejectedValueOnce(new Error("Email already belongs to another contact"));
+
+    const result = await runContactsImportJob(
+      {
+        contacts: contacts(2),
+        viewerRole: "admin",
+        sourceRowOffset: 1,
+        rowNumbers: [2, 9],
+        preErrors: [{ row: 5, reason: "Bad Card: emails.0.address: Invalid email" }],
+        originalTotal: 3,
+      },
+      buildContext(),
+    );
+
+    expect(result).toMatchObject({ imported: 1, failed: 2, total: 3 });
+    expect(result.errors).toEqual([
+      { row: 5, reason: "Bad Card: emails.0.address: Invalid email" },
+      { row: 9, reason: expect.stringContaining("Email already belongs to another contact") },
+    ]);
+  });
+
   it("reconciles successfully imported contact ids once", async () => {
     mockUpsertContact
       .mockResolvedValueOnce({ contact: { id: "c-1" }, created: true })

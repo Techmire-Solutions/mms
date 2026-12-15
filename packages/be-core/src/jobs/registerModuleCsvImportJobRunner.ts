@@ -41,14 +41,20 @@ export type RegisterModuleCsvImportJobRunnerOptions<TRow = unknown> = {
   }>;
 };
 
+/**
+ * Module runners number errors as `sourceRowOffset + index + 1`. Undo the offset to find the
+ * submitted index, then report the exact source row. Ignoring the offset shifted every browser
+ * import error (offset 1 for the header) onto the next row of the sheet.
+ */
 function remapImportErrors<T extends { row: number }>(
   errors: T[] | undefined,
   rowCount: number,
   rowNumbers: number[] | undefined,
+  sourceRowOffset: number,
 ): T[] | undefined {
   if (!errors || !rowNumbers || rowNumbers.length !== rowCount) return errors;
   return errors.map((error) => {
-    const sourceRow = rowNumbers[error.row - 1];
+    const sourceRow = rowNumbers[error.row - sourceRowOffset - 1];
     return sourceRow === undefined ? error : { ...error, row: sourceRow };
   });
 }
@@ -104,7 +110,12 @@ export function registerModuleCsvImportJobRunner<TRow = unknown>(
     const importedCount = result.imported;
     const label =
       importPayload.label?.trim() || `Imported ${importedCount} of ${finalTotal} ${noun}`;
-    const remapped = remapImportErrors(result.errors, rows.length, rowNumbers);
+    const remapped = remapImportErrors(
+      result.errors,
+      rows.length,
+      rowNumbers,
+      importPayload.sourceRowOffset ?? 0,
+    );
     const errors = [...preErrors, ...(remapped ?? [])];
 
     await ctx.complete({

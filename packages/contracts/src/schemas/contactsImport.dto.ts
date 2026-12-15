@@ -2,7 +2,7 @@ import { z } from "zod";
 import { contactRecordSchema } from "../contacts/contactsModuleManifest.js";
 import { WHATSAPP_STATUS_VALUES } from "../contacts/contactEntityTypes.js";
 import { deepSanitizeStrings } from "./sanitize.js";
-import { sourceRowOffsetSchema } from "./csvImport.dto.js";
+import { sourceRowNumbersSchema, sourceRowOffsetSchema } from "./csvImport.dto.js";
 
 /** Parsed contacts may still carry the pre-verification `unknown` WhatsApp state. */
 const importContactRecordSchema = contactRecordSchema.extend({
@@ -37,9 +37,10 @@ const importIdempotencyKeySchema = z
 /**
  * Queued contacts import body.
  *
- * `contacts` items are validated per record so one malformed card fails on its own instead
- * of rejecting the whole batch: `parseVCard` already drops nameless cards, so `firstName`
- * is guaranteed by the client, and any record-level rejection is counted as a failure.
+ * `contacts` items are only shape-checked as objects here: each record is validated on its own
+ * by `partitionContactsImportRecords`, so one malformed card (an invalid email, a bad social URL)
+ * becomes a per-row failure instead of rejecting the whole batch with a generic save error.
+ * `rowNumbers` carries the exact source-file row of each record so failures name the sheet row.
  */
 export const contactsImportBodySchema = z.preprocess(
   (raw) => {
@@ -48,15 +49,72 @@ export const contactsImportBodySchema = z.preprocess(
   },
   z
     .object({
-      contacts: z.array(importContactRecordSchema).min(1).max(CONTACTS_IMPORT_MAX_BATCH),
+      contacts: z
+        .array(z.record(z.string(), z.unknown()))
+        .min(1)
+        .max(CONTACTS_IMPORT_MAX_BATCH),
       label: z.string().min(1).max(200).optional(),
       idempotencyKey: importIdempotencyKeySchema,
       sourceRowOffset: sourceRowOffsetSchema,
+      rowNumbers: sourceRowNumbersSchema(CONTACTS_IMPORT_MAX_BATCH),
     })
     .strict(),
 );
 
 export type ContactsImportBody = z.infer<typeof contactsImportBodySchema>;
+
+export type ImportContactRecord = z.infer<typeof importContactRecordSchema>;
+
+export interface ContactsImportPartition {
+  valid: ImportContactRecord[];
+  /** Source row of each `valid` record (parallel array). */
+  rowNumbers: number[];
+  errors: Array<{ row: number; reason: string }>;
+}
+
+function importRecordLabel(record: Record<string, unknown>): string {
+  const name = typeof record.name === "string" ? record.name.trim() : "";
+  if (name) return name;
+  return [record.firstName, record.lastName]
+    .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
+    .join(" ")
+    .trim();
+}
+
+/**
+ * Validates each queued import record independently. Valid records keep their source row; an
+ * invalid record becomes a `{ row, reason }` failure naming the contact and the offending field.
+ */
+export function partitionContactsImportRecords(
+  records: readonly Record<string, unknown>[],
+  options: { rowNumbers?: readonly number[]; sourceRowOffset?: number } = {},
+): ContactsImportPartition {
+  const offset = options.sourceRowOffset ?? 0;
+  const rowNumbers =
+    options.rowNumbers && options.rowNumbers.length === records.length
+      ? options.rowNumbers
+      : undefined;
+  const result: ContactsImportPartition = { valid: [], rowNumbers: [], errors: [] };
+  records.forEach((record, index) => {
+    const row = rowNumbers?.[index] ?? offset + index + 1;
+    const parsed = importContactRecordSchema.safeParse(record);
+    if (parsed.success) {
+      result.valid.push(parsed.data);
+      result.rowNumbers.push(row);
+      return;
+    }
+    const detail = parsed.error.issues
+      .slice(0, 3)
+      .map((issue) => {
+        const path = issue.path.length > 0 ? `${issue.path.join(".")}: ` : "";
+        return `${path}${issue.message}`;
+      })
+      .join("; ");
+    const label = importRecordLabel(record);
+    result.errors.push({ row, reason: (label ? `${label}: ${detail}` : detail).slice(0, 500) });
+  });
+  return result;
+}
 
 /** Job payload the import route hands to the `contacts:import` worker. */
 export interface ContactsImportJobPayload {
@@ -66,4 +124,10 @@ export interface ContactsImportJobPayload {
   viewerRole: string;
   language?: string;
   sourceRowOffset?: number;
+  /** Exact source row per contact (parallel to `contacts`); preferred over the offset. */
+  rowNumbers?: number[];
+  /** Records rejected by per-record validation before queueing; reported with the job. */
+  preErrors?: Array<{ row: number; reason: string }>;
+  /** Records received before validation filtering; keeps the job total aligned with the file. */
+  originalTotal?: number;
 }

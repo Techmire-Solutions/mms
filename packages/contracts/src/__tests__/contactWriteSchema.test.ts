@@ -5,7 +5,10 @@ import {
   contactWireWriteSchema,
   collectContactWriteExtraFieldKeys,
 } from "../schemas/contacts.dto.js";
-import { contactsImportBodySchema } from "../schemas/contactsImport.dto.js";
+import {
+  contactsImportBodySchema,
+  partitionContactsImportRecords,
+} from "../schemas/contactsImport.dto.js";
 import { parseContactsCsv } from "../contacts/contactsCsvParser.js";
 import type { FieldConfig } from "../contacts/contactTypes.js";
 
@@ -162,5 +165,34 @@ describe("contacts CSV export → import round trip", () => {
   it("accepts an imported contact when it is edited later", () => {
     const { contacts } = parseContactsCsv(csv);
     expect(contactWireWriteSchema.safeParse(contacts[0]).success).toBe(true);
+  });
+});
+
+describe("queued contacts import validates each record on its own", () => {
+  it("accepts a batch with a malformed record instead of rejecting all of it", () => {
+    const body = {
+      contacts: [{ firstName: "Ali" }, { firstName: "", lastName: "Raza" }, { firstName: "Sara" }],
+      rowNumbers: [2, 3, 7],
+    };
+    const parsed = contactsImportBodySchema.safeParse(body);
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+
+    const partition = partitionContactsImportRecords(parsed.data.contacts, {
+      rowNumbers: parsed.data.rowNumbers,
+    });
+    expect(partition.valid.map((record) => record.firstName)).toEqual(["Ali", "Sara"]);
+    expect(partition.rowNumbers).toEqual([2, 7]);
+    expect(partition.errors).toEqual([
+      { row: 3, reason: expect.stringMatching(/^Raza: firstName: /) },
+    ]);
+  });
+
+  it("falls back to offset numbering when row numbers are missing or misaligned", () => {
+    const partition = partitionContactsImportRecords([{ firstName: 1 }], {
+      rowNumbers: [4, 5],
+      sourceRowOffset: 1,
+    });
+    expect(partition.errors[0]?.row).toBe(2);
   });
 });

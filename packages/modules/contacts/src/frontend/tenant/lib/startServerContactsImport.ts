@@ -16,6 +16,8 @@ export async function startServerContactsImport(options: {
   label: string;
   idempotencyKey?: string;
   sourceRowOffset?: number;
+  /** Exact source-file row per contact, parallel to `contacts`. */
+  rowNumbers?: number[];
   onProgress?: (job: BackgroundJobRecord) => void;
 }): Promise<BackgroundJobRecord> {
   return startServerBackgroundJob({
@@ -25,6 +27,7 @@ export async function startServerContactsImport(options: {
       label: options.label,
       idempotencyKey: options.idempotencyKey,
       sourceRowOffset: options.sourceRowOffset,
+      ...(options.rowNumbers ? { rowNumbers: options.rowNumbers } : {}),
     },
     onProgress: options.onProgress,
   });

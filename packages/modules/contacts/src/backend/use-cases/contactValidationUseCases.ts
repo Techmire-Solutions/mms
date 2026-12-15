@@ -1,6 +1,7 @@
 import {
   applyTitleCaseToContact,
   cleanContactDraft,
+  dedupeContactCollections,
   dedupeContactPhones,
   filterManualContactTags,
   normalizeToE164,
@@ -132,7 +133,9 @@ export async function prepareContactRecord(
     tags: manualTags,
     systemTags: undefined,
   };
-  const withPhones = await normalizeContactPhones(cleanedWithManualTags, context, options);
+  const withPhones = dedupeContactCollections(
+    await normalizeContactPhones(cleanedWithManualTags, context, options),
+  );
   const withScalars = syncContactScalarFields(withPhones);
   const rawId =
     (typeof id === "string" && id.trim()) ||

@@ -64,6 +64,16 @@ export interface UseModuleServerCsvExportActionsOptions<
   tenantName?: string;
 }
 
+const MISSING_EXPORT_ARTIFACT = "Export file not found or expired";
+
+function missingExportArtifact(): Error {
+  return new Error(MISSING_EXPORT_ARTIFACT);
+}
+
+function isMissingExportArtifact(error: unknown): boolean {
+  return error instanceof Error && error.message.includes(MISSING_EXPORT_ARTIFACT);
+}
+
 const sanitizeColumns = (cols: ModuleServerCsvExportColumn[]) =>
   cols
     .filter((c) => !isSystemMetadataKey(c.id) && !isSystemMetadataKey(c.label))
@@ -95,6 +105,9 @@ export function useModuleServerCsvExportActions<
     tenantName,
   } = options;
   const [isExporting, setIsExporting] = useState(false);
+  // Synchronous in-flight guard: two fast clicks both saw `isExporting === false` before the
+  // re-render and started two downloads of the same file (Chrome's "multiple downloads" prompt).
+  const inFlightRef = useRef(false);
   const attemptRef = useRef<CsvExportAttempt | null>(null);
 
   const optionalTenant = useOptionalTenant();
@@ -122,12 +135,20 @@ export function useModuleServerCsvExportActions<
       attemptRef.current = attempt;
 
       try {
-        const job = await startExport(buildBody(attempt.key));
-        attemptRef.current = null;
-        if (job.status !== "completed" || !job.hasDownload) {
-          throw new Error("Export file not found or expired");
+        let job = await startExport(buildBody(attempt.key));
+        try {
+          if (job.status !== "completed" || !job.hasDownload) throw missingExportArtifact();
+          await downloadBackgroundJobArtifact(job.id, resolvedFilename);
+        } catch (downloadError) {
+          if (!isMissingExportArtifact(downloadError)) throw downloadError;
+          // The artifact vanished between completion and download (pruned, expired, or a
+          // replayed job). The server cleared the job's download flag, so the same key now
+          // re-runs the export once instead of surfacing "not found or expired".
+          job = await startExport(buildBody(attempt.key));
+          if (job.status !== "completed" || !job.hasDownload) throw missingExportArtifact();
+          await downloadBackgroundJobArtifact(job.id, resolvedFilename);
         }
-        await downloadBackgroundJobArtifact(job.id, resolvedFilename);
+        attemptRef.current = null;
         notify.success(successMessage);
         if (logExportAudit) {
           safeAudit(
@@ -158,7 +179,8 @@ export function useModuleServerCsvExportActions<
   );
 
   const handleExportCSV = async (): Promise<void> => {
-    if (!canExport || trashMode || isExporting) return;
+    if (!canExport || trashMode || isExporting || inFlightRef.current) return;
+    inFlightRef.current = true;
     const query = buildFilteredQuery();
     setIsExporting(true);
     try {
@@ -176,13 +198,15 @@ export function useModuleServerCsvExportActions<
         query,
       );
     } finally {
+      inFlightRef.current = false;
       setIsExporting(false);
     }
   };
 
   const handleBulkExport = async (): Promise<void> => {
-    if (!canExport || trashMode || isExporting) return;
+    if (!canExport || trashMode || isExporting || inFlightRef.current) return;
     if (selectedIds.length === 0) return;
+    inFlightRef.current = true;
     setIsExporting(true);
     try {
       await runExport(
@@ -200,6 +224,7 @@ export function useModuleServerCsvExportActions<
         selectedIds.map(String),
       );
     } finally {
+      inFlightRef.current = false;
       setIsExporting(false);
     }
   };

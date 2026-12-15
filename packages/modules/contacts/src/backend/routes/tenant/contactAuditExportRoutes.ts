@@ -13,6 +13,7 @@ import {
   contactsCsvExportBodySchema,
   contactsImportBodySchema,
   contactsVcfExportBodySchema,
+  partitionContactsImportRecords,
 } from "@mms/contracts";
 import {
   auditContact,
@@ -70,21 +71,36 @@ export const contactAuditExportRoutes: FastifyPluginAsync = async (fastify) => {
         );
       }
 
+      const { rowNumbers } = parsed.data;
+      if (rowNumbers && rowNumbers.length !== parsed.data.contacts.length) {
+        return replyValidationError(reply, "rowNumbers must align with contacts");
+      }
+      const sourceRowOffset = parsed.data.sourceRowOffset ?? 0;
+      // One malformed record must fail on its own row, not reject the whole batch (vCard 400s
+      // surfaced only as a generic "could not save" toast).
+      const partition = partitionContactsImportRecords(parsed.data.contacts, {
+        rowNumbers,
+        sourceRowOffset,
+      });
       const label = parsed.data.label?.trim() || "Importing contacts…";
       const job = await enqueueContactBackgroundJob({
         moduleId: CONTACTS_MODULE_MANIFEST.moduleId,
         kind: "import",
         label,
         payload: {
-          contacts: parsed.data.contacts,
+          contacts: partition.valid,
           label,
           viewerRole: user.role,
           language: (request.headers?.["accept-language"] as string | undefined) || "en",
-          sourceRowOffset: parsed.data.sourceRowOffset ?? 0,
+          sourceRowOffset,
+          rowNumbers: partition.rowNumbers,
+          ...(partition.errors.length > 0 ? { preErrors: partition.errors } : {}),
+          originalTotal: parsed.data.contacts.length,
         },
+        // Row numbers are diagnostic metadata: the digest stays the operation (rows + offset).
         idempotencyPayload: {
           contacts: parsed.data.contacts,
-          sourceRowOffset: parsed.data.sourceRowOffset ?? 0,
+          sourceRowOffset,
         },
         idempotencyKey: parsed.data.idempotencyKey,
         user,
