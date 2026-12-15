@@ -12,6 +12,7 @@ type NotifyBulkResult = (
   failed: number,
   singleSuccessKey: AppTranslationKey,
   multiSuccessKey: AppTranslationKey,
+  conflictDetail?: string,
 ) => void;
 
 function extractSavedContact(res: unknown): Contact {
