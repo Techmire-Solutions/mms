@@ -3,12 +3,14 @@ import { parseFacultyMembersCsv } from "./facultyCsvParser.js";
 import { parseFacultyDepartmentsCsv } from "./facultyDepartmentCsvParser.js";
 import { parseFacultyDesignationsCsv } from "./facultyDesignationCsvParser.js";
 import { facultyDepartmentsToCsv, facultyDesignationsToCsv } from "./facultyCatalogCsv.js";
+import { facultyDepartmentTransferSchema } from "../dataTransfer/schemas/facultyDepartmentTransferSchema.js";
+import { facultyDesignationTransferSchema } from "../dataTransfer/schemas/facultyDesignationTransferSchema.js";
 
 describe("faculty CSV parsers", () => {
   it("parses faculty member rows and maps legacy joinDate onto employmentStartDate", () => {
     // Arrange
     const csv =
-      "employeeId,contactId,department,designation,joinDate\nE1,c1,HIFZ,INST,2024-01-15\n";
+      "Faculty Name,employeeId,contactId,department,designation,joinDate\nShaykh Ahmad,E1,c1,HIFZ,INST,2024-01-15\n";
 
     // Act
     const rows = parseFacultyMembersCsv(csv);
@@ -16,6 +18,7 @@ describe("faculty CSV parsers", () => {
     // Assert
     expect(rows).toEqual([
       {
+        name: "Shaykh Ahmad",
         employeeId: "E1",
         contactId: "c1",
         department: "HIFZ",
@@ -92,7 +95,10 @@ describe("faculty CSV parsers", () => {
     const designations = parseFacultyDesignationsCsv(designationCsv);
 
     // Assert
-    expect(departmentCsv.split("\n")[0]).toBe('"name","description","status"');
+    expect(departmentCsv.split("\n")[0]).toBe('"Department Name","Description","Status"');
+    expect(designationCsv.split("\n")[0]).toBe(
+      '"Department","Designation Name","Parent Designation","Status"',
+    );
     expect(departments[0]).toEqual({ name: "Hifz", description: "Memorisation", status: "active" });
     expect(designations[1]).toEqual({
       department: "Hifz",
@@ -100,5 +106,14 @@ describe("faculty CSV parsers", () => {
       parentDesignation: "Head of Hifz",
       status: "inactive",
     });
+  });
+
+  it("keeps catalog exports and import templates on the same headers", () => {
+    expect(facultyDepartmentsToCsv([]).split("\n")[0]).toBe(
+      facultyDepartmentTransferSchema.generateTemplate().split("\n")[0],
+    );
+    expect(facultyDesignationsToCsv([]).split("\n")[0]).toBe(
+      facultyDesignationTransferSchema.generateTemplate().split("\n")[0],
+    );
   });
 });

@@ -3,10 +3,14 @@ import type { TranslationFunction } from "@mms/fe-core/i18n";
 import {
   addMonthsIso,
   buildSessionDraftFromRecord,
+  formatSessionCompletionSummary,
+  formatSessionFeeSummary,
+  formatSessionProgramSummary,
+  formatSessionWorkingDaysSummary,
   normalizeDefaultDuration,
   resolveSessionLockMessage,
   sessionFieldElementId,
-  sessionFieldTabId,
+  sessionFieldSectionId,
 } from "./sessionFormShared";
 
 const t = ((key: string, params?: Record<string, string | number>) =>
@@ -50,12 +54,14 @@ describe("normalizeDefaultDuration", () => {
 });
 
 describe("session field maps", () => {
-  it("routes fields to the tab that renders them", () => {
-    expect(sessionFieldTabId("name")).toBe("details");
-    expect(sessionFieldTabId("endDate")).toBe("details");
-    expect(sessionFieldTabId("programId")).toBe("more");
-    expect(sessionFieldTabId("minAttendancePct")).toBe("more");
-    expect(sessionFieldTabId("unknownField")).toBe("details");
+  it("routes fields to the disclosure section that renders them", () => {
+    expect(sessionFieldSectionId("name")).toBe("basics");
+    expect(sessionFieldSectionId("endDate")).toBe("basics");
+    expect(sessionFieldSectionId("baseFee")).toBe("fee");
+    expect(sessionFieldSectionId("workingDays")).toBe("days");
+    expect(sessionFieldSectionId("minAttendancePct")).toBe("completion");
+    expect(sessionFieldSectionId("programId")).toBe("program");
+    expect(sessionFieldSectionId("unknownField")).toBe("basics");
   });
 
   it("maps every editable field to its DOM id", () => {
@@ -63,6 +69,47 @@ describe("session field maps", () => {
     expect(sessionFieldElementId("programId")).toBe("session-program");
     expect(sessionFieldElementId("requiresExamPass")).toBe("session-requiresExamPass");
     expect(sessionFieldElementId("workingDays")).toBeUndefined();
+  });
+});
+
+describe("session section summary formatters", () => {
+  it("formats fee summary when blank/zero vs positive", () => {
+    expect(formatSessionFeeSummary("", "PKR", t)).toBe("sessions.form.summaryNoFee");
+    expect(formatSessionFeeSummary("0", "PKR", t)).toBe("sessions.form.summaryNoFee");
+    expect(formatSessionFeeSummary("2000", "PKR", t)).toBe(
+      'sessions.form.perMonth:{"amount":"PKR 2000"}',
+    );
+  });
+
+  it("formats working days summary when empty vs selected", () => {
+    expect(formatSessionWorkingDaysSummary([], "en", t)).toBe(
+      "sessions.form.summaryWorkingDaysDefault",
+    );
+    expect(formatSessionWorkingDaysSummary(["saturday", "sunday"], "en", t)).toBe("Sun, Sat");
+  });
+
+  it("formats completion criteria summary", () => {
+    expect(formatSessionCompletionSummary("", false, t)).toBe("sessions.form.summaryNone");
+    expect(formatSessionCompletionSummary("75", false, t)).toBe(
+      'sessions.form.summaryAttendancePct:{"pct":"75"}',
+    );
+    expect(formatSessionCompletionSummary("", true, t)).toBe(
+      "sessions.completion.requiresExamPass",
+    );
+    expect(formatSessionCompletionSummary("75", true, t)).toBe(
+      'sessions.form.summaryAttendancePct:{"pct":"75"} · sessions.completion.requiresExamPass',
+    );
+  });
+
+  it("formats program and notes summary", () => {
+    expect(formatSessionProgramSummary("", "", t)).toBe("sessions.form.summaryNone");
+    expect(formatSessionProgramSummary("Hifz Track", "", t)).toBe("Hifz Track");
+    expect(formatSessionProgramSummary("", "Short summer course", t)).toBe(
+      "sessions.form.summaryNotesAdded",
+    );
+    expect(formatSessionProgramSummary("Hifz Track", "Short", t)).toBe(
+      "Hifz Track · sessions.form.summaryNotesAdded",
+    );
   });
 });
 

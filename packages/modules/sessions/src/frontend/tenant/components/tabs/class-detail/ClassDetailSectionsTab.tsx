@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Combine, Split, Users, XCircle } from "lucide-react";
 import type { FacultyMember, SessionClassSection } from "@mms/contracts";
 import { Button } from "@mms/ui";
+import { RowActionsMenu } from "@mms/ui/app/RowActionsMenu";
 import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
 import { Input } from "@mms/ui";
 import {
@@ -170,41 +171,43 @@ export function ClassDetailSectionsTab({
                   <span className="tabular-nums text-foreground">{section.enrolled ?? 0}</span>
                 </span>
                 {saved && section.status !== "closed" ? (
-                  <span className="flex flex-wrap gap-2">
-                    {(
+                  <RowActionsMenu
+                    triggerVariant="card"
+                    triggerLabel={t("sessions.sections.ops.menuLabel", { name: section.name })}
+                    busy={sectionOps.isPending}
+                    items={(
                       [
-                        ["merge", Combine, "sessions.sections.ops.merge"],
-                        ["split", Split, "sessions.sections.ops.splitAction"],
-                        ["close", XCircle, "sessions.sections.ops.close"],
+                        ["merge", Combine, "sessions.sections.ops.merge", "default"],
+                        ["split", Split, "sessions.sections.ops.splitAction", "default"],
+                        ["close", XCircle, "sessions.sections.ops.close", "destructive"],
                       ] as const
-                    ).map(([kind, Icon, label]) => (
-                      <Button
-                        key={kind}
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="min-h-11"
-                        disabled={sectionOps.isPending}
-                        onClick={() => setOperation({ kind, section })}
-                      >
-                        <Icon className="size-4" aria-hidden />
-                        {t(label)}
-                      </Button>
-                    ))}
-                  </span>
+                    ).map(([kind, icon, labelKey, tone]) => ({
+                      id: kind,
+                      label: t(labelKey),
+                      icon,
+                      tone,
+                      onSelect: () => setOperation({ kind, section }),
+                    }))}
+                  />
                 ) : null}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="ms-auto min-h-11"
-                  disabled={!saved}
-                  title={saved ? undefined : t("sessions.sections.saveFirst")}
-                  onClick={() => setStaffSection(section)}
-                >
-                  <Users className="size-4" aria-hidden />
-                  {t("sessions.sections.manageStaff")}
-                </Button>
+                <div className="ms-auto flex flex-wrap items-center gap-2">
+                  {!saved ? (
+                    <span className="text-xs text-muted-foreground">
+                      {t("sessions.sections.saveFirst")}
+                    </span>
+                  ) : null}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={!saved}
+                    onClick={() => setStaffSection(section)}
+                  >
+                    <Users className="size-4" aria-hidden />
+                    {t("sessions.sections.manageStaff")}
+                  </Button>
+                </div>
               </div>
             </FormListFieldCard>
           );

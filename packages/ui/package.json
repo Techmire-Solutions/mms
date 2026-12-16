@@ -49,6 +49,7 @@
     "./app/useEditableMultiSelectState": "./src/app/useEditableMultiSelectState.ts",
     "./app/StatGrid": "./src/app/StatGrid.tsx",
     "./app/FormAddAnotherButton": "./src/app/FormAddAnotherButton.tsx",
+    "./app/DisclosureSection": "./src/app/DisclosureSection.tsx",
     "./app/FormCollectionShell": "./src/app/FormCollectionShell.tsx",
     "./app/ModuleFiltersMenuButton": "./src/app/ModuleFiltersMenuButton.tsx",
     "./app/moduleFilterGroups": "./src/app/moduleFilterGroups.tsx",

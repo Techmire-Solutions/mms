@@ -40,6 +40,7 @@ export * from "../schemas/uiState.dto.js";
 export * from "../schemas/platformAi.dto.js";
 export * from "../schemas/moduleImport.dto.js";
 export * from "../schemas/platformContacts.dto.js";
+export * from "../contacts/platformContactsTransferSchema.js";
 export * from "../schemas/platformMessaging.dto.js";
 
 // ---------------------------------------------------------------------------

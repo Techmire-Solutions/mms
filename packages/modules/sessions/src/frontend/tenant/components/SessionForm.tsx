@@ -1,18 +1,24 @@
-import React, { useMemo, useState } from "react";
-import { Calendar, SlidersHorizontal } from "lucide-react";
+import React, { useState } from "react";
+import { Award, Calendar, CalendarDays, Info, Wallet } from "lucide-react";
 import { FormModal } from "@mms/fe-core/components/FormModal";
 import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { Alert } from "@mms/ui";
-import type { SubTab } from "@mms/ui/app/SubTabBar";
+import { DisclosureSection } from "@mms/ui/app/DisclosureSection";
 import { type Session } from "../lib/sessionsData";
 import {
+  formatSessionCompletionSummary,
+  formatSessionFeeSummary,
+  formatSessionProgramSummary,
+  formatSessionWorkingDaysSummary,
   sessionFieldElementId,
-  sessionFieldTabId,
-  type SessionFormTab,
+  sessionFieldSectionId,
+  type SessionDisclosureKey,
 } from "../lib/sessionFormShared";
-import { SessionFormDetailsTab } from "./SessionFormDetailsTab";
+import { SessionCompletionCriteriaSection } from "./SessionCompletionCriteriaSection";
+import { SessionFormBasics } from "./SessionFormBasics";
 import { SessionFormFooter } from "./SessionFormFooter";
-import { SessionFormMoreTab } from "./SessionFormMoreTab";
+import { SessionFinancialSection, SessionOptionalDetailsSection } from "./SessionFormSections";
+import { SessionScheduleSection } from "./SessionScheduleSection";
 import { useSessionFormController } from "../hooks/useSessionFormController";
 
 export interface SessionFormProps {
@@ -22,6 +28,13 @@ export interface SessionFormProps {
   onClose: () => void;
   onSave: (session: Session) => void | Promise<void>;
 }
+
+const DEFAULT_OPEN_SECTIONS: Record<SessionDisclosureKey, boolean> = {
+  fee: false,
+  days: false,
+  completion: false,
+  program: false,
+};
 
 export const SessionForm = function SessionForm({
   open = true,
@@ -33,6 +46,7 @@ export const SessionForm = function SessionForm({
   const {
     t,
     dir,
+    language,
     sessionTerm,
     defaultCurrency,
     saving,
@@ -48,26 +62,34 @@ export const SessionForm = function SessionForm({
     canOverrideLock,
     lockLabels,
     defaultCategoryId,
+    selectedProgramName,
     canCreateCatalog,
     currencyOptions,
     endDateAuto,
     defaultDurationMonths,
   } = useSessionFormController({ session, initialDraft, onClose, onSave });
 
-  const [activeTab, setActiveTab] = useState<SessionFormTab>("details");
+  const [openSections, setOpenSections] =
+    useState<Record<SessionDisclosureKey, boolean>>(DEFAULT_OPEN_SECTIONS);
+  const [prevKey, setPrevKey] = useState(`${open}|${session?.id ?? "new"}`);
+  const nextKey = `${open}|${session?.id ?? "new"}`;
+  if (prevKey !== nextKey) {
+    setPrevKey(nextKey);
+    if (open) setOpenSections(DEFAULT_OPEN_SECTIONS);
+  }
 
   const errorEntries = Object.entries(errors);
-  const detailsErrorCount = errorEntries.filter(
-    ([field]) => sessionFieldTabId(field) === "details",
-  ).length;
-  const moreErrorCount = errorEntries.filter(
-    ([field]) => sessionFieldTabId(field) === "more",
-  ).length;
+  const sectionHasError = (section: SessionDisclosureKey): boolean =>
+    errorEntries.some(([field]) => sessionFieldSectionId(field) === section);
+
   const handleSelectError = (field: string): void => {
-    const targetTab = sessionFieldTabId(field);
-    if (targetTab !== activeTab) setActiveTab(targetTab);
+    const target = sessionFieldSectionId(field);
+    if (target !== "basics") {
+      setOpenSections((prev) => ({ ...prev, [target]: true }));
+    }
     scrollAndFocusFirstError([sessionFieldElementId(field)]);
   };
+
   const errorMessages = [
     ...errorEntries.map(([field, message]) => ({
       message,
@@ -76,46 +98,36 @@ export const SessionForm = function SessionForm({
     ...(serverError ? [{ message: serverError }] : []),
   ];
 
-  const tabs = useMemo<readonly SubTab<SessionFormTab>[]>(
-    () => [
-      {
-        key: "details",
-        label: t("common.details"),
-        icon: Calendar,
-        ...(detailsErrorCount > 0
-          ? { badge: detailsErrorCount, tone: "destructive" as const }
-          : {}),
-      },
-      {
-        key: "more",
-        label: t("sessions.form.moreOptions"),
-        icon: SlidersHorizontal,
-        ...(moreErrorCount > 0 ? { badge: moreErrorCount, tone: "destructive" as const } : {}),
-      },
-    ],
-    [detailsErrorCount, moreErrorCount, t],
-  );
-
   const lockNotice =
     lockLabels.length > 0 ? (
       <Alert
         density="compact"
         title={t("sessions.lock.title")}
         description={
-          readOnly
-            ? `${t("sessions.lock.readOnlyHint")}${
-                canOverrideLock ? ` ${t("sessions.lock.overrideDescription")}` : ""
-              }`
-            : `${t("sessions.lock.blocked", { fields: lockLabels.join(", ") })}${
-                canOverrideLock
-                  ? ` ${t("sessions.lock.overrideDescription")}`
-                  : ` ${t("sessions.lock.hint")}`
-              }`
+          readOnly ? (
+            <span>
+              {t("sessions.lock.readOnlyHint")}
+              {canOverrideLock ? ` ${t("sessions.lock.overrideDescription")}` : ""}
+            </span>
+          ) : (
+            <div className="space-y-1">
+              <p>
+                {canOverrideLock ? t("sessions.lock.overrideDescription") : t("sessions.lock.hint")}
+              </p>
+              <ul className="list-disc ps-5 text-xs">
+                {lockLabels.map((label) => (
+                  <li key={label}>{label}</li>
+                ))}
+              </ul>
+            </div>
+          )
         }
       />
     ) : undefined;
 
   const saveDisabled = saving || (Boolean(session?.id) && !isDirty);
+  const setSectionOpen = (key: SessionDisclosureKey, next: boolean) =>
+    setOpenSections((prev) => ({ ...prev, [key]: next }));
 
   return (
     <FormModal
@@ -127,14 +139,8 @@ export const SessionForm = function SessionForm({
           ? t("sessions.form.editTitle", { term: sessionTerm })
           : t("sessions.form.addTitle", { term: sessionTerm })
       }
-      subtitle={t("sessions.form.completeRequired")}
       icon={Calendar}
       size="lg"
-      tabs={tabs}
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      saveOnTabChange={false}
-      showTabProgress={false}
       dir={dir}
       headerExtra={lockNotice}
       cancelLabel={t("common.cancel")}
@@ -164,34 +170,107 @@ export const SessionForm = function SessionForm({
           if (saveDisabled) return;
           void handleSave();
         }}
+        className="space-y-4 text-start"
       >
-        {activeTab === "details" ? (
-          <SessionFormDetailsTab
-            sessionDraft={sessionDraft}
-            sessionTerm={sessionTerm}
-            errors={errors}
-            statusOptions={statusOptions}
-            defaultCategoryId={defaultCategoryId}
-            canCreateCatalog={canCreateCatalog}
-            lockStructure={lockStructure}
-            readOnly={readOnly}
-            originalEndDate={session?.endDate || undefined}
-            endDateAuto={endDateAuto}
-            defaultDurationMonths={defaultDurationMonths}
-            onDraftChange={updateDraft}
-          />
-        ) : (
-          <SessionFormMoreTab
-            sessionDraft={sessionDraft}
-            errors={errors}
-            canCreateCatalog={canCreateCatalog}
-            lockStructure={lockStructure}
-            readOnly={readOnly}
-            defaultCurrency={defaultCurrency}
-            currencyOptions={currencyOptions}
-            onDraftChange={updateDraft}
-          />
-        )}
+        <SessionFormBasics
+          sessionDraft={sessionDraft}
+          sessionTerm={sessionTerm}
+          errors={errors}
+          statusOptions={statusOptions}
+          defaultCategoryId={defaultCategoryId}
+          canCreateCatalog={canCreateCatalog}
+          lockStructure={lockStructure}
+          readOnly={readOnly}
+          originalEndDate={session?.endDate || undefined}
+          endDateAuto={endDateAuto}
+          defaultDurationMonths={defaultDurationMonths}
+          onDraftChange={updateDraft}
+        />
+
+        <div className="space-y-3">
+          <DisclosureSection
+            id="session-section-fee"
+            icon={Wallet}
+            title={t("sessions.form.sectionFinancial")}
+            summary={formatSessionFeeSummary(
+              sessionDraft.baseFee,
+              sessionDraft.currency || defaultCurrency,
+              t,
+            )}
+            open={openSections.fee}
+            onOpenChange={(next) => setSectionOpen("fee", next)}
+            hasError={sectionHasError("fee")}
+            errorLabel={t("sessions.form.sectionHasErrors")}
+          >
+            <SessionFinancialSection
+              sessionDraft={sessionDraft}
+              errors={errors}
+              currencyOptions={currencyOptions}
+              defaultCurrency={defaultCurrency}
+              disabled={lockStructure}
+              onDraftChange={updateDraft}
+            />
+          </DisclosureSection>
+
+          <DisclosureSection
+            id="session-section-days"
+            icon={CalendarDays}
+            title={t("sessions.form.sectionSchedule")}
+            summary={formatSessionWorkingDaysSummary(sessionDraft.workingDays, language, t)}
+            open={openSections.days}
+            onOpenChange={(next) => setSectionOpen("days", next)}
+            hasError={sectionHasError("days")}
+            errorLabel={t("sessions.form.sectionHasErrors")}
+          >
+            <SessionScheduleSection
+              sessionDraft={sessionDraft}
+              disabled={lockStructure}
+              onDraftChange={updateDraft}
+            />
+          </DisclosureSection>
+
+          <DisclosureSection
+            id="session-section-completion"
+            icon={Award}
+            title={t("sessions.completion.criteriaTitle")}
+            summary={formatSessionCompletionSummary(
+              sessionDraft.minAttendancePct,
+              sessionDraft.requiresExamPass,
+              t,
+            )}
+            open={openSections.completion}
+            onOpenChange={(next) => setSectionOpen("completion", next)}
+            hasError={sectionHasError("completion")}
+            errorLabel={t("sessions.form.sectionHasErrors")}
+          >
+            <SessionCompletionCriteriaSection
+              sessionDraft={sessionDraft}
+              errors={errors}
+              disabled={lockStructure}
+              onDraftChange={updateDraft}
+            />
+          </DisclosureSection>
+
+          <DisclosureSection
+            id="session-section-program"
+            icon={Info}
+            title={t("sessions.form.sectionOptional")}
+            summary={formatSessionProgramSummary(selectedProgramName, sessionDraft.description, t)}
+            open={openSections.program}
+            onOpenChange={(next) => setSectionOpen("program", next)}
+            hasError={sectionHasError("program")}
+            errorLabel={t("sessions.form.sectionHasErrors")}
+          >
+            <SessionOptionalDetailsSection
+              sessionDraft={sessionDraft}
+              errors={errors}
+              canCreateCatalog={canCreateCatalog}
+              disabled={lockStructure}
+              descriptionDisabled={readOnly && lockStructure}
+              onDraftChange={updateDraft}
+            />
+          </DisclosureSection>
+        </div>
       </form>
     </FormModal>
   );

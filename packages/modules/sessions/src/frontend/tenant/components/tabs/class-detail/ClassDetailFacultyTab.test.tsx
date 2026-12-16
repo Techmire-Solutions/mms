@@ -89,7 +89,7 @@ describe("ClassDetailFacultyTab", () => {
     );
     await act(async () => addFacultyButton?.click());
     expect(container.textContent).toContain("Ustadh Ali");
-    expect(container.textContent).toContain("sessions.classes.faculty.primaryBadge");
+    expect(container.textContent).toContain("sessions.classes.faculty.classTeacherBadge");
 
     const secondSelect = container.querySelector<HTMLSelectElement>(
       'select[id^="class-faculty-add-member-"]',
@@ -172,7 +172,31 @@ describe("ClassDetailFacultyTab", () => {
       (button) => button.getAttribute("aria-pressed") === "true",
     );
     expect(primaryButtons).toHaveLength(1);
-    expect(container.textContent).toContain("sessions.classes.faculty.primaryBadge");
+    expect(container.textContent).toContain("sessions.classes.faculty.classTeacherBadge");
+  });
+
+  it("replaces a lone class teacher in one click from the quick picker", async () => {
+    await act(async () => root.render(<Harness initialRoles={[]} />));
+    const quickSelect = container.querySelector<HTMLSelectElement>("#class-quick-teacher");
+    expect(quickSelect).not.toBeNull();
+    await act(async () => {
+      if (quickSelect) {
+        quickSelect.value = "f2";
+        quickSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+    expect(quickSelect?.value).toBe("f2");
+    expect(container.textContent).toContain("Ustadh Bilal");
+
+    await act(async () => {
+      if (quickSelect) {
+        quickSelect.value = "f1";
+        quickSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+    expect(quickSelect?.value).toBe("f1");
+    expect(container.querySelectorAll("li[id^='class-faculty-member-']")).toHaveLength(1);
+    expect(container.textContent).toContain("sessions.classes.faculty.classTeacherBadge");
   });
   it("promotes the remaining member when the primary is removed", async () => {
     await act(async () =>

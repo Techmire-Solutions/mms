@@ -78,6 +78,7 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
   const [showModal, setShowModal] = useState(false);
   const [classBeingEdited, setClassBeingEdited] = useState<Class | null>(null);
   const [copyClassDraft, setCopyClassDraft] = useState<Partial<Class> | null>(null);
+  const [seededFromName, setSeededFromName] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Class | null>(null);
   const [saving, setSaving] = useState(false);
   const deletePendingRef = React.useRef(false);
@@ -111,6 +112,7 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
       setShowModal(false);
       setClassBeingEdited(null);
       setCopyClassDraft(null);
+      setSeededFromName(null);
       return true;
     } catch {
       // The update handler already surfaced the error; keep the editor open to retry.
@@ -137,19 +139,24 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
   };
 
   const createClass = () => {
+    const classes = session.classes ?? [];
+    const latest = classes.length > 0 ? classes[classes.length - 1] : null;
     setClassBeingEdited(null);
-    setCopyClassDraft(buildNewClassDraft(session.classes ?? []));
+    setCopyClassDraft(buildNewClassDraft(classes));
+    setSeededFromName(latest?.name ?? null);
     setShowModal(true);
   };
 
   const handleEdit = (sessionClass: Class) => {
     setCopyClassDraft(null);
+    setSeededFromName(null);
     setClassBeingEdited(sessionClass);
     setShowModal(true);
   };
 
   const handleCopy = (sessionClass: Class) => {
     setClassBeingEdited(null);
+    setSeededFromName(sessionClass.name);
     const copy = createCopyDraft(sessionClass, { omitKeys: ["enrolled"] });
     copy.facultyRoles = (sessionClass.facultyRoles ?? []).map((role) => ({
       ...role,
@@ -229,11 +236,15 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
           open={showModal}
           sessionClass={classBeingEdited}
           initialDraft={copyClassDraft}
+          seededFromName={seededFromName}
+          sessionBaseFee={session.baseFee}
+          sessionCurrency={session.currency}
           onClose={() => {
             if (!saving) {
               setShowModal(false);
               setClassBeingEdited(null);
               setCopyClassDraft(null);
+              setSeededFromName(null);
             }
           }}
           onSave={handleSave}

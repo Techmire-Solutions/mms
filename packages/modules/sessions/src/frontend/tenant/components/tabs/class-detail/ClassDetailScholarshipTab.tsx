@@ -1,6 +1,6 @@
 import React from "react";
 import { Award, Users } from "lucide-react";
-import { Input } from "@mms/ui";
+import { FORM_INPUT_ERROR, Input, cn } from "@mms/ui";
 import { DatePicker } from "@mms/fe-core/components/DatePicker";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { CheckboxField } from "@mms/ui";
@@ -8,9 +8,11 @@ import { Field } from "@mms/ui/app/FormField";
 import { SectionCard } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { SessionClassScholarship } from "../../../lib/sessionsData";
+import { DecimalInput } from "./DecimalInput";
 
 interface ClassDetailScholarshipTabProps {
   scholarship: SessionClassScholarship;
+  errors?: Record<string, string>;
   onUpdateScholarship: (patch: Partial<SessionClassScholarship>) => void;
   onUpdateEligibility: (
     patch: Partial<NonNullable<SessionClassScholarship["eligibility"]>>,
@@ -19,11 +21,13 @@ interface ClassDetailScholarshipTabProps {
 
 export function ClassDetailScholarshipTab({
   scholarship,
+  errors = {},
   onUpdateScholarship,
   onUpdateEligibility,
 }: ClassDetailScholarshipTabProps): React.JSX.Element {
   const { t } = useTranslation();
   const eligibility = scholarship.eligibility;
+  const pctError = errors.scholarshipPercentage;
 
   return (
     <div className="space-y-3">
@@ -33,23 +37,21 @@ export function ClassDetailScholarshipTab({
         accentColor="secondary"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field id="sch-pct" label={t("sessions.classes.detail.scholarship.percentage")}>
+          <Field
+            id="sch-pct"
+            label={t("sessions.classes.detail.scholarship.percentage")}
+            error={pctError}
+          >
             <div className="relative">
-              <Input
+              <DecimalInput
                 id="sch-pct"
                 name="percentage"
-                type="text"
-                inputMode="decimal"
                 placeholder="0"
-                value={scholarship.percentage === 0 ? "" : String(scholarship.percentage)}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === "" || /^\d*(\.\d{0,2})?$/.test(val)) {
-                    const num = parseFloat(val) || 0;
-                    if (num <= 100) onUpdateScholarship({ percentage: num });
-                  }
-                }}
-                className="pe-6"
+                aria-invalid={Boolean(pctError)}
+                value={scholarship.percentage}
+                max={100}
+                onValueChange={(percentage) => onUpdateScholarship({ percentage })}
+                className={cn("pe-6", pctError && FORM_INPUT_ERROR)}
               />
               <span className="absolute end-3 top-2.5 text-xs text-muted-foreground">%</span>
             </div>

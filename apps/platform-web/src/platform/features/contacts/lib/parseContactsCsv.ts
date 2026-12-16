@@ -1,14 +1,9 @@
 import {
-  parseCsvRows,
+  PLATFORM_CONTACT_KINDS,
+  platformContactsTransferSchema,
   type PlatformContactCreateInput,
   type PlatformContactDto,
 } from "@mms/contracts";
-
-const VALID_KINDS: readonly PlatformContactDto["kind"][] = [
-  "platform_operator",
-  "workspace_admin",
-  "external",
-];
 
 export interface ContactCsvParseResult {
   rows: PlatformContactCreateInput[];
@@ -16,68 +11,68 @@ export interface ContactCsvParseResult {
   skipped: number;
 }
 
-const HEADERS = ["name", "email", "phone", "kind"] as const;
-
 /**
- * Parses a platform-contacts CSV (headers: name, email, phone, kind) into
- * create inputs. Rows with errors are reported per-row; the caller decides
- * whether to block the import.
+ * Parses a platform-contacts CSV through the shared transfer schema. The
+ * template, parser, and export all read the same field catalog.
  */
 export function parseContactsCsv(csvText: string): ContactCsvParseResult {
-  const grid = parseCsvRows(csvText);
-  const [headerRow, ...dataRows] = grid;
-  const header = headerRow?.map((cell) => cell.trim().toLowerCase()) ?? [];
-
-  const nameIndex = header.indexOf("name");
-  const emailIndex = header.indexOf("email");
-  const phoneIndex = header.indexOf("phone");
-  const kindIndex = header.indexOf("kind");
-
-  if (nameIndex === -1) {
-    return { rows: [], errors: [{ row: 1, error: "Missing required 'name' header" }], skipped: 0 };
+  const parsed = platformContactsTransferSchema.fromImportCsv(csvText);
+  if (parsed.missingHeaders.length > 0 || parsed.headerErrors.length > 0) {
+    const missing = parsed.missingHeaders[0];
+    return {
+      rows: [],
+      errors: [
+        {
+          row: 1,
+          error: missing
+            ? `Missing required '${missing.toLowerCase()}' header`
+            : (parsed.headerErrors[0] ?? "Invalid CSV header"),
+        },
+      ],
+      skipped: 0,
+    };
   }
 
   const rows: PlatformContactCreateInput[] = [];
-  const errors: Array<{ row: number; error: string }> = [];
-  let skipped = 0;
+  const errors: Array<{ row: number; error: string }> = [...parsed.rowErrors];
 
-  dataRows.forEach((cells, index) => {
-    const rowNumber = index + 2; // 1-based, +1 for the header
-    if (cells.every((cell) => cell.trim() === "")) {
-      skipped += 1;
+  parsed.rows.forEach((row, index) => {
+    const rowNumber = parsed.rowNumbers[index] ?? index + 2;
+    const kind = (row.kind ?? "external").trim().toLowerCase() || "external";
+    if (!PLATFORM_CONTACT_KINDS.includes(kind as PlatformContactDto["kind"])) {
+      errors.push({ row: rowNumber, error: `Unknown kind '${kind}'` });
       return;
     }
-    const name = (cells[nameIndex] ?? "").trim();
-    if (!name) {
-      errors.push({ row: rowNumber, error: "Missing name" });
-      return;
-    }
-    const email = (cells[emailIndex] ?? "").trim() || null;
-    const phone = (cells[phoneIndex] ?? "").trim() || null;
-    const kindRaw = (cells[kindIndex] ?? "").trim().toLowerCase();
-    const kind = kindRaw === "" ? "external" : kindRaw;
-    if (!VALID_KINDS.includes(kind as PlatformContactDto["kind"])) {
-      errors.push({ row: rowNumber, error: `Unknown kind '${kindRaw}'` });
+    const name = (row.name ?? "").trim();
+    const email = (row.email ?? "").trim();
+    const phone = (row.phone ?? "").trim();
+    const workspaceId = (row.workspaceId ?? "").trim();
+    const notes = (row.notes ?? "").trim();
+    const validated = platformContactsTransferSchema.importRowSchema.safeParse({
+      name,
+      ...(email ? { email } : {}),
+      ...(phone ? { phone } : {}),
+      kind,
+      ...(workspaceId ? { workspaceId } : {}),
+      ...(notes ? { notes } : {}),
+    });
+    if (!validated.success) {
+      for (const issue of validated.error.issues) {
+        errors.push({ row: rowNumber, error: issue.message });
+      }
       return;
     }
     rows.push({
-      name,
-      email,
-      phone,
-      kind: kind as PlatformContactDto["kind"],
+      name: validated.data.name ?? name,
+      email: validated.data.email ?? null,
+      phone: validated.data.phone ?? null,
+      kind: validated.data.kind ?? "external",
       tags: [],
-      notes: null,
+      workspaceId: validated.data.workspaceId ?? null,
+      notes: validated.data.notes ?? null,
     });
   });
 
-  return { rows, errors, skipped };
-}
-
-export const CONTACTS_IMPORT_TEMPLATE_CSV = `${HEADERS.join(",")}
-Jane Doe,jane@example.com,+15550001111,external
-`;
-
-/** Header rows exposed to the dialog for the mapping preview. */
-export function contactsCsvHeaders(): string[] {
-  return [...HEADERS];
+  errors.sort((left, right) => left.row - right.row);
+  return { rows, errors, skipped: 0 };
 }

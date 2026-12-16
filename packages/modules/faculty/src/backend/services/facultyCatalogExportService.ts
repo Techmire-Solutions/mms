@@ -1,7 +1,11 @@
 import {
   buildTenantExportFilename,
+  ensureAppLanguagePack,
+  facultyDepartmentTransferSchema,
   facultyDepartmentsToCsv,
+  facultyDesignationTransferSchema,
   facultyDesignationsToCsv,
+  localizeTransferColumns,
   type FacultyDepartmentEntity,
 } from "@mms/contracts";
 import { getRequestTenant } from "@mms/be-core/http";
@@ -17,13 +21,16 @@ function resolveTenant(tenant?: string): string {
 /** Buffered CSV export of all active faculty departments. */
 export async function buildFacultyDepartmentsCsvExport(
   _query: Record<string, unknown>,
-  options: { filename?: string },
+  options: { filename?: string; language?: string },
   tenant?: string,
 ): Promise<{ csv: string; filename: string; count: number }> {
   const subdomain = resolveTenant(tenant);
   const rows = await listFacultyDepartments(subdomain, { limit: null });
   const departments = rows as unknown as FacultyDepartmentEntity[];
-  const csv = facultyDepartmentsToCsv(departments);
+  const language = options.language ?? "en";
+  await ensureAppLanguagePack(language);
+  const columns = localizeTransferColumns(facultyDepartmentTransferSchema.exportColumns, language);
+  const csv = facultyDepartmentsToCsv(departments, columns);
   const filename = buildTenantExportFilename(
     subdomain,
     options.filename?.trim() || "faculty-departments.csv",
@@ -34,12 +41,15 @@ export async function buildFacultyDepartmentsCsvExport(
 /** Buffered CSV export of all active faculty designations. */
 export async function buildFacultyDesignationsCsvExport(
   _query: Record<string, unknown>,
-  options: { filename?: string },
+  options: { filename?: string; language?: string },
   tenant?: string,
 ): Promise<{ csv: string; filename: string; count: number }> {
   const subdomain = resolveTenant(tenant);
   const designations = await listFacultyDesignations(subdomain, { limit: null });
-  const csv = facultyDesignationsToCsv(designations);
+  const language = options.language ?? "en";
+  await ensureAppLanguagePack(language);
+  const columns = localizeTransferColumns(facultyDesignationTransferSchema.exportColumns, language);
+  const csv = facultyDesignationsToCsv(designations, columns);
   const filename = buildTenantExportFilename(
     subdomain,
     options.filename?.trim() || "faculty-designations.csv",

@@ -16,6 +16,7 @@ import {
   isSessionReadOnly,
   isSessionStructureLocked,
   normalizeSessionStatus,
+  type AcademicCatalogItem,
   type AppTranslationKey,
   type SessionLifecycleState,
 } from "@mms/contracts";
@@ -50,7 +51,7 @@ export function useSessionFormController({
   onClose,
   onSave,
 }: UseSessionFormControllerProps) {
-  const { t, isRtl } = useTranslation();
+  const { t, isRtl, language } = useTranslation();
   const dir: "ltr" | "rtl" = isRtl ? "rtl" : "ltr";
   const { activeCurrency } = useFinanceCurrency();
   const defaultCurrency = activeCurrency.code;
@@ -73,10 +74,12 @@ export function useSessionFormController({
   const readOnly = Boolean(session) && isSessionReadOnly(currentStatus);
   const { canEditSetup, canOverrideLock } = useModulePermissions(SESSIONS_MODULE_MANIFEST);
   const lockStructure = structureLocked && !canOverrideLock;
-  const categories = useAcademicCatalogItems("categories").data ?? [];
+  const categories = (useAcademicCatalogItems("categories").data ?? []) as AcademicCatalogItem[];
+  const programsData = useAcademicCatalogItems("programs").data as
+    AcademicCatalogItem[] | undefined;
   const defaultCategoryId =
-    categories.find((row: any) => row.code === DEFAULT_SESSION_CATEGORY_CODE && !row.deletedAt)
-      ?.id ?? "";
+    categories.find((row) => row.code === DEFAULT_SESSION_CATEGORY_CODE && !row.deletedAt)?.id ??
+    "";
 
   const hasInitialDraft = Boolean(initialDraft);
   // New sessions suggest an end date from the workspace default duration until the user
@@ -137,8 +140,11 @@ export function useSessionFormController({
         } else if (draft.startDate && draft.endDate < draft.startDate) {
           newErrors.endDate = t("sessions.form.endDateAfterStartDate");
         }
-        if (draft.baseFee && Number(draft.baseFee) < 0) {
-          newErrors.baseFee = t("common.formPleaseFixErrors");
+        if (
+          draft.baseFee?.trim() &&
+          (!Number.isFinite(Number(draft.baseFee)) || Number(draft.baseFee) < 0)
+        ) {
+          newErrors.baseFee = t("sessions.form.baseFeeNonNegative");
         }
         if (draft.minAttendancePct && Number(draft.minAttendancePct) > 100) {
           newErrors.minAttendancePct = t("sessions.completion.minAttendanceInvalid");
@@ -256,9 +262,16 @@ export function useSessionFormController({
     return LOCKED_FIELD_KEYS.map((code) => t(`sessions.lock.field.${code}` as AppTranslationKey));
   }, [readOnly, structureLocked, t]);
 
+  const selectedProgramName = useMemo(() => {
+    const id = sessionDraft.programId;
+    if (!id) return "";
+    return programsData?.find((row) => row.id === id)?.name ?? "";
+  }, [programsData, sessionDraft.programId]);
+
   return {
     t,
     dir,
+    language,
     sessionTerm,
     defaultCurrency,
     saving: isSaving,
@@ -275,6 +288,7 @@ export function useSessionFormController({
     canOverrideLock,
     lockLabels,
     defaultCategoryId,
+    selectedProgramName,
     canCreateCatalog: canEditSetup,
     currencyOptions: SESSION_CURRENCIES,
     endDateAuto,
