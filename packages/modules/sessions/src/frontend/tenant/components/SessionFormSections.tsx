@@ -1,13 +1,9 @@
 import type React from "react";
-import { Info, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { AcademicCatalogSelect } from "../../components/AcademicCatalogSelect.js";
-import { SectionCard } from "@mms/ui";
-import { FORM_INPUT, FORM_TEXTAREA } from "@mms/ui";
-import { Input } from "@mms/ui";
-import { Textarea } from "@mms/ui";
-import { cn } from "@mms/ui";
+import { FORM_INPUT, FORM_TEXTAREA, Input, Textarea, cn } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { SessionFormDraft } from "../lib/sessionFormShared";
 
@@ -30,7 +26,7 @@ interface SessionOptionalDetailsSectionProps extends SessionSectionBaseProps {
   descriptionDisabled: boolean;
 }
 
-/** Optional classification/description fields, grouped on the second form tab. */
+/** Optional program & notes fields rendered inside the Program disclosure section. */
 export function SessionOptionalDetailsSection({
   canCreateCatalog,
   disabled,
@@ -40,46 +36,46 @@ export function SessionOptionalDetailsSection({
   onDraftChange,
 }: SessionOptionalDetailsSectionProps): React.JSX.Element {
   const { t } = useTranslation();
+  const lockedHint = disabled ? t("sessions.lock.fieldLockedHint") : undefined;
 
   return (
-    <SectionCard
-      accentColor="primary"
-      icon={Info}
-      title={t("sessions.form.sectionOptional")}
-      className="shadow-sm text-start"
-    >
-      <div className="space-y-4">
-        <Field label={t("sessions.form.program")} id="session-program" error={errors.programId}>
-          <AcademicCatalogSelect
-            kind="programs"
-            id="session-program"
-            name="programId"
-            value={sessionDraft.programId || ""}
-            onChange={(id: any) => onDraftChange({ programId: id })}
-            canCreate={canCreateCatalog}
-            disabled={disabled}
-            allowNone
-          />
-        </Field>
+    <div className="space-y-4">
+      <Field
+        label={t("sessions.form.program")}
+        id="session-program"
+        hint={lockedHint}
+        error={errors.programId}
+      >
+        <AcademicCatalogSelect
+          kind="programs"
+          id="session-program"
+          name="programId"
+          value={sessionDraft.programId || ""}
+          onChange={(id: string) => onDraftChange({ programId: id })}
+          canCreate={canCreateCatalog}
+          disabled={disabled}
+          allowNone
+        />
+      </Field>
 
-        <Field
-          label={t("sessions.form.description")}
+      <Field
+        label={t("sessions.form.description")}
+        id="session-description"
+        hint={descriptionDisabled ? t("sessions.lock.fieldLockedHint") : undefined}
+        error={errors.description}
+      >
+        <Textarea
           id="session-description"
-          error={errors.description}
-        >
-          <Textarea
-            id="session-description"
-            name="description"
-            value={sessionDraft.description || ""}
-            onChange={(event) => onDraftChange({ description: event.target.value })}
-            placeholder={t("sessions.form.descriptionPlaceholder")}
-            maxLength={2000}
-            disabled={descriptionDisabled}
-            className={cn(FORM_TEXTAREA, "min-h-textarea-lg")}
-          />
-        </Field>
-      </div>
-    </SectionCard>
+          name="description"
+          value={sessionDraft.description || ""}
+          onChange={(event) => onDraftChange({ description: event.target.value })}
+          placeholder={t("sessions.form.descriptionPlaceholder")}
+          maxLength={2000}
+          disabled={descriptionDisabled}
+          className={cn(FORM_TEXTAREA, "min-h-textarea-lg")}
+        />
+      </Field>
+    </div>
   );
 }
 
@@ -99,48 +95,47 @@ export function SessionFinancialSection({
   onDraftChange,
 }: SessionFinancialSectionProps): React.JSX.Element {
   const { t } = useTranslation();
+  const feeHint = disabled ? t("sessions.lock.fieldLockedHint") : t("sessions.form.feeHint");
 
   return (
-    <SectionCard
-      accentColor="primary"
-      icon={Wallet}
-      title={t("sessions.form.sectionFinancial")}
-      className="shadow-sm text-start"
-    >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Field
-          label={t("sessions.form.baseFee")}
-          id="session-baseFee"
-          error={errors.baseFee}
-          hint={t("sessions.form.feeHint")}
-        >
-          <div className="relative flex items-center group/input">
-            <Wallet className="absolute start-3.5 w-4 h-4 text-muted-foreground/60 group-focus-within/input:text-primary transition-colors pointer-events-none" />
-            <Input
-              id="session-baseFee"
-              name="baseFee"
-              type="text"
-              inputMode="decimal"
-              placeholder="0.00"
-              value={sessionDraft.baseFee || ""}
-              onChange={(event) => onDraftChange({ baseFee: event.target.value })}
-              disabled={disabled}
-              className={cn(FORM_INPUT, "ps-10")}
-            />
-          </div>
-        </Field>
-
-        <Field label={t("sessions.form.currency")} id="session-currency" error={errors.currency}>
-          <FormSelect
-            id="session-currency"
-            name="currency"
-            value={sessionDraft.currency || defaultCurrency}
-            onChange={(val) => onDraftChange({ currency: val })}
-            options={currencyOptions}
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <Field
+        label={t("sessions.form.baseFee")}
+        id="session-baseFee"
+        error={errors.baseFee}
+        hint={feeHint}
+      >
+        <div className="relative flex items-center group/input">
+          <Wallet className="absolute start-3.5 w-4 h-4 text-muted-foreground/60 group-focus-within/input:text-primary transition-colors pointer-events-none" />
+          <Input
+            id="session-baseFee"
+            name="baseFee"
+            type="text"
+            inputMode="decimal"
+            placeholder="0.00"
+            value={sessionDraft.baseFee || ""}
+            onChange={(event) => onDraftChange({ baseFee: event.target.value })}
             disabled={disabled}
+            className={cn(FORM_INPUT, "ps-10")}
           />
-        </Field>
-      </div>
-    </SectionCard>
+        </div>
+      </Field>
+
+      <Field
+        label={t("sessions.form.currency")}
+        id="session-currency"
+        hint={disabled ? t("sessions.lock.fieldLockedHint") : undefined}
+        error={errors.currency}
+      >
+        <FormSelect
+          id="session-currency"
+          name="currency"
+          value={sessionDraft.currency || defaultCurrency}
+          onChange={(val) => onDraftChange({ currency: val })}
+          options={currencyOptions}
+          disabled={disabled}
+        />
+      </Field>
+    </div>
   );
 }

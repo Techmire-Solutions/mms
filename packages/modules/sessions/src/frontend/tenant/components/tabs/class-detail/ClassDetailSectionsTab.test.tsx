@@ -130,6 +130,7 @@ describe("ClassDetailSectionsTab", () => {
     expect(staffButtons[0]).toBeInstanceOf(HTMLButtonElement);
     expect((staffButtons[0] as HTMLButtonElement).disabled).toBe(false);
     expect((staffButtons[1] as HTMLButtonElement).disabled).toBe(true);
+    expect(document.body.textContent).toContain("sessions.sections.saveFirst");
     expect(document.body.textContent).toContain("Teacher A");
   });
 });

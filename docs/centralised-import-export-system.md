@@ -149,9 +149,10 @@ field visibility or soft-delete policy.
   key. Import templates and accepted header aliases follow the active UI language while English
   labels remain accepted, and export requests carry that language so the worker localizes
   manifest headers in CSV/JSON/XLSX (including transfer-backed Tasks, Examinations, Workshops,
-  Question Bank and Finance exporters). Bespoke non-manifest exports (message logs, receipt
-  exports, legacy faculty catalog CSV and direct calendar/matrix handlers) retain their existing
-  header contracts.
+  Question Bank and Finance exporters). The faculty department/designation catalog exports use
+  their transfer schemas and the same language as their import templates. Bespoke non-manifest
+  exports (message logs, receipt exports and direct calendar/matrix handlers) retain their
+  existing header contracts.
 - **Cooperative cancellation.** Owners can `POST /api/background-jobs/:id/cancel`. Queued
   jobs are removed from BullMQ and moved to `cancelled` immediately; running jobs receive a
   cancellation request, the worker polls every second, aborts the runner signal, and records
@@ -354,6 +355,11 @@ Registry SSOT: [`moduleTransferRegistry.ts`](../packages/contracts/src/dataTrans
 > The two name-based resolvers (obligations donor, attendance person/session/class) resolve names to
 > ids once per batch via the existing student/contact/session catalogs and reuse the module write
 > guards, so the imports enforce the same invariants as the form/route write paths.
+>
+> **Platform contacts:** the apex console's contact directory uses the shared
+> `platformContactsTransferSchema` for its CSV template, import parser and export. It is not
+> registered as a tenant module, so its English headers stay outside tenant module coverage;
+> export-only `Contact ID` and `Tags` columns are not part of the import template.
 
 ### 3.2 Genuine gaps (no transfer schema yet)
 

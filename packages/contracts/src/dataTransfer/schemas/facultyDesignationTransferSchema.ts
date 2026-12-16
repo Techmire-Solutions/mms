@@ -10,7 +10,10 @@ import {
   type ModuleTransferSchema,
 } from "../index.js";
 import type { FacultyDesignationCsvRow } from "../../faculty/facultyDesignationCsvParser.js";
-import { FACULTY_CATALOG_STATUS_VALUES } from "../../faculty/facultyTypes.js";
+import {
+  FACULTY_CATALOG_STATUS_VALUES,
+  normalizeFacultyCatalogStatus,
+} from "../../faculty/facultyTypes.js";
 
 export const facultyDesignationTransferSchema: ModuleTransferSchema<FacultyDesignationCsvRow> =
   createModuleTransferSchema<FacultyDesignationCsvRow>({
@@ -55,9 +58,10 @@ export const facultyDesignationTransferSchema: ModuleTransferSchema<FacultyDesig
       {
         key: "status",
         label: "Status",
-        aliases: ["active", "is_active"],
+        aliases: ["active", "is_active", "isactive"],
         sample: "active",
         extract: (d) => d.status || "active",
+        parse: normalizeFacultyCatalogStatus,
         validate: z.enum(FACULTY_CATALOG_STATUS_VALUES),
       },
     ],

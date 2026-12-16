@@ -8,13 +8,16 @@ import type {
   SessionClassRefreshment,
 } from "../../../lib/sessionsData";
 
-export function useClassDetailFinancialDraft(setClassDraft: Dispatch<SetStateAction<Class>>) {
+export function useClassDetailFinancialDraft(
+  setClassDraft: Dispatch<SetStateAction<Class>>,
+  today = "",
+) {
   const addFeeRow = useCallback(() => {
     setClassDraft((prev) => {
       const newFee: SessionClassFee = {
         id: crypto.randomUUID(),
         classId: prev.id,
-        feeType: "Tuition Fee",
+        feeType: "",
         amount: 0,
       };
       return { ...prev, fees: [...(prev.fees || []), newFee] };
@@ -43,7 +46,7 @@ export function useClassDetailFinancialDraft(setClassDraft: Dispatch<SetStateAct
       const newDiscount: SessionClassDiscount = {
         id: crypto.randomUUID(),
         classId: prev.id,
-        discountType: "Sibling Discount",
+        discountType: "",
         percentage: 0,
         status: "active",
         startDate: "",
@@ -80,7 +83,7 @@ export function useClassDetailFinancialDraft(setClassDraft: Dispatch<SetStateAct
         id: crypto.randomUUID(),
         classId: prev.id,
         budgetType: "expense",
-        detail: "Class Materials & Stationary",
+        detail: "",
         amount: 0,
       };
       return { ...prev, budgets: [...(prev.budgets || []), newBudget] };
@@ -112,15 +115,15 @@ export function useClassDetailFinancialDraft(setClassDraft: Dispatch<SetStateAct
       const newRefreshment: SessionClassRefreshment = {
         id: crypto.randomUUID(),
         classId: prev.id,
-        date: new Date().toISOString().slice(0, 10),
-        item: "Snacks & Juices",
+        date: today,
+        item: "",
         quantity: 0,
         pricePerUnit: 0,
         paidAmount: 0,
       };
       return { ...prev, refreshments: [...(prev.refreshments || []), newRefreshment] };
     });
-  }, [setClassDraft]);
+  }, [setClassDraft, today]);
 
   const removeRefreshmentRow = useCallback(
     (id: string) => {

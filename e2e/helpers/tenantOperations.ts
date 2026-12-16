@@ -830,7 +830,24 @@ export async function addClassFacultyToDialog(
   facultyName: string,
   roleName = "Teacher",
 ): Promise<void> {
-  await dialog.getByRole("tab", { name: /Faculty/i }).click();
+  await dialog.getByRole("tab", { name: /Teachers/i }).click();
+  if (roleName === "Teacher") {
+    const quickSelect = dialog.locator("#class-quick-teacher");
+    if (await quickSelect.isVisible().catch(() => false)) {
+      await expect(quickSelect.locator("option").filter({ hasText: facultyName })).toHaveCount(1, {
+        timeout: 15_000,
+      });
+      await selectOptionByMatchingText(quickSelect, new RegExp(facultyName));
+      await expect(quickSelect.locator("option:checked")).toContainText(facultyName, {
+        timeout: 15_000,
+      });
+      return;
+    }
+  }
+  const additionalRoles = dialog.locator("#class-additional-roles-section:not([open])");
+  if ((await additionalRoles.count()) > 0) {
+    await additionalRoles.locator("> summary").click();
+  }
   let roleCard = dialog
     .locator('[id^="class-faculty-role-"]')
     .filter({ hasText: roleName })
@@ -912,6 +929,16 @@ export async function createSessionAndClass(page: Page): Promise<void> {
     const className = classDialog.getByRole("textbox", { name: /Class name/ });
     await className.fill("Tajweed A");
     await expect(className).toHaveValue("Tajweed A");
+    const admissionDetails = classDialog.locator("#class-admission-rules-section");
+    if (
+      (await admissionDetails.count()) > 0 &&
+      !(await classDialog
+        .locator("#class-capacity")
+        .isVisible()
+        .catch(() => false))
+    ) {
+      await admissionDetails.locator("> summary").click();
+    }
     const capacityInput = classDialog.locator("#class-capacity");
     if (await capacityInput.isVisible({ timeout: 2000 }).catch(() => false)) {
       await capacityInput.fill("25");
@@ -921,14 +948,15 @@ export async function createSessionAndClass(page: Page): Promise<void> {
       await maxAgeInput.fill("25");
     }
     await addClassFacultyToDialog(page, classDialog, "John Doe");
-    await expect(classDialog.getByRole("button", { name: "Save" })).toBeEnabled();
+    const saveClassButton = classDialog.getByRole("button", { name: /Create Class|Save/i });
+    await expect(saveClassButton).toBeEnabled();
 
     const sessionUpdate = page.waitForResponse(
       (response) =>
         response.url().includes("/api/sessions/") && response.request().method() === "PUT",
       { timeout: 30_000 },
     );
-    await classDialog.getByRole("button", { name: "Save" }).click();
+    await saveClassButton.click();
     const sessionUpdateResponse = await sessionUpdate;
     if (!sessionUpdateResponse.ok()) {
       throw new Error(
@@ -1502,9 +1530,21 @@ export async function saveNewClassModal(
 ): Promise<void> {
   const nameInput = dialog.locator("#class-name");
   if (!(await nameInput.isVisible().catch(() => false))) {
-    await dialog.getByRole("tab", { name: /General/i }).click();
+    await dialog.getByRole("tab", { name: /Basics/i }).click();
   }
   await nameInput.fill(values.name);
+  if (values.capacity || values.maxAge) {
+    const admissionDetails = dialog.locator("#class-admission-rules-section");
+    if (
+      (await admissionDetails.count()) > 0 &&
+      !(await dialog
+        .locator("#class-capacity")
+        .isVisible()
+        .catch(() => false))
+    ) {
+      await admissionDetails.locator("> summary").click();
+    }
+  }
   if (values.capacity) await dialog.locator("#class-capacity").fill(values.capacity);
   if (values.maxAge) await dialog.locator("#class-max-age").fill(values.maxAge);
   if (values.facultyName) {
@@ -1515,7 +1555,7 @@ export async function saveNewClassModal(
       response.url().includes("/api/sessions/") && response.request().method() === "PUT",
     { timeout: 30_000 },
   );
-  await dialog.getByRole("button", { name: "Save" }).click();
+  await dialog.getByRole("button", { name: /Create Class|Save/i }).click();
   const response = await saved;
   expect(response.status(), `class save: ${await response.text()}`).toBeLessThan(300);
   await expect(dialog).toBeHidden({ timeout: 20_000 });

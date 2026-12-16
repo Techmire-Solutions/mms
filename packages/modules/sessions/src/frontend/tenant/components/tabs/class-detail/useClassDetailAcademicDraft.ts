@@ -29,8 +29,9 @@ import {
 export function patchFirstTimetable(
   prev: Class,
   periods: SessionClassTimetable["periods"],
+  today = "",
 ): Class["timetables"] {
-  const timetable = prev.timetables?.[0] ?? createEmptyTimetable(prev.id);
+  const timetable = prev.timetables?.[0] ?? createEmptyTimetable(prev.id, today);
   const [first, ...rest] = prev.timetables ?? [];
   return first ? [{ ...first, periods }, ...rest] : [{ ...timetable, periods }];
 }
@@ -50,6 +51,7 @@ export function useClassDetailAcademicDraft(
   classDraft: Class,
   setClassDraft: Dispatch<SetStateAction<Class>>,
   allFaculty: FacultyMember[],
+  today = "",
 ) {
   const subjectsQuery = useAcademicCatalogItems("subjects");
   const defaultSubject = useMemo(
@@ -90,15 +92,15 @@ export function useClassDetailAcademicDraft(
   );
 
   const activeTimetable = useMemo(
-    () => classDraft.timetables?.[0] ?? createEmptyTimetable(classDraft.id),
-    [classDraft.timetables, classDraft.id],
+    () => classDraft.timetables?.[0] ?? createEmptyTimetable(classDraft.id, today),
+    [classDraft.timetables, classDraft.id, today],
   );
 
   const addPeriodRow = useCallback(() => {
     const firstFaculty = allFaculty[0];
     const initialFacultyName = formatFacultyDisplayName(firstFaculty) || "";
     setClassDraft((prev) => {
-      const timetable = prev.timetables?.[0] ?? createEmptyTimetable(prev.id);
+      const timetable = prev.timetables?.[0] ?? createEmptyTimetable(prev.id, today);
       const facultyIdStr = firstFaculty?.id ? String(firstFaculty.id) : "";
       const newPeriod: SessionClassTimetablePeriod = {
         id: crypto.randomUUID(),
@@ -112,41 +114,43 @@ export function useClassDetailAcademicDraft(
       };
       return {
         ...prev,
-        timetables: patchFirstTimetable(prev, [...(timetable.periods || []), newPeriod]),
+        timetables: patchFirstTimetable(prev, [...(timetable.periods || []), newPeriod], today),
       };
     });
-  }, [allFaculty, defaultSubject, setClassDraft]);
+  }, [allFaculty, defaultSubject, setClassDraft, today]);
 
   const removePeriodRow = useCallback(
     (id: string) => {
       setClassDraft((prev) => {
-        const timetable = prev.timetables?.[0] ?? createEmptyTimetable(prev.id);
+        const timetable = prev.timetables?.[0] ?? createEmptyTimetable(prev.id, today);
         return {
           ...prev,
           timetables: patchFirstTimetable(
             prev,
             (timetable.periods || []).filter((p) => p.id !== id),
+            today,
           ),
         };
       });
     },
-    [setClassDraft],
+    [setClassDraft, today],
   );
 
   const updatePeriodRow = useCallback(
     (id: string, patch: Partial<SessionClassTimetablePeriod>) => {
       setClassDraft((prev) => {
-        const timetable = prev.timetables?.[0] ?? createEmptyTimetable(prev.id);
+        const timetable = prev.timetables?.[0] ?? createEmptyTimetable(prev.id, today);
         return {
           ...prev,
           timetables: patchFirstTimetable(
             prev,
             (timetable.periods || []).map((p) => (p.id === id ? { ...p, ...patch } : p)),
+            today,
           ),
         };
       });
     },
-    [setClassDraft],
+    [setClassDraft, today],
   );
 
   const activeScholarship = useMemo(

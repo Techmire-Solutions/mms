@@ -177,14 +177,15 @@ describe("SessionForm Component", () => {
     });
   };
 
-  const clickTab = async (tab: "details" | "more"): Promise<void> => {
-    const button = container.querySelector(
-      `[data-testid='session-tab-${tab}']`,
-    ) as HTMLButtonElement | null;
-    expect(button).not.toBeNull();
-    await act(async () => {
-      button?.click();
-    });
+  const openSection = async (id: "fee" | "days" | "completion" | "program"): Promise<void> => {
+    const details = container.querySelector<HTMLDetailsElement>(`#session-section-${id}`);
+    expect(details).not.toBeNull();
+    if (details && !details.open) {
+      await act(async () => {
+        details.open = true;
+        details.dispatchEvent(new Event("toggle"));
+      });
+    }
   };
 
   const feeInput = (): HTMLInputElement =>
@@ -210,13 +211,22 @@ describe("SessionForm Component", () => {
     container.remove();
   });
 
-  it("renders form inputs with inputMode=decimal on baseFee", async () => {
+  it("renders form inputs with inputMode=decimal on baseFee and live section summaries", async () => {
     await renderForm();
-    await clickTab("more");
+    expect(container.querySelector("#session-section-fee")?.textContent).toContain(
+      "sessions.form.summaryNoFee",
+    );
+    await openSection("fee");
 
     const fee = feeInput();
     expect(fee).not.toBeNull();
     expect(fee.getAttribute("inputmode")).toBe("decimal");
+    await act(async () => {
+      setInputValue(fee, "250");
+    });
+    expect(container.querySelector("#session-section-fee")?.textContent).toContain(
+      "sessions.form.perMonth",
+    );
   });
 
   it("does not show the archived-status hint for a new draft form", async () => {
@@ -250,7 +260,7 @@ describe("SessionForm Component", () => {
       setInputValue(dates[0] as HTMLInputElement, "2026-09-01");
       setInputValue(dates[1] as HTMLInputElement, "2027-06-30");
     });
-    await clickTab("more");
+    await openSection("fee");
     await act(async () => {
       setInputValue(feeInput(), "350.50");
     });
@@ -397,7 +407,7 @@ describe("SessionForm Component", () => {
 
   it("renders compact horizontal weekday labels with full accessible names", async () => {
     await renderForm();
-    await clickTab("more");
+    await openSection("days");
 
     const schedule = container.querySelector("fieldset");
     expect(schedule?.textContent).toContain("Sun");
@@ -442,7 +452,7 @@ describe("SessionForm Component", () => {
       setInputValue(dates[0] as HTMLInputElement, "2026-09-01");
       setInputValue(dates[1] as HTMLInputElement, "2026-12-31");
     });
-    await clickTab("more");
+    await openSection("fee");
     await act(async () => {
       setInputValue(feeInput(), "not-a-number");
     });
@@ -480,12 +490,15 @@ describe("SessionForm Component", () => {
     await renderForm({ session: existing as never });
 
     expect(container.textContent).toContain("sessions.lock.title");
-    expect(container.textContent).toContain("sessions.lock.blocked");
+    expect(container.textContent).toContain("sessions.lock.hint");
+    expect(container.textContent).toContain("sessions.lock.fieldLockedHint");
+    expect(container.textContent).toContain("sessions.lock.endDateExtendOnly");
+    expect(container.querySelectorAll("ul li").length).toBeGreaterThan(0);
     expect((container.querySelector("#session-start-date") as HTMLInputElement).disabled).toBe(
       true,
     );
 
-    await clickTab("more");
+    await openSection("fee");
     expect(feeInput().disabled).toBe(true);
   });
 
@@ -511,11 +524,11 @@ describe("SessionForm Component", () => {
       false,
     );
 
-    await clickTab("more");
+    await openSection("fee");
     expect(feeInput().disabled).toBe(false);
   });
 
-  it("badges hidden-tab errors and jumps to the offending field", async () => {
+  it("auto-opens a collapsed section on error and jumps to the offending field", async () => {
     const onSave = vi.fn();
     await renderForm({ onSave });
 
@@ -525,10 +538,18 @@ describe("SessionForm Component", () => {
       setInputValue(dates[0] as HTMLInputElement, "2026-09-01");
       setInputValue(dates[1] as HTMLInputElement, "2026-12-31");
     });
-    await clickTab("more");
+    await openSection("fee");
     await act(async () => {
       setInputValue(feeInput(), "not-a-number");
     });
+    const feeSection = container.querySelector<HTMLDetailsElement>("#session-section-fee");
+    await act(async () => {
+      if (feeSection) {
+        feeSection.open = false;
+        feeSection.dispatchEvent(new Event("toggle"));
+      }
+    });
+
     const saveBtn = container.querySelector(
       "[data-testid='save-session-btn']",
     ) as HTMLButtonElement;
@@ -536,10 +557,9 @@ describe("SessionForm Component", () => {
       saveBtn.click();
     });
 
-    await clickTab("details");
-    expect(container.querySelector("[data-testid='session-tab-more-badge']")?.textContent).toBe(
-      "1",
-    );
+    expect(feeSection?.getAttribute("data-error")).toBe("true");
+    expect(feeSection?.open).toBe(true);
+    expect(container.textContent).toContain("sessions.form.baseFeeNonNegative");
 
     const errorButton = container.querySelector(
       "[data-testid='session-error-0']",
@@ -547,6 +567,7 @@ describe("SessionForm Component", () => {
     await act(async () => {
       errorButton.click();
     });
+    expect(feeSection?.open).toBe(true);
     expect(feeInput()).not.toBeNull();
   });
 

@@ -1,5 +1,6 @@
 import {
   DEFAULT_CURRENCIES,
+  WEEKDAY_NAMES,
   normalizeSessionStatus,
   type AppTranslationKey,
   type SessionEditViolation,
@@ -18,29 +19,30 @@ export type SessionFormDraft = Omit<Partial<Session>, "baseFee" | "minAttendance
   minAttendancePct?: string;
 };
 
-export type SessionFormTab = "details" | "more";
+export type SessionFormSection = "basics" | "fee" | "days" | "completion" | "program";
+export type SessionDisclosureKey = Exclude<SessionFormSection, "basics">;
 
 /**
- * Which form tab owns a field. Used by the tab error badges and by the error-summary
- * jump, which must activate a hidden tab before focusing the offending control.
+ * Which section owns a field. Used by the disclosure error indicator and by the error-summary
+ * jump, which must open a collapsed section before focusing the offending control.
  */
-const SESSION_FIELD_TABS: Readonly<Record<string, SessionFormTab>> = {
-  name: "details",
-  categoryId: "details",
-  status: "details",
-  startDate: "details",
-  endDate: "details",
-  programId: "more",
-  description: "more",
-  baseFee: "more",
-  currency: "more",
-  workingDays: "more",
-  minAttendancePct: "more",
-  requiresExamPass: "more",
+const SESSION_FIELD_SECTIONS: Readonly<Record<string, SessionFormSection>> = {
+  name: "basics",
+  categoryId: "basics",
+  status: "basics",
+  startDate: "basics",
+  endDate: "basics",
+  baseFee: "fee",
+  currency: "fee",
+  workingDays: "days",
+  minAttendancePct: "completion",
+  requiresExamPass: "completion",
+  programId: "program",
+  description: "program",
 };
 
-export function sessionFieldTabId(field: string): SessionFormTab {
-  return SESSION_FIELD_TABS[field] ?? "details";
+export function sessionFieldSectionId(field: string): SessionFormSection {
+  return SESSION_FIELD_SECTIONS[field] ?? "basics";
 }
 
 /** Stable DOM ids for the error-summary jump (mirrors the `Field` ids in the form). */
@@ -62,6 +64,61 @@ export function sessionFieldElementId(field: string): string | undefined {
   return SESSION_FIELD_IDS[field];
 }
 
+export function formatSessionFeeSummary(
+  baseFee: string | undefined,
+  currency: string | undefined,
+  t: TranslationFunction,
+): string {
+  const num = Number(baseFee || 0);
+  if (!Number.isFinite(num) || num <= 0) return t("sessions.form.summaryNoFee");
+  const amount = currency ? `${currency} ${baseFee}` : String(baseFee);
+  return t("sessions.form.perMonth", { amount });
+}
+
+export function formatSessionWorkingDaysSummary(
+  workingDays: readonly string[] | undefined,
+  language: string | undefined,
+  t: TranslationFunction,
+): string {
+  const days = workingDays ?? [];
+  if (days.length === 0) return t("sessions.form.summaryWorkingDaysDefault");
+  const selected = new Set(days.map((d) => d.toLowerCase()));
+  const shortFmt = new Intl.DateTimeFormat(language || "en", {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  const labels = WEEKDAY_NAMES.flatMap((name, index) =>
+    selected.has(name) ? [shortFmt.format(Date.UTC(2023, 0, 1 + index))] : [],
+  );
+  return labels.length > 0 ? labels.join(", ") : t("sessions.form.summaryWorkingDaysDefault");
+}
+
+export function formatSessionCompletionSummary(
+  minAttendancePct: string | undefined,
+  requiresExamPass: boolean | undefined,
+  t: TranslationFunction,
+): string {
+  const parts: string[] = [];
+  if (minAttendancePct && minAttendancePct.trim() !== "") {
+    parts.push(t("sessions.form.summaryAttendancePct", { pct: minAttendancePct.trim() }));
+  }
+  if (requiresExamPass) {
+    parts.push(t("sessions.completion.requiresExamPass"));
+  }
+  return parts.length > 0 ? parts.join(" · ") : t("sessions.form.summaryNone");
+}
+
+export function formatSessionProgramSummary(
+  programName: string | undefined,
+  description: string | undefined,
+  t: TranslationFunction,
+): string {
+  const parts: string[] = [];
+  if (programName?.trim()) parts.push(programName.trim());
+  if (description?.trim()) parts.push(t("sessions.form.summaryNotesAdded"));
+  return parts.length > 0 ? parts.join(" · ") : t("sessions.form.summaryNone");
+}
+
 /**
  * Adds calendar months to an ISO date (`YYYY-MM-DD`), clamping to the last day of the
  * target month (Jan 31 + 1 month = Feb 28/29). Returns "" for malformed dates.
@@ -74,7 +131,6 @@ export function addMonthsIso(iso: string, months: number): string {
   const day = Number(match[3]);
   if (monthIndex < 0 || monthIndex > 11 || day < 1 || day > 31) return "";
 
-  // Reject rolled-over invalid dates such as 2026-02-31.
   const source = new Date(Date.UTC(year, monthIndex, day));
   if (
     source.getUTCFullYear() !== year ||

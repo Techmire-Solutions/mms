@@ -1,6 +1,6 @@
 export * from "./types";
 export * from "./useClassDetailDraft";
-export * from "./ClassDetailGeneralTab";
+export * from "./ClassDetailBasicsTab";
 export * from "./ClassDetailFacultyTab";
 export * from "./ClassDetailFeesTab";
 export * from "./ClassDetailScheduleTab";
@@ -8,3 +8,4 @@ export * from "./ClassDetailBudgetTab";
 export * from "./ClassDetailScholarshipTab";
 export * from "./classDetailTabs";
 export * from "./ClassDetailSectionsTab";
+export * from "./classErrorRouting";

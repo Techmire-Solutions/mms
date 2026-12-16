@@ -78,13 +78,28 @@ test.describe.serial("Sessions messaging + class defaults E2E", { tag: "@local-o
 
     await page.goto(`${credentials.tenantOrigin}/sessions`);
     await expect(page.locator("h1").first()).toBeVisible();
+    await page
+      .getByRole("button", { name: /new session/i })
+      .first()
+      .click();
+    const sessionAuditDialog = page.getByRole("dialog", { name: /new session/i });
+    await expect(sessionAuditDialog).toBeVisible();
+    await assertNoSeriousA11yViolations(page, {
+      context: "session form modal @1440 (LTR)",
+    });
+    await sessionAuditDialog.getByRole("button", { name: "Cancel" }).first().click();
+    await expect(sessionAuditDialog).toBeHidden({ timeout: 20_000 });
     await createSessionOnly(page);
 
     // ----- First class: standard blank form -----
     const firstClass = await openNewClassModal(page);
     await expect(firstClass.locator("#class-name")).toHaveValue("");
-    await expect(firstClass.locator("#class-min-age")).toHaveValue("0");
-    await expect(firstClass.locator("#class-capacity")).toHaveValue("0");
+    await firstClass.locator("#class-admission-rules-section > summary").click();
+    await expect(firstClass.locator("#class-min-age")).toHaveValue("");
+    await expect(firstClass.locator("#class-capacity")).toHaveValue("");
+    await assertNoSeriousA11yViolations(page, {
+      context: "class form modal basics @1440 (LTR)",
+    });
     await saveNewClassModal(page, firstClass, {
       name: "Tajweed A",
       facultyName: "John Doe",
@@ -95,15 +110,23 @@ test.describe.serial("Sessions messaging + class defaults E2E", { tag: "@local-o
 
     // ----- Second class: pre-filled from the most recently created class, editable -----
     const secondClass = await openNewClassModal(page);
+    await expect(secondClass.getByText(/Pre-filled from Tajweed A/i)).toBeVisible();
     await expect(secondClass.locator("#class-name")).toHaveValue("Tajweed A 2");
+    const closedAdmissionRules = secondClass.locator("#class-admission-rules-section:not([open])");
+    if ((await closedAdmissionRules.count()) > 0) {
+      await closedAdmissionRules.locator("> summary").click();
+    }
     await expect(secondClass.locator("#class-capacity")).toHaveValue("25");
     await expect(secondClass.locator("#class-max-age")).toHaveValue("25");
-    await expect(secondClass.locator("#class-min-age")).toHaveValue("0");
-    await secondClass.getByRole("tab", { name: /Faculty/i }).click();
-    await expect(
-      secondClass.locator('[id^="class-faculty-role-"]').filter({ hasText: "Teacher" }),
-    ).toBeVisible();
-    await expect(secondClass.locator("li").filter({ hasText: "John Doe" }).first()).toBeVisible();
+    await expect(secondClass.locator("#class-min-age")).toHaveValue("");
+    await secondClass.getByRole("tab", { name: /Teachers/i }).click();
+    await expect(secondClass.locator("#class-quick-teacher")).toBeVisible();
+    await expect(secondClass.locator("#class-quick-teacher option:checked")).toContainText(
+      "John Doe",
+    );
+    await assertNoSeriousA11yViolations(page, {
+      context: "class form modal teachers @1440 (LTR)",
+    });
     await saveNewClassModal(page, secondClass, { name: "Tajweed B" });
     await expect(page.getByText("Tajweed A", { exact: true }).first()).toBeVisible({
       timeout: 20_000,

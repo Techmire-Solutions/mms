@@ -23,6 +23,26 @@ export type FacultyProfileStatus = (typeof FACULTY_PROFILE_STATUS_VALUES)[number
 export const FACULTY_CATALOG_STATUS_VALUES = ["active", "inactive"] as const;
 export type FacultyCatalogStatus = (typeof FACULTY_CATALOG_STATUS_VALUES)[number];
 
+/**
+ * Normalizes known catalog-status spellings for import. Unknown values pass through
+ * lower-cased so the transfer schema's enum validation can reject them instead of
+ * silently activating a typo.
+ */
+export function normalizeFacultyCatalogStatus(raw: string): string {
+  const value = raw.trim().toLowerCase();
+  if (["inactive", "0", "false", "no", "n"].includes(value)) return "inactive";
+  if (["", "active", "1", "true", "yes", "y"].includes(value)) return "active";
+  return value;
+}
+
+/**
+ * Legacy boolean-friendly catalog status parser. Kept for the old CSV helpers;
+ * new transfer imports use {@link normalizeFacultyCatalogStatus} plus enum validation.
+ */
+export function parseFacultyCatalogStatus(raw: string): FacultyCatalogStatus {
+  return normalizeFacultyCatalogStatus(raw) === "inactive" ? "inactive" : "active";
+}
+
 /** True when `value` is a member of {@link FACULTY_EMPLOYMENT_STATUS_VALUES}. */
 export function isFacultyStatus(value: unknown): value is FacultyEmploymentStatus {
   return (

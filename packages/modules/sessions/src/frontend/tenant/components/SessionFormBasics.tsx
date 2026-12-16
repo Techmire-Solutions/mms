@@ -4,14 +4,12 @@ import { DatePicker } from "@mms/fe-core/components/DatePicker";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { AcademicCatalogSelect } from "../../components/AcademicCatalogSelect.js";
-import { FORM_INPUT } from "@mms/ui";
-import { Input } from "@mms/ui";
-import { cn } from "@mms/ui";
+import { FORM_INPUT, Input, cn } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { SessionFormDraft } from "../lib/sessionFormShared";
 import type { SessionSelectOption } from "./SessionFormSections";
 
-export interface SessionFormDetailsTabProps {
+export interface SessionFormBasicsProps {
   sessionDraft: SessionFormDraft;
   /** Tenant's singular Session label (e.g. "Academic Year"). */
   sessionTerm: string;
@@ -34,11 +32,10 @@ export interface SessionFormDetailsTabProps {
 }
 
 /**
- * Landing tab of the Session form: the five controls needed to create a runnable
- * session (name, classification, lifecycle and dates). Everything optional lives on
- * the second tab.
+ * Primary basics block of the Session form in natural flow:
+ * Name → Dates → Status & Category.
  */
-export function SessionFormDetailsTab({
+export function SessionFormBasics({
   sessionDraft,
   sessionTerm,
   errors,
@@ -51,7 +48,7 @@ export function SessionFormDetailsTab({
   endDateAuto,
   defaultDurationMonths,
   onDraftChange,
-}: SessionFormDetailsTabProps): React.JSX.Element {
+}: SessionFormBasicsProps): React.JSX.Element {
   const { t } = useTranslation();
   const status = sessionDraft.status ?? "draft";
   const statusHint =
@@ -63,6 +60,7 @@ export function SessionFormDetailsTab({
   const endDateMin = lockStructure
     ? originalEndDate || sessionDraft.startDate || undefined
     : sessionDraft.startDate || undefined;
+  const lockedHint = lockStructure ? t("sessions.lock.fieldLockedHint") : undefined;
 
   return (
     <div className="space-y-4 text-start">
@@ -70,6 +68,7 @@ export function SessionFormDetailsTab({
         label={t("sessions.form.name", { term: sessionTerm })}
         id="session-name"
         required
+        hint={readOnly && lockStructure ? lockedHint : undefined}
         error={errors.name}
       >
         <div className="relative flex items-center group/input">
@@ -88,18 +87,54 @@ export function SessionFormDetailsTab({
       </Field>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label={t("sessions.form.category")} id="session-category" error={errors.categoryId}>
-          <AcademicCatalogSelect
-            kind="categories"
-            id="session-category"
-            name="categoryId"
-            value={sessionDraft.categoryId || defaultCategoryId}
-            onChange={(id: any) => onDraftChange({ categoryId: id })}
-            canCreate={canCreateCatalog}
+        <Field
+          label={t("sessions.form.startDate")}
+          required
+          hint={lockedHint}
+          error={errors.startDate}
+          id="session-start-date"
+        >
+          <DatePicker
+            id="session-start-date"
+            name="startDate"
+            value={sessionDraft.startDate || undefined}
+            onChange={(dateStr) => onDraftChange({ startDate: dateStr })}
+            max={endDateAuto ? undefined : sessionDraft.endDate || undefined}
             disabled={lockStructure}
+            required
+            allowManualInput
           />
         </Field>
 
+        <Field
+          label={t("sessions.form.endDate")}
+          required
+          error={errors.endDate}
+          id="session-end-date"
+          hint={
+            readOnly && lockStructure
+              ? lockedHint
+              : lockStructure
+                ? t("sessions.lock.endDateExtendOnly")
+                : endDateAuto && sessionDraft.endDate
+                  ? t("sessions.form.endDateSuggested", { duration: defaultDurationMonths })
+                  : undefined
+          }
+        >
+          <DatePicker
+            id="session-end-date"
+            name="endDate"
+            value={sessionDraft.endDate || undefined}
+            onChange={(dateStr) => onDraftChange({ endDate: dateStr })}
+            min={endDateMin}
+            disabled={readOnly && lockStructure}
+            required
+            allowManualInput
+          />
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field
           label={t("sessions.form.status")}
           id="session-status"
@@ -114,49 +149,21 @@ export function SessionFormDetailsTab({
             options={statusOptions}
           />
         </Field>
-      </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field
-          label={t("sessions.form.startDate")}
-          required
-          error={errors.startDate}
-          id="session-start-date"
+          label={t("sessions.form.category")}
+          id="session-category"
+          hint={lockedHint}
+          error={errors.categoryId}
         >
-          <DatePicker
-            id="session-start-date"
-            name="startDate"
-            value={sessionDraft.startDate || undefined}
-            onChange={(dateStr) => onDraftChange({ startDate: dateStr })}
-            // While the end date follows the start, a max would block moving the start past
-            // the current suggested end. Manual end dates keep the original guard.
-            max={endDateAuto ? undefined : sessionDraft.endDate || undefined}
+          <AcademicCatalogSelect
+            kind="categories"
+            id="session-category"
+            name="categoryId"
+            value={sessionDraft.categoryId || defaultCategoryId}
+            onChange={(id: string) => onDraftChange({ categoryId: id })}
+            canCreate={canCreateCatalog}
             disabled={lockStructure}
-            required
-            allowManualInput
-          />
-        </Field>
-
-        <Field
-          label={t("sessions.form.endDate")}
-          required
-          error={errors.endDate}
-          id="session-end-date"
-          hint={
-            endDateAuto && sessionDraft.endDate
-              ? t("sessions.form.endDateSuggested", { duration: defaultDurationMonths })
-              : undefined
-          }
-        >
-          <DatePicker
-            id="session-end-date"
-            name="endDate"
-            value={sessionDraft.endDate || undefined}
-            onChange={(dateStr) => onDraftChange({ endDate: dateStr })}
-            min={endDateMin}
-            disabled={readOnly && lockStructure}
-            required
-            allowManualInput
           />
         </Field>
       </div>

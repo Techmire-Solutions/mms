@@ -10,7 +10,10 @@ import {
   type ModuleTransferSchema,
 } from "../index.js";
 import type { FacultyDepartmentCsvRow } from "../../faculty/facultyDepartmentCsvParser.js";
-import { FACULTY_CATALOG_STATUS_VALUES } from "../../faculty/facultyTypes.js";
+import {
+  FACULTY_CATALOG_STATUS_VALUES,
+  normalizeFacultyCatalogStatus,
+} from "../../faculty/facultyTypes.js";
 
 export const facultyDepartmentTransferSchema: ModuleTransferSchema<FacultyDepartmentCsvRow> =
   createModuleTransferSchema<FacultyDepartmentCsvRow>({
@@ -44,6 +47,7 @@ export const facultyDepartmentTransferSchema: ModuleTransferSchema<FacultyDepart
         aliases: ["active", "is_active", "isactive"],
         sample: "active",
         extract: (d) => d.status || "active",
+        parse: normalizeFacultyCatalogStatus,
         validate: z.enum(FACULTY_CATALOG_STATUS_VALUES),
       },
     ],

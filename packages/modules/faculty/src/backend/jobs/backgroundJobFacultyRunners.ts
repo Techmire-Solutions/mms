@@ -67,7 +67,11 @@ export function registerFacultyBackgroundJobRunners(): void {
     moduleId: "faculty-departments",
     entityNounPlural: "departments",
     buildExport: (query, options, tenant) =>
-      buildFacultyDepartmentsCsvExport(query, { filename: options.filename }, tenant),
+      buildFacultyDepartmentsCsvExport(
+        query,
+        { filename: options.filename, language: options.language },
+        tenant,
+      ),
   });
 
   registerModuleCsvImportJobRunner({
@@ -88,7 +92,11 @@ export function registerFacultyBackgroundJobRunners(): void {
     moduleId: "faculty-designations",
     entityNounPlural: "designations",
     buildExport: (query, options, tenant) =>
-      buildFacultyDesignationsCsvExport(query, { filename: options.filename }, tenant),
+      buildFacultyDesignationsCsvExport(
+        query,
+        { filename: options.filename, language: options.language },
+        tenant,
+      ),
   });
 
   registerModuleCsvImportJobRunner({

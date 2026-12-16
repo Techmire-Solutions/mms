@@ -1,13 +1,10 @@
-import { Award, Calendar, Coffee, GraduationCap, UserCheck, Users, Wallet } from "lucide-react";
+import { GraduationCap, SlidersHorizontal, UserCheck, Wallet } from "lucide-react";
 import type { ClassDetailTabItem } from "./types";
 
-/** Class detail FormModal tabs (Sections label comes from tenant terminology). */
+/** Class detail FormModal tabs (navigation order is also the validation-jump priority). */
 export const CLASS_DETAIL_TABS: readonly ClassDetailTabItem[] = [
-  { id: "general", labelKey: "sessions.classes.detail.tab.general", icon: GraduationCap },
-  { id: "faculty", labelKey: "sessions.classes.detail.tab.faculty", icon: UserCheck },
-  { id: "sections", labelKey: "academicTerms.section.plural", icon: Users },
+  { id: "basics", labelKey: "sessions.classes.detail.tab.basics", icon: GraduationCap },
+  { id: "people", labelKey: "sessions.classes.detail.tab.people", icon: UserCheck },
   { id: "fees", labelKey: "sessions.classes.detail.tab.fees", icon: Wallet },
-  { id: "schedule", labelKey: "sessions.classes.detail.tab.schedule", icon: Calendar },
-  { id: "budget", labelKey: "sessions.classes.detail.tab.budget", icon: Coffee },
-  { id: "scholarship", labelKey: "sessions.classes.detail.tab.scholarship", icon: Award },
+  { id: "more", labelKey: "sessions.classes.detail.tab.more", icon: SlidersHorizontal },
 ];

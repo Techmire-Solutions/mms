@@ -1,5 +1,6 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ClassSchema } from "@mms/contracts";
 import { ClassModal } from "./ClassModal";
@@ -44,7 +45,8 @@ function setInputValue(input: HTMLInputElement, value: string) {
 
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, vars?: Record<string, unknown>) =>
+      vars ? `${key}:${JSON.stringify(vars)}` : key,
   }),
 }));
 
@@ -66,6 +68,8 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
   FormModal: ({
     title,
     error,
+    headerExtra,
+    saveLabel,
     onSave,
     saveDisabled,
     tabs,
@@ -74,47 +78,78 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
     children,
   }: {
     title: React.ReactNode;
-    error?: string;
+    error?: string | readonly (string | { message: string; onSelect?: () => void })[];
+    headerExtra?: React.ReactNode;
+    saveLabel?: string;
     onSave?: () => void;
     saveDisabled?: boolean;
     tabs?: readonly { key: string; label: string; badge?: number | string }[];
     activeTab?: string;
     onTabChange?: (key: string) => void;
     children: React.ReactNode;
-  }) => (
-    <div>
-      <h2>{title}</h2>
-      {error ? <div role="alert">{error}</div> : null}
-      {tabs?.map((tab) => (
-        <button
-          key={tab.key}
-          type="button"
-          data-testid={`class-tab-${tab.key}`}
-          aria-current={activeTab === tab.key ? "true" : undefined}
-          onClick={() => onTabChange?.(tab.key)}
-        >
-          {tab.label}
-          {tab.badge !== undefined ? (
-            <span data-testid={`class-tab-${tab.key}-badge`}>{tab.badge}</span>
-          ) : null}
+  }) => {
+    const messages = error ? (Array.isArray(error) ? [...error] : [error]) : [];
+    return (
+      <div>
+        <h2>{title}</h2>
+        {headerExtra}
+        {messages.length > 0 ? (
+          <div role="alert">
+            {messages.map((message, index) => {
+              const item = typeof message === "string" ? { message } : message;
+              return item.onSelect ? (
+                <button
+                  key={`${item.message}-${index}`}
+                  type="button"
+                  data-testid={`class-error-${index}`}
+                  onClick={item.onSelect}
+                >
+                  {item.message}
+                </button>
+              ) : (
+                <p key={`${item.message}-${index}`}>{item.message}</p>
+              );
+            })}
+          </div>
+        ) : null}
+        {tabs?.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            data-testid={`class-tab-${tab.key}`}
+            aria-current={activeTab === tab.key ? "true" : undefined}
+            onClick={() => onTabChange?.(tab.key)}
+          >
+            {tab.label}
+            {tab.badge !== undefined ? (
+              <span data-testid={`class-tab-${tab.key}-badge`}>{tab.badge}</span>
+            ) : null}
+          </button>
+        ))}
+        {children}
+        <button data-testid="save-class-btn" type="button" disabled={saveDisabled} onClick={onSave}>
+          {saveLabel ?? "Save Class"}
         </button>
-      ))}
-      {children}
-      <button data-testid="save-class-btn" type="button" disabled={saveDisabled} onClick={onSave}>
-        Save Class
-      </button>
-    </div>
-  ),
+      </div>
+    );
+  },
 }));
 
 describe("ClassModal Component", () => {
   let container: HTMLDivElement;
   let root: Root;
+  let queryClient: QueryClient;
+
+  const renderModal = (ui: React.ReactElement) =>
+    act(async () => {
+      root.render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+    });
 
   beforeEach(() => {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
+    queryClient = new QueryClient();
     vi.clearAllMocks();
   });
 
@@ -125,7 +160,7 @@ describe("ClassModal Component", () => {
     container.remove();
   });
 
-  it("renders class modal with input fields and accessible attributes", async () => {
+  it("renders 4 tabs, mode-aware create label, and blank zero placeholders", async () => {
     await act(async () => {
       root.render(
         <ClassModal
@@ -138,13 +173,22 @@ describe("ClassModal Component", () => {
       );
     });
 
+    expect(container.querySelector("[data-testid='class-tab-basics']")).not.toBeNull();
+    expect(container.querySelector("[data-testid='class-tab-people']")).not.toBeNull();
+    expect(container.querySelector("[data-testid='class-tab-fees']")).not.toBeNull();
+    expect(container.querySelector("[data-testid='class-tab-more']")).not.toBeNull();
+    expect(container.querySelector("[data-testid='save-class-btn']")?.textContent).toContain(
+      "sessions.classes.action.create",
+    );
+
     const nameInput = container.querySelector("#class-name") as HTMLInputElement;
     expect(nameInput).not.toBeNull();
     expect(nameInput.name).toBe("name");
     expect(nameInput.getAttribute("aria-invalid")).toBe("false");
+    expect((container.querySelector("#class-min-age") as HTMLInputElement).value).toBe("");
   });
 
-  it("disables save for an unchanged class edit", async () => {
+  it("disables save for an unchanged class edit and uses save label", async () => {
     const onSave = vi.fn();
     await act(async () => {
       root.render(
@@ -169,12 +213,13 @@ describe("ClassModal Component", () => {
       );
     });
     const saveBtn = container.querySelector("[data-testid='save-class-btn']") as HTMLButtonElement;
+    expect(saveBtn.textContent).toBe("sessions.classes.action.save");
     expect(saveBtn.disabled).toBe(true);
     await act(async () => saveBtn.click());
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it("validates age range when ageMin is greater than ageMax", async () => {
+  it("validates age range with specific message and basics badge", async () => {
     const onSave = vi.fn();
 
     await act(async () => {
@@ -193,7 +238,6 @@ describe("ClassModal Component", () => {
             enrolled: 0,
             room: "Room 101",
           })}
-
           onClose={vi.fn()}
           onSave={onSave}
           saving={false}
@@ -213,8 +257,8 @@ describe("ClassModal Component", () => {
 
     expect(onSave).not.toHaveBeenCalled();
     expect(maxAgeInput.getAttribute("aria-invalid")).toBe("true");
-    expect(container.textContent).toContain("common.formPleaseFixErrors");
-    expect(container.querySelector("[data-testid='class-tab-general-badge']")?.textContent).toBe(
+    expect(container.textContent).toContain("sessions.classes.validation.maxAgeBeforeMin");
+    expect(container.querySelector("[data-testid='class-tab-basics-badge']")?.textContent).toBe(
       "1",
     );
 
@@ -222,10 +266,10 @@ describe("ClassModal Component", () => {
       setInputValue(maxAgeInput, "20");
     });
     expect(maxAgeInput.getAttribute("aria-invalid")).toBe("false");
-    expect(container.querySelector("[data-testid='class-tab-general-badge']")).toBeNull();
+    expect(container.querySelector("[data-testid='class-tab-basics-badge']")).toBeNull();
   });
 
-  it("submits an empty name to show the inline error instead of disabling Save", async () => {
+  it("submits an empty name to show specific inline error instead of disabling Save", async () => {
     const onSave = vi.fn();
 
     await act(async () => {
@@ -248,41 +292,19 @@ describe("ClassModal Component", () => {
     expect(onSave).not.toHaveBeenCalled();
     const nameInput = container.querySelector("#class-name") as HTMLInputElement;
     expect(nameInput.getAttribute("aria-invalid")).toBe("true");
-    expect(container.textContent).toContain("common.formPleaseFixErrors");
+    expect(container.textContent).toContain("sessions.classes.validation.nameRequired");
   });
-  it("saves class faculty roles and derives the primary teacher mirror", async () => {
+
+  it("jumps to the Fees tab and displays inline fee errors on invalid save", async () => {
     const onSave = vi.fn();
     await act(async () => {
       root.render(
         <ClassModal
           open={true}
-          sessionClass={ClassSchema.parse({
-            id: "c1",
-            name: "Hifz 1",
-            minAge: 5,
-            maxAge: 10,
-            gender: "mixed",
-            facultyId: "",
-            facultyName: "",
-            facultyRoles: [
-              {
-                id: "role-1",
-                name: "Quran Volunteers",
-                sortOrder: 0,
-                members: [
-                  {
-                    id: "member-1",
-                    facultyId: "t1",
-                    facultyName: "Ustadh Ali",
-                    isPrimary: false,
-                  },
-                ],
-              },
-            ],
-            maxStudents: 20,
-            enrolled: 0,
-            room: "Room 101",
-          })}
+          sessionClass={null}
+          initialDraft={{ name: "Hifz A" }}
+          sessionBaseFee={500}
+          sessionCurrency="PKR"
           onClose={vi.fn()}
           onSave={onSave}
           saving={false}
@@ -290,10 +312,109 @@ describe("ClassModal Component", () => {
       );
     });
 
-    const facultyTab = container.querySelector(
-      "[data-testid='class-tab-faculty']",
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>("[data-testid='class-tab-fees']")?.click();
+    });
+    expect(container.textContent).toContain("sessions.classes.fees.sessionBaseFeeHint");
+
+    const addFeeBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("sessions.classes.detail.fees.add"),
+    );
+    await act(async () => addFeeBtn?.click());
+
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>("[data-testid='class-tab-basics']")?.click();
+    });
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>("[data-testid='save-class-btn']")?.click();
+    });
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(
+      container.querySelector("[data-testid='class-tab-fees']")?.getAttribute("aria-current"),
+    ).toBe("true");
+    expect(container.textContent).toContain("sessions.classes.validation.feeAmountPositive");
+    expect(container.querySelector("[data-testid='class-tab-fees-badge']")?.textContent).toBe("1");
+
+    const feeAmountInput = container.querySelector<HTMLInputElement>("input[id^='fee-amount-']");
+    expect(feeAmountInput).not.toBeNull();
+    await act(async () => {
+      if (feeAmountInput) setInputValue(feeAmountInput, "500");
+    });
+    expect(container.textContent).not.toContain("sessions.classes.validation.feeAmountPositive");
+    expect(container.querySelector("[data-testid='class-tab-fees-badge']")).toBeNull();
+  });
+
+  it("shows pre-fill banner and resets draft when Start blank is clicked", async () => {
+    await act(async () => {
+      root.render(
+        <ClassModal
+          open={true}
+          sessionClass={null}
+          initialDraft={{ name: "Tajweed A 2", minAge: 8, maxAge: 12, maxStudents: 25 }}
+          seededFromName="Tajweed A"
+          onClose={vi.fn()}
+          onSave={vi.fn()}
+          saving={false}
+        />,
+      );
+    });
+
+    expect(container.textContent).toContain("sessions.classes.form.prefilledBanner");
+    expect((container.querySelector("#class-name") as HTMLInputElement).value).toBe("Tajweed A 2");
+
+    const startBlankBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("sessions.classes.form.startBlank"),
+    );
+    await act(async () => startBlankBtn?.click());
+
+    expect(container.textContent).not.toContain("sessions.classes.form.prefilledBanner");
+    expect((container.querySelector("#class-name") as HTMLInputElement).value).toBe("");
+    expect((container.querySelector("#class-capacity") as HTMLInputElement).value).toBe("");
+  });
+
+  it("saves class faculty roles from the People tab and derives the primary teacher mirror", async () => {
+    const onSave = vi.fn();
+    await renderModal(
+      <ClassModal
+        open={true}
+        sessionClass={ClassSchema.parse({
+          id: "c1",
+          name: "Hifz 1",
+          minAge: 5,
+          maxAge: 10,
+          gender: "mixed",
+          facultyId: "",
+          facultyName: "",
+          facultyRoles: [
+            {
+              id: "role-1",
+              name: "Quran Volunteers",
+              sortOrder: 0,
+              members: [
+                {
+                  id: "member-1",
+                  facultyId: "t1",
+                  facultyName: "Ustadh Ali",
+                  isPrimary: false,
+                },
+              ],
+            },
+          ],
+          maxStudents: 20,
+          enrolled: 0,
+          room: "Room 101",
+        })}
+        onClose={vi.fn()}
+        onSave={onSave}
+        saving={false}
+      />,
+    );
+
+    const peopleTab = container.querySelector(
+      "[data-testid='class-tab-people']",
     ) as HTMLButtonElement;
-    await act(async () => facultyTab.click());
+    await act(async () => peopleTab.click());
     const roleName = container.querySelector("#class-faculty-role-name-role-1") as HTMLInputElement;
     expect(roleName).not.toBeNull();
     await act(async () => setInputValue(roleName, "Quran Volunteers 2"));

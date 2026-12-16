@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import type { FacultyMember } from "@mms/contracts";
 import type { Class } from "../../../lib/sessionsData";
+import { useWorkspaceToday } from "../../../host/useWorkspaceToday";
 import { EMPTY_CLASS } from "./classDetailDraftDefaults";
 import { useClassDetailAcademicDraft } from "./useClassDetailAcademicDraft";
 import { useClassDetailFinancialDraft } from "./useClassDetailFinancialDraft";
@@ -21,6 +22,7 @@ export function useClassDetailDraft({
   initialDraft = null,
   allFaculty,
 }: UseClassDetailDraftOptions) {
+  const today = useWorkspaceToday() || "";
   const buildSeed = () =>
     sessionClass
       ? { ...sessionClass }
@@ -44,13 +46,18 @@ export function useClassDetailDraft({
     setClassDraft((prev) => ({ ...prev, [field]: value }));
   }, []);
 
-  const financial = useClassDetailFinancialDraft(setClassDraft);
-  const academic = useClassDetailAcademicDraft(classDraft, setClassDraft, allFaculty);
+  const resetToBlank = useCallback(() => {
+    setClassDraft({ ...EMPTY_CLASS, id: crypto.randomUUID() });
+  }, []);
+
+  const financial = useClassDetailFinancialDraft(setClassDraft, today);
+  const academic = useClassDetailAcademicDraft(classDraft, setClassDraft, allFaculty, today);
 
   return {
     classDraft,
     setClassDraft,
     updateDraft,
+    resetToBlank,
     // Fees
     addFeeRow: financial.addFeeRow,
     removeFeeRow: financial.removeFeeRow,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Class } from "../../../lib/sessionsData";
+import { createEmptyTimetable } from "./classDetailDraftDefaults";
 import { patchFirstScholarship, patchFirstTimetable } from "./useClassDetailAcademicDraft";
 
 /**
@@ -11,6 +12,14 @@ function draftClass(overrides: Partial<Class> = {}): Class {
 }
 
 describe("class detail academic draft collections", () => {
+  it("seeds an empty timetable with the provided workspace day", () => {
+    expect(createEmptyTimetable("cls-1", "2026-04-15")).toMatchObject({
+      classId: "cls-1",
+      date: "2026-04-15",
+      periods: [],
+    });
+  });
+
   it("keeps the other dated timetables when the first one's periods change", () => {
     const prev = draftClass({
       timetables: [

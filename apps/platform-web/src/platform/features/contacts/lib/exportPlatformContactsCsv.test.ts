@@ -33,6 +33,9 @@ describe("exportPlatformContactsCsv", () => {
     expect(blob).toBeInstanceOf(Blob);
 
     return blob.text().then((csv) => {
+      expect(csv.split("\n")[0]).toBe(
+        '"Contact ID","Name","Email","Phone","Kind","Workspace","Tags","Notes"',
+      );
       expect(csv).toContain('"Ali, ""Jr."""');
       expect(csv).toContain("VIP");
       expect(csv.split("\n")).toHaveLength(2);

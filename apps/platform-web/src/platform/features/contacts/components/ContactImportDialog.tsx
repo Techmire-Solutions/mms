@@ -6,12 +6,9 @@ import { Field } from "@mms/fe-core/components/FormPrimitives";
 import { DashedFileDropZone } from "@mms/ui/app/DashedFileDropZone";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { triggerFileDownload } from "@/lib/download";
-import type { PlatformContactCreateInput } from "@mms/contracts";
+import { platformContactsTransferSchema, type PlatformContactCreateInput } from "@mms/contracts";
 import { useCreatePlatformContact } from "@/platform/features/contacts/hooks/usePlatformContacts";
-import {
-  CONTACTS_IMPORT_TEMPLATE_CSV,
-  parseContactsCsv,
-} from "@/platform/features/contacts/lib/parseContactsCsv";
+import { parseContactsCsv } from "@/platform/features/contacts/lib/parseContactsCsv";
 import {
   importContactRows,
   type FailedContactRow,
@@ -50,8 +47,10 @@ export function ContactImportDialog({
   };
 
   const downloadTemplate = (): void => {
-    const blob = new Blob([CONTACTS_IMPORT_TEMPLATE_CSV], { type: "text/csv;charset=utf-8;" });
-    triggerFileDownload(blob, "platform_contacts_import_template.csv");
+    const blob = new Blob([platformContactsTransferSchema.generateTemplate()], {
+      type: "text/csv;charset=utf-8;",
+    });
+    triggerFileDownload(blob, platformContactsTransferSchema.defaultFilename);
   };
 
   const handleImport = async (): Promise<void> => {

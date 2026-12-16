@@ -1,6 +1,4 @@
 import React from "react";
-import { CalendarDays } from "lucide-react";
-import { SectionCard } from "@mms/ui";
 import { WorkingDaysPicker } from "@mms/fe-core/components/WorkingDaysPicker";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { SessionFormDraft } from "../lib/sessionFormShared";
@@ -19,20 +17,17 @@ export function SessionScheduleSection({
   onDraftChange,
 }: SessionScheduleSectionProps): React.JSX.Element {
   const { t } = useTranslation();
+  const description = disabled
+    ? `${t("sessions.lock.fieldLockedHint")}. ${t("sessions.form.workingDaysHint")}`
+    : t("sessions.form.workingDaysHint");
+
   return (
-    <SectionCard
-      accentColor="primary"
-      icon={CalendarDays}
-      title={t("sessions.form.sectionSchedule")}
-      className="shadow-sm text-start"
-    >
-      <WorkingDaysPicker
-        label={t("sessions.form.workingDays")}
-        description={t("sessions.form.workingDaysHint")}
-        value={sessionDraft.workingDays ?? []}
-        disabled={disabled}
-        onChange={(workingDays) => onDraftChange({ workingDays })}
-      />
-    </SectionCard>
+    <WorkingDaysPicker
+      label={t("sessions.form.workingDays")}
+      description={description}
+      value={sessionDraft.workingDays ?? []}
+      disabled={disabled}
+      onChange={(workingDays) => onDraftChange({ workingDays })}
+    />
   );
 }

@@ -207,7 +207,7 @@ export function SectionOperationModal(props: SectionOperationModalProps): React.
                   count: section.enrolled ?? 0,
                   term: sectionTerm,
                 })
-              : t(config.callout, { section: sectionTerm, class: classTerm })
+              : `${t(config.callout, { section: sectionTerm, class: classTerm })} ${t("sessions.sections.ops.appliesImmediately")}.`
           }
         />
         {kind === "merge" ? (

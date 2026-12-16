@@ -30,11 +30,11 @@ export const EMPTY_CLASS: Class = {
   scholarships: [],
 };
 
-export function createEmptyTimetable(classId: string): SessionClassTimetable {
+export function createEmptyTimetable(classId: string, today = ""): SessionClassTimetable {
   return {
     id: crypto.randomUUID(),
     classId,
-    date: new Date().toISOString().slice(0, 10),
+    date: today,
     periods: [],
   };
 }
