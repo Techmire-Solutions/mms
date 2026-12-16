@@ -1,3 +1,5 @@
+SET LOCAL lock_timeout = '2s';
+--> statement-breakpoint
 CREATE TABLE "session_class_faculty" (
 	"id" text NOT NULL,
 	"workspace_subdomain" text NOT NULL,
