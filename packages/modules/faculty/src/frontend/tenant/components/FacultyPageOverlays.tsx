@@ -1,4 +1,5 @@
-import { getFacultyAssignedClasses } from "../lib/facultyAssignment";
+import { CLASS_FACULTY_ROLE_LABEL_KEYS, getFacultyAssignedClasses } from "../lib/facultyAssignment";
+import { useTranslation } from "@mms/fe-core/i18n";
 
 import { lazy, Suspense, useMemo } from "react";
 import { AnimatePresence } from "framer-motion";
@@ -70,6 +71,7 @@ export const FacultyPageOverlays = function FacultyPageOverlays({
   onCloseImport,
 }: FacultyPageOverlaysProps): React.JSX.Element {
   const configPending = false;
+  const { t } = useTranslation();
   const branding = useBranding();
   const sessionsQuery = useSessions();
   const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
@@ -85,12 +87,20 @@ export const FacultyPageOverlays = function FacultyPageOverlays({
 
       return {
         faculty: facultyMember,
-        assignedClasses: assignedClasses.map((cls) => `${cls.className} (${cls.sessionName})`),
+        assignedClasses: assignedClasses.map((cls) => {
+          const roleLabel = cls.roleSystemKey
+            ? t(CLASS_FACULTY_ROLE_LABEL_KEYS[cls.roleSystemKey])
+            : (cls.roleName ?? "");
+          const primaryLabel = cls.isPrimary
+            ? ` · ${t("sessions.classes.faculty.primaryBadge")}`
+            : "";
+          return `${cls.className} (${cls.sessionName})${roleLabel ? ` — ${roleLabel}` : ""}${primaryLabel}`;
+        }),
         qualification: facultyMember.qualification,
         emergencyPhone: facultyMember.phone ? String(facultyMember.phone) : undefined,
       };
     });
-  }, [effectiveIdCards, sessions]);
+  }, [effectiveIdCards, sessions, t]);
 
   return (
     <>

@@ -11,6 +11,8 @@ import type {
   sessionClassTimetables,
   sessionClassTimetablePeriods,
   sessionClassRefreshments,
+  sessionClassFacultyRoles,
+  sessionClassFaculty,
   scholarshipEligibilities,
   sessionClassScholarships,
 } from "@mms/db/schema";
@@ -31,6 +33,14 @@ type PeriodRow = typeof sessionClassTimetablePeriods.$inferSelect & { subject: s
 type RefreshmentRow = typeof sessionClassRefreshments.$inferSelect;
 type ScholarshipRow = typeof sessionClassScholarships.$inferSelect;
 type EligibilityRow = typeof scholarshipEligibilities.$inferSelect;
+type FacultyRoleRow = Pick<
+  typeof sessionClassFacultyRoles.$inferSelect,
+  "id" | "sessionClassId" | "systemKey" | "name" | "sortOrder"
+>;
+type FacultyMemberRow = Pick<
+  typeof sessionClassFaculty.$inferSelect,
+  "id" | "roleId" | "facultyId" | "facultyName" | "isPrimary"
+>;
 
 export async function hydrateSessionsListAggregated(
   tx: Transaction,
@@ -57,6 +67,34 @@ export async function hydrateSessionsListAggregated(
         FROM session_faculty f
         WHERE f.session_id = s.id AND f.workspace_subdomain = ${subdomain}
       ), '[]'::json) AS faculty,
+      COALESCE((
+        SELECT json_agg(json_build_object(
+          'id', fr.id,
+          'sessionClassId', fr.session_class_id,
+          'systemKey', fr.system_key,
+          'name', fr.name,
+          'sortOrder', fr.sort_order
+        ) ORDER BY fr.sort_order, fr.created_at)
+        FROM session_class_faculty_roles fr
+        JOIN session_classes fc
+          ON fc.workspace_subdomain = fr.workspace_subdomain
+         AND fc.id = fr.session_class_id
+        WHERE fc.session_id = s.id AND fc.workspace_subdomain = ${subdomain}
+      ), '[]'::json) AS "facultyRoleRows",
+      COALESCE((
+        SELECT json_agg(json_build_object(
+          'id', fm.id,
+          'roleId', fm.role_id,
+          'facultyId', fm.faculty_id,
+          'facultyName', fm.faculty_name,
+          'isPrimary', fm.is_primary
+        ) ORDER BY fm.created_at)
+        FROM session_class_faculty fm
+        JOIN session_classes fcl
+          ON fcl.workspace_subdomain = fm.workspace_subdomain
+         AND fcl.id = fm.session_class_id
+        WHERE fcl.session_id = s.id AND fcl.workspace_subdomain = ${subdomain}
+      ), '[]'::json) AS "facultyMemberRows",
       COALESCE((
         SELECT json_agg(json_build_object(
           'id', c.id,
@@ -219,6 +257,8 @@ export async function hydrateSessionsListAggregated(
   ) as Array<{
     sessionId: unknown;
     faculty?: SessionFacultyRow[];
+    facultyRoleRows?: FacultyRoleRow[];
+    facultyMemberRows?: FacultyMemberRow[];
     classes?: Array<
       ClassRow & {
         fees?: FeeRow[];
@@ -242,12 +282,16 @@ export async function hydrateSessionsListAggregated(
   const refreshmentsRows: RefreshmentRow[] = [];
   const scholarshipsRows: ScholarshipRow[] = [];
   const eligibilitiesRows: EligibilityRow[] = [];
+  const facultyRoleRows: FacultyRoleRow[] = [];
+  const facultyMemberRows: FacultyMemberRow[] = [];
 
   for (const r of rows) {
     const sid = String(r.sessionId);
     if (Array.isArray(r.faculty)) {
       facultyBySession.set(sid, r.faculty);
     }
+    if (Array.isArray(r.facultyRoleRows)) facultyRoleRows.push(...r.facultyRoleRows);
+    if (Array.isArray(r.facultyMemberRows)) facultyMemberRows.push(...r.facultyMemberRows);
     if (Array.isArray(r.classes)) {
       classesBySession.set(sid, r.classes);
       for (const cls of r.classes) {
@@ -288,6 +332,8 @@ export async function hydrateSessionsListAggregated(
       refreshmentsRows,
       scholarshipsRows,
       eligibilitiesRows,
+      facultyRoleRows,
+      facultyMemberRows,
     ),
   );
 }

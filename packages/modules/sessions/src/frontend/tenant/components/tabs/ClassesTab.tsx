@@ -150,7 +150,16 @@ export function ClassesTab({ session, onUpdate, canWrite }: ClassesTabProps) {
 
   const handleCopy = (sessionClass: Class) => {
     setClassBeingEdited(null);
-    setCopyClassDraft(createCopyDraft(sessionClass, { omitKeys: ["enrolled"] }));
+    const copy = createCopyDraft(sessionClass, { omitKeys: ["enrolled"] });
+    copy.facultyRoles = (sessionClass.facultyRoles ?? []).map((role) => ({
+      ...role,
+      id: crypto.randomUUID(),
+      members: (role.members ?? []).map((member) => ({
+        ...member,
+        id: crypto.randomUUID(),
+      })),
+    }));
+    setCopyClassDraft(copy);
     setShowModal(true);
   };
 

@@ -7,6 +7,7 @@ export {
   FACULTY_METRICS_QUERY_KEY,
   FACULTY_WIDGET_AGGREGATES_QUERY_KEY,
   fetchAllFacultyForQuery,
+  useFacultyDirectory,
   facultyCommandMetricsQueryOptions,
   facultyWidgetAggregatesQueryOptions,
   useFacultyMutations,

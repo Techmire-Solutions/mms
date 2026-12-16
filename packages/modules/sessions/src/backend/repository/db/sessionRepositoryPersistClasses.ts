@@ -2,6 +2,8 @@ import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import {
   SEAT_RELEASED_ENROLLMENT_STATUSES,
   findTimetableCollisions,
+  getClassPrimaryFaculty,
+  normalizeClassFacultyRoles,
   periodTimeErrors,
   type Class,
 } from "@mms/contracts";
@@ -175,6 +177,8 @@ export async function persistSessionClassesTx(
   const now = new Date();
   for (let idx = 0; idx < payload.length; idx++) {
     const c = payload[idx];
+    const facultyRoles = normalizeClassFacultyRoles(c.facultyRoles, c);
+    const primaryFaculty = getClassPrimaryFaculty(facultyRoles);
     const values = {
       sessionId,
       name: c.name,
@@ -189,8 +193,8 @@ export async function persistSessionClassesTx(
       enrollmentDeadline: c.enrollmentDeadline || "",
       dropDeadline: c.dropDeadline?.trim() ? c.dropDeadline.trim() : null,
       status: c.status || "active",
-      facultyId: c.facultyId?.trim() ? c.facultyId.trim() : null,
-      facultyName: c.facultyName || "",
+      facultyId: primaryFaculty?.facultyId?.trim() ? primaryFaculty.facultyId.trim() : null,
+      facultyName: primaryFaculty?.facultyName || "",
       room: c.room || "",
       programId: c.programId || null,
       sortOrder: idx,
@@ -226,7 +230,10 @@ export async function persistSessionClassesTx(
           ),
         );
     }
-    collectClassChildRows(childRows, subdomain, c.id, c);
+    collectClassChildRows(childRows, subdomain, c.id, {
+      ...c,
+      facultyRoles: facultyRoles as Class["facultyRoles"],
+    });
   }
 
   await insertClassChildRowsTx(tx, childRows);

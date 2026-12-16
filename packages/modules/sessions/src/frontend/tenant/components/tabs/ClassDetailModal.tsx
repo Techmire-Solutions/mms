@@ -3,11 +3,12 @@ import React, { useCallback, useMemo, useState } from "react";
 import { GraduationCap } from "lucide-react";
 import { FormModal } from "@mms/fe-core/components/FormModal";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { useFacultyContractList, useFacultyByIds } from "../../host/facultyCollection";
+import { useFacultyByIds, useFacultyDirectory } from "../../host/facultyCollection";
 import { useFinanceCurrency } from "../../host/useCurrency";
 import {
-  FACULTY_MODULE_MANIFEST,
   formatFacultyDisplayName,
+  getClassPrimaryFaculty,
+  normalizeClassFacultyRoles,
   type FacultyMember,
 } from "@mms/contracts";
 import type { Class } from "../../lib/sessionsData";
@@ -25,6 +26,7 @@ import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { validateClassDraft } from "./class-detail/classDetailValidation";
 
 function classErrorTab(key: string): ClassDetailTabId {
+  if (key.startsWith("facultyRoles.")) return "faculty";
   if (key.startsWith("section.")) return "sections";
   if (key.startsWith("schedule.") || key.startsWith("period.")) return "schedule";
   if (key.startsWith("fee.") || key.startsWith("discount.")) return "fees";
@@ -37,6 +39,12 @@ function classErrorElementId(key: string): string | undefined {
   if (key === "name") return "class-name";
   if (key === "maxAge") return "class-max-age";
   if (key === "maxStudents") return "class-capacity";
+  if (key.startsWith("facultyRoles.")) {
+    const roleName = /^facultyRoles\.([^.]+)\.name$/.exec(key);
+    if (roleName) return `class-faculty-role-name-${roleName[1]}`;
+    const role = /^facultyRoles\.([^.]+)/.exec(key);
+    if (role) return `class-faculty-role-${role[1]}`;
+  }
   const section = /^section\.([^.]+)\.(name|capacity|room)$/.exec(key);
   if (section) return `section-${section[2]}-${section[1]}`;
   const fee = /^fee\.([^.]+)\.amount$/.exec(key);
@@ -78,14 +86,13 @@ export function ClassDetailModal({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const { data: facultyData } = useFacultyContractList(
-    { page: 1, limit: FACULTY_MODULE_MANIFEST.maxPageSize, status: "active" },
-    open,
-  );
-  const facultyList = useMemo(
-    () => (facultyData?.body?.faculty ?? []) as FacultyMember[],
-    [facultyData?.body?.faculty],
-  );
+  const {
+    data: facultyData,
+    isLoading: facultyDirectoryLoading,
+    isError: facultyDirectoryError,
+    refetch: refetchFacultyDirectory,
+  } = useFacultyDirectory("active", open);
+  const facultyList = useMemo(() => (facultyData ?? []) as FacultyMember[], [facultyData]);
 
   const {
     classDraft,
@@ -115,10 +122,18 @@ export function ClassDetailModal({
   } = useClassDetailDraft({ open, sessionClass, initialDraft, allFaculty: facultyList });
   const { isDirty } = useDirtySnapshot(classDraft, `${open}|${sessionClass?.id ?? "new"}`);
 
-  // Ensure a faculty member assigned outside the active page is still resolved by id.
-  const activeFacultyId = classDraft.facultyId;
-  const selectedFacultyId = activeFacultyId ? [activeFacultyId] : [];
-  const { data: selectedFacultyData } = useFacultyByIds(selectedFacultyId);
+  // Ensure faculty assigned outside the active page (or now inactive) still resolve by id.
+  const selectedFacultyIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const role of classDraft.facultyRoles ?? []) {
+      for (const member of role.members ?? []) {
+        if (member.facultyId) ids.add(member.facultyId);
+      }
+    }
+    if (classDraft.facultyId) ids.add(classDraft.facultyId);
+    return Array.from(ids);
+  }, [classDraft.facultyRoles, classDraft.facultyId]);
+  const { data: selectedFacultyData } = useFacultyByIds(selectedFacultyIds);
   const selectedFaculty = useMemo(
     () => (selectedFacultyData ?? []) as FacultyMember[],
     [selectedFacultyData],
@@ -143,21 +158,23 @@ export function ClassDetailModal({
       setServerError(null);
       const key = String(field);
       const prefix =
-        key === "sections"
-          ? "section."
-          : key === "schedules"
-            ? "schedule."
-            : key === "timetables"
-              ? "period."
-              : key === "fees"
-                ? "fee."
-                : key === "discounts"
-                  ? "discount."
-                  : key === "budgets"
-                    ? "budget."
-                    : key === "refreshments"
-                      ? "refreshment."
-                      : null;
+        key === "facultyRoles"
+          ? "facultyRoles."
+          : key === "sections"
+            ? "section."
+            : key === "schedules"
+              ? "schedule."
+              : key === "timetables"
+                ? "period."
+                : key === "fees"
+                  ? "fee."
+                  : key === "discounts"
+                    ? "discount."
+                    : key === "budgets"
+                      ? "budget."
+                      : key === "refreshments"
+                        ? "refreshment."
+                        : null;
       setErrors((prev) => {
         if (!prev[key] && !(prefix && Object.keys(prev).some((k) => k.startsWith(prefix)))) {
           return prev;
@@ -223,21 +240,48 @@ export function ClassDetailModal({
     }
     setErrors({});
 
-    const activeFacultyId = classDraft.facultyId;
-    let resolvedFacultyName = classDraft.facultyName;
-    if (activeFacultyId) {
-      const member = allFaculty.find(
-        (candidate) => String(candidate.id) === String(activeFacultyId),
-      );
-      if (member) {
-        resolvedFacultyName = formatFacultyDisplayName(member) || resolvedFacultyName;
+    const normalizedRoles = normalizeClassFacultyRoles(classDraft.facultyRoles, classDraft).map(
+      (role) => ({
+        ...role,
+        id: role.id || crypto.randomUUID(),
+        members: (role.members ?? []).map((member) => {
+          const faculty = allFaculty.find(
+            (candidate) => String(candidate.id) === String(member.facultyId),
+          );
+          return {
+            ...member,
+            id: member.id || crypto.randomUUID(),
+            facultyName: faculty ? formatFacultyDisplayName(faculty) : member.facultyName || "",
+            isPrimary: Boolean(member.isPrimary),
+          };
+        }),
+      }),
+    );
+    let resolvedRoles = normalizedRoles as Class["facultyRoles"];
+    if (!resolvedRoles.some((role) => role.members?.some((member) => member.isPrimary))) {
+      const firstRoleIndex = resolvedRoles.findIndex((role) => (role.members?.length ?? 0) > 0);
+      if (firstRoleIndex >= 0) {
+        resolvedRoles = resolvedRoles.map((role, index) =>
+          index === firstRoleIndex
+            ? {
+                ...role,
+                members: role.members.map((member, memberIndex) =>
+                  memberIndex === 0 ? { ...member, isPrimary: true } : member,
+                ),
+              }
+            : role,
+        );
       }
     }
+    const primary = getClassPrimaryFaculty(resolvedRoles);
+    const resolvedFacultyId = primary?.facultyId ?? "";
+    const resolvedFacultyName = primary?.facultyName ?? "";
 
     try {
       const saved = await onSave({
         ...classDraft,
-        facultyId: activeFacultyId,
+        facultyRoles: resolvedRoles,
+        facultyId: resolvedFacultyId,
         facultyName: resolvedFacultyName,
       });
       return saved !== false;
@@ -316,6 +360,12 @@ export function ClassDetailModal({
             updateDraft={updateDraftAndClear}
             errors={errors}
             allFaculty={allFaculty}
+            activeFaculty={facultyList}
+            facultyLoading={facultyDirectoryLoading}
+            facultyError={facultyDirectoryError}
+            onRetryFaculty={
+              refetchFacultyDirectory ? () => void refetchFacultyDirectory() : undefined
+            }
             currencySymbol={currencySymbol}
             addFeeRow={addFeeRow}
             removeFeeRow={removeFeeRow}

@@ -820,6 +820,40 @@ export async function createFinanceInvoice(page: Page): Promise<void> {
 /**
  * Creates Session and adds a Class ('Tajweed A') assigned to John Doe
  */
+/**
+ * Adds the role (creating the Teacher preset when needed) and then assigns a faculty member
+ * through the class Faculty tab. This mirrors the role-first class flow used by the UI.
+ */
+export async function addClassFacultyToDialog(
+  page: Page,
+  dialog: Locator,
+  facultyName: string,
+  roleName = "Teacher",
+): Promise<void> {
+  await dialog.getByRole("tab", { name: /Faculty/i }).click();
+  let roleCard = dialog
+    .locator('[id^="class-faculty-role-"]')
+    .filter({ hasText: roleName })
+    .first();
+  if ((await roleCard.count()) === 0) {
+    const roleTrigger = dialog.getByRole("combobox", { name: /Select or type a role/i });
+    await expect(roleTrigger).toBeVisible({ timeout: 15_000 });
+    await roleTrigger.click();
+    await page.getByRole("option", { name: roleName, exact: true }).click();
+    roleCard = dialog.locator('[id^="class-faculty-role-"]').filter({ hasText: roleName }).first();
+  }
+  await expect(roleCard).toBeVisible({ timeout: 15_000 });
+  const facultySelect = roleCard.locator('select[id^="class-faculty-add-member-"]').first();
+  await expect(facultySelect.locator("option").filter({ hasText: facultyName })).toHaveCount(1, {
+    timeout: 15_000,
+  });
+  await selectOptionByMatchingText(facultySelect, new RegExp(facultyName));
+  await roleCard.getByRole("button", { name: /Add faculty/i }).click();
+  await expect(roleCard.locator("li").filter({ hasText: facultyName }).first()).toBeVisible({
+    timeout: 15_000,
+  });
+}
+
 export async function createSessionAndClass(page: Page): Promise<void> {
   await test.step("Create Session and assign Tajweed Class to John Doe", async () => {
     await ensureWorkTierActive(page);
@@ -875,12 +909,6 @@ export async function createSessionAndClass(page: Page): Promise<void> {
     });
     await expect(classDialog).toBeVisible();
 
-    const facultySelect = classDialog.locator("#class-faculty");
-    await expect(facultySelect).toBeAttached({ timeout: 15_000 });
-    await expect(facultySelect.locator("option", { hasText: /John Doe/ }).first()).toHaveCount(1, {
-      timeout: 15_000,
-    });
-    await selectOptionByMatchingText(facultySelect, /John Doe/);
     const className = classDialog.getByRole("textbox", { name: /Class name/ });
     await className.fill("Tajweed A");
     await expect(className).toHaveValue("Tajweed A");
@@ -892,6 +920,7 @@ export async function createSessionAndClass(page: Page): Promise<void> {
     if (await maxAgeInput.isVisible({ timeout: 2000 }).catch(() => false)) {
       await maxAgeInput.fill("25");
     }
+    await addClassFacultyToDialog(page, classDialog, "John Doe");
     await expect(classDialog.getByRole("button", { name: "Save" })).toBeEnabled();
 
     const sessionUpdate = page.waitForResponse(
@@ -1461,7 +1490,7 @@ export async function openNewClassModal(page: Page): Promise<Locator> {
   await expect(dialog).toBeVisible({ timeout: 20_000 });
   // The drawer is inert while the class modal is open; wait for the form fields so callers
   // never race the modal's first paint.
-  await expect(dialog.locator("#class-faculty")).toBeAttached({ timeout: 20_000 });
+  await expect(dialog.locator("#class-name")).toBeAttached({ timeout: 20_000 });
   return dialog;
 }
 
@@ -1471,16 +1500,16 @@ export async function saveNewClassModal(
   dialog: Locator,
   values: { name: string; facultyName?: string; capacity?: string; maxAge?: string },
 ): Promise<void> {
-  await dialog.locator("#class-name").fill(values.name);
-  if (values.facultyName) {
-    const faculty = dialog.locator("#class-faculty");
-    await expect(faculty.locator("option").filter({ hasText: values.facultyName })).toHaveCount(1, {
-      timeout: 15_000,
-    });
-    await selectOptionByMatchingText(faculty, new RegExp(values.facultyName));
+  const nameInput = dialog.locator("#class-name");
+  if (!(await nameInput.isVisible().catch(() => false))) {
+    await dialog.getByRole("tab", { name: /General/i }).click();
   }
+  await nameInput.fill(values.name);
   if (values.capacity) await dialog.locator("#class-capacity").fill(values.capacity);
   if (values.maxAge) await dialog.locator("#class-max-age").fill(values.maxAge);
+  if (values.facultyName) {
+    await addClassFacultyToDialog(page, dialog, values.facultyName);
+  }
   const saved = page.waitForResponse(
     (response) =>
       response.url().includes("/api/sessions/") && response.request().method() === "PUT",

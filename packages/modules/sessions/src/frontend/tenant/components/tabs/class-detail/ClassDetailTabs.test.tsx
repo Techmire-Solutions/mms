@@ -1,7 +1,7 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type FacultyMember } from "@mms/contracts";
+
 import { ClassDetailGeneralTab } from "./ClassDetailGeneralTab";
 import { ClassDetailFeesTab } from "./ClassDetailFeesTab";
 import { ClassDetailScheduleTab } from "./ClassDetailScheduleTab";
@@ -71,20 +71,9 @@ describe("ClassDetail Sub-Tabs & Helpers", () => {
   describe("ClassDetailGeneralTab", () => {
     it("renders general inputs and calls updateDraft", async () => {
       const updateDraft = vi.fn();
-      const sampleFaculty: FacultyMember = {
-        id: "t1",
-        contactId: "c1",
-        name: "Ustadh Ali",
-        status: "active",
-      };
       await act(async () => {
         root.render(
-          <ClassDetailGeneralTab
-            classDraft={EMPTY_CLASS}
-            updateDraft={updateDraft}
-            errors={{}}
-            allFaculty={[sampleFaculty]}
-          />,
+          <ClassDetailGeneralTab classDraft={EMPTY_CLASS} updateDraft={updateDraft} errors={{}} />,
         );
       });
 

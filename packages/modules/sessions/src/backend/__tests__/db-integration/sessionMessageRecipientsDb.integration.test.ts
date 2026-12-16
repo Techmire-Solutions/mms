@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import { SessionSchema } from "@mms/contracts";
+import { SessionSchema, normalizeClassFacultyRoles } from "@mms/contracts";
 import { closeDatabase } from "@mms/db/client";
 import { applyDrizzleMigrations } from "@mms/db/migrations";
 import { withTenant } from "@mms/db/context";
@@ -194,6 +194,10 @@ beforeAll(async () => {
           id: "cls-1",
           name: "Class A",
           facultyId: people.classTeacher.facultyId,
+          facultyRoles: normalizeClassFacultyRoles(undefined, {
+            facultyId: people.classTeacher.facultyId,
+            facultyName: people.classTeacher.name,
+          }),
           sections: [{ id: "sec-1", name: "A", capacity: 30 }],
           timetables: [{ id: "tt-1", date: TODAY, periods: [] }],
         },

@@ -1,8 +1,11 @@
 import {
+  getClassPrimaryFaculty,
   normalizeSessionStatus,
   type Session,
   type SessionFaculty,
   type Class,
+  type SessionClassFacultyRole,
+  type SessionClassFacultyMember,
   type SessionClassFee,
   type SessionClassSchedule,
   type SessionClassBudget,
@@ -25,6 +28,8 @@ import {
   type sessionClassRefreshments,
   type scholarshipEligibilities,
   type sessionClassScholarships,
+  type sessionClassFacultyRoles,
+  type sessionClassFaculty,
   type SessionReadRow,
 } from "@mms/db/schema";
 import { mapAuditTimestamps, nullsToUndefined } from "@mms/db";
@@ -43,6 +48,14 @@ type PeriodRow = typeof sessionClassTimetablePeriods.$inferSelect & { subject: s
 type RefreshmentRow = typeof sessionClassRefreshments.$inferSelect;
 type ScholarshipRow = typeof sessionClassScholarships.$inferSelect;
 type EligibilityRow = typeof scholarshipEligibilities.$inferSelect;
+type FacultyRoleRow = Pick<
+  typeof sessionClassFacultyRoles.$inferSelect,
+  "id" | "sessionClassId" | "systemKey" | "name" | "sortOrder"
+>;
+type FacultyMemberRow = Pick<
+  typeof sessionClassFaculty.$inferSelect,
+  "id" | "roleId" | "facultyId" | "facultyName" | "isPrimary"
+>;
 
 export function sessionRowToRecord(
   row: SessionRow,
@@ -57,6 +70,8 @@ export function sessionRowToRecord(
   refreshmentRows: RefreshmentRow[] = [],
   scholarshipRows: ScholarshipRow[] = [],
   eligibilityRows: EligibilityRow[] = [],
+  facultyRoleRows: FacultyRoleRow[] = [],
+  facultyMemberRows: FacultyMemberRow[] = [],
 ): Session {
   const eligibilityMap = new Map<string, ScholarshipEligibility>();
   for (const el of eligibilityRows) {
@@ -72,6 +87,33 @@ export function sessionRowToRecord(
       residence: el.residence || "rental",
       notes: el.notes || undefined,
     });
+  }
+
+  const membersByRole = new Map<string, SessionClassFacultyMember[]>();
+  for (const member of facultyMemberRows) {
+    const list = membersByRole.get(member.roleId) ?? [];
+    list.push({
+      id: member.id,
+      facultyId: member.facultyId,
+      facultyName: member.facultyName || "",
+      isPrimary: Boolean(member.isPrimary),
+    });
+    membersByRole.set(member.roleId, list);
+  }
+
+  const facultyRolesByClass = new Map<string, SessionClassFacultyRole[]>();
+  for (const role of facultyRoleRows) {
+    const list = facultyRolesByClass.get(role.sessionClassId) ?? [];
+    list.push({
+      id: role.id,
+      systemKey: role.systemKey
+        ? (role.systemKey as SessionClassFacultyRole["systemKey"])
+        : undefined,
+      name: role.name ?? undefined,
+      sortOrder: role.sortOrder ?? 0,
+      members: membersByRole.get(role.id) ?? [],
+    });
+    facultyRolesByClass.set(role.sessionClassId, list);
   }
 
   const periodsByTimetable = new Map<string, SessionClassTimetablePeriod[]>();
@@ -217,8 +259,36 @@ export function sessionRowToRecord(
       enrollmentDeadline: raw.enrollmentDeadline || "",
       dropDeadline: raw.dropDeadline || "",
       status: (raw.status === "inactive" ? "inactive" : "active") as "active" | "inactive",
-      facultyId: raw.facultyId || "",
-      facultyName: raw.facultyName || "",
+      facultyRoles: (() => {
+        const roles = facultyRolesByClass.get(raw.id) ?? [];
+        if (roles.length > 0) return roles;
+        if (!raw.facultyId) return [];
+        // Defensive read compatibility for rows written before the role tables existed.
+        return [
+          {
+            id: `legacy-class-teacher-${raw.id}`,
+            systemKey: "teacher" as const,
+            sortOrder: 0,
+            members: [
+              {
+                id: `legacy-class-teacher-member-${raw.id}`,
+                facultyId: raw.facultyId,
+                facultyName: raw.facultyName || "",
+                isPrimary: true,
+              },
+            ],
+          },
+        ] satisfies SessionClassFacultyRole[];
+      })(),
+      ...(() => {
+        const roles = facultyRolesByClass.get(raw.id) ?? [];
+        const hasRoles = roles.length > 0;
+        const primary = getClassPrimaryFaculty(roles);
+        return {
+          facultyId: hasRoles ? (primary?.facultyId ?? "") : raw.facultyId || "",
+          facultyName: hasRoles ? (primary?.facultyName ?? "") : raw.facultyName || "",
+        };
+      })(),
       room: raw.room || "",
       programId: raw.programId || "",
       fees: feesByClass.get(raw.id) || [],

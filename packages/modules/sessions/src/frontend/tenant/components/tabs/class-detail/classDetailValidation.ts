@@ -4,6 +4,7 @@ import type { ClassDetailTabId } from "./types";
 
 const TAB_IDS: readonly ClassDetailTabId[] = [
   "general",
+  "faculty",
   "sections",
   "schedule",
   "fees",
@@ -53,6 +54,18 @@ export function validateClassDraft(
         }
       } else if (top === "scholarships") {
         if (field === "percentage") setError("scholarshipPercentage", "scholarship");
+      } else if (top === "facultyRoles") {
+        const role = draft.facultyRoles?.[index];
+        if (!role) continue;
+        if (field === "members") {
+          const member = role.members?.[Number((issue.path as unknown[])[3])];
+          const memberField = String((issue.path as unknown[])[4] ?? "facultyId");
+          if (member) {
+            setError(`facultyRoles.${role.id}.members.${member.id}.${memberField}`, "faculty");
+          }
+        } else {
+          setError(`facultyRoles.${role.id}.${field ?? "name"}`, "faculty");
+        }
       }
     }
   }

@@ -35,6 +35,8 @@ export const SessionFacultyInsertSchema = z
 export type SessionFaculty = z.infer<typeof SessionFacultySchema>;
 export type SessionFacultyInsert = z.infer<typeof SessionFacultyInsertSchema>;
 
+export * from "./sessionClassFacultyTypes.js";
+
 // ============================================================================
 // 2. Session Class Fee
 // ============================================================================

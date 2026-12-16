@@ -10,6 +10,8 @@ import {
   sessionClassDiscounts,
   sessionClassTimetables,
   sessionClassRefreshments,
+  sessionClassFacultyRoles,
+  sessionClassFaculty,
   sessionClassScholarships,
 } from "@mms/db/schema";
 import { type TenantTransaction } from "@mms/db/context";
@@ -240,6 +242,46 @@ export async function hydrateSessionsListBatched(
     eligibilityIds,
   );
 
+  const [facultyRoleRows, facultyMemberRows] = await Promise.all([
+    tx
+      .select({
+        id: sessionClassFacultyRoles.id,
+        workspaceSubdomain: sessionClassFacultyRoles.workspaceSubdomain,
+        sessionClassId: sessionClassFacultyRoles.sessionClassId,
+        systemKey: sessionClassFacultyRoles.systemKey,
+        name: sessionClassFacultyRoles.name,
+        sortOrder: sessionClassFacultyRoles.sortOrder,
+        createdAt: sessionClassFacultyRoles.createdAt,
+      })
+      .from(sessionClassFacultyRoles)
+      .where(
+        and(
+          eq(sessionClassFacultyRoles.workspaceSubdomain, subdomain),
+          inArray(sessionClassFacultyRoles.sessionClassId, classIds),
+        ),
+      )
+      .orderBy(sessionClassFacultyRoles.sortOrder, sessionClassFacultyRoles.createdAt),
+    tx
+      .select({
+        id: sessionClassFaculty.id,
+        workspaceSubdomain: sessionClassFaculty.workspaceSubdomain,
+        sessionClassId: sessionClassFaculty.sessionClassId,
+        roleId: sessionClassFaculty.roleId,
+        facultyId: sessionClassFaculty.facultyId,
+        facultyName: sessionClassFaculty.facultyName,
+        isPrimary: sessionClassFaculty.isPrimary,
+        createdAt: sessionClassFaculty.createdAt,
+      })
+      .from(sessionClassFaculty)
+      .where(
+        and(
+          eq(sessionClassFaculty.workspaceSubdomain, subdomain),
+          inArray(sessionClassFaculty.sessionClassId, classIds),
+        ),
+      )
+      .orderBy(sessionClassFaculty.createdAt),
+  ]);
+
   // Group by session and class
   const facultyBySession = new Map<string, typeof facultyRows>();
   for (const f of facultyRows) {
@@ -269,6 +311,8 @@ export async function hydrateSessionsListBatched(
       refreshmentRows,
       scholarshipRows,
       eligibilityRows,
+      facultyRoleRows,
+      facultyMemberRows,
     ),
   );
 }

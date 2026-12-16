@@ -19,6 +19,7 @@ export const EMPTY_CLASS: Class = {
   status: "active",
   facultyId: "",
   facultyName: "",
+  facultyRoles: [],
   room: "",
   fees: [],
   schedules: [],

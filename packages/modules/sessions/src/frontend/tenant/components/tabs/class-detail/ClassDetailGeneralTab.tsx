@@ -5,11 +5,7 @@ import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { FORM_INPUT_ERROR } from "@mms/ui";
 import { Field } from "@mms/ui/app/FormField";
 import { useTranslation } from "@mms/fe-core/i18n";
-import {
-  formatFacultyDisplayName,
-  SESSIONS_MODULE_MANIFEST,
-  type FacultyMember,
-} from "@mms/contracts";
+import { SESSIONS_MODULE_MANIFEST } from "@mms/contracts";
 import { AcademicCatalogSelect } from "../../../../components/AcademicCatalogSelect.js";
 import { useModulePermissions } from "../../../host/usePermissions";
 import type { Class } from "../../../lib/sessionsData";
@@ -19,14 +15,12 @@ interface ClassDetailGeneralTabProps {
   classDraft: Class;
   updateDraft: <K extends keyof Class>(field: K, value: Class[K]) => void;
   errors: Record<string, string>;
-  allFaculty: FacultyMember[];
 }
 
 export function ClassDetailGeneralTab({
   classDraft,
   updateDraft,
   errors,
-  allFaculty,
 }: ClassDetailGeneralTabProps): React.JSX.Element {
   const { t } = useTranslation();
   const { canEditSetup } = useModulePermissions(SESSIONS_MODULE_MANIFEST);
@@ -159,28 +153,6 @@ export function ClassDetailGeneralTab({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field id="class-faculty" label={t("sessions.classes.detail.leadInstructor")}>
-          <FormSelect
-            id="class-faculty"
-            name="facultyId"
-            value={classDraft.facultyId || ""}
-            onChange={(val) => {
-              const faculty = allFaculty.find((f: any) => String(f.id) === val);
-              const displayName = faculty ? formatFacultyDisplayName(faculty) : "";
-              updateDraft("facultyId", val);
-              updateDraft("facultyName", displayName);
-            }}
-            options={[
-              { value: "", label: t("sessions.classes.unassigned") },
-              ...allFaculty.map((faculty) => ({
-                value: String(faculty.id),
-                label: formatFacultyDisplayName(faculty),
-              })),
-            ]}
-            className="w-full"
-          />
-        </Field>
-
         <Field id="class-room" label={t("sessions.classes.detail.classroom")}>
           <Input
             id="class-room"

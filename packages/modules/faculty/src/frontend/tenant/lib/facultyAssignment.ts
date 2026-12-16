@@ -1,4 +1,9 @@
-import type { Session, FacultyMember } from "@mms/contracts";
+import type {
+  AppTranslationKey,
+  FacultyMember,
+  Session,
+  SessionClassFacultyRoleSystemKey,
+} from "@mms/contracts";
 import { DEFAULT_FACULTY_STATUS } from "@mms/contracts";
 
 export interface FacultyAssignedClassItem {
@@ -14,7 +19,22 @@ export interface FacultyAssignedClassItem {
   gender?: string;
   ageMin?: number;
   ageMax?: number;
+  /** Class-level role held by this faculty member in the class. */
+  roleSystemKey?: SessionClassFacultyRoleSystemKey;
+  /** Custom role name when roleSystemKey is absent. */
+  roleName?: string;
+  isPrimary?: boolean;
 }
+
+/** Localized label keys for the class-level role presets. */
+export const CLASS_FACULTY_ROLE_LABEL_KEYS: Record<
+  SessionClassFacultyRoleSystemKey,
+  AppTranslationKey
+> = {
+  teacher: "sessions.classes.faculty.role.teacher",
+  assistant_teacher: "sessions.classes.faculty.role.assistantTeacher",
+  volunteer: "sessions.classes.faculty.role.volunteer",
+};
 
 /** Resolves a faculty display name from the faculty registry. */
 export function facultyNameById(
@@ -75,31 +95,42 @@ export function getFacultyAssignedClasses(
   for (const session of sessions) {
     if (!session.classes || session.classes.length === 0) continue;
     for (const cls of session.classes) {
-      if (resolveClassFacultyId(cls) === facultyIdStr) {
-        list.push({
-          sessionId: session.id,
-          sessionName: session.name,
-          sessionType: session.type,
-          sessionStatus: session.status,
-          classId: cls.id,
-          className: cls.name,
-          room: cls.room,
-          capacity:
-            (cls as { maxStudents?: number; capacity?: number }).maxStudents ??
-            (cls as { maxStudents?: number; capacity?: number }).capacity ??
-            30,
-          enrolled: cls.enrolled ?? 0,
-          gender: cls.gender,
-          ageMin:
-            (cls as { minAge?: number; ageMin?: number }).minAge ??
-            (cls as { minAge?: number; ageMin?: number }).ageMin ??
-            5,
-          ageMax:
-            (cls as { maxAge?: number; ageMax?: number }).maxAge ??
-            (cls as { maxAge?: number; ageMax?: number }).ageMax ??
-            18,
-        });
-      }
+      const roleAssignments = (cls.facultyRoles ?? []).flatMap((role) =>
+        (role.members ?? [])
+          .filter((member) => String(member.facultyId) === facultyIdStr)
+          .map((member) => ({ role, member })),
+      );
+      const assignment =
+        roleAssignments.find((entry) => entry.member.isPrimary) ?? roleAssignments[0];
+      const isLegacyLead = resolveClassFacultyId(cls) === facultyIdStr;
+      if (!assignment && !isLegacyLead) continue;
+
+      list.push({
+        sessionId: session.id,
+        sessionName: session.name,
+        sessionType: session.type,
+        sessionStatus: session.status,
+        classId: cls.id,
+        className: cls.name,
+        room: cls.room,
+        capacity:
+          (cls as { maxStudents?: number; capacity?: number }).maxStudents ??
+          (cls as { maxStudents?: number; capacity?: number }).capacity ??
+          30,
+        enrolled: cls.enrolled ?? 0,
+        gender: cls.gender,
+        ageMin:
+          (cls as { minAge?: number; ageMin?: number }).minAge ??
+          (cls as { minAge?: number; ageMin?: number }).ageMin ??
+          5,
+        ageMax:
+          (cls as { maxAge?: number; ageMax?: number }).maxAge ??
+          (cls as { maxAge?: number; ageMax?: number }).ageMax ??
+          18,
+        roleSystemKey: assignment?.role.systemKey ?? (isLegacyLead ? "teacher" : undefined),
+        roleName: assignment?.role.name ?? undefined,
+        isPrimary: assignment?.member.isPrimary ?? isLegacyLead,
+      });
     }
   }
   return list;

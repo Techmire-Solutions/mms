@@ -1,6 +1,6 @@
 import { addIsoDays } from "../attendance/academicCalendar.js";
 import type { SessionRolloverBody } from "./sessionRollover.js";
-import type { Session } from "./sessionTypes.js";
+import { getClassPrimaryFaculty, type Session } from "./sessionTypes.js";
 
 /** Whole calendar days from one `YYYY-MM-DD` date to another (0 when either is missing). */
 export function isoDayOffset(
@@ -34,9 +34,10 @@ export interface RolloverIdMaps {
 }
 
 /**
- * Draft copy of a session for a rollover: classes and sections with new ids, fees / discounts /
- * scholarships per the copy flags, dated fields shifted by the start-date offset. Operational
- * data (schedules, budgets, timetables, refreshments, session staff) is never copied.
+ * Draft copy of a session for a rollover: classes, sections and the class faculty team with new
+ * ids, fees / discounts / scholarships per the copy flags, dated fields shifted by the start-date
+ * offset. Operational data (schedules, budgets, timetables, refreshments, session staff) is never
+ * copied; class-level teacher/assistant/volunteer assignments are part of the class definition.
  */
 export function buildRolloverSession(
   source: Session,
@@ -54,6 +55,15 @@ export function buildRolloverSession(
     ids.classIds.set(cls.id, classId);
     // Every section is copied with its status preserved: dropping closed sections silently
     // shrinks the inherited quota (review finding R8).
+    const facultyRoles = (cls.facultyRoles ?? []).map((role) => ({
+      ...role,
+      id: idFor("classFacultyRole", role.id),
+      members: (role.members ?? []).map((member) => ({
+        ...member,
+        id: idFor("classFacultyMember", member.id),
+      })),
+    }));
+    const primaryFaculty = getClassPrimaryFaculty(facultyRoles);
     const sections = (cls.sections ?? []).map((section) => {
       const sectionId = idFor("section", section.id);
       ids.sectionIds.set(section.id, sectionId);
@@ -74,6 +84,9 @@ export function buildRolloverSession(
       ageCalculationDate: shift(cls.ageCalculationDate, offsetDays),
       enrollmentDeadline: shift(cls.enrollmentDeadline, offsetDays),
       dropDeadline: shift(cls.dropDeadline, offsetDays),
+      facultyRoles,
+      facultyId: primaryFaculty?.facultyId ?? cls.facultyId ?? "",
+      facultyName: primaryFaculty?.facultyName ?? cls.facultyName ?? "",
       sections,
       fees: body.copy.fees
         ? cls.fees.map((fee) => ({ ...fee, id: idFor("fee", fee.id), classId }))

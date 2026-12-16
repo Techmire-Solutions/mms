@@ -9,6 +9,8 @@ import {
   sessionClassTimetables,
   sessionClassTimetablePeriods,
   sessionClassRefreshments,
+  sessionClassFacultyRoles,
+  sessionClassFaculty,
   scholarshipEligibilities,
   sessionClassScholarships,
   sessionClassTimetablePeriodStaff,
@@ -27,6 +29,8 @@ interface ClassChildRows {
   scholarships: Array<typeof sessionClassScholarships.$inferInsert>;
   eligibilities: Array<typeof scholarshipEligibilities.$inferInsert>;
   periodStaff: Array<typeof sessionClassTimetablePeriodStaff.$inferInsert>;
+  facultyRoles: Array<typeof sessionClassFacultyRoles.$inferInsert>;
+  facultyMembers: Array<typeof sessionClassFaculty.$inferInsert>;
 }
 
 export function emptyClassChildRows(): ClassChildRows {
@@ -41,6 +45,8 @@ export function emptyClassChildRows(): ClassChildRows {
     scholarships: [],
     eligibilities: [],
     periodStaff: [],
+    facultyRoles: [],
+    facultyMembers: [],
   };
 }
 
@@ -59,6 +65,29 @@ export function collectClassChildRows(
       feeType: fee.feeType,
       amount: String(fee.amount ?? 0),
     });
+  }
+
+  for (const [roleIndex, role] of (c.facultyRoles ?? []).entries()) {
+    const roleId = role.id || randomUUID();
+    rows.facultyRoles.push({
+      id: roleId,
+      workspaceSubdomain,
+      sessionClassId,
+      systemKey: role.systemKey ?? null,
+      name: role.systemKey ? null : role.name?.trim() || null,
+      sortOrder: role.sortOrder ?? roleIndex,
+    });
+    for (const member of role.members || []) {
+      rows.facultyMembers.push({
+        id: member.id || randomUUID(),
+        workspaceSubdomain,
+        sessionClassId,
+        roleId,
+        facultyId: member.facultyId,
+        facultyName: member.facultyName || "",
+        isPrimary: Boolean(member.isPrimary),
+      });
+    }
   }
   for (const s of c.schedules || []) {
     rows.schedules.push({
@@ -205,6 +234,24 @@ export async function deleteClassChildrenTx(
         ),
       );
   }
+  // Members reference roles; removing the role rows cascades, but delete members explicitly first
+  // to make the intent clear and avoid relying on cascade ordering.
+  await tx
+    .delete(sessionClassFaculty)
+    .where(
+      and(
+        eq(sessionClassFaculty.workspaceSubdomain, subdomain),
+        inArray(sessionClassFaculty.sessionClassId, classIds),
+      ),
+    );
+  await tx
+    .delete(sessionClassFacultyRoles)
+    .where(
+      and(
+        eq(sessionClassFacultyRoles.workspaceSubdomain, subdomain),
+        inArray(sessionClassFacultyRoles.sessionClassId, classIds),
+      ),
+    );
   const childTables = [
     sessionClassFees,
     sessionClassSchedules,
@@ -235,6 +282,10 @@ export async function insertClassChildRowsTx(
         set,
       });
   }
+  if (rows.facultyRoles.length > 0)
+    await tx.insert(sessionClassFacultyRoles).values(rows.facultyRoles);
+  if (rows.facultyMembers.length > 0)
+    await tx.insert(sessionClassFaculty).values(rows.facultyMembers);
   if (rows.fees.length > 0) await tx.insert(sessionClassFees).values(rows.fees);
   if (rows.schedules.length > 0) await tx.insert(sessionClassSchedules).values(rows.schedules);
   if (rows.budgets.length > 0) await tx.insert(sessionClassBudgets).values(rows.budgets);

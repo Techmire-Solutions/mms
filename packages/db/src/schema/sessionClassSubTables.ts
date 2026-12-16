@@ -255,3 +255,5 @@ export const sessionClassRefreshments = pgTable(
     }).onDelete("cascade"),
   ],
 );
+
+export { sessionClassFacultyRoles, sessionClassFaculty } from "./sessionClassFacultyTables.js";

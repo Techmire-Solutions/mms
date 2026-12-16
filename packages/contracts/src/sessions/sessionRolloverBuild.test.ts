@@ -16,6 +16,13 @@ const source = SessionSchema.parse({
       id: "c1",
       name: "Hifz 1",
       enrolled: 12,
+      facultyRoles: [
+        {
+          id: "role-1",
+          systemKey: "teacher",
+          members: [{ id: "mem-1", facultyId: "t1", facultyName: "Ustadh Ali", isPrimary: true }],
+        },
+      ],
       enrollmentDeadline: "2025-04-15",
       sections: [
         { id: "a", name: "A", capacity: 20, status: "active", enrolled: 12 },
@@ -105,6 +112,13 @@ describe("buildRolloverSession", () => {
     expect(ids.classIds.get("c1")).toBe(cls?.id);
     expect(ids.sectionIds.get("a")).toBe(cls?.sections?.[0]?.id);
     expect(ids.sectionIds.get("b")).toBe(cls?.sections?.[1]?.id);
+    expect(cls?.facultyRoles[0]?.id).not.toBe("role-1");
+    expect(cls?.facultyRoles[0]?.members[0]?.id).not.toBe("mem-1");
+    expect(cls?.facultyRoles[0]?.members[0]).toMatchObject({
+      facultyId: "t1",
+      isPrimary: true,
+    });
+    expect(cls?.facultyId).toBe("t1");
     expect(cls?.fees[0]).toMatchObject({ classId: cls?.id, amount: 500 });
     expect(cls?.fees[0]?.id).not.toBe("fee");
     expect(cls?.discounts[0]).toMatchObject({ startDate: "2026-04-01", endDate: "" });
