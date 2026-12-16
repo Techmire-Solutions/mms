@@ -37,6 +37,32 @@ describe("FacultyDetailSessionsSection Component", () => {
     expect(html).toContain("Room 101");
   });
 
+  it("shows the class role and primary badge for a class team member", () => {
+    const html = renderToStaticMarkup(
+      <FacultyDetailSessionsSection
+        assignedClasses={[
+          {
+            ...mockAssignedClass,
+            roleSystemKey: "assistant_teacher",
+            isPrimary: false,
+          },
+          {
+            ...mockAssignedClass,
+            classId: "cls-2",
+            className: "Quran Volunteers",
+            roleSystemKey: undefined,
+            roleName: "Quran Volunteers",
+            isPrimary: true,
+          },
+        ]}
+      />,
+    );
+
+    expect(html).toContain("sessions.classes.faculty.role.assistantTeacher");
+    expect(html).toContain("Quran Volunteers");
+    expect(html).toContain("sessions.classes.faculty.primaryBadge");
+  });
+
   it("renders empty state when assignedClasses is empty", () => {
     const html = renderToStaticMarkup(<FacultyDetailSessionsSection assignedClasses={[]} />);
 

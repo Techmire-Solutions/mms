@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpen, School, Users, DoorOpen } from "lucide-react";
+import { BookOpen, School, Users, DoorOpen, UserCheck } from "lucide-react";
 import { sessionTypeI18nKey, type AppTranslationKey } from "@mms/contracts";
 import { Card } from "@mms/ui";
 import { EmptyState } from "@mms/ui";
@@ -9,12 +9,23 @@ import { DetailSectionTitle } from "@mms/ui/app/DetailSectionTitle";
 import { Badge } from "@mms/ui";
 import { Skeleton } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
-import type { FacultyAssignedClassItem } from "../lib/facultyAssignment";
+import {
+  CLASS_FACULTY_ROLE_LABEL_KEYS,
+  type FacultyAssignedClassItem,
+} from "../lib/facultyAssignment";
 
 function sessionStatusLabel(status: string, t: (key: AppTranslationKey) => string): string {
   const key = `sessions.status.${status}` as AppTranslationKey;
   const translated = t(key);
   return translated === key ? status : translated;
+}
+
+function classRoleLabel(
+  item: FacultyAssignedClassItem,
+  t: (key: AppTranslationKey) => string,
+): string {
+  if (item.roleSystemKey) return t(CLASS_FACULTY_ROLE_LABEL_KEYS[item.roleSystemKey]);
+  return item.roleName?.trim() ?? "";
 }
 
 export interface FacultyDetailSessionsSectionProps {
@@ -120,16 +131,39 @@ export function FacultyDetailSessionsSection({
                   <BookOpen className="w-4 h-4 text-primary shrink-0" aria-hidden />
                   <h5 className="text-sm font-bold text-foreground truncate">{item.className}</h5>
                 </div>
-                {typeLabel ? (
-                  <Badge
-                    as="span"
-                    size="sm"
-                    tone="primary"
-                    className="px-2 py-0.5 rounded-md text-2xs font-bold uppercase tracking-wider shrink-0"
-                  >
-                    {typeLabel}
-                  </Badge>
-                ) : null}
+                <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                  {classRoleLabel(item, t) ? (
+                    <Badge
+                      as="span"
+                      size="sm"
+                      tone="primary"
+                      className="px-2 py-0.5 rounded-md text-2xs font-bold uppercase tracking-wider"
+                    >
+                      <UserCheck className="w-3 h-3 me-1" aria-hidden />
+                      {classRoleLabel(item, t)}
+                    </Badge>
+                  ) : null}
+                  {item.isPrimary ? (
+                    <Badge
+                      as="span"
+                      size="sm"
+                      tone="success"
+                      className="px-2 py-0.5 rounded-md text-2xs font-bold uppercase tracking-wider"
+                    >
+                      {t("sessions.classes.faculty.primaryBadge")}
+                    </Badge>
+                  ) : null}
+                  {typeLabel ? (
+                    <Badge
+                      as="span"
+                      size="sm"
+                      tone="primary"
+                      className="px-2 py-0.5 rounded-md text-2xs font-bold uppercase tracking-wider"
+                    >
+                      {typeLabel}
+                    </Badge>
+                  ) : null}
+                </div>
               </div>
 
               <div className="text-xs text-muted-foreground bg-muted/40 p-2.5 rounded-xl space-y-1.5 border border-border/40">

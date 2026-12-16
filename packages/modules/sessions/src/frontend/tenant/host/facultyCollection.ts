@@ -14,3 +14,7 @@ export function useFacultyContractList(...args: any[]): any {
 export function useFacultyByIds(...args: any[]): any {
   return (getSessionsHost() as any).facultyCollection?.useFacultyByIds?.(...args);
 }
+
+export function useFacultyDirectory(...args: any[]): any {
+  return (getSessionsHost() as any).facultyCollection?.useFacultyDirectory?.(...args);
+}

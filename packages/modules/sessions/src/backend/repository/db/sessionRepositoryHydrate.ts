@@ -1,6 +1,11 @@
 import { sql } from "drizzle-orm";
 import { type Session } from "@mms/contracts";
-import { type sessionFaculty, type sessionClasses } from "@mms/db/schema";
+import {
+  type sessionFaculty,
+  type sessionClasses,
+  type sessionClassFacultyRoles,
+  type sessionClassFaculty,
+} from "@mms/db/schema";
 import { type TenantTransaction } from "@mms/db/context";
 import { sessionRowToRecord } from "./sessionRepositoryMappers.js";
 import {
@@ -24,6 +29,14 @@ export { hydrateSessionsListAggregated, type SessionRow };
 type Transaction = TenantTransaction;
 type SessionFacultyRow = typeof sessionFaculty.$inferSelect;
 type ClassRow = typeof sessionClasses.$inferSelect;
+type FacultyRoleRow = Pick<
+  typeof sessionClassFacultyRoles.$inferSelect,
+  "id" | "sessionClassId" | "systemKey" | "name" | "sortOrder"
+>;
+type FacultyMemberRow = Pick<
+  typeof sessionClassFaculty.$inferSelect,
+  "id" | "roleId" | "facultyId" | "facultyName" | "isPrimary"
+>;
 
 const SESSION_HYDRATION_BATCH_SIZE = 250;
 
@@ -97,6 +110,34 @@ export async function hydrateSessionsListSummary(
       ), '[]'::json) AS faculty,
       COALESCE((
         SELECT json_agg(json_build_object(
+          'id', r.id,
+          'sessionClassId', r.session_class_id,
+          'systemKey', r.system_key,
+          'name', r.name,
+          'sortOrder', r.sort_order
+        ) ORDER BY r.sort_order, r.created_at)
+        FROM session_class_faculty_roles r
+        JOIN session_classes frc
+          ON frc.workspace_subdomain = r.workspace_subdomain
+         AND frc.id = r.session_class_id
+        WHERE frc.session_id = s.id AND frc.workspace_subdomain = ${subdomain}
+      ), '[]'::json) AS "facultyRoleRows",
+      COALESCE((
+        SELECT json_agg(json_build_object(
+          'id', m.id,
+          'roleId', m.role_id,
+          'facultyId', m.faculty_id,
+          'facultyName', m.faculty_name,
+          'isPrimary', m.is_primary
+        ) ORDER BY m.created_at)
+        FROM session_class_faculty m
+        JOIN session_classes fmc
+          ON fmc.workspace_subdomain = m.workspace_subdomain
+         AND fmc.id = m.session_class_id
+        WHERE fmc.session_id = s.id AND fmc.workspace_subdomain = ${subdomain}
+      ), '[]'::json) AS "facultyMemberRows",
+      COALESCE((
+        SELECT json_agg(json_build_object(
           'id', c.id,
           'sessionId', c.session_id,
           'workspaceSubdomain', c.workspace_subdomain,
@@ -127,17 +168,38 @@ export async function hydrateSessionsListSummary(
   ) as Array<{
     sessionId: unknown;
     faculty?: SessionFacultyRow[];
+    facultyRoleRows?: FacultyRoleRow[];
+    facultyMemberRows?: FacultyMemberRow[];
     classes?: ClassRow[];
   }>;
   const facultyBySession = new Map<string, SessionFacultyRow[]>();
   const classesBySession = new Map<string, ClassRow[]>();
+  const facultyRoleRows: FacultyRoleRow[] = [];
+  const facultyMemberRows: FacultyMemberRow[] = [];
   for (const row of rows) {
     const sid = String(row.sessionId);
     if (Array.isArray(row.faculty)) facultyBySession.set(sid, row.faculty);
+    if (Array.isArray(row.facultyRoleRows)) facultyRoleRows.push(...row.facultyRoleRows);
+    if (Array.isArray(row.facultyMemberRows)) facultyMemberRows.push(...row.facultyMemberRows);
     if (Array.isArray(row.classes)) classesBySession.set(sid, row.classes);
   }
 
   return sessionRows.map((row: any) =>
-    sessionRowToRecord(row, facultyBySession.get(row.id) ?? [], classesBySession.get(row.id) ?? []),
+    sessionRowToRecord(
+      row,
+      facultyBySession.get(row.id) ?? [],
+      classesBySession.get(row.id) ?? [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      facultyRoleRows,
+      facultyMemberRows,
+    ),
   );
 }

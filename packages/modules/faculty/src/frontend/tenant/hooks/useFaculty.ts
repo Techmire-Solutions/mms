@@ -20,6 +20,7 @@ export { useFacultyMutations } from "./useFacultyMutations";
 
 export {
   fetchAllFacultyForQuery,
+  useFacultyDirectory,
   useFacultyLinkedContactIds,
   useFacultyNextEmployeeId,
   facultyCommandMetricsQueryOptions,

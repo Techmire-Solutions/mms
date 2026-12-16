@@ -1,3 +1,4 @@
+import { getClassPrimaryFaculty } from "@mms/contracts";
 import type { Class } from "../../../lib/sessionsData";
 import { EMPTY_CLASS } from "./classDetailDraftDefaults";
 
@@ -51,6 +52,13 @@ export function createClassCreationSeed(
   if (!latest) return { ...EMPTY_CLASS, id: classId };
   const newId = () => crypto.randomUUID();
 
+  const facultyRoles = (latest.facultyRoles ?? []).map((role) => ({
+    ...role,
+    id: newId(),
+    members: (role.members ?? []).map((member) => ({ ...member, id: newId() })),
+  }));
+  const primaryFaculty = getClassPrimaryFaculty(facultyRoles);
+
   const timetables: Class["timetables"] = (latest.timetables ?? []).map((timetable) => {
     const timetableId = newId();
     return {
@@ -78,8 +86,9 @@ export function createClassCreationSeed(
     enrollmentDeadline: latest.enrollmentDeadline ?? "",
     dropDeadline: latest.dropDeadline ?? "",
     status: latest.status,
-    facultyId: latest.facultyId ?? "",
-    facultyName: latest.facultyName ?? "",
+    facultyId: primaryFaculty?.facultyId ?? latest.facultyId ?? "",
+    facultyName: primaryFaculty?.facultyName ?? latest.facultyName ?? "",
+    facultyRoles,
     room: latest.room ?? "",
     programId: latest.programId ?? "",
     fees: (latest.fees ?? []).map((fee) => ({ ...fee, id: newId(), classId })),

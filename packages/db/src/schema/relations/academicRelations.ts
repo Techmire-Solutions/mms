@@ -13,9 +13,12 @@ import {
   sessionClassTimetables,
   sessionClassTimetablePeriods,
   sessionClassRefreshments,
+  sessionClassFacultyRoles,
+  sessionClassFaculty,
   scholarshipEligibilities,
   sessionClassScholarships,
 } from "../sessions.js";
+import { faculty } from "../faculty.js";
 import { attendance, attendanceLeaves } from "../attendance.js";
 import { sessionClassSections } from "../sessionSections.js";
 import { enrollments, enrollmentTimelineEvents } from "../enrollments.js";
@@ -153,6 +156,8 @@ export const sessionClassesRelations = relations(sessionClasses, ({ one, many })
   discounts: many(sessionClassDiscounts),
   timetables: many(sessionClassTimetables),
   refreshments: many(sessionClassRefreshments),
+  facultyRoles: many(sessionClassFacultyRoles),
+  faculty: many(sessionClassFaculty),
   scholarships: many(sessionClassScholarships),
   enrollments: many(enrollments),
 }));
@@ -225,5 +230,42 @@ export const sessionClassScholarshipsRelations = relations(sessionClassScholarsh
       sessionClassScholarships.scholarshipEligibilityId,
     ],
     references: [scholarshipEligibilities.workspaceSubdomain, scholarshipEligibilities.id],
+  }),
+}));
+
+export const sessionClassFacultyRolesRelations = relations(
+  sessionClassFacultyRoles,
+  ({ one, many }) => ({
+    class: one(sessionClasses, {
+      fields: [
+        sessionClassFacultyRoles.workspaceSubdomain,
+        sessionClassFacultyRoles.sessionClassId,
+      ],
+      references: [sessionClasses.workspaceSubdomain, sessionClasses.id],
+    }),
+    members: many(sessionClassFaculty),
+  }),
+);
+
+export const sessionClassFacultyRelations = relations(sessionClassFaculty, ({ one }) => ({
+  class: one(sessionClasses, {
+    fields: [sessionClassFaculty.workspaceSubdomain, sessionClassFaculty.sessionClassId],
+    references: [sessionClasses.workspaceSubdomain, sessionClasses.id],
+  }),
+  role: one(sessionClassFacultyRoles, {
+    fields: [
+      sessionClassFaculty.workspaceSubdomain,
+      sessionClassFaculty.sessionClassId,
+      sessionClassFaculty.roleId,
+    ],
+    references: [
+      sessionClassFacultyRoles.workspaceSubdomain,
+      sessionClassFacultyRoles.sessionClassId,
+      sessionClassFacultyRoles.id,
+    ],
+  }),
+  facultyMember: one(faculty, {
+    fields: [sessionClassFaculty.workspaceSubdomain, sessionClassFaculty.facultyId],
+    references: [faculty.workspaceSubdomain, faculty.id],
   }),
 }));

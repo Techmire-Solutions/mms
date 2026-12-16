@@ -1,6 +1,7 @@
 export * from "./types";
 export * from "./useClassDetailDraft";
 export * from "./ClassDetailGeneralTab";
+export * from "./ClassDetailFacultyTab";
 export * from "./ClassDetailFeesTab";
 export * from "./ClassDetailScheduleTab";
 export * from "./ClassDetailBudgetTab";

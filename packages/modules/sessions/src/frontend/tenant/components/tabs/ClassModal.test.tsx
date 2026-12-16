@@ -52,8 +52,11 @@ vi.mock("../../host/facultyCollection", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../host/facultyCollection")>();
   return {
     ...actual,
-    useFacultyContractList: () => ({
-      data: { body: { faculty: [{ id: "t1", name: "Ustadh Ali", status: "active" }] } },
+    useFacultyDirectory: () => ({
+      data: [{ id: "t1", name: "Ustadh Ali", status: "active" }],
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
     }),
     useFacultyByIds: () => ({ data: [] }),
   };
@@ -66,6 +69,8 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
     onSave,
     saveDisabled,
     tabs,
+    activeTab,
+    onTabChange,
     children,
   }: {
     title: React.ReactNode;
@@ -73,18 +78,26 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
     onSave?: () => void;
     saveDisabled?: boolean;
     tabs?: readonly { key: string; label: string; badge?: number | string }[];
+    activeTab?: string;
+    onTabChange?: (key: string) => void;
     children: React.ReactNode;
   }) => (
     <div>
       <h2>{title}</h2>
       {error ? <div role="alert">{error}</div> : null}
       {tabs?.map((tab) => (
-        <div key={tab.key} data-testid={`class-tab-${tab.key}`}>
+        <button
+          key={tab.key}
+          type="button"
+          data-testid={`class-tab-${tab.key}`}
+          aria-current={activeTab === tab.key ? "true" : undefined}
+          onClick={() => onTabChange?.(tab.key)}
+        >
           {tab.label}
           {tab.badge !== undefined ? (
             <span data-testid={`class-tab-${tab.key}-badge`}>{tab.badge}</span>
           ) : null}
-        </div>
+        </button>
       ))}
       {children}
       <button data-testid="save-class-btn" type="button" disabled={saveDisabled} onClick={onSave}>
@@ -236,5 +249,76 @@ describe("ClassModal Component", () => {
     const nameInput = container.querySelector("#class-name") as HTMLInputElement;
     expect(nameInput.getAttribute("aria-invalid")).toBe("true");
     expect(container.textContent).toContain("common.formPleaseFixErrors");
+  });
+  it("saves class faculty roles and derives the primary teacher mirror", async () => {
+    const onSave = vi.fn();
+    await act(async () => {
+      root.render(
+        <ClassModal
+          open={true}
+          sessionClass={ClassSchema.parse({
+            id: "c1",
+            name: "Hifz 1",
+            minAge: 5,
+            maxAge: 10,
+            gender: "mixed",
+            facultyId: "",
+            facultyName: "",
+            facultyRoles: [
+              {
+                id: "role-1",
+                name: "Quran Volunteers",
+                sortOrder: 0,
+                members: [
+                  {
+                    id: "member-1",
+                    facultyId: "t1",
+                    facultyName: "Ustadh Ali",
+                    isPrimary: false,
+                  },
+                ],
+              },
+            ],
+            maxStudents: 20,
+            enrolled: 0,
+            room: "Room 101",
+          })}
+          onClose={vi.fn()}
+          onSave={onSave}
+          saving={false}
+        />,
+      );
+    });
+
+    const facultyTab = container.querySelector(
+      "[data-testid='class-tab-faculty']",
+    ) as HTMLButtonElement;
+    await act(async () => facultyTab.click());
+    const roleName = container.querySelector("#class-faculty-role-name-role-1") as HTMLInputElement;
+    expect(roleName).not.toBeNull();
+    await act(async () => setInputValue(roleName, "Quran Volunteers 2"));
+    const saveBtn = container.querySelector("[data-testid='save-class-btn']") as HTMLButtonElement;
+    expect(saveBtn.disabled).toBe(false);
+    await act(async () => saveBtn.click());
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        facultyRoles: [
+          expect.objectContaining({
+            id: "role-1",
+            name: "Quran Volunteers 2",
+            members: [
+              expect.objectContaining({
+                facultyId: "t1",
+                facultyName: "Ustadh Ali",
+                isPrimary: true,
+              }),
+            ],
+          }),
+        ],
+        facultyId: "t1",
+        facultyName: "Ustadh Ali",
+      }),
+    );
   });
 });

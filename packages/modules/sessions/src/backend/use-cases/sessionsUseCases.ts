@@ -34,6 +34,7 @@ import {
 } from "@mms/contracts";
 import {
   dedupeTrimmedIds,
+  normalizeClassFacultyRoles,
   normalizeSessionStatus,
   normalizeStoredSession,
   type Session,
@@ -73,12 +74,24 @@ export function createSessionsUseCases(
 
   const validateActiveFacultyForeignKeys = async (
     tenant: string,
-    record: { classes?: Array<{ facultyId?: string | null }> },
+    record: {
+      classes?: Array<{
+        facultyId?: string | null;
+        facultyRoles?: readonly {
+          members?: readonly { facultyId?: string | null }[];
+        }[];
+      }>;
+    },
   ) => {
     const facultyIds = dedupeTrimmedIds(
-      (record.classes ?? [])
-        .map((c) => c.facultyId)
-        .filter((id): id is string => typeof id === "string" && id.length > 0),
+      (record.classes ?? []).flatMap((c) => [
+        ...[c.facultyId].filter((id): id is string => typeof id === "string" && id.length > 0),
+        ...(c.facultyRoles ?? []).flatMap((role) =>
+          (role.members ?? [])
+            .map((member) => member.facultyId)
+            .filter((id): id is string => typeof id === "string" && id.length > 0),
+        ),
+      ]),
     );
     if (facultyIds.length > 0) {
       const getFaculty = deps?.findFacultyByIds ?? (await import("../deps.js")).findFacultyByIds;
@@ -112,6 +125,13 @@ export function createSessionsUseCases(
         const existing = await repo.findSessionById(tenant, requestedId);
         if (existing) throw new ConflictError("A record with this id already exists");
       }
+      record = {
+        ...record,
+        classes: record.classes?.map((cls) => ({
+          ...cls,
+          facultyRoles: normalizeClassFacultyRoles(cls.facultyRoles, cls),
+        })),
+      } as SessionCreateBody | SessionRecord;
       await validateActiveFacultyForeignKeys(tenant, record);
       assertSessionDateRange(record);
       // A session is born as a draft or an open intake; every later state must be reached through
@@ -157,6 +177,14 @@ export function createSessionsUseCases(
       const next = {
         ...record,
         ...(record.status !== undefined ? { status: normalizeSessionStatus(record.status) } : {}),
+        ...(Array.isArray(record.classes)
+          ? {
+              classes: record.classes.map((cls) => ({
+                ...cls,
+                facultyRoles: normalizeClassFacultyRoles(cls.facultyRoles, cls),
+              })),
+            }
+          : {}),
       };
       await validateActiveFacultyForeignKeys(tenant, next);
       const before = await repo.findSessionById(tenant, id);

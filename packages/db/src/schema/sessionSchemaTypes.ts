@@ -7,6 +7,8 @@ import type {
   sessionClassTimetables,
   sessionClassTimetablePeriods,
   sessionClassRefreshments,
+  sessionClassFacultyRoles,
+  sessionClassFaculty,
 } from "./sessionClassSubTables.js";
 import type {
   scholarshipEligibilities,
@@ -48,6 +50,10 @@ export type SessionClassTimetablePeriodRow = typeof sessionClassTimetablePeriods
 export type InsertSessionClassTimetablePeriodRow = typeof sessionClassTimetablePeriods.$inferInsert;
 export type SessionClassRefreshmentRow = typeof sessionClassRefreshments.$inferSelect;
 export type InsertSessionClassRefreshmentRow = typeof sessionClassRefreshments.$inferInsert;
+export type SessionClassFacultyRoleRow = typeof sessionClassFacultyRoles.$inferSelect;
+export type InsertSessionClassFacultyRoleRow = typeof sessionClassFacultyRoles.$inferInsert;
+export type SessionClassFacultyRow = typeof sessionClassFaculty.$inferSelect;
+export type InsertSessionClassFacultyRow = typeof sessionClassFaculty.$inferInsert;
 export type ScholarshipEligibilityRow = typeof scholarshipEligibilities.$inferSelect;
 export type InsertScholarshipEligibilityRow = typeof scholarshipEligibilities.$inferInsert;
 export type SessionClassScholarshipRow = typeof sessionClassScholarships.$inferSelect;

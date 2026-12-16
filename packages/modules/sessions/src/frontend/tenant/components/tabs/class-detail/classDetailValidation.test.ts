@@ -101,4 +101,35 @@ describe("validateClassDraft", () => {
       );
     }
   });
+  it("maps class faculty role/member errors to the Faculty tab and their row ids", () => {
+    const invalid = {
+      ...validClass(),
+      facultyRoles: [
+        {
+          id: "role-a",
+          name: "",
+          sortOrder: 0,
+          members: [{ id: "mem-a", facultyId: "f1", facultyName: "Ali", isPrimary: true }],
+        },
+        {
+          id: "role-b",
+          name: "Volunteers",
+          sortOrder: 1,
+          members: [
+            { id: "mem-b", facultyId: "f1", facultyName: "Ali", isPrimary: false },
+            { id: "mem-c", facultyId: "f2", facultyName: "Bilal", isPrimary: true },
+          ],
+        },
+      ],
+    };
+    const result = validateClassDraft(invalid as never, t);
+    expect(result.errors["facultyRoles.role-a.name"]).toBe("common.formPleaseFixErrors");
+    expect(result.errors["facultyRoles.role-b.members.mem-b.facultyId"]).toBe(
+      "common.formPleaseFixErrors",
+    );
+    expect(result.errors["facultyRoles.role-b.members.mem-c.isPrimary"]).toBe(
+      "common.formPleaseFixErrors",
+    );
+    expect(result.tab).toBe("faculty");
+  });
 });

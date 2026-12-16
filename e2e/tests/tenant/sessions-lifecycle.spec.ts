@@ -97,5 +97,17 @@ test.describe.serial("Sessions lifecycle E2E", { tag: "@local-only" }, () => {
     await expect(drawer.getByRole("tabpanel")).toBeVisible();
     const drawerBox = await drawer.boundingBox();
     expect(drawerBox?.width ?? 0).toBeGreaterThan(600);
+
+    // The class role team must be visible from the Faculty module's profile too.
+    await page.goto(`${credentials.tenantOrigin}/faculty`);
+    await expect(page.locator("h1").first()).toBeVisible();
+    const john = page.getByRole("button", { name: /John Doe/i }).first();
+    await expect(john).toBeVisible({ timeout: 20_000 });
+    await john.click();
+    const facultyDetail = page.getByRole("dialog", { name: /Faculty details for John Doe/i });
+    await expect(facultyDetail).toBeVisible({ timeout: 20_000 });
+    await expect(facultyDetail.getByText("Assigned Classes & Timetable").first()).toBeVisible();
+    await expect(facultyDetail.getByText("Tajweed A").first()).toBeVisible();
+    await expect(facultyDetail.getByText("Primary", { exact: true }).first()).toBeVisible();
   });
 });

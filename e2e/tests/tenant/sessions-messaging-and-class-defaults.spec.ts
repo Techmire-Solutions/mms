@@ -99,7 +99,11 @@ test.describe.serial("Sessions messaging + class defaults E2E", { tag: "@local-o
     await expect(secondClass.locator("#class-capacity")).toHaveValue("25");
     await expect(secondClass.locator("#class-max-age")).toHaveValue("25");
     await expect(secondClass.locator("#class-min-age")).toHaveValue("0");
-    await expect(secondClass.locator("#class-faculty")).toHaveValue(/.+/);
+    await secondClass.getByRole("tab", { name: /Faculty/i }).click();
+    await expect(
+      secondClass.locator('[id^="class-faculty-role-"]').filter({ hasText: "Teacher" }),
+    ).toBeVisible();
+    await expect(secondClass.locator("li").filter({ hasText: "John Doe" }).first()).toBeVisible();
     await saveNewClassModal(page, secondClass, { name: "Tajweed B" });
     await expect(page.getByText("Tajweed A", { exact: true }).first()).toBeVisible({
       timeout: 20_000,

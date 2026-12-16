@@ -13,6 +13,20 @@ function latestClass(overrides: Record<string, unknown> = {}): Class {
     room: "Room 1",
     facultyId: "fac-1",
     facultyName: "Ustadh Ali",
+    facultyRoles: [
+      {
+        id: "role-1",
+        systemKey: "teacher",
+        sortOrder: 0,
+        members: [{ id: "mem-1", facultyId: "fac-1", facultyName: "Ustadh Ali", isPrimary: true }],
+      },
+      {
+        id: "role-2",
+        name: "Volunteers",
+        sortOrder: 1,
+        members: [{ id: "mem-2", facultyId: "fac-2", facultyName: "Ustadh Bilal" }],
+      },
+    ],
     enrollmentDeadline: "2026-01-10",
     dropDeadline: "2026-02-01",
     programId: "prog-1",
@@ -154,6 +168,16 @@ describe("createClassCreationSeed", () => {
     expect(scholarship.classId).toBe(seed.id);
     expect(scholarship.eligibility?.id).not.toBe("elg-1");
     expect(scholarship.scholarshipEligibilityId).toBe(scholarship.eligibility?.id);
+
+    expect(seed.facultyRoles).toHaveLength(2);
+    expect(seed.facultyRoles[0]?.id).not.toBe("role-1");
+    expect(seed.facultyRoles[0]?.members[0]?.id).not.toBe("mem-1");
+    expect(seed.facultyRoles[0]?.members[0]).toMatchObject({
+      facultyId: "fac-1",
+      isPrimary: true,
+    });
+    expect(seed.facultyRoles[1]).toMatchObject({ name: "Volunteers" });
+    expect(seed.facultyId).toBe("fac-1");
 
     const section = seed.sections?.[0];
     expect(section?.id).not.toBe("sec-1");

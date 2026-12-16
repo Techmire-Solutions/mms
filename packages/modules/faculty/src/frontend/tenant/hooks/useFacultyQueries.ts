@@ -70,6 +70,27 @@ export async function fetchAllFacultyForQuery(
   return all;
 }
 
+/**
+ * Fetches the complete Faculty directory for selectors outside the Faculty module
+ * (for example the class-level teacher/assistant/volunteer picker). The paginated Work
+ * query only loads one page; this follows `hasMore` through every page and shares the
+ * `FACULTY_QUERY_KEY` prefix so faculty mutations invalidate it.
+ */
+export function useFacultyDirectory(status?: "active" | "inactive" | "all", enabled = true) {
+  const { isAuthenticated } = useAuth();
+  return useQuery({
+    queryKey: [...FACULTY_QUERY_KEY, "directory", status ?? "active"] as const,
+    queryFn: () =>
+      fetchAllFacultyForQuery({
+        ...(status && status !== "all" ? { status } : {}),
+      }),
+    enabled: isAuthenticated && enabled,
+    staleTime: 30_000,
+    // A class form opened beside the Faculty module must see newly added/renamed faculty on return.
+    refetchOnWindowFocus: "always",
+  });
+}
+
 export function useFacultyLinkedContactIds(excludeId?: string, enabled = true) {
   const { isAuthenticated } = useAuth();
   const { t } = useTranslation();

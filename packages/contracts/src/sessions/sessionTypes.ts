@@ -7,11 +7,14 @@ import { SessionClassSectionSchema } from "./sessionSectionTypes.js";
 import { WEEKDAY_NAMES } from "../attendance/academicCalendar.js";
 import { isoDateOrEmptySchema, isoDateTimeSchema } from "../core/isoDateSchema.js";
 import { sessionStatusSchema } from "./sessionTransitions.js";
+import { validateClassFacultyRoles } from "./sessionClassFacultyTypes.js";
 import {
   SessionClassBudgetInsertSchema,
   SessionClassBudgetSchema,
   SessionClassDiscountInsertSchema,
   SessionClassDiscountSchema,
+  SessionClassFacultyRoleInsertSchema,
+  SessionClassFacultyRoleSchema,
   SessionClassFeeInsertSchema,
   SessionClassFeeSchema,
   SessionClassRefreshmentInsertSchema,
@@ -70,6 +73,21 @@ export {
   type SessionClassScholarshipInsert,
 } from "./sessionSubEntityTypes.js";
 
+export {
+  SessionClassFacultyRoleSystemKeySchema,
+  type SessionClassFacultyRoleSystemKey,
+  SessionClassFacultyMemberSchema,
+  SessionClassFacultyMemberInsertSchema,
+  type SessionClassFacultyMember,
+  type SessionClassFacultyMemberInsert,
+  SessionClassFacultyRoleSchema,
+  SessionClassFacultyRoleInsertSchema,
+  type SessionClassFacultyRole,
+  type SessionClassFacultyRoleInsert,
+  normalizeClassFacultyRoles,
+  getClassPrimaryFaculty,
+} from "./sessionSubEntityTypes.js";
+
 // ============================================================================
 // 9. Session Class (Core Container)
 // ============================================================================
@@ -90,6 +108,8 @@ export const ClassSchema = z
     status: z.enum(["active", "inactive"]).default("active"),
     facultyId: z.string().optional().default(""),
     facultyName: z.string().optional().default(""),
+    /** Class-level staff roles (Teacher/Assistant Teacher/Volunteer presets + custom roles). */
+    facultyRoles: z.array(SessionClassFacultyRoleSchema).default([]),
     room: z.string().optional().default(""),
     /** `programs.id` (defaults to the session's program). */
     programId: z.string().optional(),
@@ -123,6 +143,8 @@ export const ClassInsertSchema = z
     status: z.enum(["active", "inactive"]).default("active"),
     facultyId: z.string().optional().default(""),
     facultyName: z.string().optional().default(""),
+    /** Omit to preserve the legacy lead; provide (even empty) to make the team authoritative. */
+    facultyRoles: z.array(SessionClassFacultyRoleInsertSchema).optional(),
     room: z.string().optional().default(""),
     programId: z.string().optional(),
     sections: z.array(SessionClassSectionSchema).optional(),
@@ -134,7 +156,10 @@ export const ClassInsertSchema = z
     refreshments: z.array(SessionClassRefreshmentInsertSchema).default([]),
     scholarships: z.array(SessionClassScholarshipInsertSchema).default([]),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    validateClassFacultyRoles(value.facultyRoles ?? [], ctx);
+  });
 
 export type Class = z.infer<typeof ClassSchema>;
 export type ClassInsert = z.infer<typeof ClassInsertSchema>;

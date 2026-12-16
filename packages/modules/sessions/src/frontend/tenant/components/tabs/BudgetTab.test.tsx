@@ -48,6 +48,7 @@ const mockSession: Session = {
       status: "active",
       facultyId: "t-1",
       facultyName: "Sheikh Ahmad",
+      facultyRoles: [],
       fees: [],
       schedules: [],
       discounts: [],

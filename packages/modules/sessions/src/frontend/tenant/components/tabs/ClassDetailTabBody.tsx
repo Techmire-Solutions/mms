@@ -2,6 +2,7 @@ import type { FacultyMember } from "@mms/contracts";
 import {
   type ClassDetailTabId,
   ClassDetailGeneralTab,
+  ClassDetailFacultyTab,
   ClassDetailFeesTab,
   ClassDetailScheduleTab,
   ClassDetailBudgetTab,
@@ -17,6 +18,10 @@ export interface ClassDetailTabBodyProps {
   updateDraft: DraftHookResult["updateDraft"];
   errors: Record<string, string>;
   allFaculty: FacultyMember[];
+  activeFaculty: FacultyMember[];
+  facultyLoading?: boolean;
+  facultyError?: boolean;
+  onRetryFaculty?: () => void;
   currencySymbol: string;
   addFeeRow: DraftHookResult["addFeeRow"];
   removeFeeRow: DraftHookResult["removeFeeRow"];
@@ -48,6 +53,10 @@ export function ClassDetailTabBody({
   updateDraft,
   errors,
   allFaculty,
+  activeFaculty,
+  facultyLoading,
+  facultyError,
+  onRetryFaculty,
   currencySymbol,
   addFeeRow,
   removeFeeRow,
@@ -75,11 +84,19 @@ export function ClassDetailTabBody({
   return (
     <div className="space-y-4">
       {activeTab === "general" && (
-        <ClassDetailGeneralTab
+        <ClassDetailGeneralTab classDraft={classDraft} updateDraft={updateDraft} errors={errors} />
+      )}
+
+      {activeTab === "faculty" && (
+        <ClassDetailFacultyTab
           classDraft={classDraft}
           updateDraft={updateDraft}
           errors={errors}
+          activeFaculty={activeFaculty}
           allFaculty={allFaculty}
+          facultyLoading={facultyLoading}
+          facultyError={facultyError}
+          onRetryFaculty={onRetryFaculty}
         />
       )}
 
