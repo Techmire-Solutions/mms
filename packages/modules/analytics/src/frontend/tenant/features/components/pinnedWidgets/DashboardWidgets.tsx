@@ -6,7 +6,7 @@ import { useWidgetCollections } from "../../../lib/useReportCollections";
 import type { ReportCollection } from "../../../lib/reportMetadata";
 import type { CustomWidget } from "../../../lib/pinnedWidgetTypes";
 import { useDashboardConfig } from "../../../host/useDashboardConfig";
-import { WidgetDrilldownModal, CustomWidgetRenderer } from "./CustomWidgetRenderer";
+import { WidgetDrilldownDrawer, CustomWidgetRenderer } from "./CustomWidgetRenderer";
 import { reportClientError } from "@mms/fe-core/reporting/clientErrorReporting";
 import { useContactsWidgetAggregates } from "../../../host/collections";
 import { useStudentsWidgetAggregates } from "../../../host/collections";
@@ -146,7 +146,10 @@ export function DashboardWidgets({
 
       <AnimatePresence>
         {drilldownWidget && (
-          <WidgetDrilldownModal widget={drilldownWidget} onClose={() => setDrilldownWidget(null)} />
+          <WidgetDrilldownDrawer
+            widget={drilldownWidget}
+            onClose={() => setDrilldownWidget(null)}
+          />
         )}
       </AnimatePresence>
     </div>

@@ -11,7 +11,6 @@ import {
 import { useFinanceCurrency } from "../host/useCurrency";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { EnrollmentArchivedBanner } from "./EnrollmentArchivedBanner";
-import { DetailDrawerRestoreOrEditAction } from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { EnrollmentDetailSections } from "./EnrollmentDetailSections";
 import { EnrollmentOperationsPanel } from "./EnrollmentOperationsPanel";
 
@@ -64,12 +63,10 @@ export const EnrollmentDetail = function EnrollmentDetail({
   );
 
   const headerActions = onRestore ? (
-    <DetailDrawerRestoreOrEditAction
+    <DetailDrawerShell.RestoreOrEditAction
       isArchived={isArchived}
       canRestore={Boolean(canDelete)}
-      canEdit={false}
       restoreLabel={t("enrollments.restore")}
-      editLabel=""
       onRestore={onRestore ? () => onRestore(enrollment.id) : undefined}
     />
   ) : undefined;
@@ -82,7 +79,7 @@ export const EnrollmentDetail = function EnrollmentDetail({
       subtitle={`${enrollment.sessionName} · #${enrollment.id}`}
       icon={User}
       ariaLabel={t("enrollments.detail.ariaLabel")}
-      className="max-w-2xl"
+      size="2xl"
       headerActions={headerActions}
       headerExtra={headerExtraNode}
     >

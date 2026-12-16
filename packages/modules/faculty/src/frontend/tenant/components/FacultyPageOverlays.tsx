@@ -3,10 +3,8 @@ import { useTranslation } from "@mms/fe-core/i18n";
 
 import { lazy, Suspense, useMemo } from "react";
 import { AnimatePresence } from "framer-motion";
-import {
-  ModuleDrawerLoadingSkeleton,
-  ModuleOverlayLoadingFallback,
-} from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
+import { DetailDrawerOverlay } from "@mms/fe-core/components/DetailDrawerOverlay";
 import { useSessions } from "../host/sessions";
 import { useBranding } from "../hooks/useBranding";
 import { FacultyPageConfirmDialogs } from "./FacultyPageConfirmDialogs";
@@ -124,7 +122,7 @@ export const FacultyPageOverlays = function FacultyPageOverlays({
         </AnimatePresence>
       </Suspense>
 
-      <Suspense fallback={<ModuleDrawerLoadingSkeleton />}>
+      <DetailDrawerOverlay>
         <AnimatePresence>
           {effectiveView && !configPending ? (
             <FacultyDetail
@@ -141,7 +139,7 @@ export const FacultyPageOverlays = function FacultyPageOverlays({
             />
           ) : null}
         </AnimatePresence>
-      </Suspense>
+      </DetailDrawerOverlay>
 
       {effectiveIdCards.length > 0 && onCloseIdCards ? (
         <Suspense fallback={<ModuleOverlayLoadingFallback />}>

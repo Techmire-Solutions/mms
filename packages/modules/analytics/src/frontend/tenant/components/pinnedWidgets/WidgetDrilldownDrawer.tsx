@@ -3,7 +3,7 @@ import { EyeOff } from "lucide-react";
 import { resolveWidgetTitle } from "../../host/reportLibs";
 import type { CustomWidget } from "../../lib/pinnedWidgetTypes";
 import { EmptyState } from "@mms/ui";
-import { Modal } from "@mms/fe-core/components/Modal";
+import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
 import { ListPagination } from "@mms/fe-core/components/ListPagination";
 import { SearchBar } from "@mms/fe-core/components/SearchBar";
 import { Badge } from "@mms/ui";
@@ -11,10 +11,10 @@ import { useWidgetDrilldownModal } from "./useWidgetDrilldownModal";
 import { WidgetDrilldownModalRecords } from "./WidgetDrilldownModalRecords";
 
 /**
- * Focused overlay drilldown modal for micro-interactions.
+ * Focused overlay drilldown drawer for micro-interactions.
  * Displays details of records matching the single metric.
  */
-export function WidgetDrilldownModal({
+export function WidgetDrilldownDrawer({
   widget,
   onClose,
 }: {
@@ -36,13 +36,12 @@ export function WidgetDrilldownModal({
   } = useWidgetDrilldownModal(widget);
 
   return (
-    <Modal
+    <DetailDrawerShell
       open
       onClose={onClose}
       size="lg"
       title={t("reports.widgets.records", { title: resolveWidgetTitle(widget, t) })}
       subtitle={t("reports.widgets.drilldownTitle")}
-      panelClassName="max-h-drawer flex flex-col"
       headerExtra={
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <SearchBar
@@ -85,6 +84,6 @@ export function WidgetDrilldownModal({
           handleDeleteDist={handleDeleteDist}
         />
       )}
-    </Modal>
+    </DetailDrawerShell>
   );
 }

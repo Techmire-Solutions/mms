@@ -3,10 +3,6 @@ import { FileSignature } from "lucide-react";
 import type { Exam } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
-import {
-  DetailDrawerArchivedBanner,
-  DetailDrawerRestoreOrEditAction,
-} from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { DetailSectionCard } from "@mms/fe-core/components/DetailSectionCard";
 import { DetailAttributeRow } from "@mms/fe-core/components/DetailAttributeRow";
 import { ExamEligibilitySection } from "./ExamEligibilitySection";
@@ -37,18 +33,13 @@ export const ExaminationDetail = function ExaminationDetail({
       onClose={onClose}
       title={exam.name}
       icon={FileSignature}
-      headerExtra={isArchived ? <DetailDrawerArchivedBanner deletedAt={exam.deletedAt} /> : null}
-      headerActions={
-        <DetailDrawerRestoreOrEditAction
-          isArchived={isArchived}
-          canEdit={!!onEdit}
-          canRestore={canDelete}
-          onEdit={() => onEdit?.(exam)}
-          onRestore={() => onRestore?.(exam.id)}
-          restoreLabel={t("common.restore")}
-          editLabel={t("common.edit")}
-        />
-      }
+      archived={{
+        deletedAt: exam.deletedAt,
+        canEdit: Boolean(onEdit),
+        canRestore: canDelete,
+        onEdit: onEdit ? () => onEdit(exam) : undefined,
+        onRestore: onRestore ? () => onRestore(exam.id) : undefined,
+      }}
     >
       <div className="flex flex-col gap-6 py-6">
         <DetailSectionCard

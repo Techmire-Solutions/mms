@@ -67,6 +67,7 @@
     "./components/DetailAttributeRow": "./src/components/DetailAttributeRow.tsx",
     "./components/DetailDrawerArchiveChrome": "./src/components/DetailDrawerArchiveChrome.tsx",
     "./components/DetailDrawerHeader": "./src/components/DetailDrawerHeader.tsx",
+    "./components/DetailDrawerOverlay": "./src/components/DetailDrawerOverlay.tsx",
     "./components/DetailDrawerShell": "./src/components/DetailDrawerShell.tsx",
     "./components/DetailSectionCard": "./src/components/DetailSectionCard.tsx",
     "./components/DirectoryCardFooterActions": "./src/components/DirectoryCardFooterActions.tsx",

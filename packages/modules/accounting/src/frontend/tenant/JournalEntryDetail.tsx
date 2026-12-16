@@ -83,7 +83,7 @@ export function JournalEntryDetail({
       onClose={onClose}
       title={entry.ref}
       icon={Tag}
-      className="max-w-2xl"
+      size="2xl"
       headerExtra={
         <div className="flex flex-col gap-2 mt-1">
           <div className="flex items-center gap-2 flex-wrap">

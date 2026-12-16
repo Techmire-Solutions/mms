@@ -5,6 +5,7 @@ import {
   ModuleDrawerLoadingSkeleton,
   ModuleOverlayLoadingFallback,
 } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
+import { DetailDrawerOverlay } from "@mms/fe-core/components/DetailDrawerOverlay";
 import { ContactsPageConfirmDialogs } from "./ContactsPageConfirmDialogs.js";
 import { ContactsCsvImportDialog } from "./ContactsCsvImportDialog.js";
 import { ContactsImportDialog } from "./ContactsImportDialog.js";
@@ -177,7 +178,7 @@ export function ContactsPageOverlays({
         />
       ) : null}
 
-      <Suspense fallback={<ModuleDrawerLoadingSkeleton />}>
+      <DetailDrawerOverlay>
         <AnimatePresence>
           {viewContact && formTabsReady ? (
             <ContactDetail
@@ -196,7 +197,7 @@ export function ContactsPageOverlays({
             />
           ) : null}
         </AnimatePresence>
-      </Suspense>
+      </DetailDrawerOverlay>
 
       <ContactsPageConfirmDialogs
         bulkDeleteOpen={bulkDeleteOpen}

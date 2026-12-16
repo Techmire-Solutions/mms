@@ -217,7 +217,7 @@
     "./frontend/tenant/components/pinnedWidgets/WidgetBuilderThresholdOptions": "./src/frontend/tenant/components/pinnedWidgets/WidgetBuilderThresholdOptions.tsx",
     "./frontend/tenant/components/pinnedWidgets/widgetRecordDisplay": "./src/frontend/tenant/components/pinnedWidgets/widgetRecordDisplay.ts",
     "./frontend/tenant/components/pinnedWidgets/WidgetDrilldownModalRecords": "./src/frontend/tenant/components/pinnedWidgets/WidgetDrilldownModalRecords.tsx",
-    "./frontend/tenant/components/pinnedWidgets/WidgetDrilldownModal": "./src/frontend/tenant/components/pinnedWidgets/WidgetDrilldownModal.tsx",
+    "./frontend/tenant/components/pinnedWidgets/WidgetDrilldownDrawer": "./src/frontend/tenant/components/pinnedWidgets/WidgetDrilldownDrawer.tsx",
     "./frontend/tenant/components/pinnedWidgets/CustomWidgetCardLayout.test": "./src/frontend/tenant/components/pinnedWidgets/CustomWidgetCardLayout.test.tsx",
     "./frontend/tenant/components/pinnedWidgets/WidgetBuilderSwitchOptions": "./src/frontend/tenant/components/pinnedWidgets/WidgetBuilderSwitchOptions.tsx",
     "./frontend/tenant/components/pinnedWidgets/widgetBuilderOptionsPanelTypes": "./src/frontend/tenant/components/pinnedWidgets/widgetBuilderOptionsPanelTypes.ts",

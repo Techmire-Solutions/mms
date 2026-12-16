@@ -31,6 +31,7 @@
     "check:code-norms": "node scripts/check-code-norms.mjs",
     "check:frontend-structure": "node scripts/check-frontend-structure.mjs",
     "check:work-directory": "node scripts/check-work-directory.mjs",
+    "check:drawer": "node scripts/check-drawer-architecture.mjs",
     "check:shared-ui": "node scripts/check-shared-ui.mjs",
     "check:core-packages": "node scripts/check-core-packages.mjs",
     "check:forms": "node scripts/check-form-architecture.mjs",

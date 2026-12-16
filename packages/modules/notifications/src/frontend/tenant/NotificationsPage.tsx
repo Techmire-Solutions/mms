@@ -9,12 +9,15 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { useTenantNotifications } from "./host/useTenantNotifications";
 import { useOpenTenantNotification } from "./host/useOpenTenantNotification";
 import { NotificationsPageRow } from "./components/NotificationsPageRow";
+import { NotificationDetailDrawer } from "./components/NotificationDetailDrawer";
+import type { TenantNotification } from "./lib/notificationsTypes";
 
 /** All tenant notifications with click-through to the source record and a mark-all-read action. */
 export default function NotificationsPage(): React.JSX.Element {
   const { t } = useTranslation();
   const openNotification = useOpenTenantNotification();
   const { notifications, unreadCount, markRead, markAllRead } = useTenantNotifications();
+  const [selected, setSelected] = React.useState<TenantNotification | null>(null);
 
   return (
     <ModulePageShell
@@ -70,7 +73,7 @@ export default function NotificationsPage(): React.JSX.Element {
                   notification={notification}
                   onOpen={() => {
                     markRead(notification);
-                    openNotification(notification.target);
+                    setSelected(notification);
                   }}
                 />
               </li>
@@ -78,6 +81,15 @@ export default function NotificationsPage(): React.JSX.Element {
           </ul>
         )}
       </section>
+
+      <NotificationDetailDrawer
+        notification={selected}
+        onClose={() => setSelected(null)}
+        onOpenTarget={(notification) => {
+          setSelected(null);
+          openNotification(notification.target);
+        }}
+      />
     </ModulePageShell>
   );
 }

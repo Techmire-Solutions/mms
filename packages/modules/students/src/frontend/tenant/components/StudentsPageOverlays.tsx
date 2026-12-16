@@ -1,10 +1,8 @@
 import { lazy, Suspense, useMemo } from "react";
 import { AnimatePresence } from "framer-motion";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
-import {
-  ModuleDrawerLoadingSkeleton,
-  ModuleOverlayLoadingFallback,
-} from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
+import { DetailDrawerOverlay } from "@mms/fe-core/components/DetailDrawerOverlay";
 import { useSessionsCollection } from "../host/sessionsCollection";
 import { useBranding } from "../host/useBranding";
 import { StudentsPageConfirmDialogs } from "./StudentsPageConfirmDialogs";
@@ -100,7 +98,7 @@ export const StudentsPageOverlays = function StudentsPageOverlays({
       </ErrorBoundary>
 
       <ErrorBoundary>
-        <Suspense fallback={<ModuleDrawerLoadingSkeleton />}>
+        <DetailDrawerOverlay>
           <AnimatePresence>
             {viewStudent ? (
               <StudentDetail
@@ -117,7 +115,7 @@ export const StudentsPageOverlays = function StudentsPageOverlays({
               />
             ) : null}
           </AnimatePresence>
-        </Suspense>
+        </DetailDrawerOverlay>
       </ErrorBoundary>
 
       <StudentsPageConfirmDialogs

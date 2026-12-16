@@ -4,10 +4,6 @@ import type { QuestionBankQuestion as Question, QuestionStatus } from "@mms/cont
 import { useTranslation } from "@mms/fe-core/i18n";
 import { Button } from "@mms/ui";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
-import {
-  DetailDrawerArchivedBanner,
-  DetailDrawerRestoreOrEditAction,
-} from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { DetailSectionCard } from "@mms/fe-core/components/DetailSectionCard";
 import { DetailAttributeRow } from "@mms/fe-core/components/DetailAttributeRow";
 import { CategoryColorChip } from "./CategoryColorChip";
@@ -79,18 +75,13 @@ export const QuestionBankDetail = function QuestionBankDetail({
       title={t("questionBank.detail.title")}
       subtitle={question.type}
       icon={FileQuestion}
-      headerExtra={isArchived && <DetailDrawerArchivedBanner deletedAt={question.deletedAt} />}
-      headerActions={
-        <DetailDrawerRestoreOrEditAction
-          isArchived={isArchived}
-          canEdit={!!onEdit}
-          canRestore={canDelete}
-          onEdit={() => onEdit?.(question)}
-          onRestore={() => onRestore?.(question.id)}
-          restoreLabel={t("common.restore")}
-          editLabel={t("common.edit")}
-        />
-      }
+      archived={{
+        deletedAt: question.deletedAt,
+        canEdit: Boolean(onEdit),
+        canRestore: canDelete,
+        onEdit: onEdit ? () => onEdit(question) : undefined,
+        onRestore: onRestore ? () => onRestore(question.id) : undefined,
+      }}
     >
       <div className="flex flex-col gap-6 py-6">
         <DetailSectionCard

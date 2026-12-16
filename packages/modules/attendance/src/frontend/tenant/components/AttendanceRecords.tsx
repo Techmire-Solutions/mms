@@ -7,6 +7,7 @@ import { AttendanceListContent } from "./AttendanceListContent";
 import { AttendanceListFilters } from "./AttendanceListFilters";
 import { AttendanceBulkActionBar } from "./AttendanceBulkActionBar";
 import { AttendanceRecordsConfirmDialogs } from "./AttendanceRecordsConfirmDialogs";
+import { AttendanceDetailDrawer } from "./AttendanceDetailDrawer";
 import { useAttendanceRecordsState } from "../hooks/useAttendanceRecordsState";
 import type { AttendanceRecordsProps } from "../lib/attendanceRecordsTypes";
 
@@ -26,6 +27,7 @@ export function AttendanceRecords(props: AttendanceRecordsProps): React.JSX.Elem
 
   const { viewMode, setViewMode } = useWorkDirectoryViewMode();
   const state = useAttendanceRecordsState(props);
+  const [viewingRecord, setViewingRecord] = React.useState<AttendanceRecord | null>(null);
 
   const createRowActionsRenderer =
     (variant: "table" | "cards") => (attendanceRecord: AttendanceRecord) => (
@@ -37,6 +39,7 @@ export function AttendanceRecords(props: AttendanceRecordsProps): React.JSX.Elem
         showDeleted={showDeleted}
         variant={variant}
         onMessage={onMessage}
+        onView={setViewingRecord}
         onRestoreRecord={onRestoreRecord}
         setEditingRecord={state.setEditingRecord}
         setPendingDeleteId={state.setPendingDeleteId}
@@ -136,6 +139,24 @@ export function AttendanceRecords(props: AttendanceRecordsProps): React.JSX.Elem
         selectedIdsCount={state.selectedIds.length}
         onConfirmBulkTrash={(reason) => state.confirmBulkTrash(reason)}
         t={state.t}
+      />
+
+      <AttendanceDetailDrawer
+        record={viewingRecord}
+        onClose={() => setViewingRecord(null)}
+        classLabel={state.classLabel}
+        statuses={state.statuses}
+        canWrite={state.canWriteAttendance}
+        canDelete={state.canDeleteAttendance}
+        onEdit={
+          state.canWriteAttendance
+            ? (record) => {
+                setViewingRecord(null);
+                state.setEditingRecord(record);
+              }
+            : undefined
+        }
+        onRestore={onRestoreRecord}
       />
     </section>
   );

@@ -3,10 +3,6 @@ import { Banknote } from "lucide-react";
 import { formatDate, type Payment } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
-import {
-  DetailDrawerArchivedBanner,
-  DetailDrawerRestoreOrEditAction,
-} from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { DetailSectionCard } from "@mms/fe-core/components/DetailSectionCard";
 import { DetailAttributeRow } from "@mms/fe-core/components/DetailAttributeRow";
 import { useFinanceCurrency } from "../host/useCurrency.js";
@@ -29,8 +25,6 @@ export const PaymentDetail = function PaymentDetail({
 }: PaymentDetailProps): React.JSX.Element {
   const { t } = useTranslation();
   const { formatCurrency } = useFinanceCurrency();
-  const isArchived = !!payment.deletedAt;
-
   return (
     <DetailDrawerShell
       open
@@ -38,18 +32,13 @@ export const PaymentDetail = function PaymentDetail({
       title={t("finance.payments.detail.title")}
       subtitle={payment.studentName || "—"}
       icon={Banknote}
-      headerExtra={isArchived && <DetailDrawerArchivedBanner deletedAt={payment.deletedAt} />}
-      headerActions={
-        <DetailDrawerRestoreOrEditAction
-          isArchived={isArchived}
-          canEdit={!!onEdit}
-          canRestore={canDelete}
-          onEdit={() => onEdit?.(payment)}
-          onRestore={() => onRestore?.(payment.id)}
-          restoreLabel={t("common.restore")}
-          editLabel={t("common.edit")}
-        />
-      }
+      archived={{
+        deletedAt: payment.deletedAt,
+        canEdit: Boolean(onEdit),
+        canRestore: canDelete,
+        onEdit: onEdit ? () => onEdit(payment) : undefined,
+        onRestore: onRestore ? () => onRestore(payment.id) : undefined,
+      }}
     >
       <div className="flex flex-col gap-6 py-6">
         <DetailSectionCard

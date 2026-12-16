@@ -6,10 +6,7 @@ import React, { useState } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { GraduationCap, Wallet, UserCheck, Link2, History, Award, ArrowRight } from "lucide-react";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
-import {
-  DetailDrawerRestoreOrEditAction,
-  DrawerSyncStatusFooter,
-} from "@mms/fe-core/components/DetailDrawerArchiveChrome";
+import { DrawerSyncStatusFooter } from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { SessionArchivedBanner } from "./SessionArchivedBanner";
 import { StatusBadge } from "@mms/fe-core/components/StatusBadge";
 import {
@@ -116,7 +113,7 @@ export const SessionDetail = function SessionDetail({
       {/* Audience messaging is a read of the session roster; it hides itself without
           `messaging.write`, and never on an archived session. */}
       <SessionMessageActions session={session} />
-      <DetailDrawerRestoreOrEditAction
+      <DetailDrawerShell.RestoreOrEditAction
         isArchived={isArchived}
         canRestore={canDelete}
         canEdit={canMutate}

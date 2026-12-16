@@ -63,6 +63,7 @@ gate "Migration index quality" pnpm run check:migration-indexes
 gate "Migration hygiene" pnpm run check:migration-hygiene
 gate "Migrations are forward-only" pnpm run check:migrations-forward-only
 gate "Work directory convergence" pnpm run check:work-directory
+gate "Drawer architecture" pnpm run check:drawer
 gate "Frontend structure ratchets" pnpm run check:frontend-structure
 gate "Shared UI architecture & governance" pnpm run check:shared-ui
 gate "Form architecture & inventory" pnpm run check:forms

@@ -2,19 +2,21 @@ import React, { useState } from "react";
 import { Code2 } from "lucide-react";
 import { formatDate } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { Modal, CopyButton } from "@mms/ui";
+import { CopyButton } from "@mms/ui";
 import { SubTabBar } from "@mms/ui/app/SubTabBar";
+import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
 import type { PlatformActivityLogItem } from "@/platform/features/activity-logs/hooks/usePlatformActivityLogs";
 
-interface ActivityLogInspectModalProps {
+interface ActivityLogDetailDrawerProps {
   log: PlatformActivityLogItem | null;
   onClose: () => void;
 }
 
-export function ActivityLogInspectModal({
+/** Platform activity-log inspection drawer (same content as the retired inspect modal). */
+export function ActivityLogDetailDrawer({
   log,
   onClose,
-}: ActivityLogInspectModalProps): React.JSX.Element | null {
+}: ActivityLogDetailDrawerProps): React.JSX.Element | null {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<"full" | "payload">("full");
 
@@ -28,15 +30,15 @@ export function ActivityLogInspectModal({
   const copyText = (activeTab === "payload" && hasMetadata ? log.metadataMessage : fullJson) ?? "";
 
   return (
-    <Modal
-      open={Boolean(log)}
+    <DetailDrawerShell
+      open
       onClose={onClose}
       title={t("platform.logs.inspectJson")}
       subtitle={`${log.action} — ${formatDate(log.createdAt)}`}
       icon={Code2}
       size="lg"
     >
-      <div className="space-y-4 pt-2 text-start">
+      <div className="space-y-4 text-start">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <SubTabBar
             tabs={[
@@ -65,6 +67,6 @@ export function ActivityLogInspectModal({
           <span>{log.ipAddress || "—"}</span>
         </div>
       </div>
-    </Modal>
+    </DetailDrawerShell>
   );
 }

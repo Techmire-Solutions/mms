@@ -17,6 +17,7 @@ export interface AttendanceRecordRowActionsProps {
   showDeleted: boolean;
   variant?: "table" | "cards";
   onMessage?: (channel: "sms" | "whatsapp" | "email", records: AttendanceRecord[]) => void;
+  onView?: (record: AttendanceRecord) => void;
   onRestoreRecord: (id: string) => Promise<void>;
   setEditingRecord: React.Dispatch<React.SetStateAction<AttendanceRecord | null>>;
   setPendingDeleteId: React.Dispatch<React.SetStateAction<string | null>>;
@@ -33,6 +34,7 @@ export function AttendanceRecordRowActions({
   showDeleted,
   variant = "table",
   onMessage,
+  onView,
   onRestoreRecord,
   setEditingRecord,
   setPendingDeleteId,
@@ -52,7 +54,8 @@ export function AttendanceRecordRowActions({
       archived={showDeleted}
       canWrite={canWriteAttendance}
       canDelete={canDeleteAttendance}
-      hideViewItem
+      viewLabel={t("attendance.viewRecord")}
+      onView={onView ? () => onView(attendanceRecord) : undefined}
       onEdit={isEditing ? undefined : () => setEditingRecord(attendanceRecord)}
       onDelete={() => setPendingDeleteId(attendanceRecord.id)}
       onRestore={showDeleted ? () => void onRestoreRecord(attendanceRecord.id) : undefined}
