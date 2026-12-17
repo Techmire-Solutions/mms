@@ -1,6 +1,14 @@
 import type { ComponentType } from "react";
+import type { FacultyMember } from "@mms/contracts";
 
 export type SessionsHostHook = (...args: any[]) => any;
+
+export interface SessionsFacultyQuickCreateProps {
+  open: boolean;
+  onClose: () => void;
+  onCreated: (faculty: FacultyMember) => void;
+}
+export type SessionsFacultyQuickCreateComponent = ComponentType<SessionsFacultyQuickCreateProps>;
 
 export interface SessionsHostValue {
   usePermissions: SessionsHostHook;
@@ -30,6 +38,8 @@ export interface SessionsHostValue {
   NotifyGuardiansButton: ComponentType<any>;
   ModuleTierPage: ComponentType<any>;
   ModuleReportsTier: ComponentType<any>;
+  /** Add-new-Faculty form supplied by the app (mounted only inside Sessions class form). */
+  FacultyQuickCreateModal?: SessionsFacultyQuickCreateComponent;
 }
 
 let configured: SessionsHostValue | null = null;

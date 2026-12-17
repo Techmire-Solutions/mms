@@ -61,6 +61,7 @@ export function ClassDetailModal({
     facultyDirectoryLoading,
     facultyDirectoryError,
     refetchFacultyDirectory,
+    FacultyQuickCreateModal,
   } = useClassDetailModalController({
     open,
     sessionClass,
@@ -128,6 +129,10 @@ export function ClassDetailModal({
         id="class-detail-modal-form"
         noValidate
         onSubmit={(event) => {
+          // A nested quick-create form (for example the Faculty form) is portaled out of this
+          // DOM but still bubbles its React submit event to this ancestor form. Only the class
+          // form itself may trigger a class save.
+          if (event.target !== event.currentTarget) return;
           event.preventDefault();
           if (saving || (isEdit && !isDirty)) return;
           void handleSave();
@@ -150,6 +155,7 @@ export function ClassDetailModal({
           onRetryFaculty={
             refetchFacultyDirectory ? () => void refetchFacultyDirectory() : undefined
           }
+          QuickCreateFacultyModal={FacultyQuickCreateModal}
           currencySymbol={currencySymbol}
           sessionBaseFee={sessionBaseFee}
           sessionCurrency={sessionCurrency}

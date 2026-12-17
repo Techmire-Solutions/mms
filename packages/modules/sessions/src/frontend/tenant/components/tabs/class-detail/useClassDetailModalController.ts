@@ -5,6 +5,7 @@ import { useDirtySnapshot } from "@mms/fe-core/forms/useDirtySnapshot";
 import { mapApiFormError } from "@mms/fe-core/forms/serverFormErrors";
 import { scrollAndFocusFirstError } from "@mms/fe-core/forms/formAutoScroll";
 import { useFacultyByIds, useFacultyDirectory } from "../../../host/facultyCollection";
+import { getSessionsHost } from "../../../host";
 import type { Class } from "../../../lib/sessionsData";
 import {
   CLASS_DETAIL_TABS,
@@ -65,6 +66,7 @@ export function useClassDetailModalController({
   onSave: (updatedClass: Class) => boolean | void | Promise<boolean | void>;
 }) {
   const { t } = useTranslation();
+  const FacultyQuickCreateModal = getSessionsHost().FacultyQuickCreateModal;
   const [activeTab, setActiveTab] = useState<ClassDetailTabId>("basics");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -279,5 +281,6 @@ export function useClassDetailModalController({
     facultyDirectoryLoading,
     facultyDirectoryError,
     refetchFacultyDirectory,
+    FacultyQuickCreateModal,
   };
 }

@@ -8613,6 +8613,7 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "sessions.classes.faculty.unknownFaculty": "عضو هيئة تدريس غير معروف",
   "sessions.classes.faculty.facultyModuleHint": "تُدار سجلات أعضاء هيئة التدريس في وحدة الهيئة التعليمية.",
   "sessions.classes.faculty.openFacultyModule": "فتح وحدة الهيئة التعليمية",
+  "sessions.classes.faculty.addNewFaculty": "إضافة عضو هيئة تدريس جديد",
   "sessions.classes.feesCount": "الرسوم: {count}",
   "sessions.classes.noFees": "لا توجد رسوم محددة",
   "sessions.classes.periodsCount": "الحصص: {count}",

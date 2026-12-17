@@ -8727,6 +8727,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "sessions.classes.faculty.unknownFaculty": "عضو هیئت علمی ناشناس",
   "sessions.classes.faculty.facultyModuleHint": "سوابق اعضای هیئت علمی در ماژول هیئت علمی مدیریت می‌شوند.",
   "sessions.classes.faculty.openFacultyModule": "باز کردن ماژول هیئت علمی",
+  "sessions.classes.faculty.addNewFaculty": "افزودن عضو جدید هیئت علمی",
   "sessions.classes.feesCount": "شهریه: {count}",
   "sessions.classes.noFees": "هیچ شهریه‌ای تعیین نشده",
   "sessions.classes.periodsCount": "زنگ‌ها: {count}",

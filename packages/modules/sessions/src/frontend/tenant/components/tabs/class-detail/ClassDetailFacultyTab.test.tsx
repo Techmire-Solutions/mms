@@ -2,6 +2,10 @@ import React, { act, useCallback, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FacultyMember } from "@mms/contracts";
+import type {
+  SessionsFacultyQuickCreateComponent,
+  SessionsFacultyQuickCreateProps,
+} from "../../../host";
 import type { Class } from "../../../lib/sessionsData";
 import { EMPTY_CLASS } from "./classDetailDraftDefaults";
 import { ClassDetailFacultyTab } from "./ClassDetailFacultyTab";
@@ -17,8 +21,28 @@ vi.mock("@mms/fe-core/i18n", () => ({
 
 const ali: FacultyMember = { id: "f1", contactId: "c1", name: "Ustadh Ali", status: "active" };
 const bilal: FacultyMember = { id: "f2", contactId: "c2", name: "Ustadh Bilal", status: "active" };
+const newFaculty: FacultyMember = {
+  id: "f3",
+  contactId: "c3",
+  name: "Ustadh Zaid",
+  status: "active",
+};
 
-function Harness({ initialRoles }: { initialRoles: Class["facultyRoles"] }) {
+function FakeQuickCreate({ open, onCreated }: SessionsFacultyQuickCreateProps) {
+  return open ? (
+    <button type="button" onClick={() => onCreated(newFaculty)}>
+      quick-save
+    </button>
+  ) : null;
+}
+
+function Harness({
+  initialRoles,
+  quickCreate,
+}: {
+  initialRoles: Class["facultyRoles"];
+  quickCreate?: SessionsFacultyQuickCreateComponent;
+}) {
   const [classDraft, setClassDraft] = useState<Class>({
     ...EMPTY_CLASS,
     facultyRoles: initialRoles,
@@ -35,6 +59,7 @@ function Harness({ initialRoles }: { initialRoles: Class["facultyRoles"] }) {
       errors={{}}
       activeFaculty={[ali, bilal]}
       allFaculty={[ali, bilal]}
+      QuickCreateFacultyModal={quickCreate}
     />
   );
 }
@@ -232,5 +257,56 @@ describe("ClassDetailFacultyTab", () => {
     );
     expect(primaryButtons).toHaveLength(1);
     expect(container.textContent).toContain("Ustadh Bilal");
+  });
+  it("opens the add-new-faculty flow from a role card and adds the created person", async () => {
+    await act(async () =>
+      root.render(
+        <Harness
+          initialRoles={[
+            {
+              id: "role-assistant",
+              systemKey: "assistant_teacher",
+              sortOrder: 0,
+              members: [],
+            },
+          ]}
+          quickCreate={FakeQuickCreate}
+        />,
+      ),
+    );
+
+    const roleCard = container.querySelector<HTMLElement>('[id^="class-faculty-role-"]');
+    expect(roleCard).not.toBeNull();
+    const addNew = Array.from(roleCard?.querySelectorAll("button") ?? []).find((button) =>
+      button.textContent?.includes("sessions.classes.faculty.addNewFaculty"),
+    );
+    expect(addNew).toBeDefined();
+    await act(async () => addNew?.click());
+    const save = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "quick-save",
+    );
+    expect(save).toBeDefined();
+    await act(async () => save?.click());
+
+    expect(container.textContent).toContain("Ustadh Zaid");
+    expect(container.textContent).toContain("sessions.classes.faculty.classTeacherBadge");
+  });
+
+  it("opens the add-new-faculty flow from the quick teacher field", async () => {
+    await act(async () => root.render(<Harness initialRoles={[]} quickCreate={FakeQuickCreate} />));
+
+    const addNew = Array.from(container.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("sessions.classes.faculty.addNewFaculty"),
+    );
+    expect(addNew).toBeDefined();
+    await act(async () => addNew?.click());
+    const save = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "quick-save",
+    );
+    await act(async () => save?.click());
+
+    const quickTeacher = container.querySelector<HTMLSelectElement>("#class-quick-teacher");
+    expect(quickTeacher?.value).toBe("f3");
+    expect(container.textContent).toContain("Ustadh Zaid");
   });
 });

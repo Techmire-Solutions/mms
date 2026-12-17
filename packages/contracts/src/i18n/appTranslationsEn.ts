@@ -8781,6 +8781,7 @@ export const APP_TRANSLATIONS_EN = {
   "sessions.classes.faculty.unknownFaculty": "Unknown faculty",
   "sessions.classes.faculty.facultyModuleHint": "Faculty records are managed in the Faculty module.",
   "sessions.classes.faculty.openFacultyModule": "Open Faculty module",
+  "sessions.classes.faculty.addNewFaculty": "Add new faculty",
   "sessions.classes.feesCount": "Fees: {count}",
   "sessions.classes.noFees": "No fees set",
   "sessions.classes.periodsCount": "Periods: {count}",

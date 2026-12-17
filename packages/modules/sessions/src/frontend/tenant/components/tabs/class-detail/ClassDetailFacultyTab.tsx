@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { ExternalLink, UserCheck } from "lucide-react";
+import { ExternalLink, UserCheck, UserPlus } from "lucide-react";
+import { Button } from "@mms/ui";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { Field } from "@mms/ui/app/FormField";
 import { useTranslation } from "@mms/fe-core/i18n";
@@ -10,6 +11,7 @@ import {
   type SessionClassFacultyRole,
   type SessionClassFacultyRoleSystemKey,
 } from "@mms/contracts";
+import type { SessionsFacultyQuickCreateComponent } from "../../../host";
 import type { Class } from "../../../lib/sessionsData";
 import type { EditingFacultyMember } from "./ClassFacultyRoleCard";
 import { ClassFacultyRolesDisclosure } from "./ClassFacultyRolesDisclosure";
@@ -35,6 +37,8 @@ interface ClassDetailFacultyTabProps {
   facultyLoading?: boolean;
   facultyError?: boolean;
   onRetryFaculty?: () => void;
+  /** App-supplied Faculty form. Omitted in environments without the Faculty module. */
+  QuickCreateFacultyModal?: SessionsFacultyQuickCreateComponent;
 }
 
 function hasAdvancedRoles(roles: FacultyRoles): boolean {
@@ -55,6 +59,7 @@ export function ClassDetailFacultyTab({
   facultyLoading = false,
   facultyError = false,
   onRetryFaculty,
+  QuickCreateFacultyModal,
 }: ClassDetailFacultyTabProps): React.JSX.Element {
   const { t } = useTranslation();
   const roles = useMemo(() => classDraft.facultyRoles ?? [], [classDraft.facultyRoles]);
@@ -63,6 +68,9 @@ export function ClassDetailFacultyTab({
   const [confirmRemoveRoleId, setConfirmRemoveRoleId] = useState<string | undefined>();
   const [editingMember, setEditingMember] = useState<EditingFacultyMember | null>(null);
   const [moreRolesOpen, setMoreRolesOpen] = useState(() => hasAdvancedRoles(roles));
+  const [quickCreateTarget, setQuickCreateTarget] = useState<
+    { kind: "teacher" } | { kind: "role"; roleId: string } | null
+  >(null);
 
   const facultyById = useMemo(() => {
     const map = new Map<string, FacultyMember>();
@@ -166,6 +174,20 @@ export function ClassDetailFacultyTab({
     );
   };
 
+  const handleFacultyCreated = (faculty: FacultyMember) => {
+    const target = quickCreateTarget;
+    // The Faculty form closes itself after its save flow completes; do not unmount it early
+    // (a user-account failure must still be visible in the nested form).
+    const facultyId = String(faculty.id ?? "");
+    if (!target || !facultyId) return;
+    const pool = [...allFaculty.filter((member) => String(member.id) !== facultyId), faculty];
+    if (target.kind === "teacher") {
+      setRoles(assignQuickClassTeacher(roles, facultyId, pool));
+    } else {
+      setRoles(addFacultyMember(roles, target.roleId, facultyId, pool));
+    }
+  };
+
   const hasRoleErrors = Object.keys(errors).some((key) => key.startsWith("facultyRoles."));
 
   return (
@@ -177,19 +199,35 @@ export function ClassDetailFacultyTab({
         </h3>
       </div>
 
-      <Field id="class-quick-teacher" label={t("sessions.classes.faculty.quickTeacherLabel")}>
-        <FormSelect
-          id="class-quick-teacher"
-          name="quickClassTeacher"
-          value={primaryTeacherId}
-          onChange={(value) => setRoles(assignQuickClassTeacher(roles, value, allFaculty))}
-          options={quickTeacherOptions}
-          disabled={
-            facultyLoading || facultyError || (activeFaculty.length === 0 && !primaryTeacherId)
-          }
-          className="w-full sm:w-80"
-        />
-      </Field>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-56 flex-1">
+          <Field id="class-quick-teacher" label={t("sessions.classes.faculty.quickTeacherLabel")}>
+            <FormSelect
+              id="class-quick-teacher"
+              name="quickClassTeacher"
+              value={primaryTeacherId}
+              onChange={(value) => setRoles(assignQuickClassTeacher(roles, value, allFaculty))}
+              options={quickTeacherOptions}
+              disabled={
+                facultyLoading || facultyError || (activeFaculty.length === 0 && !primaryTeacherId)
+              }
+              className="w-full"
+            />
+          </Field>
+        </div>
+        {QuickCreateFacultyModal ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => setQuickCreateTarget({ kind: "teacher" })}
+          >
+            <UserPlus className="size-4" aria-hidden />{" "}
+            {t("sessions.classes.faculty.addNewFaculty")}
+          </Button>
+        ) : null}
+      </div>
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <span>{t("sessions.classes.faculty.facultyModuleHint")}</span>
@@ -224,6 +262,11 @@ export function ClassDetailFacultyTab({
         facultyLoading={facultyLoading}
         facultyError={facultyError}
         onRetryFaculty={onRetryFaculty}
+        onAddNewFaculty={
+          QuickCreateFacultyModal
+            ? (roleId) => setQuickCreateTarget({ kind: "role", roleId })
+            : undefined
+        }
         onRequestRemoveRole={(role) => {
           if ((role.members?.length ?? 0) === 0) {
             setRoles(removeFacultyRole(roles, role.id));
@@ -279,6 +322,14 @@ export function ClassDetailFacultyTab({
         onCancelEditMember={() => setEditingMember(null)}
         onResolveRoleLabel={resolveRoleLabel}
       />
+
+      {QuickCreateFacultyModal && quickCreateTarget ? (
+        <QuickCreateFacultyModal
+          open
+          onClose={() => setQuickCreateTarget(null)}
+          onCreated={handleFacultyCreated}
+        />
+      ) : null}
     </div>
   );
 }

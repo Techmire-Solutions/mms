@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus } from "lucide-react";
+import { Plus, UserPlus } from "lucide-react";
 import { Button, FORM_INPUT_ERROR, Input } from "@mms/ui";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { Field } from "@mms/ui/app/FormField";
@@ -33,6 +33,7 @@ interface ClassFacultyRoleCardProps {
   facultyLoading: boolean;
   facultyError: boolean;
   onRetryFaculty?: () => void;
+  onAddNewFaculty?: () => void;
   onRequestRemoveRole: () => void;
   onCancelRemoveRole: () => void;
   onConfirmRemoveRole: () => void;
@@ -63,6 +64,7 @@ export function ClassFacultyRoleCard({
   facultyLoading,
   facultyError,
   onRetryFaculty,
+  onAddNewFaculty,
   onRequestRemoveRole,
   onCancelRemoveRole,
   onConfirmRemoveRole,
@@ -225,6 +227,18 @@ export function ClassFacultyRoleCard({
         >
           <Plus className="size-4" aria-hidden /> {t("sessions.classes.faculty.addFaculty")}
         </Button>
+        {onAddNewFaculty ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="min-h-11"
+            onClick={onAddNewFaculty}
+          >
+            <UserPlus className="size-4" aria-hidden />{" "}
+            {t("sessions.classes.faculty.addNewFaculty")}
+          </Button>
+        ) : null}
       </div>
       {facultyLoading ? (
         <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
