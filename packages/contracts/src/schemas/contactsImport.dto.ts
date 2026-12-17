@@ -2,6 +2,7 @@ import { z } from "zod";
 import { contactRecordSchema } from "../contacts/contactsModuleManifest.js";
 import { WHATSAPP_STATUS_VALUES } from "../contacts/contactEntityTypes.js";
 import { mergePhoneNumberSchema } from "../contacts/contactNestedSchemas.js";
+import { normalizeWhatsAppStatus } from "../contacts/contactWhatsAppStatus.js";
 import { deepSanitizeStrings } from "./sanitize.js";
 import { sourceRowNumbersSchema, sourceRowOffsetSchema } from "./csvImport.dto.js";
 
@@ -12,10 +13,38 @@ import { sourceRowNumbersSchema, sourceRowOffsetSchema } from "./csvImport.dto.j
  * every row the Contacts export wrote, including numbers saved before that rule existed (for
  * example a 9-digit number under +91). The worker writes them the same way a merge does.
  */
-const importContactRecordSchema = contactRecordSchema.extend({
-  whatsappStatus: z.union([z.enum(WHATSAPP_STATUS_VALUES), z.literal("unknown")]).optional(),
+const importContactRecordShape = contactRecordSchema.extend({
+  whatsappStatus: z.enum(WHATSAPP_STATUS_VALUES).optional(),
   phones: z.array(mergePhoneNumberSchema).optional(),
 });
+
+/**
+ * A WhatsApp status is a re-checkable hint, never a reason to drop a contact: values written by
+ * older exports or other apps ("Registered", "unchecked", "unknown") are normalised or dropped.
+ */
+function normalizeImportStatuses(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const record: Record<string, unknown> = { ...raw };
+  if ("whatsappStatus" in record) {
+    const status = normalizeWhatsAppStatus(record.whatsappStatus);
+    if (status) record.whatsappStatus = status;
+    else delete record.whatsappStatus;
+  }
+  if (Array.isArray(record.phones)) {
+    record.phones = record.phones.map((phone: unknown) => {
+      if (!phone || typeof phone !== "object" || Array.isArray(phone)) return phone;
+      const item: Record<string, unknown> = { ...phone };
+      if (!("whatsappStatus" in item)) return item;
+      const status = normalizeWhatsAppStatus(item.whatsappStatus);
+      if (status) item.whatsappStatus = status;
+      else delete item.whatsappStatus;
+      return item;
+    });
+  }
+  return record;
+}
+
+const importContactRecordSchema = z.preprocess(normalizeImportStatuses, importContactRecordShape);
 
 /**
  * Max contacts accepted by one `POST /api/contacts/import` job.

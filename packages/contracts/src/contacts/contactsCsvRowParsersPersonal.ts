@@ -5,7 +5,13 @@ import type {
   SocialLink,
   WhatsAppStatus,
 } from "./contactEntityTypes.js";
+import { normalizeWhatsAppStatus } from "./contactWhatsAppStatus.js";
 import { parseBool, splitList, type ParseContactsRowContext } from "./contactsCsvRowParserTypes.js";
+
+function whatsappStatusField(raw: string | undefined): { whatsappStatus?: WhatsAppStatus } {
+  const whatsappStatus = normalizeWhatsAppStatus(raw);
+  return whatsappStatus ? { whatsappStatus } : {};
+}
 
 export function buildPhones(ctx: ParseContactsRowContext): PhoneNumber[] {
   const nums = splitList(ctx.getVal("phone_number"));
@@ -19,7 +25,7 @@ export function buildPhones(ctx: ParseContactsRowContext): PhoneNumber[] {
     number: num,
     isPrimary: isPrimaries[idx] ? parseBool(isPrimaries[idx]) : idx === 0,
     ...(countryCodes[idx] ? { countryCode: countryCodes[idx] } : {}),
-    ...(whatsappStatuses[idx] ? { whatsappStatus: whatsappStatuses[idx] as WhatsAppStatus } : {}),
+    ...whatsappStatusField(whatsappStatuses[idx]),
   }));
 }
 

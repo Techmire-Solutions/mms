@@ -146,6 +146,12 @@ export interface ModuleTransferConfig<TEntity = Record<string, unknown>, TSettin
    * preserves historical behaviour.
    */
   duplicatePolicy?: ImportDuplicatePolicy;
+  /**
+   * Accepts columns no field claims (for example the detail columns of a module's own full
+   * export). Return the row key to copy the column under, `null` to accept it silently, or
+   * `undefined` to report it as unrecognized.
+   */
+  resolveExtraImportHeader?: (rawHeader: string) => string | null | undefined;
 }
 
 export type { ExportColumn, CsvImportFieldMapping, CsvTemplateColumn };

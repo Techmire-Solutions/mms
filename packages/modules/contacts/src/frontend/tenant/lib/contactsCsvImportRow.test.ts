@@ -94,3 +94,41 @@ describe("toContactImportRow", () => {
     }
   });
 });
+
+describe("toContactImportRow with the full Contacts export", () => {
+  it("rebuilds nested lists and drops the raw export columns", () => {
+    // An export cell can hold any text, including a status the Contact type does not know.
+    const exported: Record<string, unknown> = {
+      id: "",
+      name: "Ali Raza",
+      firstName: "",
+      phone: "03001234567; 03111234567",
+      phone_isPrimary: "No; Yes",
+      phone_whatsappStatus: "Registered; unknown",
+      email: "ali@example.com",
+      email_isVerified: "Yes",
+      education_degree: "BA",
+      education_institution: "Jamia",
+      whatsappStatus: "bogus",
+    };
+    const row = toContactImportRow(exported as Contact);
+    expect(row.education).toEqual([
+      expect.objectContaining({ degree: "BA", institution: "Jamia" }),
+    ]);
+    expect(row).not.toHaveProperty("education_degree");
+    expect(row).not.toHaveProperty("phone_isPrimary");
+    expect(row).not.toHaveProperty("whatsappStatus");
+    expect(row.phones).toEqual([
+      expect.objectContaining({
+        number: "03001234567",
+        isPrimary: false,
+        whatsappStatus: "REGISTERED",
+      }),
+      expect.objectContaining({ number: "03111234567", isPrimary: true }),
+    ]);
+    expect(row.phones?.[1]).not.toHaveProperty("whatsappStatus");
+    expect(row.emails).toEqual([
+      expect.objectContaining({ address: "ali@example.com", isPrimary: true, isVerified: true }),
+    ]);
+  });
+});
