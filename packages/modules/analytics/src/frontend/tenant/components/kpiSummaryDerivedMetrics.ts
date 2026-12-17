@@ -8,6 +8,7 @@ import type {
 } from "@mms/contracts";
 import type { TranslationFunction } from "@mms/fe-core/i18n";
 import type { ContactKPIAnalytics, EntityKPIMetrics } from "./kpiSummaryTypes";
+import { computeGrowthRate } from "./kpiGrowthRate";
 
 interface DerivedKpiMetrics {
   attendanceRate: number;
@@ -21,6 +22,7 @@ interface DerivedKpiMetrics {
   growthValue: string;
   growthTrend: "up" | "down" | "flat";
   growthSub: string;
+  hasGrowthData: boolean;
   totalStudentsValue: string;
   totalStudentsSub: string;
   totalStudentsTrend: "up" | "down" | "flat";
@@ -77,8 +79,6 @@ export function computeDerivedKpiMetrics({
   t,
 }: ComputeDerivedKpiMetricsOptions): DerivedKpiMetrics {
   const isStudentsCategory = category === "students";
-  const needsContactAnalytics =
-    category === "contacts" || category === "students" || category === "sessions";
 
   let totalStudentsValue = "0";
   let totalStudentsSub = t("reports.kpi.sub.noStudents");
@@ -117,22 +117,30 @@ export function computeDerivedKpiMetrics({
   const capacityUsed = capacity > 0 ? Math.round((enrolled / capacity) * 100) : 0;
   const classesCount = sessionsMetrics?.totalClasses ?? 0;
 
-  let growthValue = "+0%";
+  // Growth follows the tab's own population: contact signups on Contacts,
+  // student registrations elsewhere (never contact imports on Students).
+  let growthValue = "0";
   let growthTrend: DerivedKpiMetrics["growthTrend"] = "flat";
   let growthSub = t("reports.kpi.sub.noSignupDates");
-  if (needsContactAnalytics && contactAnalytics?.hasSignupDates) {
-    const recent = contactAnalytics.growthRecentSignups30d;
-    const prior = contactAnalytics.growthPriorSignups30d;
-    if (prior === 0) {
-      growthValue = recent > 0 ? `+${recent * 100}%` : "0%";
-      growthTrend = recent > 0 ? "up" : "flat";
-      growthSub = t("reports.kpi.sub.growthNewLast30d", { count: recent });
-    } else {
-      const percentage = Math.round(((recent - prior) / prior) * 100);
-      growthValue = `${percentage >= 0 ? "+" : ""}${percentage}%`;
-      growthTrend = percentage > 0 ? "up" : percentage < 0 ? "down" : "flat";
-      growthSub = t("reports.kpi.sub.growthVsPrevious", { recent, prior });
-    }
+  let hasGrowthData = false;
+  const growthStudents = isStudentsCategory ? studentMetrics : auxiliaryStudentMetrics;
+  const growthCounts =
+    category === "contacts"
+      ? contactAnalytics?.hasSignupDates
+        ? {
+            recent: contactAnalytics.growthRecentSignups30d,
+            prior: contactAnalytics.growthPriorSignups30d,
+          }
+        : undefined
+      : growthStudents && growthStudents.total > 0
+        ? { recent: growthStudents.newThisPeriod, prior: growthStudents.newPriorPeriod ?? 0 }
+        : undefined;
+  if (growthCounts) {
+    const growth = computeGrowthRate(growthCounts.recent, growthCounts.prior, t);
+    growthValue = growth.value;
+    growthTrend = growth.trend;
+    growthSub = growth.sub;
+    hasGrowthData = true;
   }
 
   return {
@@ -147,6 +155,7 @@ export function computeDerivedKpiMetrics({
     growthValue,
     growthTrend,
     growthSub,
+    hasGrowthData,
     totalStudentsValue,
     totalStudentsSub,
     totalStudentsTrend,

@@ -19,6 +19,7 @@ export async function loadStudentsCommandMetrics(
       inactive: 0,
       suspended: 0,
       newThisPeriod: 0,
+      newPriorPeriod: 0,
     };
   }
   return repo.aggregateCommandMetrics(tenant, undefined, options?.scopedSectionIds);

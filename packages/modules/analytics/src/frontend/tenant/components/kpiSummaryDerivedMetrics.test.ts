@@ -55,7 +55,7 @@ describe("computeDerivedKpiMetrics", () => {
     });
     expect(priorZeroDeclining.totalStudentsTrend).toBe("down");
     expect(priorZeroDeclining.totalStudentsVelocity).toBe("-60%");
-    expect(priorZeroDeclining.growthValue).toBe("+300%");
+    expect(priorZeroDeclining.growthValue).toBe("+3");
 
     const negativeGrowth = computeDerivedKpiMetrics({
       category: "contacts",
@@ -66,7 +66,7 @@ describe("computeDerivedKpiMetrics", () => {
       }),
       t,
     });
-    expect(negativeGrowth.growthValue).toBe("-50%");
+    expect(negativeGrowth.growthValue).toBe("-2");
     expect(negativeGrowth.growthTrend).toBe("down");
 
     const flatGrowth = computeDerivedKpiMetrics({
@@ -74,7 +74,7 @@ describe("computeDerivedKpiMetrics", () => {
       contactAnalytics: makeContacts({ total: 10 }),
       t,
     });
-    expect(flatGrowth.growthValue).toBe("0%");
+    expect(flatGrowth.growthValue).toBe("0");
     expect(flatGrowth.growthTrend).toBe("flat");
 
     const noContacts = computeDerivedKpiMetrics({ category: "contacts", t });
@@ -92,7 +92,14 @@ describe("computeDerivedKpiMetrics", () => {
         growthRecentSignups30d: 5,
         growthPriorSignups30d: 5,
       }),
-      studentMetrics: { total: 80, active: 70, inactive: 5, suspended: 5, newThisPeriod: 4 },
+      studentMetrics: {
+        total: 80,
+        active: 70,
+        inactive: 5,
+        suspended: 5,
+        newThisPeriod: 4,
+        newPriorPeriod: 4,
+      },
       attendanceMetrics: {
         total: 10,
         overallPresentRate: 92,
@@ -129,7 +136,7 @@ describe("computeDerivedKpiMetrics", () => {
 
     expect(full.totalStudentsValue).toBe("80");
     expect(full.totalStudentsTrend).toBe("up");
-    expect(full.growthValue).toBe("+0%");
+    expect(full.growthValue).toBe("0");
     expect(full.growthTrend).toBe("flat");
     expect(full.capacityUsed).toBe(75);
     expect(full.attendanceTrend).toBe("up");

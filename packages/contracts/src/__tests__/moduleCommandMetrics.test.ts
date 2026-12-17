@@ -24,6 +24,19 @@ describe("moduleCommandMetrics", () => {
     expect(metrics.newThisPeriod).toBe(1);
   });
 
+  it("counts student registrations in the preceding 30-day window", () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    const metrics = computeStudentsCommandMetrics([
+      { status: "active", registeredDate: daysAgo(2) },
+      { status: "active", registeredDate: daysAgo(40) },
+      { status: "active", createdAt: daysAgo(45) },
+      { status: "active", registeredDate: daysAgo(90) },
+      { status: "active" },
+    ]);
+    expect(metrics.newThisPeriod).toBe(1);
+    expect(metrics.newPriorPeriod).toBe(2);
+  });
+
   it("computes faculty metrics breakdown correctly", () => {
     const faculty = [
       { status: "active", joinDate: new Date().toISOString() },

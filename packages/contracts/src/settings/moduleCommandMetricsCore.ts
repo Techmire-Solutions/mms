@@ -19,6 +19,12 @@ export interface StudentsCommandMetricsSnapshot {
   inactive: number;
   suspended: number;
   newThisPeriod: number;
+  /**
+   * Registrations in the window immediately before {@link newThisPeriod}
+   * (same length). Baseline for the student growth-rate KPI; optional so a
+   * client talking to an older API degrades to "no baseline".
+   */
+  newPriorPeriod?: number;
 }
 
 export interface FacultyCommandMetricsSnapshot {
@@ -114,11 +120,13 @@ export function computeStudentsCommandMetrics(
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - periodDays);
   const cutoffTime = cutoff.getTime();
+  const priorCutoffTime = cutoffTime - periodDays * 86_400_000;
 
   let active = 0,
     inactive = 0,
     suspended = 0,
-    newThisPeriod = 0;
+    newThisPeriod = 0,
+    newPriorPeriod = 0;
 
   for (let i = 0; i < students.length; i++) {
     const s = students[i];
@@ -129,9 +137,9 @@ export function computeStudentsCommandMetrics(
     const raw = s.registeredDate ?? s.createdAt;
     if (raw) {
       const time = new Date(raw).getTime();
-      if (!Number.isNaN(time) && time >= cutoffTime) {
-        newThisPeriod++;
-      }
+      if (Number.isNaN(time)) continue;
+      if (time >= cutoffTime) newThisPeriod++;
+      else if (time >= priorCutoffTime) newPriorPeriod++;
     }
   }
 
@@ -141,6 +149,7 @@ export function computeStudentsCommandMetrics(
     inactive,
     suspended,
     newThisPeriod,
+    newPriorPeriod,
   };
 }
 

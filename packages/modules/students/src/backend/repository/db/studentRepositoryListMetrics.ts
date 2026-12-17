@@ -17,6 +17,7 @@ export async function aggregateStudentsCommandMetrics(
   const subdomain = tenant.trim().toLowerCase();
   return withTenantRead(subdomain, async (tx) => {
     const sinceInterval = sql`NOW() - (${periodDays} * INTERVAL '1 day')`;
+    const priorSinceInterval = sql`NOW() - (${periodDays * 2} * INTERVAL '1 day')`;
 
     const rows = await tx
       .select({
@@ -30,6 +31,13 @@ export async function aggregateStudentsCommandMetrics(
         newThisPeriod: sql<number>`count(*) FILTER (WHERE COALESCE(
           ${students.registeredDate} >= (${sinceInterval})::date,
           ${students.createdAt} >= ${sinceInterval}
+        ))::int`,
+        // Same-length window just before `newThisPeriod`; baseline for growth rate.
+        newPriorPeriod: sql<number>`count(*) FILTER (WHERE COALESCE(
+          ${students.registeredDate} >= (${priorSinceInterval})::date
+            AND ${students.registeredDate} < (${sinceInterval})::date,
+          ${students.createdAt} >= ${priorSinceInterval}
+            AND ${students.createdAt} < ${sinceInterval}
         ))::int`,
       })
       .from(students)
@@ -48,6 +56,7 @@ export async function aggregateStudentsCommandMetrics(
       inactive: Number(row?.inactive ?? 0),
       suspended: Number(row?.suspended ?? 0),
       newThisPeriod: Number(row?.newThisPeriod ?? 0),
+      newPriorPeriod: Number(row?.newPriorPeriod ?? 0),
     };
   });
 }
