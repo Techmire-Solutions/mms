@@ -30,8 +30,27 @@ vi.mock("./EnrollmentOperationsPanel", () => ({
   EnrollmentOperationsPanel: () => null,
 }));
 
-vi.mock("@mms/fe-core/components/DetailDrawerShell", () => ({
-  DetailDrawerShell: ({
+vi.mock("@mms/fe-core/components/DetailDrawerShell", () => {
+  // Consumers use the real compound export `DetailDrawerShell.RestoreOrEditAction`,
+  // so the mock must carry it or React receives `undefined` as a component type.
+  const RestoreOrEditAction = ({
+    isArchived,
+    canRestore,
+    onRestore,
+    restoreLabel,
+  }: {
+    isArchived?: boolean;
+    canRestore?: boolean;
+    onRestore?: () => void;
+    restoreLabel?: string;
+  }) =>
+    isArchived && canRestore && onRestore ? (
+      <button data-testid="restore-btn" aria-label={restoreLabel} onClick={onRestore}>
+        {restoreLabel}
+      </button>
+    ) : null;
+
+  const DetailDrawerShell = ({
     title,
     subtitle,
     headerExtra,
@@ -51,8 +70,11 @@ vi.mock("@mms/fe-core/components/DetailDrawerShell", () => ({
       <div>{headerExtra}</div>
       <div>{children}</div>
     </div>
-  ),
-}));
+  );
+  DetailDrawerShell.RestoreOrEditAction = RestoreOrEditAction;
+
+  return { DetailDrawerShell };
+});
 
 const mockEnrollment: Enrollment = {
   id: "enr-1",

@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export interface FirstOpenDrawerOptions {
   /** Text of the record row to open; defaults to the first visible row. */
@@ -18,10 +18,10 @@ export interface FirstOpenDrawerOptions {
  * menu or a direct View button exists it is preferred, so the test follows a real
  * operator path rather than relying on internal markup.
  */
-export async function expectFirstOpenDrawer(
+export async function openFirstDrawer(
   page: Page,
   options: FirstOpenDrawerOptions,
-): Promise<void> {
+): Promise<Locator> {
   if (options.prepare) await options.prepare();
 
   const rows = page.locator("table:visible tbody tr");
@@ -86,6 +86,14 @@ export async function expectFirstOpenDrawer(
     )
     .toBe(true);
 
+  return dialog;
+}
+
+export async function expectFirstOpenDrawer(
+  page: Page,
+  options: FirstOpenDrawerOptions,
+): Promise<void> {
+  const dialog = await openFirstDrawer(page, options);
   await page.keyboard.press("Escape");
   await expect(dialog, "Escape must close the detail drawer").toBeHidden({ timeout: 10_000 });
 }

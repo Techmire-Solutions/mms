@@ -23,7 +23,7 @@ import {
 } from "@/platform/features/activity-logs/hooks/useActivityLogsFilter";
 import type { LogCategory } from "@/platform/features/activity-logs/lib/activityLogMeta";
 import { PlatformActivityLogsTimeline } from "@/platform/features/activity-logs/components/PlatformActivityLogsTimeline";
-import { ActivityLogInspectModal } from "@/platform/features/activity-logs/components/ActivityLogInspectModal";
+import { ActivityLogDetailDrawer } from "@/platform/features/activity-logs/components/ActivityLogDetailDrawer";
 import type { PlatformActivityLogItem } from "@/platform/features/activity-logs/hooks/usePlatformActivityLogs";
 
 export function PlatformActivityLogsContent(): React.JSX.Element {
@@ -154,7 +154,7 @@ export function PlatformActivityLogsContent(): React.JSX.Element {
         )}
       </WidgetCard>
 
-      <ActivityLogInspectModal log={inspectLog} onClose={() => setInspectLog(null)} />
+      <ActivityLogDetailDrawer log={inspectLog} onClose={() => setInspectLog(null)} />
     </div>
   );
 }

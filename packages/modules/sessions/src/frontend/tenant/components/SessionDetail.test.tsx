@@ -23,8 +23,12 @@ vi.mock("../host/usePermissions", () => ({
 vi.mock("../hooks/sessionLifecycleDisplay", () => ({
   sessionLifecycleDisplay: () => ({ statusConfig: {} }),
 }));
-vi.mock("@mms/fe-core/components/DetailDrawerShell", () => ({
-  DetailDrawerShell: ({
+vi.mock("@mms/fe-core/components/DetailDrawerShell", () => {
+  // SessionDetail uses the real compound export `DetailDrawerShell.RestoreOrEditAction`,
+  // so the mock must carry it or React receives `undefined` as a component type.
+  const RestoreOrEditAction = ({ canEdit }: { canEdit?: boolean }) =>
+    canEdit ? <button data-testid="edit-session" /> : null;
+  const DetailDrawerShell = ({
     children,
     subtitle,
     headerActions,
@@ -43,11 +47,11 @@ vi.mock("@mms/fe-core/components/DetailDrawerShell", () => ({
       {headerExtra}
       {children}
     </div>
-  ),
-}));
+  );
+  DetailDrawerShell.RestoreOrEditAction = RestoreOrEditAction;
+  return { DetailDrawerShell };
+});
 vi.mock("@mms/fe-core/components/DetailDrawerArchiveChrome", () => ({
-  DetailDrawerRestoreOrEditAction: ({ canEdit }: { canEdit: boolean }) =>
-    canEdit ? <button data-testid="edit-session" /> : null,
   DrawerSyncStatusFooter: () => null,
 }));
 vi.mock("@mms/fe-core/components/StatusBadge", () => ({ StatusBadge: () => null }));

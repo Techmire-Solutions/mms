@@ -11,10 +11,6 @@ import { useTranslation } from "@mms/fe-core/i18n";
 import { useGlobalSettings } from "../host/useGlobalSettings";
 import { useWorkspaceRoles } from "../host/useWorkspaceRoles";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
-import {
-  DetailDrawerArchivedBanner,
-  DetailDrawerRestoreOrEditAction,
-} from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { UserRoleBadge, UserStatusBadge } from "./UserBadges";
 import { notify } from "@mms/fe-core/notify";
 import { assertContractOk } from "@mms/fe-core/api/contractError";
@@ -95,25 +91,17 @@ export function UserDetail({
         title={user.name}
         subtitle={isArchived ? t("users.detail.archivedSubtitle") : user.email}
         icon={Shield}
-        headerActions={
-          <DetailDrawerRestoreOrEditAction
-            isArchived={isArchived}
-            canRestore={Boolean(canDelete && canDeleteUsers && canManageThisUser)}
-            canEdit={Boolean(onEdit && canManageThisUser && canEditUsers)}
-            restoreLabel={t("users.trash.restore")}
-            editLabel={t("users.edit")}
-            onRestore={onRestore ? () => onRestore(String(user.id)) : undefined}
-            onEdit={onEdit ? () => onEdit(user) : undefined}
-          />
-        }
+        archived={{
+          deletedAt: user.deletedAt,
+          describe: (formattedDate) => t("users.detail.archivedBanner", { date: formattedDate }),
+          canRestore: Boolean(canDelete && canDeleteUsers && canManageThisUser),
+          canEdit: Boolean(onEdit && canManageThisUser && canEditUsers),
+          restoreLabel: t("users.trash.restore"),
+          editLabel: t("users.edit"),
+          onRestore: onRestore ? () => onRestore(String(user.id)) : undefined,
+          onEdit: onEdit ? () => onEdit(user) : undefined,
+        }}
       >
-        {isArchived ? (
-          <DetailDrawerArchivedBanner
-            deletedAt={user.deletedAt}
-            describe={(formattedDate) => t("users.detail.archivedBanner", { date: formattedDate })}
-          />
-        ) : null}
-
         <div className="mb-4 flex items-center gap-2">
           <UserStatusBadge status={user.status} />
           <UserRoleBadge roleId={user.role} />

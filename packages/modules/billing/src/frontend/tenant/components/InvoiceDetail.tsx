@@ -7,10 +7,6 @@ import { StatusBadge, type StatusBadgeConfigItem } from "@mms/fe-core/components
 import { cn } from "@mms/ui";
 import { SEMANTIC_BADGE } from "@mms/fe-core/ui/semanticTone";
 import { DetailSectionCard } from "@mms/fe-core/components/DetailSectionCard";
-import {
-  DetailDrawerArchivedBanner,
-  DetailDrawerRestoreOrEditAction,
-} from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 
 import { useTranslation } from "@mms/fe-core/i18n";
 import { formatDate, getOutstandingAmountForInvoice } from "@mms/contracts";
@@ -174,18 +170,13 @@ export const InvoiceDetail = function InvoiceDetail({
       onClose={onClose}
       title={t("finance.detail.title", { id: invoice.id })}
       icon={ReceiptText}
-      className="max-w-2xl"
-      headerExtra={isArchived && <DetailDrawerArchivedBanner deletedAt={invoice.deletedAt} />}
-      headerActions={
-        <DetailDrawerRestoreOrEditAction
-          isArchived={isArchived}
-          canEdit={false}
-          canRestore={canDelete}
-          onRestore={() => onRestore?.(invoice.id)}
-          restoreLabel={t("common.restore")}
-          editLabel={t("common.edit")}
-        />
-      }
+      size="2xl"
+      archived={{
+        deletedAt: invoice.deletedAt,
+        canEdit: false,
+        canRestore: canDelete,
+        onRestore: onRestore ? () => onRestore(invoice.id) : undefined,
+      }}
       footer={footerNode}
     >
       <div className="space-y-5">

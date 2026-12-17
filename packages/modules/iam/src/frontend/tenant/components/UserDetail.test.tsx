@@ -47,26 +47,66 @@ vi.mock("../host/useUsersContractVerifyEmail", () => ({
   }),
 }));
 
-vi.mock("@mms/fe-core/components/DetailDrawerShell", () => ({
-  DetailDrawerShell: ({
+vi.mock("@mms/fe-core/components/DetailDrawerShell", () => {
+  // Mirrors the real shell's derived `archived` contract so this spec keeps
+  // asserting the same banner/action testids it always did.
+  const DetailDrawerShell = ({
     title,
     subtitle,
     headerActions,
+    headerExtra,
+    archived,
     children,
   }: {
     title?: React.ReactNode;
     subtitle?: React.ReactNode;
     headerActions?: React.ReactNode;
+    headerExtra?: React.ReactNode;
+    archived?: {
+      deletedAt?: unknown;
+      canRestore?: boolean;
+      canEdit?: boolean;
+      onRestore?: () => void;
+      onEdit?: () => void;
+    };
     children?: React.ReactNode;
-  }) => (
-    <div data-testid="detail-drawer">
-      <h2>{title}</h2>
-      <h3>{subtitle}</h3>
-      <div data-testid="header-actions">{headerActions}</div>
-      {children}
-    </div>
-  ),
-}));
+  }) => {
+    const isArchived = Boolean(archived?.deletedAt);
+    return (
+      <div data-testid="detail-drawer">
+        <h2>{title}</h2>
+        <h3>{subtitle}</h3>
+        <div data-testid="header-actions">
+          {headerActions}
+          {archived ? (
+            <div data-testid="restore-edit-actions">
+              {isArchived && archived.canRestore !== false && archived.onRestore ? (
+                <button data-testid="restore-btn" onClick={archived.onRestore}>
+                  Restore
+                </button>
+              ) : null}
+              {!isArchived && archived.canEdit !== false && archived.onEdit ? (
+                <button data-testid="edit-btn" onClick={archived.onEdit}>
+                  Edit
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        <div data-testid="header-extra">
+          {headerExtra ??
+            (isArchived ? (
+              <div data-testid="archived-banner">
+                Archived at: {archived!.deletedAt as React.ReactNode}
+              </div>
+            ) : null)}
+        </div>
+        {children}
+      </div>
+    );
+  };
+  return { DetailDrawerShell };
+});
 
 vi.mock("@mms/fe-core/components/DetailDrawerArchiveChrome", () => ({
   DetailDrawerArchivedBanner: ({ deletedAt }: { deletedAt?: React.ReactNode }) => (

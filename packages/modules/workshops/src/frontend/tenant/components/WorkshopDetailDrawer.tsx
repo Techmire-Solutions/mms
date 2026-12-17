@@ -13,10 +13,7 @@ import {
 import { Button } from "@mms/ui";
 import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
-import {
-  DetailDrawerArchivedBanner,
-  DetailDrawerRestoreOrEditAction,
-} from "@mms/fe-core/components/DetailDrawerArchiveChrome";
+import { DetailDrawerArchivedBanner } from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { DrawerUpdatedStamp } from "@mms/fe-core/components/DrawerUpdatedStamp";
 import { ErrorState } from "@mms/fe-core/components/ErrorState";
 import { useCurrency } from "../host/useCurrency";
@@ -136,7 +133,7 @@ export function WorkshopDetailDrawer({
       size="lg"
       title={current.title}
       headerActions={
-        <DetailDrawerRestoreOrEditAction
+        <DetailDrawerShell.RestoreOrEditAction
           isArchived={isArchived}
           canRestore={canDelete}
           canEdit={canWrite && !isArchived}

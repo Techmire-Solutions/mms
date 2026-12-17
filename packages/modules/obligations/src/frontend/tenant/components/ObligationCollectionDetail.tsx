@@ -12,10 +12,6 @@ import { formatDate } from "@mms/contracts";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
 import { Card } from "@mms/ui";
 import { Button } from "@mms/ui";
-import {
-  DetailDrawerArchivedBanner,
-  DetailDrawerRestoreOrEditAction,
-} from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { ObligationInvoiceModals } from "./ObligationInvoiceModals";
 import { useObligationCollectionDetailModel } from "./detail/useObligationCollectionDetailModel";
 import { ObligationCollectionAttributesCard } from "./detail/ObligationCollectionAttributesCard";
@@ -86,20 +82,12 @@ export const ObligationCollectionDetail = function ObligationCollectionDetail({
       onClose={onClose}
       title={t("obligations.detail.title")}
       icon={Receipt}
-      className="max-w-2xl"
-      headerExtra={
-        isArchived ? <DetailDrawerArchivedBanner deletedAt={collection.deletedAt} /> : undefined
-      }
-      headerActions={
-        onRestore ? (
-          <DetailDrawerRestoreOrEditAction
-            isArchived={isArchived}
-            canRestore={canDelete}
-            onRestore={() => onRestore(collection.id)}
-            restoreLabel={t("common.restore")}
-          />
-        ) : undefined
-      }
+      size="2xl"
+      archived={{
+        deletedAt: collection.deletedAt,
+        canRestore: canDelete,
+        onRestore: onRestore ? () => onRestore(collection.id) : undefined,
+      }}
     >
       <div className="space-y-5">
         <Card className="p-4 flex flex-wrap items-center justify-between gap-3.5 bg-primary/5 border-primary/25">

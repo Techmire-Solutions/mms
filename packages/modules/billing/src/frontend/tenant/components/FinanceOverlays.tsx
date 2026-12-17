@@ -2,8 +2,11 @@ import React, { lazy, Suspense } from "react";
 import { AnimatePresence } from "framer-motion";
 import type { Invoice } from "../lib/financeData";
 import type { useFinancePageController } from "../hooks/useFinancePageController";
-import { ModuleDrawerLoadingSkeleton } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
+import {
+  DetailDrawerLoadingFallback,
+  DetailDrawerOverlay,
+} from "@mms/fe-core/components/DetailDrawerOverlay";
 
 const InvoiceDetail = lazy(() =>
   import("./InvoiceDetail").then((m) => ({
@@ -54,7 +57,7 @@ export function FinanceOverlays({
     <>
       <Suspense
         fallback={
-          c.viewInvoice ? <ModuleDrawerLoadingSkeleton /> : <ModuleOverlayLoadingFallback />
+          c.viewInvoice ? <DetailDrawerLoadingFallback /> : <ModuleOverlayLoadingFallback />
         }
       >
         <AnimatePresence>
@@ -121,7 +124,7 @@ export function FinanceOverlays({
         </Suspense>
       )}
 
-      <Suspense fallback={<ModuleDrawerLoadingSkeleton />}>
+      <DetailDrawerOverlay>
         <AnimatePresence>
           {c.activePayment && (
             <PaymentDetail
@@ -132,7 +135,7 @@ export function FinanceOverlays({
             />
           )}
         </AnimatePresence>
-      </Suspense>
+      </DetailDrawerOverlay>
     </>
   );
 }

@@ -36,28 +36,64 @@ vi.mock("../hooks/useFinanceCollect", () => ({
   }),
 }));
 
+// Mirrors the real shell's derived `archived` contract: an archived record
+// surfaces the banner and the restore action; otherwise the edit action.
 vi.mock("@mms/fe-core/components/DetailDrawerShell", () => ({
   DetailDrawerShell: ({
     title,
     headerExtra,
     headerActions,
     footer,
+    archived,
     children,
   }: {
     title: string;
     headerExtra?: React.ReactNode;
     headerActions?: React.ReactNode;
     footer?: React.ReactNode;
+    archived?: {
+      deletedAt?: unknown;
+      canRestore?: boolean;
+      canEdit?: boolean;
+      onRestore?: () => void;
+      onEdit?: () => void;
+      restoreLabel?: string;
+      editLabel?: string;
+    };
     children: React.ReactNode;
-  }) => (
-    <div data-testid="drawer-shell">
-      <h2>{title}</h2>
-      <div data-testid="header-actions">{headerActions}</div>
-      <div data-testid="header-extra">{headerExtra}</div>
-      <div>{children}</div>
-      <div data-testid="drawer-footer">{footer}</div>
-    </div>
-  ),
+  }) => {
+    const isArchived = Boolean(archived?.deletedAt);
+    return (
+      <div data-testid="drawer-shell">
+        <h2>{title}</h2>
+        <div data-testid="header-actions">
+          {headerActions ?? (
+            <>
+              {isArchived && archived?.canRestore && archived.onRestore ? (
+                <button
+                  type="button"
+                  aria-label={archived.restoreLabel ?? "common.restore"}
+                  onClick={archived.onRestore}
+                />
+              ) : null}
+              {!isArchived && archived?.canEdit && archived.onEdit ? (
+                <button
+                  type="button"
+                  aria-label={archived.editLabel ?? "common.edit"}
+                  onClick={archived.onEdit}
+                />
+              ) : null}
+            </>
+          )}
+        </div>
+        <div data-testid="header-extra">
+          {headerExtra ?? (isArchived ? <div>archived-banner</div> : null)}
+        </div>
+        <div>{children}</div>
+        <div data-testid="drawer-footer">{footer}</div>
+      </div>
+    );
+  },
 }));
 
 const mockInvoice: Invoice = {

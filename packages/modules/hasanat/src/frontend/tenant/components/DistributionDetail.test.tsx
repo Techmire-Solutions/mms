@@ -31,8 +31,37 @@ vi.mock("@mms/fe-core/documentTemplates/documentTemplatesApi", () => ({
   deleteDocumentTemplateServer: vi.fn().mockResolvedValue(true),
 }));
 
-vi.mock("@mms/fe-core/components/DetailDrawerShell", () => ({
-  DetailDrawerShell: ({
+vi.mock("@mms/fe-core/components/DetailDrawerShell", () => {
+  // Stands in for DetailDrawerShell.RestoreOrEditAction (a real compound export);
+  // without it the drawer's header action resolves to `undefined` and React throws.
+  const RestoreOrEditAction = ({
+    isArchived,
+    canRestore,
+    canEdit,
+    onRestore,
+    onEdit,
+    restoreLabel,
+    editLabel,
+  }: {
+    isArchived: boolean;
+    canRestore?: boolean;
+    canEdit?: boolean;
+    onRestore?: () => void;
+    onEdit?: () => void;
+    restoreLabel?: string;
+    editLabel?: string;
+  }) => {
+    if (isArchived) {
+      if (!canRestore || !onRestore) return null;
+      return (
+        <button type="button" aria-label={restoreLabel ?? "common.restore"} onClick={onRestore} />
+      );
+    }
+    if (!canEdit || !onEdit) return null;
+    return <button type="button" aria-label={editLabel ?? "common.edit"} onClick={onEdit} />;
+  };
+
+  const DetailDrawerShell = ({
     children,
     headerActions,
     title,
@@ -49,8 +78,11 @@ vi.mock("@mms/fe-core/components/DetailDrawerShell", () => ({
       {headerActions}
       {children}
     </div>
-  ),
-}));
+  );
+  DetailDrawerShell.RestoreOrEditAction = RestoreOrEditAction;
+
+  return { DetailDrawerShell };
+});
 
 const distribution = {
   id: "dist-1",

@@ -412,6 +412,11 @@ jobs:
       - name: Work Directory convergence
         run: pnpm run check:work-directory
 
+      # Ratchet: Drawer architecture (one shell, derived archive chrome, one lazy-overlay
+      # boundary — no re-forked sheet/drawer primitives or restore/edit affordances).
+      - name: Drawer architecture
+        run: pnpm run check:drawer
+
       # Ratchet: Shared UI component governance (zero duplicate components across consoles,
       # @shared/ui SSOT, pure facades, zero orphaned imports).
       - name: Shared UI architecture & governance

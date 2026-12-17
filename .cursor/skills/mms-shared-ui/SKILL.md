@@ -96,6 +96,53 @@ Whenever cleaning up legacy UI files, deprecated shims, or duplicate components:
    ```
    Confirm zero compilation errors, zero lint warnings, zero bundle errors, and zero orphaned imports.
 
+## Detail drawer SSOT (one shell, derived chrome)
+
+`DetailDrawerShell` (`@mms/fe-core/components/DetailDrawerShell`) is the **only** record
+drawer. It owns the panel side/width, the Radix `Sheet` ↔ vaul `Drawer` mobile switch,
+focus handling, the archive banner, and the restore/edit header action. A module detail
+drawer supplies **content**, not chrome:
+
+```tsx
+<DetailDrawerShell
+  onClose={onClose}
+  title={record.name}
+  subtitle={record.reference}
+  icon={FileSignature}
+  archived={{
+    deletedAt: record.deletedAt,
+    canEdit: Boolean(onEdit),
+    canRestore: canDelete,
+    onEdit: onEdit ? () => onEdit(record) : undefined,
+    onRestore: onRestore ? () => onRestore(record.id) : undefined,
+  }}
+>
+  {/* content only */}
+</DetailDrawerShell>
+```
+
+`archived` derives `isArchived` from `deletedAt`, renders `DetailDrawerArchivedBanner`
+into `headerExtra`, and appends `DetailDrawerRestoreOrEditAction` to `headerActions`.
+An explicit `headerExtra` / `headerActions` always wins, so a header with extra controls
+(print, ID card, message actions) keeps them and adds the action via the compound
+`DetailDrawerShell.RestoreOrEditAction`.
+
+Wrap a lazily-loaded drawer in `DetailDrawerOverlay` (`size`/`side` must match the real
+drawer) instead of a hand-written `Suspense fallback={<ModuleDrawerLoadingSkeleton />}`.
+For a `Suspense` boundary that spans a drawer **and** other overlays, use the exported
+`DetailDrawerLoadingFallback` for the drawer branch.
+
+Every drawer is resizable from its inner edge (side sheets) or top edge (bottom sheets):
+drag the `role="separator"` handle, use Arrow keys (Shift = larger step), Home/End for
+the min/max, or double-click to reset. The separator is linked to the panel via
+`aria-controls` and exposes `aria-valuenow` / `aria-valuetext` / `aria-keyshortcuts`.
+The chosen width is remembered per `size` (height for bottom sheets). The mobile
+navigation sidebar (`MobileSidebarDrawer`) is chrome, not a record drawer, and stays
+fixed-width. Do not add per-module resize logic — the shell owns it.
+
+Enforced by `pnpm run check:drawer` (`scripts/check-drawer-architecture.mjs`) and pinned
+by `packages/fe-core/src/components/DetailDrawerShell.test.tsx`.
+
 ## Verification
 
 Run the automated governance checker:

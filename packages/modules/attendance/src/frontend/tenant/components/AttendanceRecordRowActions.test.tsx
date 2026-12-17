@@ -28,12 +28,21 @@ vi.mock("@mms/ui/app/ModuleRowActionsMenu", () => ({
   ModuleRowActionsMenu: ({
     extras,
     triggerLabel,
+    viewLabel,
+    onView,
   }: {
     extras?: React.ReactNode;
     triggerLabel?: string;
+    viewLabel?: string;
+    onView?: () => void;
   }) => (
     <div data-testid="row-actions">
       <span>{triggerLabel}</span>
+      {viewLabel && onView ? (
+        <button type="button" data-testid="view-action" onClick={onView}>
+          {viewLabel}
+        </button>
+      ) : null}
       {extras}
     </div>
   ),
@@ -64,6 +73,7 @@ describe("AttendanceRecordRowActions Component", () => {
         canDeleteAttendance={true}
         showDeleted={false}
         onMessage={vi.fn()}
+        onView={vi.fn()}
         onRestoreRecord={vi.fn()}
         setEditingRecord={vi.fn()}
         setPendingDeleteId={vi.fn()}
@@ -73,6 +83,7 @@ describe("AttendanceRecordRowActions Component", () => {
     );
 
     expect(html).toContain("common.actionsFor");
+    expect(html).toContain("attendance.viewRecord");
     expect(html).toContain("attendance.message.whatsapp");
     expect(html).toContain("attendance.message.sms");
   });

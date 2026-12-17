@@ -12,10 +12,6 @@ import { printTemplateDocument } from "@mms/fe-core/components/template-editor/t
 import { DEFAULT_HASANAT_TEMPLATE, HASANAT_TEMPLATE_STORAGE_KEY } from "../lib/hasanatTemplateData";
 import { buildHasanatVoucherPayload } from "../lib/hasanatVoucherPayload";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
-import {
-  DetailDrawerArchivedBanner,
-  DetailDrawerRestoreOrEditAction,
-} from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { DetailSectionCard } from "@mms/fe-core/components/DetailSectionCard";
 import { DetailAttributeRow } from "@mms/fe-core/components/DetailAttributeRow";
 
@@ -63,7 +59,13 @@ export const DistributionDetail = function DistributionDetail({
       title={t("hasanat.detail.title")}
       subtitle={distribution.recipientName || "—"}
       icon={Send}
-      headerExtra={isArchived && <DetailDrawerArchivedBanner deletedAt={distribution.deletedAt} />}
+      archived={{
+        deletedAt: distribution.deletedAt,
+        canEdit: Boolean(onEdit),
+        canRestore: canDelete,
+        onEdit: onEdit ? () => onEdit(distribution) : undefined,
+        onRestore: onRestore ? () => onRestore(distribution.id) : undefined,
+      }}
       headerActions={
         <div className="flex items-center gap-2">
           <Button
@@ -85,12 +87,12 @@ export const DistributionDetail = function DistributionDetail({
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             {t("hasanat.detail.printVoucher")}
           </Button>
-          <DetailDrawerRestoreOrEditAction
+          <DetailDrawerShell.RestoreOrEditAction
             isArchived={isArchived}
-            canEdit={!!onEdit}
+            canEdit={Boolean(onEdit)}
             canRestore={canDelete}
-            onEdit={() => onEdit?.(distribution)}
-            onRestore={() => onRestore?.(distribution.id)}
+            onEdit={onEdit ? () => onEdit(distribution) : undefined}
+            onRestore={onRestore ? () => onRestore(distribution.id) : undefined}
             restoreLabel={t("common.restore")}
             editLabel={t("common.edit")}
           />

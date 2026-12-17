@@ -6,10 +6,7 @@
 import React from "react";
 import { formatDate, formatDateTime, type TaskRecord, type TaskStatus } from "@mms/contracts";
 import { DetailDrawerShell } from "@mms/fe-core/components/DetailDrawerShell";
-import {
-  DetailDrawerArchivedBanner,
-  DetailDrawerRestoreOrEditAction,
-} from "@mms/fe-core/components/DetailDrawerArchiveChrome";
+import { DetailDrawerArchivedBanner } from "@mms/fe-core/components/DetailDrawerArchiveChrome";
 import { DetailSectionTitle } from "@mms/ui/app/DetailSectionTitle";
 import { DetailAttributeRow } from "@mms/fe-core/components/DetailAttributeRow";
 import { DrawerUpdatedStamp } from "@mms/fe-core/components/DrawerUpdatedStamp";
@@ -54,17 +51,14 @@ export function TaskDetailDrawer({
       open
       onClose={onClose}
       title={task.title}
-      headerActions={
-        <DetailDrawerRestoreOrEditAction
-          isArchived={isArchived}
-          canRestore={canDelete}
-          canEdit={canWrite && !isArchived}
-          restoreLabel={t("tasks.restore")}
-          editLabel={t("common.edit")}
-          onRestore={onRestore ? () => onRestore(task.id) : undefined}
-          onEdit={onEdit ? () => onEdit(task) : undefined}
-        />
-      }
+      archived={{
+        deletedAt: task.deletedAt,
+        canRestore: canDelete,
+        canEdit: canWrite && !isArchived,
+        restoreLabel: t("tasks.restore"),
+        onRestore: onRestore ? () => onRestore(task.id) : undefined,
+        onEdit: onEdit ? () => onEdit(task) : undefined,
+      }}
       footer={
         <DrawerUpdatedStamp
           updatedAt={task.updatedAt}

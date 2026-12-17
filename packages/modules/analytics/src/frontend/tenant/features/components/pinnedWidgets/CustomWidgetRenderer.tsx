@@ -23,7 +23,7 @@ import {
 import { CustomWidgetCompactLayout } from "../../../components/pinnedWidgets/CustomWidgetCompactLayout";
 import { CustomWidgetComfortableLayout } from "../../../components/pinnedWidgets/CustomWidgetComfortableLayout";
 
-export { WidgetDrilldownModal } from "../../../components/pinnedWidgets/WidgetDrilldownModal";
+export { WidgetDrilldownDrawer } from "../../../components/pinnedWidgets/WidgetDrilldownDrawer";
 
 /**
  * Render interface resolving dynamic card visualizations.

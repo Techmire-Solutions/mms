@@ -1,5 +1,5 @@
 import React from "react";
-import { ModuleDrawerLoadingSkeleton } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
+import { DetailDrawerOverlay } from "@mms/fe-core/components/DetailDrawerOverlay";
 import { AnimatePresence } from "framer-motion";
 import { Layers } from "lucide-react";
 import { ModulePageShell } from "@mms/fe-core/components/ModulePageShell";
@@ -159,7 +159,7 @@ export default function Examinations(): React.JSX.Element {
 
         <AnimatePresence>
           {c.activeExam && (
-            <React.Suspense fallback={<ModuleDrawerLoadingSkeleton />}>
+            <DetailDrawerOverlay>
               <ExaminationDetail
                 exam={c.activeExam}
                 onClose={() => c.setActiveExam(null)}
@@ -171,7 +171,7 @@ export default function Examinations(): React.JSX.Element {
                 canDelete={c.canDelete}
                 onRestore={c.handleRestoreExam}
               />
-            </React.Suspense>
+            </DetailDrawerOverlay>
           )}
         </AnimatePresence>
       </ResponsiveAccordionTabs>
