@@ -36,7 +36,7 @@ Operational procedure for deploying, configuring, and verifying the production M
 - **Tenant Subdomains**: `{slug}.MMS_APP_DOMAIN` for individual madrasa workspaces.
 - **Subdomain Triad**:
   1. DNS: `A`/`CNAME` record for apex and `*.MMS_APP_DOMAIN` pointing to server IP.
-  2. TLS: Wildcard SSL certificate covering `*.MMS_APP_DOMAIN` (DNS-01 challenge via certbot).
+  2. TLS: Certbot-managed certificate covering the apex + every registered tenant subdomain via HTTP-01 (`renew-tls-cert.yml`, scheduled and manually dispatchable). Certbot is the single owner of `/etc/letsencrypt`; no DNS-provider credentials are required. Optional wildcard coverage requires a configured DNS-provider credential and must not introduce a second ACME client writing into certbot's lineage.
   3. Apache: `000-mmsv2.conf` (template `scripts/apache/mmsv2-vhost.conf.template`, installed by `scripts/apache/install-mms-vhost.sh`) with `ServerAlias *.MMS_APP_DOMAIN` proxying to `http://127.0.0.1:5002`.
 
 ## 3. Server Execution Commands (`/var/www/mmsv2`)

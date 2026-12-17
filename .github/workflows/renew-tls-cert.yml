@@ -4,14 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Dry-run only — show cert status, no changes"
+        description: "Validate the ACME renewal path without issuing or installing a certificate"
         type: boolean
         default: false
-      tenant_subdomain:
-        description: "Tenant subdomain prefix for wildcard verification probe"
-        required: false
-        default: "dq"
-        type: string
+      force_renew:
+        description: "Re-issue even when the certificate is not due (uses Let's Encrypt rate limits)"
+        type: boolean
+        default: false
+  # Periodic safety check: expands the certificate for newly registered tenants
+  # and catches a broken certbot timer before the certificate expires.
+  schedule:
+    - cron: "17 */6 * * *"
 
 permissions:
   contents: read
@@ -20,16 +23,14 @@ concurrency:
   group: mms-production-tls-renew
   cancel-in-progress: false
 
-# Required GitHub Secrets (Settings → Secrets → Actions):
-#   SERVER_IP, SERVER_USER, SSH_PRIVATE_KEY, MMS_APP_DOMAIN
-#   NAMECOM_USERNAME   — your Name.com account username
-#   NAMECOM_API_TOKEN  — Name.com API token (account → API tokens)
-#
-# Name.com API token: https://www.name.com/account/settings/api
+# Required GitHub Secrets (repository secrets or the `production` environment):
+#   SERVER_IP, SERVER_USER, SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS, MMS_APP_DOMAIN
+# Certificate issuance uses ACME HTTP-01 through certbot + Apache; no DNS
+# provider credentials are required.
 
 jobs:
-  issue-wildcard-cert:
-    name: Issue wildcard cert via acme.sh + Name.com DNS-01
+  renew-cert:
+    name: Renew certbot certificate (apex + tenant subdomains)
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 25
@@ -43,19 +44,15 @@ jobs:
       - name: Validate configuration & secrets
         env:
           MMS_APP_DOMAIN: ${{ secrets.MMS_APP_DOMAIN }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          FORCE_RENEW: ${{ github.event.inputs.force_renew || 'false' }}
           SERVER_IP: ${{ secrets.SERVER_IP }}
           SERVER_USER: ${{ secrets.SERVER_USER }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          NAMECOM_USERNAME: ${{ secrets.NAMECOM_USERNAME }}
-          NAMECOM_API_TOKEN: ${{ secrets.NAMECOM_API_TOKEN }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
-          bash scripts/ci/validate-secrets.sh SERVER_IP SERVER_USER SSH_PRIVATE_KEY MMS_APP_DOMAIN
-          if [ "${DRY_RUN}" != "true" ]; then
-            # Name.com creds are only required for a real (non-dry-run) issuance.
-            bash scripts/ci/validate-secrets.sh NAMECOM_USERNAME NAMECOM_API_TOKEN
-          fi
-          echo "Configuration validated for domain: ${MMS_APP_DOMAIN} (dry_run: ${DRY_RUN})"
+          bash scripts/ci/validate-secrets.sh SERVER_IP SERVER_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS MMS_APP_DOMAIN
+          echo "Configuration validated for domain: ${MMS_APP_DOMAIN} (dry_run: ${DRY_RUN}, force_renew: ${FORCE_RENEW})"
 
       - name: Configure SSH
         uses: ./.github/actions/ssh-setup
@@ -64,33 +61,43 @@ jobs:
           known-hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
           host: ${{ secrets.SERVER_IP }}
 
-      - name: Issue *.MMS_APP_DOMAIN wildcard cert via SSH
+      - name: Renew certificate on production host
         env:
           SERVER_USER: ${{ secrets.SERVER_USER }}
           SERVER_IP: ${{ secrets.SERVER_IP }}
           MMS_APP_DOMAIN: ${{ secrets.MMS_APP_DOMAIN }}
-          NAMECOM_USERNAME: ${{ secrets.NAMECOM_USERNAME }}
-          NAMECOM_API_TOKEN: ${{ secrets.NAMECOM_API_TOKEN }}
-          DRY_RUN: ${{ inputs.dry_run }}
-          TENANT_SUBDOMAIN: ${{ inputs.tenant_subdomain || 'dq' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          FORCE_RENEW: ${{ github.event.inputs.force_renew || 'false' }}
         run: |
           bash scripts/ci/ssh-exec.sh scripts/ci/remote/renew-tls.sh \
-            MMS_APP_DOMAIN NAMECOM_USERNAME NAMECOM_API_TOKEN DRY_RUN TENANT_SUBDOMAIN
+            MMS_APP_DOMAIN DRY_RUN FORCE_RENEW
 
-      - name: Probe certificate expiry from runner
+      - name: Verify served certificate from runner
         if: success()
         env:
           MMS_APP_DOMAIN: ${{ secrets.MMS_APP_DOMAIN }}
         run: |
-          EXPIRY=$(echo | openssl s_client -servername "${MMS_APP_DOMAIN}" -connect "${MMS_APP_DOMAIN}:443" 2>/dev/null | openssl x509 -noout -dates 2>/dev/null | grep notAfter | cut -d= -f2 || echo "Unknown")
+          set -euo pipefail
+          CERT="$(echo | openssl s_client -servername "${MMS_APP_DOMAIN}" -connect "${MMS_APP_DOMAIN}:443" 2>/dev/null | openssl x509 2>/dev/null)"
+          if [ -z "${CERT}" ]; then
+            echo "::error::Could not read the served certificate for ${MMS_APP_DOMAIN}"
+            exit 1
+          fi
+          EXPIRY="$(printf '%s\n' "${CERT}" | openssl x509 -noout -enddate | cut -d= -f2)"
           echo "CERT_EXPIRY=${EXPIRY}" >> "$GITHUB_ENV"
+          printf '%s\n' "${CERT}" | openssl x509 -noout -dates
+          printf '%s\n' "${CERT}" | openssl x509 -noout -ext subjectAltName
+          if ! printf '%s\n' "${CERT}" | openssl x509 -noout -checkend $((14*86400)) >/dev/null; then
+            echo "::error::The served certificate expires within 14 days"
+            exit 1
+          fi
 
       - name: Publish Certificate Summary
         if: always()
         env:
           MMS_APP_DOMAIN: ${{ secrets.MMS_APP_DOMAIN }}
-          TENANT_SUBDOMAIN: ${{ inputs.tenant_subdomain || 'dq' }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          FORCE_RENEW: ${{ github.event.inputs.force_renew || 'false' }}
           RESULT: ${{ job.status == 'success' && '✅ Completed & Verified' || '❌ Failed' }}
         run: |
           cat << EOF >> "$GITHUB_STEP_SUMMARY"
@@ -98,10 +105,11 @@ jobs:
 
           | Parameter | Value |
           |---|---|
-          | **Domain** | [${MMS_APP_DOMAIN}](https://${MMS_APP_DOMAIN}) & \`*.${MMS_APP_DOMAIN}\` |
-          | **Tenant Probe Host** | \`${TENANT_SUBDOMAIN}.${MMS_APP_DOMAIN}\` |
+          | **Domain** | [${MMS_APP_DOMAIN}](https://${MMS_APP_DOMAIN}) |
+          | **Coverage** | Apex + all registered tenant subdomains (HTTP-01) |
           | **Certificate Expiration** | \`${CERT_EXPIRY:-N/A}\` |
           | **Dry Run Mode** | \`${DRY_RUN}\` |
+          | **Force Renew** | \`${FORCE_RENEW}\` |
           | **Status** | ${RESULT} |
           EOF
 
