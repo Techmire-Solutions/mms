@@ -197,7 +197,7 @@ export function buildStandardKPICards(options: BuildStandardKPICardsOptions): Ca
       categories: ["students", "sessions"],
       isAvailable:
         category === "contacts" || category === "students" || category === "sessions"
-          ? Boolean(contactAnalytics?.hasSignupDates)
+          ? derived.hasGrowthData
           : false,
     },
     {
