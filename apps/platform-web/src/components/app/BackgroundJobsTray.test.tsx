@@ -13,7 +13,7 @@ vi.mock("@mms/fe-core/i18n", () => ({
 
 describe("BackgroundJobsTray", () => {
   it("renders null when jobs array is empty", () => {
-    const markup = renderToStaticMarkup(<BackgroundJobsTray jobs={[]} />);
+    const markup = renderToStaticMarkup(<BackgroundJobsTray jobs={[]} hideWhenEmpty />);
     expect(markup).toBe("");
   });
 
@@ -30,7 +30,7 @@ describe("BackgroundJobsTray", () => {
       },
     ];
 
-    const markup = renderToStaticMarkup(<BackgroundJobsTray jobs={jobs} activeJobs={jobs} />);
+    const markup = renderToStaticMarkup(<BackgroundJobsTray jobs={jobs} />);
     expect(markup).toContain("backgroundJobs.trayLabel");
     expect(markup).toContain("1");
   });
@@ -61,7 +61,6 @@ describe("BackgroundJobsTray", () => {
       root.render(
         <BackgroundJobsTray
           jobs={jobs}
-          activeJobs={[]}
           onDismiss={onDismiss}
           onRefresh={onRefresh}
           onClearFinished={onClearFinished}
