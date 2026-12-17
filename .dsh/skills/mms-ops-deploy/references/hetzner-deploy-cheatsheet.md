@@ -10,7 +10,7 @@ This runbook documents the Hetzner VPS host architecture, Apache reverse-proxy i
 Internet (HTTPS 443)
        │
        ▼
-[Apache 2.4 Reverse Proxy] (TLS Termination, Wildcard Certbot DNS-01)
+[Apache 2.4 Reverse Proxy] (TLS Termination, Certbot HTTP-01 — apex + registered tenant subdomains)
        │
        ├─ ServerName: ${MMS_APP_DOMAIN} (Apex)
        ├─ ServerAlias: *.${MMS_APP_DOMAIN} (Tenants)

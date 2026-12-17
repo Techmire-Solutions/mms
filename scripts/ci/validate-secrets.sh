@@ -17,7 +17,7 @@ done
 
 if [ -n "${missing}" ]; then
   echo "ERROR: Missing required GitHub Actions secrets:${missing}" >&2
-  echo "Add them under Settings → Secrets and variables → Actions" >&2
+  echo "Add them under Settings → Secrets and variables → Actions (repository scope or the job's environment)." >&2
   exit 1
 fi
 
