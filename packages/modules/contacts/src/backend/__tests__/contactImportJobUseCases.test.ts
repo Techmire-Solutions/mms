@@ -87,7 +87,11 @@ describe("runContactsImportJob", () => {
     expect(mockLoadContactWriteContext).toHaveBeenCalledTimes(1);
     expect(mockUpsertContact).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ context: expect.any(Object), batchMode: true }),
+      expect.objectContaining({
+        context: expect.any(Object),
+        batchMode: true,
+        allowLegacyPhones: true,
+      }),
     );
     // Per-record side effects are collapsed into one live update + one invalidation.
     expect(mockInvalidateDuplicateScanCache).toHaveBeenCalledTimes(1);

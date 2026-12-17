@@ -2291,7 +2291,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "contacts.duplicates.confirmMerge": "تأیید ادغام مخاطبین",
   "contacts.duplicates.contactA": "مخاطب الف",
   "contacts.duplicates.contactB": "مخاطب ب",
-  "contacts.duplicates.countMerged": "{count} مخاطب تکراری ادغام شد",
+  "contacts.duplicates.countMerged": "{count} رکورد تکراری در {kept} مخاطب ادغام شد",
   "contacts.duplicates.dismiss": "رد کردن",
   "contacts.duplicates.dismissSessionHint":
     "رد کردن فقط برای این نشست پنهان می‌کند — پس از تازه‌سازی دوباره ظاهر می‌شود.",

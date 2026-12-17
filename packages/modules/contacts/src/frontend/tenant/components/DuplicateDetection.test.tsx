@@ -21,6 +21,7 @@ vi.mock("../hooks/useDuplicateDetectionState", () => ({
     merging: null,
     confirming: false,
     totalMerged: 0,
+    mergedIntoCount: 0,
     setMerging: vi.fn(),
     handleLoadMoreDuplicates: vi.fn(),
     handleMergeConfirm: vi.fn(),

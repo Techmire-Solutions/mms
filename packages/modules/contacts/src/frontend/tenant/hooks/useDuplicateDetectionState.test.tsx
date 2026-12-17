@@ -149,6 +149,7 @@ describe("useDuplicateDetectionState live counting", () => {
     });
 
     expect(latest.totalMerged).toBe(1);
+    expect(latest.mergedIntoCount).toBe(1);
     expect(latest.totalPairs).toBe(50);
     expect(latest.tierCounts).toEqual({ all: 50, high: 25, medium: 25, low: 0 });
     expect(queryClient.getQueryData(CONTACTS_METRICS_QUERY_KEY)).toEqual({

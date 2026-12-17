@@ -308,7 +308,7 @@ export const APP_TRANSLATIONS_EN_PLATFORM_MODULES = {
   "contacts.duplicates.confirmMerge": "Confirm merge",
   "contacts.duplicates.contactA": "Contact A",
   "contacts.duplicates.contactB": "Contact B",
-  "contacts.duplicates.countMerged": "{count} duplicate(s) merged",
+  "contacts.duplicates.countMerged": "{count} duplicate record(s) merged into {kept} contact(s)",
   "contacts.duplicates.dismiss": "Dismiss",
   "contacts.duplicates.dismissSessionHint": "Dismiss hides a pair for this session only — it reappears after refresh.",
   "contacts.duplicates.field.cnic": "CNIC",

@@ -23,6 +23,12 @@ export interface CsvImportMapResult<T> {
   rowNumbers: number[];
 }
 
+/**
+ * Header of the reason column that failed-rows downloads append. Re-importing a fixed failed-rows
+ * file is expected, so the mapper accepts this column silently instead of listing it as unknown.
+ */
+export const IMPORT_ERROR_COLUMN_HEADER = "Import Error";
+
 function normalizeHeader(value: string): string {
   return value
     .normalize("NFKC")
@@ -85,7 +91,7 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
     rawHeaderByKey.set(normalized, rawHeader.trim());
   }
 
-  const knownHeaders = new Set<string>();
+  const knownHeaders = new Set<string>([normalizeHeader(IMPORT_ERROR_COLUMN_HEADER)]);
   for (const mapping of mappings) {
     knownHeaders.add(normalizeHeader(mapping.header));
     for (const alias of mapping.aliases ?? []) knownHeaders.add(normalizeHeader(alias));
