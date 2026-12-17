@@ -97,7 +97,8 @@ describe("toContactImportRow", () => {
 
 describe("toContactImportRow with the full Contacts export", () => {
   it("rebuilds nested lists and drops the raw export columns", () => {
-    const row = toContactImportRow({
+    // An export cell can hold any text, including a status the Contact type does not know.
+    const exported: Record<string, unknown> = {
       id: "",
       name: "Ali Raza",
       firstName: "",
@@ -109,7 +110,8 @@ describe("toContactImportRow with the full Contacts export", () => {
       education_degree: "BA",
       education_institution: "Jamia",
       whatsappStatus: "bogus",
-    } as Contact);
+    };
+    const row = toContactImportRow(exported as Contact);
     expect(row.education).toEqual([
       expect.objectContaining({ degree: "BA", institution: "Jamia" }),
     ]);
