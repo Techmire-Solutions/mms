@@ -31,6 +31,7 @@ interface ClassFacultyRolesDisclosureProps {
   facultyLoading: boolean;
   facultyError: boolean;
   onRetryFaculty?: () => void;
+  onAddNewFaculty?: (roleId: string) => void;
   onRequestRemoveRole: (role: SessionClassFacultyRole) => void;
   onCancelRemoveRole: () => void;
   onConfirmRemoveRole: (roleId: string) => void;
@@ -66,6 +67,7 @@ export function ClassFacultyRolesDisclosure({
   facultyLoading,
   facultyError,
   onRetryFaculty,
+  onAddNewFaculty,
   onRequestRemoveRole,
   onCancelRemoveRole,
   onConfirmRemoveRole,
@@ -123,6 +125,7 @@ export function ClassFacultyRolesDisclosure({
             facultyLoading={facultyLoading}
             facultyError={facultyError}
             onRetryFaculty={onRetryFaculty}
+            onAddNewFaculty={onAddNewFaculty ? () => onAddNewFaculty(role.id) : undefined}
             onRequestRemoveRole={() => onRequestRemoveRole(role)}
             onCancelRemoveRole={onCancelRemoveRole}
             onConfirmRemoveRole={() => onConfirmRemoveRole(role.id)}

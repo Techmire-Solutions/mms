@@ -1,6 +1,7 @@
 import React from "react";
 import {
   configureSessionsHost,
+  type SessionsFacultyQuickCreateProps,
   type SessionsHostHook,
 } from "@mms/mod-sessions/frontend/tenant/host";
 import { usePermissions, useModulePermissions } from "@/tenant/hooks/usePermissions";
@@ -33,6 +34,22 @@ import TenantMessageComposerLauncher from "@/tenant/components/messaging/TenantM
 import { NotifyGuardiansButton } from "@/tenant/components/messaging/NotifyGuardiansButton";
 import { ModuleTierPage } from "@/components/app/ModuleTierPage";
 import { ModuleReportsTier } from "@/tenant/components/lazyModuleReports";
+import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
+
+const LazyFacultyQuickCreateOverlay = React.lazy(() =>
+  import("@/tenant/components/faculty/FacultyQuickCreateOverlay").then((module) => ({
+    default: module.FacultyQuickCreateOverlay,
+  })),
+);
+
+/** Load the Faculty host + form only when the class form opens its add-new action. */
+function FacultyQuickCreateOverlayHost(props: SessionsFacultyQuickCreateProps): React.JSX.Element {
+  return (
+    <React.Suspense fallback={<ModuleOverlayLoadingFallback size="xl" />}>
+      <LazyFacultyQuickCreateOverlay {...props} />
+    </React.Suspense>
+  );
+}
 
 /** Binds the app's RBAC, catalog, branding, collections and overlays into the sessions module host. */
 export function SessionsHostBridge({ children }: { children: React.ReactNode }): React.JSX.Element {
@@ -71,6 +88,7 @@ export function SessionsHostBridge({ children }: { children: React.ReactNode }):
     NotifyGuardiansButton: NotifyGuardiansButton,
     ModuleTierPage: ModuleTierPage,
     ModuleReportsTier: ModuleReportsTier,
+    FacultyQuickCreateModal: FacultyQuickCreateOverlayHost,
   });
   return <>{children}</>;
 }

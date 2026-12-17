@@ -8694,6 +8694,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "sessions.classes.faculty.unknownFaculty": "نامعلوم فیکلٹی",
   "sessions.classes.faculty.facultyModuleHint": "فیکلٹی ریکارڈز فیکلٹی ماڈیول میں منظم ہوتے ہیں۔",
   "sessions.classes.faculty.openFacultyModule": "فیکلٹی ماڈیول کھولیں",
+  "sessions.classes.faculty.addNewFaculty": "نئی فیکلٹی شامل کریں",
   "sessions.classes.feesCount": "فیس: {count}",
   "sessions.classes.noFees": "کوئی فیس مقرر نہیں",
   "sessions.classes.periodsCount": "پیریڈز: {count}",

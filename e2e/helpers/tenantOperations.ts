@@ -831,6 +831,16 @@ export async function addClassFacultyToDialog(
   roleName = "Teacher",
 ): Promise<void> {
   await dialog.getByRole("tab", { name: /Teachers/i }).click();
+  const addNewFaculty = dialog.getByRole("button", { name: /Add new faculty/i }).first();
+  await expect(addNewFaculty).toBeVisible({ timeout: 15_000 });
+  await addNewFaculty.click();
+  const facultyForm = page.getByRole("dialog", { name: /Add Faculty Member/i });
+  await expect(facultyForm).toBeVisible({ timeout: 20_000 });
+  await facultyForm
+    .getByRole("button", { name: /^(Cancel|Close)$/i })
+    .first()
+    .click();
+  await expect(facultyForm).toBeHidden({ timeout: 15_000 });
   if (roleName === "Teacher") {
     const quickSelect = dialog.locator("#class-quick-teacher");
     if (await quickSelect.isVisible().catch(() => false)) {
@@ -867,6 +877,74 @@ export async function addClassFacultyToDialog(
   await selectOptionByMatchingText(facultySelect, new RegExp(facultyName));
   await roleCard.getByRole("button", { name: /Add faculty/i }).click();
   await expect(roleCard.locator("li").filter({ hasText: facultyName }).first()).toBeVisible({
+    timeout: 15_000,
+  });
+}
+
+/**
+ * Creates a brand-new Faculty record through the class form's "Add new faculty" action and
+ * verifies it becomes the class primary teacher. This exercises the nested Faculty host,
+ * the Faculty create mutation, the class-form assignment, and the directory invalidation.
+ */
+export async function addNewFacultyFromClassDialog(
+  page: Page,
+  dialog: Locator,
+  contactName: string,
+): Promise<void> {
+  await dialog.getByRole("tab", { name: /Teachers/i }).click();
+  const addNewFaculty = dialog.getByRole("button", { name: /Add new faculty/i }).first();
+  await expect(addNewFaculty).toBeVisible({ timeout: 15_000 });
+  await addNewFaculty.click();
+
+  const facultyForm = page.getByRole("dialog", { name: /Add Faculty Member/i });
+  await expect(facultyForm).toBeVisible({ timeout: 20_000 });
+
+  const contactSearch = facultyForm.locator('input[role="combobox"]').first();
+  await contactSearch.fill(contactName);
+  const contactOption = page.getByRole("option", { name: new RegExp(contactName, "i") }).first();
+  await expect(contactOption).toBeVisible({ timeout: 15_000 });
+  await contactOption.click({ force: true });
+
+  const designationTab = facultyForm.getByRole("tab", { name: /Designation/i }).first();
+  if ((await designationTab.count()) > 0) await designationTab.click();
+  const designationSelect = facultyForm.locator('select[id$="-designationId"]').first();
+  await designationSelect.waitFor({ state: "attached", timeout: 10_000 }).catch(() => undefined);
+  if ((await designationSelect.count()) > 0) {
+    await designationSelect.selectOption({ index: 1 }).catch(() => undefined);
+  }
+
+  await waitForToastOverlayToClear(page, "before creating faculty from class form");
+  const saveBtn = facultyForm
+    .locator("button")
+    .filter({ hasText: /^Add (Teacher|Faculty Member|Faculty)|Save/i })
+    .last();
+  await expect(saveBtn).toBeEnabled({ timeout: 15_000 });
+
+  const createResponse = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/faculty") &&
+      response.request().method() === "POST" &&
+      !response.url().includes("/bulk"),
+    { timeout: 30_000 },
+  );
+  await saveBtn.click();
+  const saveAnyway = page.getByRole("button", { name: /Save anyway|Confirm/i });
+  if (await saveAnyway.isVisible({ timeout: 2000 }).catch(() => false)) {
+    await saveAnyway.click({ force: true });
+  }
+  const response = await createResponse;
+  if (!response.ok()) {
+    throw new Error(
+      `Faculty create from class failed: HTTP ${response.status()} ${await response.text()}`,
+    );
+  }
+  await expect(facultyForm).toBeHidden({ timeout: 20_000 });
+
+  const quickTeacher = dialog.locator("#class-quick-teacher");
+  await expect(quickTeacher.locator("option").filter({ hasText: contactName })).toHaveCount(1, {
+    timeout: 15_000,
+  });
+  await expect(quickTeacher.locator("option:checked")).toContainText(contactName, {
     timeout: 15_000,
   });
 }

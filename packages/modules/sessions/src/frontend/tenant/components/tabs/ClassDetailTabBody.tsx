@@ -1,6 +1,7 @@
 import React from "react";
 import { Award, Calendar, Coffee } from "lucide-react";
 import type { FacultyMember } from "@mms/contracts";
+import type { SessionsFacultyQuickCreateComponent } from "../../host";
 import { DisclosureSection } from "@mms/ui/app/DisclosureSection";
 import { useTranslation } from "@mms/fe-core/i18n";
 import {
@@ -32,6 +33,7 @@ export interface ClassDetailTabBodyProps {
   facultyLoading?: boolean;
   facultyError?: boolean;
   onRetryFaculty?: () => void;
+  QuickCreateFacultyModal?: SessionsFacultyQuickCreateComponent;
   currencySymbol: string;
   sessionBaseFee?: number;
   sessionCurrency?: string;
@@ -73,6 +75,7 @@ export function ClassDetailTabBody({
   facultyLoading,
   facultyError,
   onRetryFaculty,
+  QuickCreateFacultyModal,
   currencySymbol,
   sessionBaseFee,
   sessionCurrency,
@@ -139,6 +142,7 @@ export function ClassDetailTabBody({
             facultyLoading={facultyLoading}
             facultyError={facultyError}
             onRetryFaculty={onRetryFaculty}
+            QuickCreateFacultyModal={QuickCreateFacultyModal}
           />
           <ClassDetailSectionsTab
             classId={classDraft.id}
