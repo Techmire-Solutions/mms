@@ -1707,6 +1707,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "backgroundJobs.clearFinished": "پاک کردن کارهای تکمیل شده",
   "backgroundJobs.dismiss": "رد کردن کار",
   "backgroundJobs.download": "دانلود فایل",
+  "backgroundJobs.empty": "هنوز دانلودی وجود ندارد. خروجی‌هایی که شروع می‌کنید اینجا نمایش داده می‌شوند.",
   "backgroundJobs.exportStudents": "در حال خروجی گرفتن از {count} دانش‌آموز…",
   "backgroundJobs.module.accounting": "حسابداری",
   "backgroundJobs.module.contacts": "مخاطبین",
@@ -1716,6 +1717,9 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "backgroundJobs.panelTitle": "دانلودها و کارها",
   "backgroundJobs.refresh": "به‌روزرسانی لیست",
   "backgroundJobs.rowsProcessed": "{count} ردیف پردازش شد",
+  "backgroundJobs.summaryActive": "{count} در حال اجرا",
+  "backgroundJobs.summaryDownloads": "{count} دانلود آماده",
+  "backgroundJobs.summaryFailed": "{count} ناموفق",
   "backgroundJobs.trayLabel": "کارهای پس‌زمینه",
   "backup.adminEmailLabel": "ایمیل مدیر",
   "backup.adminOnlyDesc":

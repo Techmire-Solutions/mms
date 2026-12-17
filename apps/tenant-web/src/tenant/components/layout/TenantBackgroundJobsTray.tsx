@@ -14,13 +14,12 @@ export interface TenantBackgroundJobsTrayProps {
 export function TenantBackgroundJobsTray({
   className,
 }: TenantBackgroundJobsTrayProps): React.JSX.Element | null {
-  const { jobs, activeJobs, dismiss, cancel, clearFinished, refresh } = useBackgroundJobs();
+  const { jobs, dismiss, cancel, clearFinished, refresh } = useBackgroundJobs();
 
   return (
     <BackgroundJobsTray
       className={className}
       jobs={jobs}
-      activeJobs={activeJobs}
       onDismiss={dismiss}
       onCancel={cancel}
       onClearFinished={clearFinished}

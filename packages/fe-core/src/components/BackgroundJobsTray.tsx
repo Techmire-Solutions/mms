@@ -1,48 +1,28 @@
 import React, { useState } from "react";
-import {
-  Download,
-  Loader2,
-  CheckCircle2,
-  AlertCircle,
-  RefreshCw,
-  X,
-  Ban,
-  Square,
-} from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { useTranslation } from "../i18n/index.js";
 import { notify } from "../notify.js";
 import { FormModal } from "./FormModal.js";
 import { Badge } from "@mms/ui";
 import { Button } from "@mms/ui";
 import { cn } from "@mms/ui";
-import { type AppTranslationKey, type BackgroundJobRecord, formatDateTime } from "@mms/contracts";
+import type { BackgroundJobRecord } from "@mms/contracts";
+import { BackgroundJobRow } from "./BackgroundJobRow.js";
+import { summarizeBackgroundJobs } from "./backgroundJobsTraySummary.js";
 
 export interface BackgroundJobsTrayProps {
   className?: string;
   jobs?: BackgroundJobRecord[];
-  activeJobs?: BackgroundJobRecord[];
+  /**
+   * Hide the trigger while there are no jobs. Off by default so the tenant header
+   * button stays put after "Clear finished jobs".
+   */
+  hideWhenEmpty?: boolean;
   onDismiss?: (id: string) => void;
   onCancel?: (jobId: string) => Promise<void> | void;
   onClearFinished?: () => void;
   onRefresh?: () => void;
   onDownload?: (jobId: string) => Promise<void>;
-}
-
-type ModuleLabelKey =
-  | "backgroundJobs.module.contacts"
-  | "backgroundJobs.module.students"
-  | "backgroundJobs.module.accounting"
-  | "backgroundJobs.module.obligations";
-
-function moduleLabel(moduleId: string, t: (key: AppTranslationKey) => string): string {
-  const keyMap: Record<string, ModuleLabelKey> = {
-    contacts: "backgroundJobs.module.contacts",
-    students: "backgroundJobs.module.students",
-    accounting: "backgroundJobs.module.accounting",
-    obligations: "backgroundJobs.module.obligations",
-  };
-  const key = keyMap[moduleId];
-  return key ? t(key) : moduleId;
 }
 
 const EMPTY_JOBS: BackgroundJobRecord[] = [];
@@ -51,7 +31,7 @@ const EMPTY_JOBS: BackgroundJobRecord[] = [];
 export function BackgroundJobsTray({
   className,
   jobs = EMPTY_JOBS,
-  activeJobs = EMPTY_JOBS,
+  hideWhenEmpty = false,
   onDismiss,
   onCancel,
   onClearFinished,
@@ -63,9 +43,20 @@ export function BackgroundJobsTray({
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [cancelingId, setCancelingId] = useState<string | null>(null);
 
-  if (jobs.length === 0) return null;
+  if (hideWhenEmpty && jobs.length === 0) return null;
 
-  const badgeCount = activeJobs.length || jobs.filter((j) => j.status === "failed").length;
+  const summary = summarizeBackgroundJobs(jobs);
+  const summaryParts = [
+    summary.downloads > 0
+      ? t("backgroundJobs.summaryDownloads", { count: summary.downloads })
+      : null,
+    summary.active > 0 ? t("backgroundJobs.summaryActive", { count: summary.active }) : null,
+    summary.failed > 0 ? t("backgroundJobs.summaryFailed", { count: summary.failed }) : null,
+  ].filter((part): part is string => part !== null);
+  const summaryText = summaryParts.join(" · ");
+  const triggerLabel = summaryText
+    ? `${t("backgroundJobs.trayLabel")}: ${summaryText}`
+    : t("backgroundJobs.trayLabel");
 
   const handleDownload = async (jobId: string) => {
     if (!onDownload) return;
@@ -104,17 +95,20 @@ export function BackgroundJobsTray({
         type="button"
         variant="ghost"
         size="icon"
-        aria-label={t("backgroundJobs.trayLabel")}
+        aria-label={triggerLabel}
+        title={triggerLabel}
         onClick={() => setOpen(true)}
         className={cn("relative min-h-11 min-w-11 h-11 w-11 rounded-lg cursor-pointer", className)}
       >
         <Download className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-        {badgeCount > 0 && (
+        {summary.badgeCount > 0 && (
           <Badge
-            variant="secondary"
+            variant={summary.badgeTone}
+            data-testid="background-jobs-badge"
+            aria-hidden="true"
             className="absolute -top-0.5 -end-0.5 h-4 min-w-4 px-1 text-xs flex items-center justify-center"
           >
-            {badgeCount}
+            {summary.badgeCount > 99 ? "99+" : summary.badgeCount}
           </Badge>
         )}
       </Button>
@@ -140,9 +134,14 @@ export function BackgroundJobsTray({
         >
           <div className="space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-                {t("backgroundJobs.panelDesc")}
-              </p>
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-sm text-muted-foreground">{t("backgroundJobs.panelDesc")}</p>
+                {summaryText && (
+                  <p className="text-sm font-medium" data-testid="background-jobs-summary">
+                    {summaryText}
+                  </p>
+                )}
+              </div>
               {onRefresh && (
                 <Button
                   type="button"
@@ -155,118 +154,25 @@ export function BackgroundJobsTray({
                 </Button>
               )}
             </div>
+            {jobs.length === 0 && (
+              <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
+                {t("backgroundJobs.empty")}
+              </p>
+            )}
             <ul className="space-y-2 max-h-80 overflow-y-auto">
-              {jobs.map((job) => {
-                const pct =
-                  job.progress && job.progress.total > 0
-                    ? Math.round((job.progress.current / job.progress.total) * 100)
-                    : null;
-                const processedCount =
-                  job.progress && job.progress.total === 0 ? job.progress.current : null;
-                return (
-                  <li
-                    key={job.id}
-                    className="flex items-start justify-between gap-3 rounded-xl border border-border px-3 py-2.5 text-sm"
-                  >
-                    <div className="flex items-start gap-2 min-w-0">
-                      {job.status === "running" || job.status === "pending" ? (
-                        <Loader2
-                          className="w-4 h-4 shrink-0 animate-spin motion-reduce:animate-none mt-0.5 text-info"
-                          aria-hidden="true"
-                        />
-                      ) : job.status === "failed" ? (
-                        <AlertCircle
-                          className="w-4 h-4 shrink-0 mt-0.5 text-destructive"
-                          aria-hidden="true"
-                        />
-                      ) : job.status === "cancelled" ? (
-                        <Ban
-                          className="w-4 h-4 shrink-0 mt-0.5 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <CheckCircle2
-                          className="w-4 h-4 shrink-0 mt-0.5 text-primary"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <p className="font-medium truncate">{job.label}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {moduleLabel(job.moduleId, t)}
-                          {" · "}
-                          {formatDateTime(job.createdAt)}
-                          {pct != null ? ` · ${pct}%` : ""}
-                          {processedCount != null && processedCount > 0
-                            ? ` · ${t("backgroundJobs.rowsProcessed", { count: processedCount })}`
-                            : ""}
-                          {job.cancelRequestedAt &&
-                          (job.status === "running" || job.status === "pending")
-                            ? ` · ${t("backgroundJobs.cancelling")}`
-                            : ""}
-                          {job.status === "cancelled" ? ` · ${t("backgroundJobs.cancelled")}` : ""}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      {(job.status === "pending" || job.status === "running") &&
-                        onCancel &&
-                        !job.cancelRequestedAt && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => void handleCancel(job.id)}
-                            disabled={cancelingId === job.id}
-                            className="shadow-none cursor-pointer disabled:cursor-not-allowed min-h-11 min-w-11"
-                            aria-label={t("backgroundJobs.cancel")}
-                          >
-                            {cancelingId === job.id ? (
-                              <Loader2
-                                className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none"
-                                aria-hidden="true"
-                              />
-                            ) : (
-                              <Square className="w-3.5 h-3.5" aria-hidden="true" />
-                            )}
-                          </Button>
-                        )}
-                      {job.status === "completed" && job.hasDownload && onDownload && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => void handleDownload(job.id)}
-                          disabled={downloadingId === job.id}
-                          className="text-primary shadow-none cursor-pointer disabled:cursor-not-allowed min-h-11 min-w-11"
-                          aria-label={t("backgroundJobs.download")}
-                        >
-                          {downloadingId === job.id ? (
-                            <Loader2
-                              className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                        </Button>
-                      )}
-                      {job.status !== "running" && job.status !== "pending" && onDismiss && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => onDismiss(job.id)}
-                          className="shadow-none cursor-pointer min-h-11 min-w-11"
-                          aria-label={t("backgroundJobs.dismiss")}
-                        >
-                          <X className="w-3.5 h-3.5" aria-hidden="true" />
-                        </Button>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
+              {jobs.map((job) => (
+                <BackgroundJobRow
+                  key={job.id}
+                  job={job}
+                  downloadingId={downloadingId}
+                  cancelingId={cancelingId}
+                  onDismiss={onDismiss}
+                  onCancel={onCancel}
+                  onDownload={onDownload}
+                  handleCancel={handleCancel}
+                  handleDownload={handleDownload}
+                />
+              ))}
             </ul>
             {jobs.some(
               (j) => j.status === "completed" || j.status === "failed" || j.status === "cancelled",

@@ -38,7 +38,7 @@ describe("BackgroundJobsTray", () => {
     document.body.appendChild(container);
     const root = createRoot(container);
     await act(async () => {
-      root.render(<BackgroundJobsTray jobs={jobs} activeJobs={jobs} onCancel={onCancel} />);
+      root.render(<BackgroundJobsTray jobs={jobs} onCancel={onCancel} />);
     });
 
     const trigger = container.querySelector("button");
@@ -59,9 +59,54 @@ describe("BackgroundJobsTray", () => {
     document.body.removeChild(container);
   });
 
-  it("renders null when jobs array is empty", () => {
+  it("keeps the trigger visible with no jobs so it survives Clear finished", () => {
     const markup = renderToStaticMarkup(<BackgroundJobsTray jobs={[]} />);
+    expect(markup).toContain("backgroundJobs.trayLabel");
+    expect(markup).not.toContain("background-jobs-badge");
+  });
+
+  it("hides the trigger with no jobs only when hideWhenEmpty is set", () => {
+    const markup = renderToStaticMarkup(<BackgroundJobsTray jobs={[]} hideWhenEmpty />);
     expect(markup).toBe("");
+  });
+
+  it("shows the empty state in the panel after every job is cleared", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<BackgroundJobsTray jobs={[]} />);
+    });
+    await act(async () => {
+      container.querySelector("button")?.click();
+    });
+    expect(document.body.textContent).toContain("backgroundJobs.empty");
+    await act(async () => {
+      root.unmount();
+    });
+    document.body.removeChild(container);
+  });
+
+  it("badges the number of ready downloads once nothing is running", () => {
+    const done = (id: string): BackgroundJobRecord => ({
+      id,
+      kind: "export",
+      label: `Export ${id}`,
+      status: "completed",
+      moduleId: "contacts",
+      createdAt: "2026-09-27T10:00:00.000Z",
+      hasDownload: true,
+    });
+    const container = document.createElement("div");
+    const markup = renderToStaticMarkup(
+      <BackgroundJobsTray jobs={[done("a"), done("b"), done("c")]} />,
+    );
+    container.innerHTML = markup;
+    const badge = container.querySelector("[data-testid='background-jobs-badge']");
+    expect(badge?.textContent).toBe("3");
+    expect(container.querySelector("button")?.getAttribute("aria-label")).toContain(
+      "backgroundJobs.summaryDownloads",
+    );
   });
 
   it("renders badge and trigger when jobs exist", () => {
@@ -77,7 +122,7 @@ describe("BackgroundJobsTray", () => {
       },
     ];
 
-    const markup = renderToStaticMarkup(<BackgroundJobsTray jobs={jobs} activeJobs={jobs} />);
+    const markup = renderToStaticMarkup(<BackgroundJobsTray jobs={jobs} />);
     expect(markup).toContain("backgroundJobs.trayLabel");
     expect(markup).toContain("1");
   });
@@ -108,7 +153,6 @@ describe("BackgroundJobsTray", () => {
       root.render(
         <BackgroundJobsTray
           jobs={jobs}
-          activeJobs={[]}
           onDismiss={onDismiss}
           onRefresh={onRefresh}
           onClearFinished={onClearFinished}
@@ -198,14 +242,7 @@ describe("BackgroundJobsTray", () => {
     document.body.appendChild(container);
     const root = createRoot(container);
     await act(async () => {
-      root.render(
-        <BackgroundJobsTray
-          jobs={jobs}
-          activeJobs={[]}
-          onDownload={onDownload}
-          onRefresh={onRefresh}
-        />,
-      );
+      root.render(<BackgroundJobsTray jobs={jobs} onDownload={onDownload} onRefresh={onRefresh} />);
     });
 
     const trigger = container.querySelector("button");

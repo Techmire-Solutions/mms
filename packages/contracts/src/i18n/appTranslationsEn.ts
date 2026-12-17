@@ -1705,6 +1705,7 @@ export const APP_TRANSLATIONS_EN = {
   "backgroundJobs.clearFinished": "Clear Finished Jobs",
   "backgroundJobs.dismiss": "Dismiss Job",
   "backgroundJobs.download": "Download file",
+  "backgroundJobs.empty": "No downloads yet. Exports you start will appear here.",
   "backgroundJobs.exportStudents": "Exporting {count} students…",
   "backgroundJobs.module.accounting": "Accounting",
   "backgroundJobs.module.contacts": "Contacts",
@@ -1714,6 +1715,9 @@ export const APP_TRANSLATIONS_EN = {
   "backgroundJobs.panelTitle": "Downloads & jobs",
   "backgroundJobs.refresh": "Refresh",
   "backgroundJobs.rowsProcessed": "{count} rows",
+  "backgroundJobs.summaryActive": "{count} running",
+  "backgroundJobs.summaryDownloads": "{count} downloads ready",
+  "backgroundJobs.summaryFailed": "{count} failed",
   "backgroundJobs.trayLabel": "Background jobs",
   "backup.adminEmailLabel": "Administrator Email",
   "backup.adminOnlyDesc":
