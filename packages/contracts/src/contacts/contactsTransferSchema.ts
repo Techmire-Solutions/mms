@@ -10,6 +10,7 @@
  */
 
 import type { Contact } from "./contactEntityTypes.js";
+import { resolveContactsExtraImportHeader } from "./contactsTransferExtraColumns.js";
 import {
   createModuleTransferSchema,
   registerModuleTransferSchema,
@@ -21,6 +22,9 @@ export const contactsTransferSchema: ModuleTransferSchema<Contact> =
     moduleId: "contacts",
     entityNounPlural: "contacts",
     defaultFilename: "contacts.csv",
+    // Every column of the full Contacts export (education, jobs, skills, relationships, bank,
+    // per-item flags) is read back; the client import rebuilds the nested lists from them.
+    resolveExtraImportHeader: resolveContactsExtraImportHeader,
     fields: [
       {
         key: "name",

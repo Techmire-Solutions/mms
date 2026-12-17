@@ -79,6 +79,7 @@ export function createModuleTransferSchema<TEntity = Record<string, unknown>, TS
     refineImportRow,
     duplicateKey,
     duplicatePolicy,
+    resolveExtraImportHeader,
   } = config;
   // Enforce Field Whitelist: strip any internal system metadata keys from keys & labels.
   const fields = config.fields.filter(
@@ -164,6 +165,9 @@ export function createModuleTransferSchema<TEntity = Record<string, unknown>, TS
   };
 
   const filename = defaultFilename ?? `${moduleId}.csv`;
+  const mapOptions = resolveExtraImportHeader
+    ? { resolveExtraHeader: resolveExtraImportHeader }
+    : {};
 
   return {
     moduleId,
@@ -184,10 +188,8 @@ export function createModuleTransferSchema<TEntity = Record<string, unknown>, TS
       const grid = buildExportGrid(entities, cols ?? exportColumns, extractCell);
       return csvSerializer.serialize(grid);
     },
-    fromImportCsv: (csvText) => {
-      const grid = parseCsvRows(csvText);
-      return mapCsvGridToObjects<TEntity>(grid, importMappings);
-    },
-    mapGrid: (grid) => mapCsvGridToObjects<TEntity>(grid, importMappings),
+    fromImportCsv: (csvText) =>
+      mapCsvGridToObjects<TEntity>(parseCsvRows(csvText), importMappings, mapOptions),
+    mapGrid: (grid) => mapCsvGridToObjects<TEntity>(grid, importMappings, mapOptions),
   };
 }

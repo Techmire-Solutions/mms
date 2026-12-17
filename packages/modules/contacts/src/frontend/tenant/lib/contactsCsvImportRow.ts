@@ -1,4 +1,5 @@
 import type { Contact } from "@mms/contracts";
+import { normalizeWhatsAppStatus, takeContactsExtraImportColumns } from "@mms/contracts";
 
 type ContactPhoneRow = NonNullable<Contact["phones"]>[number];
 type ContactEmailRow = NonNullable<Contact["emails"]>[number];
@@ -42,15 +43,25 @@ function splitAligned(value: unknown): string[] {
   return value.split(";").map((part) => part.trim());
 }
 
-function buildAddresses(row: Contact): ContactAddressRow[] | undefined {
+/** "Yes"/"No" cells of a per-item flag column; an empty slot keeps the default. */
+function flagAt(cells: readonly string[], index: number): boolean | undefined {
+  const cell = cells[index]?.trim().toLowerCase();
+  if (!cell) return undefined;
+  return cell === "yes" || cell === "true" || cell === "1" || cell === "y";
+}
+
+type DetailReader = (key: string) => string[];
+
+function buildAddresses(row: Contact, detail: DetailReader): ContactAddressRow[] | undefined {
   const line1 = splitAligned(row.line1);
   const city = splitAligned(row.city);
   const state = splitAligned(row.state);
   const country = splitAligned(row.country);
   const labels = detailCells(row, "addressLabel");
+  const primaries = detail("address_isPrimary");
   const count = Math.max(line1.length, city.length, state.length, country.length);
   // One address with no type stays on the flat columns; a type or a second address needs items.
-  if (count === 0 || (count === 1 && !hasAnyValue(labels))) return undefined;
+  if (count === 0 || (count === 1 && !hasAnyValue([...labels, ...primaries]))) return undefined;
   const addresses: ContactAddressRow[] = [];
   for (let index = 0; index < count; index += 1) {
     const item = {
@@ -59,7 +70,7 @@ function buildAddresses(row: Contact): ContactAddressRow[] | undefined {
       city: city[index] ?? "",
       state: state[index] ?? "",
       country: country[index] ?? "",
-      isPrimary: addresses.length === 0,
+      isPrimary: flagAt(primaries, index) ?? addresses.length === 0,
     } as ContactAddressRow;
     if (item.line1 || item.city || item.state || item.country) addresses.push(item);
   }
@@ -83,8 +94,11 @@ function buildSocials(row: Contact): ContactSocialRow[] | undefined {
  * - Expands "; "-joined phone/email/address cells (as written by Contacts export) into
  *   `phones` / `emails` / `addresses` items, so a round-tripped export does not fail
  *   phone/email validation on a multi-value cell.
- * - Applies the export's per-item detail columns (phone type and country code, email type,
- *   address type) to those items, and rebuilds social links from platform + URL columns.
+ * - Applies the export's per-item detail columns (phone type, country code, primary flag and
+ *   WhatsApp status, email type and flags, address type and primary flag) to those items, and
+ *   rebuilds social links from platform + URL columns.
+ * - Rebuilds education, jobs, skills, relationships and bank accounts from the full export's
+ *   columns, so an exported file comes back complete instead of failing or losing data.
  */
 export function toContactImportRow(row: Contact): Contact {
   const name = row.name?.trim() || [row.firstName, row.lastName].filter(Boolean).join(" ").trim();
@@ -92,50 +106,64 @@ export function toContactImportRow(row: Contact): Contact {
   const firstName = row.firstName?.trim() || derivedFirstName;
   const lastName = row.lastName?.trim() || derivedLastNameParts.join(" ");
 
+  const extra = takeContactsExtraImportColumns(row);
+  const { detail } = extra;
   const next: Contact = {
     ...row,
+    ...extra.fields,
     name: name || firstName,
     firstName,
     ...(lastName ? { lastName } : {}),
   };
 
   for (const key of ITEM_DETAIL_KEYS) delete next[key];
+  for (const key of extra.extraKeys) {
+    if (!(key in extra.fields)) delete next[key];
+  }
 
   const phones = splitMulti(row.phone);
   const phoneLabels = detailCells(row, "phoneLabel");
   const phoneCodes = detailCells(row, "phoneCountryCode");
-  if (phones.length > 1 || (phones.length === 1 && hasAnyValue([...phoneLabels, ...phoneCodes]))) {
+  const phonePrimaries = detail("phone_isPrimary");
+  const phoneStatuses = detail("phone_whatsappStatus");
+  const phoneDetails = [...phoneLabels, ...phoneCodes, ...phonePrimaries, ...phoneStatuses];
+  if (phones.length > 1 || (phones.length === 1 && hasAnyValue(phoneDetails))) {
     delete next.phone;
-    next.phones = phones.map(
-      (number, index) =>
-        ({
-          label: phoneLabels[index] || "Mobile",
-          number,
-          countryCode: phoneCodes[index] ?? "",
-          isPrimary: index === 0,
-        }) as ContactPhoneRow,
-    );
+    next.phones = phones.map((number, index) => {
+      const whatsappStatus = normalizeWhatsAppStatus(phoneStatuses[index]);
+      return {
+        label: phoneLabels[index] || "Mobile",
+        number,
+        countryCode: phoneCodes[index] ?? "",
+        isPrimary: flagAt(phonePrimaries, index) ?? index === 0,
+        ...(whatsappStatus ? { whatsappStatus } : {}),
+      } as ContactPhoneRow;
+    });
   } else if (phones.length === 1) {
     next.phone = phones[0];
   }
 
   const emails = splitMulti(row.email);
   const emailLabels = detailCells(row, "emailLabel");
-  if (emails.length > 1 || (emails.length === 1 && hasAnyValue(emailLabels))) {
+  const emailPrimaries = detail("email_isPrimary");
+  const emailVerified = detail("email_isVerified");
+  const emailDetails = [...emailLabels, ...emailPrimaries, ...emailVerified];
+  if (emails.length > 1 || (emails.length === 1 && hasAnyValue(emailDetails))) {
     delete next.email;
-    next.emails = emails.map(
-      (address, index) =>
-        ({
-          label: emailLabels[index] || "Personal",
-          address,
-          isPrimary: index === 0,
-        }) as ContactEmailRow,
-    );
+    next.emails = emails.map((address, index) => {
+      const isVerified = flagAt(emailVerified, index);
+      return {
+        label: emailLabels[index] || "Personal",
+        address,
+        isPrimary: flagAt(emailPrimaries, index) ?? index === 0,
+        ...(isVerified !== undefined ? { isVerified } : {}),
+      } as ContactEmailRow;
+    });
   } else if (emails.length === 1) {
     next.email = emails[0];
   }
 
-  const addresses = buildAddresses(row);
+  const addresses = buildAddresses(row, detail);
   if (addresses) {
     delete next.line1;
     delete next.city;

@@ -29,6 +29,15 @@ export interface CsvImportMapResult<T> {
  */
 export const IMPORT_ERROR_COLUMN_HEADER = "Import Error";
 
+export interface CsvImportMapOptions {
+  /**
+   * Resolves a header no mapping claims. A string keeps the column: its non-empty cells are
+   * copied onto the row under that key (a mapping that owns the key always wins). `null`
+   * accepts the column silently without copying it. `undefined` reports it as unexpected.
+   */
+  resolveExtraHeader?: (rawHeader: string) => string | null | undefined;
+}
+
 function normalizeHeader(value: string): string {
   return value
     .normalize("NFKC")
@@ -64,6 +73,7 @@ function emptyResult<T>(
 export function mapCsvGridToObjects<T = Record<string, unknown>>(
   grid: string[][],
   mappings: CsvImportFieldMapping<T>[],
+  options: CsvImportMapOptions = {},
 ): CsvImportMapResult<T> {
   if (!grid || grid.length < 2) {
     return emptyResult<T>();
@@ -97,12 +107,21 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
     for (const alias of mapping.aliases ?? []) knownHeaders.add(normalizeHeader(alias));
   }
 
+  const mappedKeys = new Set<string>(mappings.map((mapping) => mapping.key));
   const unexpectedHeaderSet = new Set<string>();
+  const extraColumns: Array<{ key: string; col: number }> = [];
   for (let c = 0; c < headerRow.length; c++) {
     const rawHeader = headerRow[c] ?? "";
     if (!rawHeader.trim()) continue;
     const normalized = normalizeHeader(rawHeader);
-    if (!knownHeaders.has(normalized)) unexpectedHeaderSet.add(rawHeader.trim());
+    if (knownHeaders.has(normalized)) continue;
+    const extraKey = options.resolveExtraHeader?.(rawHeader.trim());
+    if (extraKey === undefined) {
+      unexpectedHeaderSet.add(rawHeader.trim());
+    } else if (extraKey !== null && !mappedKeys.has(extraKey)) {
+      // Duplicate headers were already rejected, so each column is copied once.
+      if (headerColIndex.get(normalized) === c) extraColumns.push({ key: extraKey, col: c });
+    }
   }
   const unexpectedHeaders = Array.from(unexpectedHeaderSet);
 
@@ -194,6 +213,10 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
     }
 
     if (!hasError) {
+      for (const extra of extraColumns) {
+        const rawVal = (line[extra.col] ?? "").trim();
+        if (rawVal.length > 0 && !(extra.key in rowObj)) rowObj[extra.key] = rawVal;
+      }
       rows.push(rowObj as T);
       rowNumbers.push(sourceRowNumber);
     }

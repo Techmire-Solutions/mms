@@ -74,6 +74,8 @@ export * from "../contacts/contactsCsvParser.js";
 export * from "../contacts/contactsCsvHeaderMap.js";
 export * from "../contacts/contactsCsvRowParser.js";
 export * from "../contacts/contactsTransferSchema.js";
+export * from "../contacts/contactWhatsAppStatus.js";
+export * from "../contacts/contactsTransferExtraColumns.js";
 
 // ---------------------------------------------------------------------------
 // 6. Students Feature Module

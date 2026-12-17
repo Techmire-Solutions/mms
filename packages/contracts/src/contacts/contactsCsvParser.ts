@@ -1,6 +1,7 @@
 import type { Contact } from "./contactEntityTypes.js";
 import { parseCsvRows } from "../core/csvParserCore.js";
 import { HEADER_FIELD_MAP, normalizeHeaderKey } from "./contactsCsvHeaderMap.js";
+import { normalizeWhatsAppStatus } from "./contactWhatsAppStatus.js";
 import {
   buildActivities,
   buildAddresses,
@@ -106,7 +107,7 @@ export function parseContactsCsv(
 
     const explicitId = getVal("id");
     const avatar = getVal("avatar");
-    const whatsappStatus = getVal("whatsappStatus");
+    const whatsappStatus = normalizeWhatsAppStatus(getVal("whatsappStatus"));
     const lastCheckedAt = getVal("lastCheckedAt");
     const aiSummary = getVal("aiSummary");
     const createdAt = getVal("createdAt");
@@ -128,7 +129,7 @@ export function parseContactsCsv(
       tag: getVal("tag"),
       notes: getVal("notes"),
       ...(avatar ? { avatar } : {}),
-      ...(whatsappStatus ? { whatsappStatus: whatsappStatus as Contact["whatsappStatus"] } : {}),
+      ...(whatsappStatus ? { whatsappStatus } : {}),
       ...(lastCheckedAt ? { lastCheckedAt } : {}),
       ...(aiSummary ? { aiSummary } : {}),
       // A collection is emitted only when the file carries its columns. An absent
