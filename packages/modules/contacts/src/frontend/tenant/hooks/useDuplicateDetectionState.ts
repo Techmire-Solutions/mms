@@ -14,6 +14,7 @@ import { useContactsDuplicatePairs } from "./useContactsAnalyticsQueries.js";
 import { notify } from "@mms/fe-core/notify";
 import { reportClientError } from "@mms/fe-core/reporting/clientErrorReporting";
 import type { DuplicatePair } from "../lib/duplicateDetectionTypes";
+import { recordDuplicateMergeSurvivor } from "../lib/duplicateMergeSurvivors";
 import {
   extractMergeErrorMessage,
   fetchDuplicatePairPages,
@@ -60,6 +61,13 @@ export function useDuplicateDetectionState({ onMerge }: { onMerge: DuplicateMerg
   const [dismissedPairIds, setDismissedPairIds] = useState<Set<string>>(new Set());
   const [mergedPairIds, setMergedPairIds] = useState<Set<string>>(new Set());
   const [totalMergedCount, setTotalMergedCount] = useState(0);
+  // Contacts that survived this session's merges: a person listed three times is two merges
+  // into one contact, so "72 pairs" can honestly end as "48 merged into 24 contacts".
+  const [survivorIds, setSurvivorIds] = useState<ReadonlySet<string>>(new Set());
+  const recordMerge = (keepId: string | number, otherId: string | number): void => {
+    setTotalMergedCount((count) => count + 1);
+    setSurvivorIds((prev) => recordDuplicateMergeSurvivor(prev, keepId, otherId));
+  };
   const [keepIndex, setKeepIndex] = useState<Record<string, number>>({});
   const [merging, setMerging] = useState<DuplicatePair | null>(null);
   const [loadedPairs, setLoadedPairs] = useState<DuplicatePair[]>(() =>
@@ -233,7 +241,7 @@ export function useDuplicateDetectionState({ onMerge }: { onMerge: DuplicateMerg
         fieldConfigVersion,
         onMerge,
         onPairMerged: ({ keepId, otherId, savedSurvivor }) => {
-          setTotalMergedCount((count) => count + 1);
+          recordMerge(keepId, otherId);
           const next = remapDuplicatePairsAfterMerge(workingPairs, keepId, otherId, savedSurvivor);
           const nextIds = new Set(next.map((p) => p.id));
           const removed = workingPairs.filter((p) => !nextIds.has(p.id));
@@ -297,7 +305,7 @@ export function useDuplicateDetectionState({ onMerge }: { onMerge: DuplicateMerg
         silent: true,
         skipInvalidation: true,
       });
-      setTotalMergedCount((count) => count + 1);
+      recordMerge(keep.id, other.id);
       const next = remapDuplicatePairsAfterMerge(
         loadedPairs,
         keep.id,
@@ -381,6 +389,7 @@ export function useDuplicateDetectionState({ onMerge }: { onMerge: DuplicateMerg
     merging,
     confirming,
     totalMerged: totalMergedCount,
+    mergedIntoCount: survivorIds.size,
     highConfidenceCount: highConfidencePairs.length,
     batchMerging,
     batchConfirmOpen,

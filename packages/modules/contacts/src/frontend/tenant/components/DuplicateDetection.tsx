@@ -53,6 +53,7 @@ export function DuplicateDetection({
     merging,
     confirming,
     totalMerged,
+    mergedIntoCount,
     highConfidenceCount,
     batchMerging,
     batchConfirmOpen,
@@ -92,6 +93,7 @@ export function DuplicateDetection({
         setTierFilter={setTierFilter}
         keepIndex={keepIndex}
         totalMerged={totalMerged}
+        mergedIntoCount={mergedIntoCount}
         highConfidenceCount={highConfidenceCount}
         batchMerging={batchMerging}
         batchConfirmOpen={batchConfirmOpen}

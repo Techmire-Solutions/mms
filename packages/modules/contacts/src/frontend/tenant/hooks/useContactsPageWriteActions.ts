@@ -8,9 +8,11 @@ import {
 import { useTranslation } from "@mms/fe-core/i18n";
 import { createCopyDraft } from "@mms/fe-core/forms";
 import { notify } from "@mms/fe-core/notify";
+import { apiJson } from "@mms/fe-core/api/client";
 import { startContactsDuplicateScan } from "@mms/mod-contacts/frontend/tenant/lib/startServerContactsBackgroundJobs";
 import {
   CONTACTS_DUPLICATES_QUERY_KEY,
+  CONTACTS_METRICS_QUERY_KEY,
   contactDetailQueryKey,
   fetchContactById,
 } from "./useContacts.js";
@@ -73,8 +75,18 @@ export function useContactsPageWriteActions({
       setOpeningDuplicates(true);
       try {
         const job = await startContactsDuplicateScan(t("contacts.jobs.duplicateScanLabel"));
-        await queryClient.invalidateQueries({ queryKey: CONTACTS_DUPLICATES_QUERY_KEY });
-        const pairCount = job.progress?.current ?? 0;
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: CONTACTS_DUPLICATES_QUERY_KEY }),
+          // The Potential Duplicates card reads the same pair list: refresh it with the scan.
+          queryClient.invalidateQueries({ queryKey: CONTACTS_METRICS_QUERY_KEY }),
+        ]);
+        // Report the count the dialog and card will show (dismissed pairs excluded), not the
+        // scan job's own tally, so the toast can never disagree with them.
+        const pairCount = await apiJson<{ total?: number }>(
+          "/api/contacts/duplicates?page=1&limit=1",
+        )
+          .then((page) => page.total ?? job.progress?.current ?? 0)
+          .catch(() => job.progress?.current ?? 0);
         notify.success(t("contacts.duplicates.scanComplete", { count: pairCount }));
       } catch {
         notify.error(t("contacts.duplicates.scanFailed"));

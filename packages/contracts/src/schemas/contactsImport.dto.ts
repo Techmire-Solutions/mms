@@ -1,12 +1,20 @@
 import { z } from "zod";
 import { contactRecordSchema } from "../contacts/contactsModuleManifest.js";
 import { WHATSAPP_STATUS_VALUES } from "../contacts/contactEntityTypes.js";
+import { mergePhoneNumberSchema } from "../contacts/contactNestedSchemas.js";
 import { deepSanitizeStrings } from "./sanitize.js";
 import { sourceRowNumbersSchema, sourceRowOffsetSchema } from "./csvImport.dto.js";
 
-/** Parsed contacts may still carry the pre-verification `unknown` WhatsApp state. */
+/**
+ * Parsed contacts may still carry the pre-verification `unknown` WhatsApp state.
+ *
+ * Phones keep their shape check but not the per-country length rule: an import must take back
+ * every row the Contacts export wrote, including numbers saved before that rule existed (for
+ * example a 9-digit number under +91). The worker writes them the same way a merge does.
+ */
 const importContactRecordSchema = contactRecordSchema.extend({
   whatsappStatus: z.union([z.enum(WHATSAPP_STATUS_VALUES), z.literal("unknown")]).optional(),
+  phones: z.array(mergePhoneNumberSchema).optional(),
 });
 
 /**

@@ -160,6 +160,9 @@ export async function runContactsImportJob(
         viewerRole: payload.viewerRole,
         context: writeContext,
         batchMode: true,
+        // Re-importing an export must not drop a contact over a number saved before the
+        // per-country length rule (the merge path writes these the same way).
+        allowLegacyPhones: true,
       });
       if (saved?.contact?.id != null) importedContactIds.add(String(saved.contact.id));
       imported += 1;

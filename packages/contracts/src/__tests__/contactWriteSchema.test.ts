@@ -188,6 +188,17 @@ describe("queued contacts import validates each record on its own", () => {
     ]);
   });
 
+  it("keeps exported phones that fail the per-country length rule", () => {
+    const partition = partitionContactsImportRecords([
+      {
+        firstName: "Abdullah",
+        phones: [{ label: "Mobile", number: "300254181", countryCode: "+91", isPrimary: true }],
+      },
+    ]);
+    expect(partition.errors).toEqual([]);
+    expect(partition.valid).toHaveLength(1);
+  });
+
   it("falls back to offset numbering when row numbers are missing or misaligned", () => {
     const partition = partitionContactsImportRecords([{ firstName: 1 }], {
       rowNumbers: [4, 5],

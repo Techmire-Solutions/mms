@@ -102,6 +102,7 @@ export async function upsertContact(
       mergedInput,
       contact.id ?? existing?.id,
       context,
+      { allowLegacyPhones: opts?.allowLegacyPhones === true },
     );
     assertContactAttachmentUrls(
       contactWithId,

@@ -20,6 +20,8 @@ export interface UpsertContactOptions {
   expectedUpdatedAt?: string;
   /** Batch mode: caller invalidates cache/broadcasts after loop. */
   batchMode?: boolean;
+  /** Keep phone numbers that fail the per-country length rule (imports of stored data). */
+  allowLegacyPhones?: boolean;
 }
 
 export interface UpdateContactByIdOptions {

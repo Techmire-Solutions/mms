@@ -2263,7 +2263,7 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "contacts.duplicates.confirmMerge": "تأكيد الدمج",
   "contacts.duplicates.contactA": "جهة اتصال أ",
   "contacts.duplicates.contactB": "جهة اتصال ب",
-  "contacts.duplicates.countMerged": "{count} تكرار/تكرارات مدمجة",
+  "contacts.duplicates.countMerged": "تم دمج {count} سجل مكرر في {kept} جهة اتصال",
   "contacts.duplicates.dismiss": "تجاهل",
   "contacts.duplicates.dismissSessionHint":
     "التجاهل يخفي الزوج لهذه الجلسة فقط — ويعود بعد التحديث.",

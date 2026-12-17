@@ -2282,7 +2282,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "contacts.duplicates.confirmMerge": "ضم کی تصدیق",
   "contacts.duplicates.contactA": "رابطہ A",
   "contacts.duplicates.contactB": "رابطہ B",
-  "contacts.duplicates.countMerged": "{count} ڈپلیکیٹ ضم ہوئے",
+  "contacts.duplicates.countMerged": "{count} ڈپلیکیٹ ریکارڈ {kept} رابطوں میں ضم ہوئے",
   "contacts.duplicates.dismiss": "نظرانداز",
   "contacts.duplicates.dismissSessionHint":
     "مسترد کرنا جوڑی کو صرف اس سیشن کے لیے چھپاتا ہے — ریفریش کے بعد دوبارہ آتی ہے۔",

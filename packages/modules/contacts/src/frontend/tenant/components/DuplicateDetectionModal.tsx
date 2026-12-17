@@ -33,6 +33,8 @@ export interface DuplicateDetectionModalProps {
   setTierFilter: (tier: DuplicateTierFilter) => void;
   keepIndex: Record<string, number>;
   totalMerged: number;
+  /** Contacts the merged records collapsed into (fewer than merges when a person repeats). */
+  mergedIntoCount: number;
   canWrite: boolean;
   canDelete?: boolean;
   onDeleteContact?: (pair: DuplicatePair, contactIndex: number) => void;
@@ -71,6 +73,7 @@ export function DuplicateDetectionModal({
   setTierFilter,
   keepIndex,
   totalMerged,
+  mergedIntoCount,
   canWrite,
   canDelete = false,
   onDeleteContact,
@@ -186,7 +189,10 @@ export function DuplicateDetectionModal({
               tone="success"
               density="compact"
               icon={Check}
-              description={t("contacts.duplicates.countMerged", { count: totalMerged })}
+              description={t("contacts.duplicates.countMerged", {
+                count: totalMerged,
+                kept: mergedIntoCount,
+              })}
             />
           )}
 
