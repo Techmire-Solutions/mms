@@ -32,6 +32,8 @@ export type ObligationCollectionFormState = {
   obligation_type_id: string;
   mujtahid_representative_id: string;
   received_by: string;
+  /** "Apply commission?" answer; asked only when the reference contact has a commission rate. */
+  commission_applied?: "" | "yes" | "no";
 };
 
 export interface ObligationCollectionFormFieldsProps {
@@ -48,6 +50,7 @@ export interface ObligationCollectionFormFieldsProps {
   onOpenAddType?: () => void;
   onOpenAddRep?: () => void;
   currencies?: Array<{ id: string; code: string; name: string; symbol: string }>;
+  commissionSection?: React.ReactNode;
 }
 
 export function ObligationCollectionFormFields({
@@ -64,6 +67,7 @@ export function ObligationCollectionFormFields({
   onOpenAddType,
   onOpenAddRep,
   currencies = DEFAULT_CURRENCIES,
+  commissionSection,
 }: ObligationCollectionFormFieldsProps): React.JSX.Element {
   const { t } = useTranslation();
   const { options: debitAccountOptions } = useObligationDebitAccountOptions(form.payment_mode);
@@ -216,7 +220,11 @@ export function ObligationCollectionFormFields({
                 label={t("obligations.form.reference")}
                 value={form.reference_id || null}
                 onChange={(contactId: any) =>
-                  setForm({ ...form, reference_id: contactId != null ? String(contactId) : "" })
+                  setForm({
+                    ...form,
+                    reference_id: contactId != null ? String(contactId) : "",
+                    commission_applied: "",
+                  })
                 }
                 allowCreate={false}
                 searchPlaceholder={t("contacts.picker.searchPlaceholder")}
@@ -226,6 +234,7 @@ export function ObligationCollectionFormFields({
         </fieldset>
       </SectionCard>
 
+      {commissionSection}
       <SectionCard
         accentColor="primary"
         icon={Coins}

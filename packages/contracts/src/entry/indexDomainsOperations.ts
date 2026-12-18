@@ -75,6 +75,7 @@ export * from "../faculty/facultyDesignationTypes.js";
 export * from "../faculty/facultyEmployDesignationTypes.js";
 export * from "../obligations/obligationsEnums.js";
 export * from "../obligations/obligationsModuleManifest.js";
+export * from "../obligations/obligationsCommission.js";
 export * from "../obligations/obligationsReportAggregates.js";
 
 // ---------------------------------------------------------------------------

@@ -12,6 +12,7 @@ import {
   foreignKey,
   jsonb,
   check,
+  boolean,
 } from "drizzle-orm/pg-core";
 import { contacts } from "./contactCoreTables.js";
 import { softDeleteColumns } from "./softDeleteSchema.js";
@@ -32,6 +33,7 @@ import {
  * `schema.ts` and the relations keep importing one module.
  */
 export * from "./obligationCatalogTables.js";
+export * from "./obligationCommissionTables.js";
 
 export const obligationCollections = pgTable(
   "obligation_collections",
@@ -51,6 +53,13 @@ export const obligationCollections = pgTable(
     mujtahidRepresentativeId: text("mujtahid_representative_id").notNull(),
     debitAccountId: text("debit_account_id"),
     receivedBy: varchar("received_by", { length: 255 }).notNull(),
+    /**
+     * Contact-wise commission: the user's "Apply commission" answer plus a snapshot of the
+     * reference contact's rate and ledger account at that time (see obligationCommissionTables).
+     */
+    commissionApplied: boolean("commission_applied").notNull().default(false),
+    commissionPercentage: numeric("commission_percentage", { precision: 5, scale: 2 }),
+    commissionAccountId: text("commission_account_id"),
     /**
      * OCC token (0258): a save carrying a stale version writes nothing and returns 409.
      * Without it, two editors both read the same amount and the second silently overwrote the
@@ -89,6 +98,16 @@ export const obligationCollections = pgTable(
       foreignColumns: [accountingAccounts.workspaceSubdomain, accountingAccounts.id],
       name: "obligation_collections_debit_account_fk",
     }).onDelete("restrict"),
+    foreignKey({
+      columns: [table.workspaceSubdomain, table.commissionAccountId],
+      foreignColumns: [accountingAccounts.workspaceSubdomain, accountingAccounts.id],
+      name: "obligation_collections_commission_account_fk",
+    }).onDelete("restrict"),
+    // An applied commission must carry its snapshot; an unapplied one must carry none.
+    check(
+      "obligation_collections_commission_chk",
+      sql`(${table.commissionApplied} AND ${table.commissionPercentage} > 0 AND ${table.commissionPercentage} <= 100 AND ${table.commissionAccountId} IS NOT NULL) OR (NOT ${table.commissionApplied} AND ${table.commissionPercentage} IS NULL AND ${table.commissionAccountId} IS NULL)`,
+    ),
     check("obligation_collections_amount_chk", sql`${table.amount} >= 0`),
     check(
       "obligation_collections_payment_mode_chk",

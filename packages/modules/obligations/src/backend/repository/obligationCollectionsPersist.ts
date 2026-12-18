@@ -13,6 +13,10 @@ import { getRequestUserId } from "@mms/be-core/http";
 import { recordModernAuditEvent } from "@mms/be-core/audit";
 import { requireDbDateValue } from "@mms/be-core/http";
 import { ConflictError } from "@mms/be-core/http/errors";
+import {
+  COLLECTION_UPSERT_SET,
+  collectionCommissionInsertValues,
+} from "./obligationCollectionColumns.js";
 
 /**
  * Optimistic-concurrency predicate for the upsert: write only when the caller's token still
@@ -20,31 +24,6 @@ import { ConflictError } from "@mms/be-core/http/errors";
  * save matches nothing instead of overwriting the winner.
  */
 const COLLECTION_VERSION_MATCH = sql`${obligationCollections.version} = excluded.version`;
-
-/**
- * The editable surface of a collection, shared by the single and bulk save paths.
- *
- * `deleted_at` / `deleted_by` / `deletion_reason` are deliberately **absent**: a save must never
- * be able to archive or resurrect a receipt. Archiving and restoring have their own endpoints,
- * and each posts the matching ledger lifecycle entry — a bulk upsert that cleared `deleted_at`
- * used to resurrect an archived receipt and then post a *second* reversal of the same original
- * entry, leaving the tenant's ledger negative for a receipt the UI showed as received.
- */
-const COLLECTION_UPSERT_SET = {
-  receiptNo: sql`excluded.receipt_no`,
-  receivedDate: sql`excluded.received_date`,
-  senderId: sql`excluded.sender_id`,
-  referenceId: sql`excluded.reference_id`,
-  amount: sql`excluded.amount`,
-  currencyId: sql`excluded.currency_id`,
-  paymentMode: sql`excluded.payment_mode`,
-  obligationTypeId: sql`excluded.obligation_type_id`,
-  mujtahidRepresentativeId: sql`excluded.mujtahid_representative_id`,
-  debitAccountId: sql`excluded.debit_account_id`,
-  receivedBy: sql`excluded.received_by`,
-  version: sql`${obligationCollections.version} + 1`,
-  updatedAt: sql`now()`,
-};
 
 function collectionInsertValues(record: ObligationCollection, subdomain: string) {
   return {
@@ -60,6 +39,7 @@ function collectionInsertValues(record: ObligationCollection, subdomain: string)
     obligationTypeId: record.obligation_type_id,
     mujtahidRepresentativeId: record.mujtahid_representative_id,
     debitAccountId: record.debit_account_id ?? null,
+    ...collectionCommissionInsertValues(record),
     receivedBy: record.received_by,
     // Inserts start at 1; a supplied token is only meaningful against an existing row.
     version: record.version ?? 1,

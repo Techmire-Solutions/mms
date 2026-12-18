@@ -178,6 +178,54 @@ describe("obligationPostingService", () => {
     expect(saved.lines[2].credit).toBe(500);
   });
 
+  it("given an applied commission snapshot, should credit the reference contact's account and split the rest per the wakala", async () => {
+    // Arrange
+    const withCommission: ObligationCollection = {
+      ...collection,
+      reference_id: "cnt-ref",
+      commission_applied: true,
+      commission_percentage: 10,
+      commission_account_id: "acc-liab",
+    };
+
+    // Act
+    await tryPostObligationJournal("tenant-1", withCommission);
+
+    // Assert
+    const [, saved] = mockAccountingRepo.saveEntry.mock.calls[0];
+    expect(
+      saved.lines.map((line: { account_id: string; debit: number; credit: number }) => [
+        line.account_id,
+        line.debit,
+        line.credit,
+      ]),
+    ).toEqual([
+      ["acc-cash", 1000, 0],
+      ["acc-liab", 0, 100],
+      ["acc-income", 0, 450],
+      ["acc-marja", 0, 450],
+    ]);
+  });
+
+  it("given commission not applied, should distribute 100% per the wakala even with a stale snapshot", async () => {
+    // Arrange
+    const declined: ObligationCollection = {
+      ...collection,
+      commission_applied: false,
+      commission_percentage: 10,
+      commission_account_id: "acc-liab",
+    };
+
+    // Act
+    await tryPostObligationJournal("tenant-1", declined);
+
+    // Assert
+    const [, saved] = mockAccountingRepo.saveEntry.mock.calls[0];
+    expect(saved.lines).toHaveLength(3);
+    expect(saved.lines[1].credit).toBe(500);
+    expect(saved.lines[2].credit).toBe(500);
+  });
+
   it("routes debit to selected Bank account when payment_mode is Online", async () => {
     const bankCollection = {
       ...collection,

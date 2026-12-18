@@ -41,6 +41,11 @@ import {
   bulkSoftDeleteObligationCollections,
   bulkRestoreObligationCollections,
 } from "../repository/obligationRepository.js";
+import {
+  deleteObligationContactCommission,
+  listObligationContactCommissions,
+  upsertObligationContactCommissions,
+} from "../repository/obligationCommissionsRepository.js";
 import { allocateObligationReceiptNumbers } from "../repository/obligationReceiptNumbering.js";
 import { countCatalogueDependents } from "../repository/obligationCatalogueDependentsRepository.js";
 import { aggregateObligationsCommandMetrics } from "../repository/obligationRepositoryMetrics.js";
@@ -106,6 +111,9 @@ export const obligationsRepository: ObligationsRepository = {
   allocateReceiptNumbers: allocateObligationReceiptNumbers,
   aggregateObligationsCommandMetrics,
   aggregateObligationsReport,
+  listContactCommissions: listObligationContactCommissions,
+  upsertContactCommissions: upsertObligationContactCommissions,
+  deleteContactCommission: deleteObligationContactCommission,
   getPreferences: getObligationModulePreferences,
   setPreferences: setObligationModulePreferences,
 };

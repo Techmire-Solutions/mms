@@ -1,6 +1,7 @@
 import { createModuleQueryInvalidator } from "@mms/fe-core/query/createModuleQueryInvalidator";
 import {
   OBLIGATIONS_COLLECTIONS_QUERY_KEY,
+  OBLIGATIONS_COMMISSIONS_QUERY_KEY,
   OBLIGATIONS_DISTRIBUTIONS_QUERY_KEY,
   OBLIGATIONS_METRICS_QUERY_KEY,
   OBLIGATIONS_MUJTAHIDS_QUERY_KEY,
@@ -26,6 +27,7 @@ export const invalidateObligationsQueries = createModuleQueryInvalidator({
     OBLIGATIONS_REPS_QUERY_KEY,
     OBLIGATIONS_WAKALA_QUERY_KEY,
     OBLIGATIONS_DISTRIBUTIONS_QUERY_KEY,
+    OBLIGATIONS_COMMISSIONS_QUERY_KEY,
   ],
   metrics: OBLIGATIONS_METRICS_QUERY_KEY,
   // Reporting aggregates keep a 5-minute staleTime, and the voucher caches a posted journal entry

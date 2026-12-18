@@ -21,6 +21,14 @@ vi.mock("../hooks/useObligationsSettings", () => ({
   useObligationsSettings: () => ({ settings: {} }),
 }));
 
+vi.mock("../hooks/useObligationCommissions", () => ({
+  useObligationCommissions: () => ({ commissions: [] }),
+}));
+
+vi.mock("../hooks/useObligationLookups", () => ({
+  useMergedObligationContacts: () => [],
+}));
+
 vi.mock("../hooks/useObligationCollectionCatalogQuickCreate", () => ({
   useObligationCollectionCatalogQuickCreate: () => ({
     isChildModalOpen: false,

@@ -7,6 +7,7 @@ export const OBLIGATIONS_DISTRIBUTIONS_QUERY_KEY = [
   "distributions",
   "list",
 ] as const;
+export const OBLIGATIONS_COMMISSIONS_QUERY_KEY = ["obligations", "commissions", "list"] as const;
 export const OBLIGATIONS_COLLECTIONS_QUERY_KEY = ["obligations", "collections", "list"] as const;
 export const OBLIGATIONS_METRICS_QUERY_KEY = ["obligations", "metrics"] as const;
 export const OBLIGATIONS_REPORT_AGGREGATES_QUERY_KEY = [
@@ -29,6 +30,7 @@ export const OBLIGATIONS_QUERY_KEYS = {
   reps: OBLIGATIONS_REPS_QUERY_KEY,
   wakala: OBLIGATIONS_WAKALA_QUERY_KEY,
   distributions: OBLIGATIONS_DISTRIBUTIONS_QUERY_KEY,
+  commissions: OBLIGATIONS_COMMISSIONS_QUERY_KEY,
   collections: OBLIGATIONS_COLLECTIONS_QUERY_KEY,
   metrics: OBLIGATIONS_METRICS_QUERY_KEY,
   reportAggregates: OBLIGATIONS_REPORT_AGGREGATES_QUERY_KEY,

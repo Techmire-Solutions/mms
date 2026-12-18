@@ -288,6 +288,12 @@ export const MODULE_ROUTE_ACTION_RULES: readonly ModuleRouteActionRule[] = [
     action: "delete",
     onlyModules: ["obligations"],
   },
+  {
+    methods: ["PUT", "DELETE"],
+    pattern: /^\/api\/obligations\/commissions\/(bulk|[^/]+)$/,
+    action: "setupWrite",
+    onlyModules: ["obligations"],
+  },
 
   ...FINANCE_ACCOUNTING_MODULE_ROUTE_ACTION_RULES,
 ];

@@ -21,6 +21,11 @@ import {
 } from "./obligationLedgerSync.js";
 import { fillBlankReceiptNumbers, guardReceipts } from "./obligationCollectionWritePrep.js";
 import { auditCollectionSaved } from "./obligationAuditTrail.js";
+import {
+  applyCommissionSnapshots,
+  applyCommissionSnapshotToPatch,
+  createObligationCommissionUseCases,
+} from "./obligationCommissionUseCases.js";
 import { withTenant } from "@mms/db/context";
 import { obligationsFindObligationJournalEntry as findObligationJournalEntry } from "../ports.js";
 
@@ -50,6 +55,7 @@ export function createObligationsUseCases(repo: ObligationsRepository = obligati
 
   return {
     ...catalogUseCases,
+    ...createObligationCommissionUseCases(repo),
 
     replaceObligationCollections: collectionBulkService.replace,
 
@@ -116,12 +122,13 @@ export function createObligationsUseCases(repo: ObligationsRepository = obligati
       if (cleanIds.length === 0) return [];
       return repo.findObligationCollectionsByIds(tenant, cleanIds, { includeDeleted });
     },
-    saveObligationCollection: async (record: ObligationCollection): Promise<void> => {
+    saveObligationCollection: async (input: ObligationCollection): Promise<void> => {
       const tenant = getRequestTenant();
       if (!tenant) return;
-      await guardReceipts(repo, tenant, [record]);
-      const previous =
-        (await loadCollectionsById(repo, tenant, [record.id])).get(record.id) ?? null;
+      await guardReceipts(repo, tenant, [input]);
+      const previousById = await loadCollectionsById(repo, tenant, [input.id]);
+      const previous = previousById.get(input.id) ?? null;
+      const [record] = await applyCommissionSnapshots(repo, tenant, [input], previousById);
       // The write and its audit row share one transaction: an audit append failure rolls the
       // receipt back (security audit A1), so no mutation can commit unlogged.
       await withTenant(tenant, async () => {
@@ -140,9 +147,15 @@ export function createObligationsUseCases(repo: ObligationsRepository = obligati
       if (requestTenant) await guardReceipts(repo, requestTenant, [record as ObligationCollection]);
       if (!requestTenant) return collectionCrud.create(record);
       return withTenant(requestTenant, async () => {
-        const [enriched] = await fillBlankReceiptNumbers(repo, requestTenant, [
+        const [numbered] = await fillBlankReceiptNumbers(repo, requestTenant, [
           record as ObligationCollection,
         ]);
+        const [enriched] = await applyCommissionSnapshots(
+          repo,
+          requestTenant,
+          [numbered],
+          new Map(),
+        );
         const row = await collectionCrud.create(enriched);
         await auditCollectionSaved(requestTenant, null, row);
         await postCreatedCollection(requestTenant, row);
@@ -159,8 +172,9 @@ export function createObligationsUseCases(repo: ObligationsRepository = obligati
         ? ((await loadCollectionsById(repo, tenant, [id])).get(id) ?? null)
         : null;
       if (!tenant) return collectionCrud.updateById(id, record);
+      const patch = await applyCommissionSnapshotToPatch(repo, tenant, previous, record);
       return withTenant(tenant, async () => {
-        const row = await collectionCrud.updateById(id, record);
+        const row = await collectionCrud.updateById(id, patch);
         if (!row) return row;
         await auditCollectionSaved(tenant, previous, row);
         await postSavedCollection(tenant, row, previous);
@@ -184,7 +198,8 @@ export function createObligationsUseCases(repo: ObligationsRepository = obligati
           )
         : new Map<string, ObligationCollection>();
       const saved = await withTenant(tenant!, async () => {
-        const enriched = await fillBlankReceiptNumbers(repo, tenant!, records);
+        const numbered = await fillBlankReceiptNumbers(repo, tenant!, records);
+        const enriched = await applyCommissionSnapshots(repo, tenant!, numbered, previousById);
         const written = await upsertWithBroadcast(
           obligationCollectionListSchema,
           enriched,

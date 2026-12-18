@@ -8,6 +8,7 @@ import type {
   ObligationsCommandMetricsSnapshot,
   ObligationsReportAggregates,
   ObligationsReportQuery,
+  ObligationContactCommission,
 } from "@mms/contracts";
 import type { CatalogueDependents } from "../repository/obligationCatalogueDependentsRepository.js";
 
@@ -150,6 +151,14 @@ export interface ObligationsRepository {
     tenant: string,
     query?: ObligationsReportQuery,
   ): Promise<ObligationsReportAggregates>;
+
+  // Contact-wise commission rates (Setup → Commission)
+  listContactCommissions?(tenant: string): Promise<ObligationContactCommission[]>;
+  upsertContactCommissions?(
+    tenant: string,
+    records: readonly ObligationContactCommission[],
+  ): Promise<void>;
+  deleteContactCommission?(tenant: string, id: string): Promise<boolean>;
 
   // Preferences
   getPreferences?(tenant: string): Promise<Record<string, unknown> | null>;

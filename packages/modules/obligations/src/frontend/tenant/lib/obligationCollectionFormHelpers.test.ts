@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   eligibleRepsForType,
+  previewObligationCommission,
+  toObligationCollectionPayload,
   validateObligationCollectionForm,
 } from "./obligationCollectionFormHelpers";
 import type { ObligationCollectionFormState } from "../components/ObligationCollectionFormFields";
@@ -68,5 +70,65 @@ describe("eligibleRepsForType wakala completeness filter", () => {
   it("excludes reps whose wakala distribution does not equal 100%", () => {
     const eligible = eligibleRepsForType("ot-1", wakalas, reps, distributions);
     expect(eligible.map((r) => r.id)).toEqual(["rep-100"]);
+  });
+});
+
+describe("obligation collection commission answer", () => {
+  it("given a reference contact with a commission rate, should require a Yes/No answer when validating", () => {
+    // Arrange
+    const unanswered = validForm({ reference_id: "c-ref", commission_applied: "" });
+
+    // Act
+    const errors = validateObligationCollectionForm(unanswered, false, true);
+
+    // Assert
+    expect(errors.commission_applied).toBe("obligations.form.errors.commissionChoiceRequired");
+    expect(
+      validateObligationCollectionForm({ ...unanswered, commission_applied: "no" }, false, true)
+        .commission_applied,
+    ).toBeUndefined();
+  });
+
+  it("given no commission rate for the reference, should not ask when validating", () => {
+    // Arrange
+    const form = validForm({ reference_id: "c-ref" });
+
+    // Act
+    const errors = validateObligationCollectionForm(form, false, false);
+
+    // Assert
+    expect(errors).toEqual({});
+  });
+
+  it("given the user's answer, should send only a boolean commission flag in the payload", () => {
+    // Arrange
+    const answeredYes = validForm({ reference_id: "c-ref", commission_applied: "yes" });
+
+    // Act
+    const applied = toObligationCollectionPayload(answeredYes, true);
+    const unavailable = toObligationCollectionPayload(answeredYes, false);
+    const declined = toObligationCollectionPayload(
+      { ...answeredYes, commission_applied: "no" },
+      true,
+    );
+
+    // Assert
+    expect(applied.commission_applied).toBe(true);
+    expect(unavailable.commission_applied).toBe(false);
+    expect(declined.commission_applied).toBe(false);
+    expect(applied).not.toHaveProperty("commission_percentage");
+  });
+
+  it("given a valid amount, should preview the commission and remainder to the cent", () => {
+    // Arrange
+    const amount = "1000.00";
+
+    // Act
+    const preview = previewObligationCommission(amount, 2.5);
+
+    // Assert
+    expect(preview).toEqual({ commission: 25, remainder: 975 });
+    expect(previewObligationCommission("", 10)).toBeNull();
+    expect(previewObligationCommission("12.345", 10)).toBeNull();
   });
 });
