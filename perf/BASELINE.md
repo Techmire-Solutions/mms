@@ -1013,3 +1013,12 @@ verifies it.
 lineage (4 local commits that duplicate merged PRs). No work is missing — verified
 above — but `git reset --hard origin/main` is the correct cleanup once the
 unrelated `sessions` edits are committed or stashed.
+
+## Authenticated shell budget re-baseline (2026-12-18)
+
+Measured in CI (`check-boot-closure.mjs`, brotli): `main` at d3d184e had reached **499.8 KiB / 231
+chunks** for the authenticated shell against the 500 KiB ceiling. Contact-wise obligation commission
+(PR #628) adds three runtime-contract routes, three receipt snapshot fields on the obligations module
+manifest and a query key, measuring **500.3 KiB / 231 chunks** (entry 189.2 KiB, Home 404.6 KiB).
+The commission Setup schemas were moved off the manifest's import path first (−0.2 KiB). The
+authenticated ceiling moves **500 → 502 KiB**; entry and Home budgets are unchanged.
