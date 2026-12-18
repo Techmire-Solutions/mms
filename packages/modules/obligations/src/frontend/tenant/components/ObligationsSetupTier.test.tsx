@@ -2,15 +2,21 @@ import React from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+// Every lazy importer the mocked `React.lazy` starts; `beforeAll` awaits them so no module load
+// outlives the test environment (an unawaited import fails as EnvironmentTeardownError).
+const pendingLazyImports = vi.hoisted(() => [] as Promise<unknown>[]);
+
 vi.mock("react", async () => {
   const actual = await vi.importActual<typeof import("react")>("react");
   return {
     ...actual,
     lazy: (importer: () => Promise<{ default: React.ComponentType<Record<string, unknown>> }>) => {
       let Component: React.ComponentType<Record<string, unknown>> | null = null;
-      importer().then((m: any) => {
-        Component = m.default;
-      });
+      pendingLazyImports.push(
+        importer().then((m: any) => {
+          Component = m.default;
+        }),
+      );
       return (props: Record<string, unknown>) => {
         if (Component) {
           return React.createElement(Component, props);
@@ -77,6 +83,14 @@ vi.mock("./invoice/InvoiceTemplateEditor", () => ({
   ),
 }));
 
+vi.mock("./ObligationsCatalogueManager", () => ({
+  ObligationsCatalogueManager: () => <div data-testid="obligations-catalogue-manager" />,
+}));
+
+vi.mock("./commission/ObligationsCommissionManager", () => ({
+  ObligationsCommissionManager: () => <div data-testid="obligations-commission-manager" />,
+}));
+
 vi.mock("./ObligationsReceiptNumberingSection", () => ({
   default: () => (
     <div data-testid="obligations-receipt-numbering-section">Receipt Numbering Section</div>
@@ -88,7 +102,7 @@ vi.mock("./ObligationsReceiptNumberingSection", () => ({
 
 describe("ObligationsSetupTier Component", () => {
   beforeAll(async () => {
-    await new Promise((resolve: any) => setTimeout(resolve, 20));
+    await Promise.all(pendingLazyImports);
   });
 
   const defaultProps = {
@@ -138,6 +152,17 @@ describe("ObligationsSetupTier Component", () => {
       />,
     );
     expect(html).toContain("obligations-receipt-numbering-section");
+  });
+
+  it("renders the commission manager when activeTab is commission", () => {
+    const html = renderToStaticMarkup(
+      <ObligationsSetupTier
+        {...defaultProps}
+        tabs={[...defaultProps.tabs, { id: "commission", label: "Commission" }]}
+        activeTab="commission"
+      />,
+    );
+    expect(html).toContain("obligations-commission-manager");
   });
 
   it("renders read-only message when canEditSetup is false", () => {
