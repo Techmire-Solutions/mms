@@ -60,6 +60,39 @@ describe("FacultyFormFooter Component", () => {
     expect(html).toContain("faculty.form.contactRequired");
   });
 
+  it("keeps required prerequisites informational until editing starts", () => {
+    const html = renderToStaticMarkup(
+      <FacultyFormFooter
+        linkedContact={null}
+        facultyDraft={{}}
+        requireContactLink={true}
+        validationVisible={false}
+        statusConfig={mockStatusConfig}
+        t={mockT}
+      />,
+    );
+
+    expect(html).toContain("faculty.form.contactRequired");
+    expect(html).toContain("border-info/30");
+    expect(html).not.toContain("border-destructive/30");
+  });
+
+  it("switches required prerequisites to the destructive tone once editing starts", () => {
+    const html = renderToStaticMarkup(
+      <FacultyFormFooter
+        linkedContact={null}
+        facultyDraft={{}}
+        requireContactLink={true}
+        validationVisible={true}
+        statusConfig={mockStatusConfig}
+        t={mockT}
+      />,
+    );
+
+    expect(html).toContain("faculty.form.contactRequired");
+    expect(html).toContain("border-destructive/30");
+  });
+
   it("does not render contact required banner when facultyDraft has contactId pending contact hydration", () => {
     const html = renderToStaticMarkup(
       <FacultyFormFooter

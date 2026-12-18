@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertNoSeriousA11yViolations } from "./a11y.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -898,6 +899,10 @@ export async function addNewFacultyFromClassDialog(
 
   const facultyForm = page.getByRole("dialog", { name: /Add Faculty Member/i });
   await expect(facultyForm).toBeVisible({ timeout: 20_000 });
+  await expect(facultyForm.getByText(/Adding a Faculty member for class/i)).toBeVisible();
+  await assertNoSeriousA11yViolations(page, {
+    context: "class form add-new faculty modal @1440 (LTR)",
+  });
 
   const contactSearch = facultyForm.locator('input[role="combobox"]').first();
   await contactSearch.fill(contactName);

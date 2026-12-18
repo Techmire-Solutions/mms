@@ -61,7 +61,7 @@ export function DisclosureSection({
     >
       <summary
         className={cn(
-          "flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl px-4 py-2",
+          "flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-2xl px-4 py-2",
           "[&::-webkit-details-marker]:hidden hover:bg-muted/30",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
         )}
@@ -81,9 +81,11 @@ export function DisclosureSection({
             <Icon className={cn("size-3.5", hasError ? "text-destructive" : "text-primary")} />
           </span>
         ) : null}
-        <span className="text-sm font-semibold text-foreground">{title}</span>
+        <span className="min-w-0 text-sm font-semibold text-foreground">{title}</span>
         {summary ? (
-          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{summary}</span>
+          <span className="min-w-0 flex-1 basis-auto text-pretty text-xs text-muted-foreground max-md:basis-full max-md:ps-12">
+            {summary}
+          </span>
         ) : (
           <span className="flex-1" />
         )}

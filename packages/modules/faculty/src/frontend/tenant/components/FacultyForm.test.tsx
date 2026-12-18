@@ -51,6 +51,7 @@ vi.mock("../hooks/useFacultyFormController", () => {
 vi.mock("@mms/fe-core/components/FormModal", () => ({
   FormModal: ({
     title,
+    subtitle,
     children,
     footerStart,
     tabs,
@@ -58,6 +59,7 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
     saveOnTabChange,
   }: {
     title: string;
+    subtitle?: string;
     children: React.ReactNode;
     footerStart: React.ReactNode;
     tabs?: Array<{ key: string; label: string; badge?: number; tone?: string }>;
@@ -70,6 +72,7 @@ vi.mock("@mms/fe-core/components/FormModal", () => ({
       data-save-on-tab-change={String(saveOnTabChange)}
     >
       <h1>{title}</h1>
+      <p data-testid="modal-subtitle">{subtitle}</p>
       <div data-testid="modal-tabs">
         {tabs?.map((t) => (
           <span key={t.key} data-tab-key={t.key} data-badge={t.badge}>
@@ -116,6 +119,23 @@ describe("FacultyForm Component", () => {
     expect(html).toContain('data-tab-key="account"');
     expect(html).not.toContain('data-tab-key="hierarchy"');
     expect(html).not.toContain('data-tab-key="notes"');
+  });
+
+  it("shows the caller context before the contact hint in the subtitle", () => {
+    mockControllerState.errors = {};
+    mockControllerState.isFieldEnabled = () => true;
+
+    const html = renderToStaticMarkup(
+      <FacultyForm
+        contextLabel="Adding a Faculty member for class Tajweed A"
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain(
+      "Adding a Faculty member for class Tajweed A · faculty.form.contactHint",
+    );
   });
 
   it("calculates tab error counts and displays error badges on affected tabs", () => {

@@ -13,13 +13,15 @@ export type { FacultyFormTabKey };
 export interface FacultyFormProps {
   faculty?: FacultyMember;
   initialDraft?: Partial<FacultyMember>;
+  /** Caller context shown before the standard contact hint (e.g. "Adding for class …"). */
+  contextLabel?: string;
   onClose: () => void;
   onSave: (faculty: FacultyMember) => void | Promise<void>;
   priority?: boolean;
 }
 
 export const FacultyForm = function FacultyForm(props: FacultyFormProps): React.JSX.Element {
-  const { faculty, initialDraft, onClose, onSave, priority = false } = props;
+  const { faculty, initialDraft, contextLabel, onClose, onSave, priority = false } = props;
   const {
     t,
     dir,
@@ -77,7 +79,11 @@ export const FacultyForm = function FacultyForm(props: FacultyFormProps): React.
         open
         onClose={onClose}
         title={faculty ? t("faculty.form.editTitle") : t("faculty.form.addTitle")}
-        subtitle={t("faculty.form.contactHint")}
+        subtitle={
+          contextLabel
+            ? `${contextLabel} · ${t("faculty.form.contactHint")}`
+            : t("faculty.form.contactHint")
+        }
         icon={School}
         size="xl"
         tall
@@ -116,6 +122,7 @@ export const FacultyForm = function FacultyForm(props: FacultyFormProps): React.
             requireContactLink={requireContactLink}
             missingRequiredPhone={missingRequiredPhone}
             missingRequiredEmail={missingRequiredEmail}
+            validationVisible={isDirty}
             statusConfig={statusConfig}
             t={t}
           />

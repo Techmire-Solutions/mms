@@ -14,6 +14,8 @@ export interface FacultyFormFooterProps {
   requireContactLink: boolean;
   missingRequiredPhone?: boolean;
   missingRequiredEmail?: boolean;
+  /** Required prerequisites stay informational until the user has started editing. */
+  validationVisible?: boolean;
   statusConfig: Record<string, StatusBadgeConfigItem>;
   t: TranslationFunction;
 }
@@ -24,9 +26,11 @@ export function FacultyFormFooter({
   requireContactLink,
   missingRequiredPhone = false,
   missingRequiredEmail = false,
+  validationVisible = false,
   statusConfig,
   t,
 }: FacultyFormFooterProps): React.JSX.Element | null {
+  const prerequisiteTone = validationVisible ? "destructive" : "info";
   const hasChip = Boolean(linkedContact?.name);
   const showContactRequired = requireContactLink && !facultyDraft.contactId;
   if (!hasChip && !showContactRequired && !missingRequiredPhone && !missingRequiredEmail) {
@@ -54,21 +58,21 @@ export function FacultyFormFooter({
       ) : null}
       {showContactRequired ? (
         <Alert
-          tone="destructive"
+          tone={prerequisiteTone}
           density="compact"
           description={t("faculty.form.contactRequired")}
         />
       ) : null}
       {missingRequiredPhone ? (
         <Alert
-          tone="destructive"
+          tone={prerequisiteTone}
           density="compact"
           description={t("faculty.form.contactPhoneRequired")}
         />
       ) : null}
       {missingRequiredEmail ? (
         <Alert
-          tone="destructive"
+          tone={prerequisiteTone}
           density="compact"
           description={t("faculty.form.contactEmailRequired")}
         />

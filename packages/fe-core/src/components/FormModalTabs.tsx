@@ -58,7 +58,7 @@ export const FormModalTabs = function FormModalTabs<K extends string = string>({
       <TabsList
         ref={tabListDragRef}
         className={cn(
-          "flex h-auto w-full shrink-0 flex-row items-stretch justify-start gap-1 text-foreground overflow-x-auto overscroll-x-contain scroll-strip-x rounded-xl border border-border bg-muted/20 p-1.5 mask-fade-inline-end md:[mask-image:none]",
+          "flex h-auto w-full shrink-0 flex-row items-stretch justify-start gap-1 text-foreground rounded-xl border border-border bg-muted/20 p-1.5 max-md:grid max-md:grid-cols-2",
           "md:w-56 md:min-w-56 md:flex-col md:overflow-x-visible md:overflow-y-auto md:rounded-none md:border-0 md:border-e md:border-border/60 md:bg-transparent md:p-0 md:pe-4 md:space-y-1",
           "@md:w-56 @md:min-w-56 @md:flex-col @md:overflow-x-visible @md:overflow-y-auto @md:rounded-none @md:border-0 @md:border-e @md:border-border/60 @md:bg-transparent @md:p-0 @md:pe-4 @md:space-y-1",
         )}
@@ -93,7 +93,7 @@ export const FormModalTabs = function FormModalTabs<K extends string = string>({
                   aria-hidden="true"
                 />
               )}
-              <span className="truncate">{tab.label}</span>
+              <span className="min-w-0 max-md:whitespace-normal md:truncate">{tab.label}</span>
               {tab.badge !== undefined && (
                 <span
                   aria-hidden="true"
