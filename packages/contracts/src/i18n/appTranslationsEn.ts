@@ -5921,6 +5921,7 @@ export const APP_TRANSLATIONS_EN = {
   "module.import.skippedRows": "{count} row(s) were not uploaded because of formatting problems",
   "module.import.failedWithoutDetail": "{count} row(s) failed without a reason. Import those rows again to see why.",
   "module.import.formattingWarnings": "Formatting warnings ({count})",
+  "module.import.addedUpdated": "{added} added · {updated} updated (already existed)",
   "module.import.importedOfTotal": "{imported} of {total} rows imported",
   "module.import.importAnother": "Import Another File",
   "module.import.importRecords": "Import {count} record(s)",

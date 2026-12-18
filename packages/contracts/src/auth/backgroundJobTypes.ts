@@ -13,6 +13,10 @@ export interface BackgroundJobRecord {
   error?: string;
   /** Row-level failures for import jobs; absent for jobs that do not report them. */
   errors?: Array<{ row: number; reason: string }>;
+  /** Import outcome: rows saved as new records. Absent for jobs that do not report it. */
+  addedCount?: number;
+  /** Import outcome: rows that matched and updated an existing record. */
+  updatedCount?: number;
   /** When true, GET /api/background-jobs/:id/download serves a server-generated file. */
   hasDownload?: boolean;
   /** Set when the owner requested cancellation; the worker acknowledges it by moving to `cancelled`. */

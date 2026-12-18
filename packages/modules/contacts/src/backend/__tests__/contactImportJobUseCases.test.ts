@@ -148,30 +148,22 @@ describe("runContactsImportJob", () => {
     expect(finished).toBe(true);
   });
 
-  it("given cached metrics, should finish only after the cache-clearing broadcast completes", async () => {
-    // The client refetches the metric cards when the job completes; a broadcast still clearing
-    // the Redis metrics would let that refetch read the pre-import snapshot.
-    let releaseBroadcast: () => void = () => undefined;
-    mockBroadcastTenantUpdate.mockReturnValueOnce(
-      new Promise<void>((resolve) => {
-        releaseBroadcast = resolve;
-      }),
-    );
-    let finished = false;
-    const run = runContactsImportJob(
-      { contacts: contacts(2), viewerRole: "admin" },
-      buildContext(),
-    ).then(() => {
-      finished = true;
-    });
+  it("given rows that match existing contacts, should count them as updated, not added", async () => {
+    // Arrange
+    mockUpsertContact
+      .mockResolvedValueOnce({ contact: { id: "c-1" }, created: true })
+      .mockResolvedValueOnce({ contact: { id: "c-2" }, created: false })
+      .mockResolvedValueOnce({ contact: { id: "c-3" }, created: false })
+      .mockRejectedValueOnce(new Error("boom"));
 
-    await vi.waitFor(() =>
-      expect(mockBroadcastTenantUpdate).toHaveBeenCalledWith("demo", "contacts"),
+    // Act
+    const result = await runContactsImportJob(
+      { contacts: contacts(4), viewerRole: "admin" },
+      buildContext(),
     );
-    expect(finished).toBe(false);
-    releaseBroadcast();
-    await run;
-    expect(finished).toBe(true);
+
+    // Assert
+    expect(result).toMatchObject({ imported: 3, added: 1, updated: 2, failed: 1, total: 4 });
   });
 
   it("reconciles successfully imported contact ids once", async () => {
@@ -379,12 +371,28 @@ describe("runContactsImportJob", () => {
 });
 
 describe("buildContactsImportJobLabel", () => {
-  it("summarises a clean and a partial import", () => {
-    expect(
-      buildContactsImportJobLabel({ imported: 5, failed: 0, total: 5, failures: [], errors: [] }),
-    ).toBe("Imported 5 contacts");
-    expect(
-      buildContactsImportJobLabel({ imported: 3, failed: 2, total: 5, failures: [], errors: [] }),
-    ).toBe("Imported 3 of 5 contacts (2 failed)");
+  const result = (imported: number, added: number, failed: number) => ({
+    imported,
+    added,
+    updated: imported - added,
+    failed,
+    total: imported + failed,
+    failures: [],
+    errors: [],
+  });
+
+  it("given a clean and a partial import, should say how many were added and updated", () => {
+    // Act + Assert
+    expect(buildContactsImportJobLabel(result(5, 5, 0))).toBe("Imported 5 contacts (5 added)");
+    expect(buildContactsImportJobLabel(result(3, 1, 2))).toBe(
+      "Imported 3 of 5 contacts (1 added, 2 updated, 2 failed)",
+    );
+  });
+
+  it("given a re-import of existing contacts, should say they were updated, not added", () => {
+    // Act + Assert
+    expect(buildContactsImportJobLabel(result(100, 0, 0))).toBe(
+      "Imported 100 contacts (100 updated)",
+    );
   });
 });

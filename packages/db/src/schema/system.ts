@@ -76,6 +76,9 @@ export const backgroundJobs = pgTable(
     error: text("error"),
     /** Row-level errors for CSV/bulk imports (bounded, sanitized by the runner). */
     errors: jsonb("errors").$type<Array<{ row: number; reason: string }>>(),
+    /** Import outcome: rows saved as new records vs rows that updated an existing record. */
+    addedCount: integer("added_count"),
+    updatedCount: integer("updated_count"),
     /** Set when a job exhausted its BullMQ retries and entered the dead-letter state. */
     deadLetteredAt: timestamp("dead_lettered_at", { withTimezone: true, mode: "date" }),
     completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),

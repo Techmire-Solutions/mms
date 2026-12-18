@@ -11,14 +11,21 @@ vi.mock("../db/ports/backgroundJobsPort.js", () => ({
     captured.values = values;
     return { id: "job-1" };
   },
-  patchBackgroundJobRowIfNotCancelled: vi.fn(),
+  patchBackgroundJobRowIfNotCancelled: async (
+    _tenant: string,
+    _jobId: string,
+    values: Record<string, unknown>,
+  ) => {
+    captured.values = values;
+    return { id: "job-1" };
+  },
 }));
 
 vi.mock("../services/backgroundJobService.js", () => ({
   rowToJobRecord: (row: unknown) => row,
 }));
 
-import { patchJob } from "../services/backgroundJobPatch.js";
+import { finalizeBackgroundJobIfNotCancelled, patchJob } from "../services/backgroundJobPatch.js";
 
 describe("patchJob", () => {
   beforeEach(() => {
@@ -53,5 +60,18 @@ describe("patchJob", () => {
       progressTotal: 9,
       cancelRequestedAt: new Date("2026-01-01T00:01:00.000Z"),
     });
+  });
+
+  it("given an import outcome, should store how many rows were added and updated", async () => {
+    // Act
+    await finalizeBackgroundJobIfNotCancelled("demo", "job-1", {
+      status: "completed",
+      progress: { current: 100, total: 100 },
+      addedCount: 0,
+      updatedCount: 100,
+    });
+
+    // Assert
+    expect(captured.values).toMatchObject({ addedCount: 0, updatedCount: 100 });
   });
 });

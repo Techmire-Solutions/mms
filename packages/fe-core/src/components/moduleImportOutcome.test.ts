@@ -55,4 +55,28 @@ describe("summarizeModuleImportOutcome", () => {
     expect(outcome).toMatchObject({ total: 2, failed: 1, skipped: 0, undetailed: 0 });
     expect(outcome?.issues).toEqual([{ row: 3, reason: "bad" }]);
   });
+
+  it("given a re-import of existing records, should report them as updated, not added", () => {
+    // Arrange
+    const reimport = job({
+      progress: { current: 100, total: 100 },
+      addedCount: 0,
+      updatedCount: 100,
+    });
+
+    // Act
+    const outcome = summarizeModuleImportOutcome(reimport, []);
+
+    // Assert
+    expect(outcome).toMatchObject({ imported: 100, added: 0, updated: 100, failed: 0 });
+  });
+
+  it("given a job that does not report added and updated counts, should leave them unset", () => {
+    // Act
+    const outcome = summarizeModuleImportOutcome(job({ progress: { current: 5, total: 5 } }), []);
+
+    // Assert
+    expect(outcome?.added).toBeUndefined();
+    expect(outcome?.updated).toBeUndefined();
+  });
 });

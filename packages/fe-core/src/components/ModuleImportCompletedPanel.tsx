@@ -45,6 +45,14 @@ export function ModuleImportCompletedPanel({
               total: outcome.total,
             })}
           </p>
+          {outcome.added !== undefined && outcome.updated !== undefined ? (
+            <p>
+              {t("module.import.addedUpdated", {
+                added: outcome.added,
+                updated: outcome.updated,
+              })}
+            </p>
+          ) : null}
           {outcome.failed > 0 ? (
             <p className="text-destructive">
               {t("module.import.failedRows", { count: outcome.failed })}

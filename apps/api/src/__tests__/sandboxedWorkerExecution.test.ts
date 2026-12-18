@@ -26,6 +26,14 @@ describe("Sandboxed Worker Subprocess Configuration", () => {
     expect(existsSync(SANDBOXED_EXPORT_PROCESSOR_PATH)).toBe(true);
   });
 
+  it("given a Windows drive path, should hand BullMQ a file URL the child process can import", () => {
+    // The forked child `import()`s the processor; Node's ESM loader rejects "D:\..." (protocol 'd:').
+    for (const processor of [SANDBOXED_PDF_PROCESSOR_PATH, SANDBOXED_EXPORT_PROCESSOR_PATH]) {
+      expect(processor).toBeInstanceOf(URL);
+      expect(String(processor)).toMatch(/^file:\/\//);
+    }
+  });
+
   it("times out and aborts execution when job exceeds 60-second deadline", async () => {
     const abortController = new AbortController();
     let timedOut = false;

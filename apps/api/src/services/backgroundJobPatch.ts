@@ -87,6 +87,8 @@ export interface BackgroundJobTerminalPatch {
   progress?: { current: number; total: number };
   error?: string | null;
   errors?: Array<{ row: number; reason: string }> | null;
+  addedCount?: number;
+  updatedCount?: number;
   hasDownload?: boolean;
 }
 
@@ -111,6 +113,8 @@ export async function finalizeBackgroundJobIfNotCancelled(
     progressTotal?: number;
     error?: string | null;
     errors?: Array<{ row: number; reason: string }> | null;
+    addedCount?: number;
+    updatedCount?: number;
     hasDownload?: boolean;
   } = {
     status: patch.status,
@@ -125,6 +129,8 @@ export async function finalizeBackgroundJobIfNotCancelled(
   }
   if (patch.error !== undefined) updateValues.error = patch.error;
   if (patch.errors !== undefined) updateValues.errors = patch.errors;
+  if (patch.addedCount !== undefined) updateValues.addedCount = patch.addedCount;
+  if (patch.updatedCount !== undefined) updateValues.updatedCount = patch.updatedCount;
   if (patch.hasDownload !== undefined) updateValues.hasDownload = patch.hasDownload;
 
   const updated = await patchBackgroundJobRowIfNotCancelled(tenantId, jobId, updateValues);
