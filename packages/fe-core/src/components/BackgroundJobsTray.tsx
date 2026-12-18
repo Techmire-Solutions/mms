@@ -106,7 +106,8 @@ export function BackgroundJobsTray({
             variant={summary.badgeTone}
             data-testid="background-jobs-badge"
             aria-hidden="true"
-            className="absolute -top-0.5 -end-0.5 h-4 min-w-4 px-1 text-xs flex items-center justify-center"
+            size="sm"
+            className="absolute -top-2 -end-2.5 h-4 min-w-4 justify-center rounded-full px-1 text-3xs leading-none tabular-nums shadow-none ring-2 ring-card"
           >
             {summary.badgeCount > 99 ? "99+" : summary.badgeCount}
           </Badge>
