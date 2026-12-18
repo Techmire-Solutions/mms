@@ -16,6 +16,10 @@ export interface ModuleImportOutcome {
   issues: ModuleImportOutcomeIssue[];
   /** Failed rows the server returned no reason for. */
   undetailed: number;
+  /** Imported rows saved as new records; unset when the job does not report it. */
+  added?: number;
+  /** Imported rows that updated an existing record; unset when the job does not report it. */
+  updated?: number;
 }
 
 /**
@@ -56,5 +60,8 @@ export function summarizeModuleImportOutcome(
     skipped,
     issues,
     undetailed: Math.max(0, failed - detailedRows),
+    ...(typeof job.addedCount === "number" && typeof job.updatedCount === "number"
+      ? { added: job.addedCount, updated: job.updatedCount }
+      : {}),
   };
 }

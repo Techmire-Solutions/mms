@@ -108,4 +108,48 @@ describe("rowToJobRecord date and payload mapping resilience", () => {
     expect(record.completedAt).toBeUndefined();
     expect(record.hasDownload).toBe(false);
   });
+
+  it("given stored import counts, should expose added and updated on the record", () => {
+    // Arrange
+    const row = {
+      id: "job-5",
+      moduleId: "contacts",
+      kind: "import",
+      status: "completed",
+      label: "Imported 100 contacts (100 updated)",
+      progressCurrent: 100,
+      progressTotal: 100,
+      addedCount: 0,
+      updatedCount: 100,
+      createdAt: new Date("2026-06-01T12:00:00.000Z"),
+    };
+
+    // Act
+    const record = rowToJobRecord(row as never);
+
+    // Assert
+    expect(record.addedCount).toBe(0);
+    expect(record.updatedCount).toBe(100);
+  });
+
+  it("given a job without import counts, should leave them off the record", () => {
+    // Arrange
+    const row = {
+      id: "job-6",
+      moduleId: "contacts",
+      kind: "export",
+      status: "completed",
+      label: "x",
+      addedCount: null,
+      updatedCount: null,
+      createdAt: new Date("2026-06-01T12:00:00.000Z"),
+    };
+
+    // Act
+    const record = rowToJobRecord(row as never);
+
+    // Assert
+    expect("addedCount" in record).toBe(false);
+    expect("updatedCount" in record).toBe(false);
+  });
 });

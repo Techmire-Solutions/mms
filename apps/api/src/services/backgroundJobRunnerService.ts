@@ -143,6 +143,8 @@ export function registerDefaultBackgroundJobRunners(): void {
       label: buildContactsImportJobLabel(result),
       // `current` = imported, `total` = received, so the client can derive the failure count.
       progress: { current: result.imported, total: Math.max(result.total, 1) },
+      addedCount: result.added,
+      updatedCount: result.updated,
       ...(result.errors.length > 0 ? { errors: result.errors } : {}),
     });
   });

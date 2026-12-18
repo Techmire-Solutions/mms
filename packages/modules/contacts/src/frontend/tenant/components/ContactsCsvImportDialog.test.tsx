@@ -213,6 +213,71 @@ describe("ContactsCsvImportDialog", () => {
     expect(document.body.textContent).toContain("Imported 501 of 501 contacts");
   });
 
+  it("given batches that update existing contacts, should show added and updated totals across batches", async () => {
+    // Arrange
+    mockStartServerImport.mockImplementation(
+      async (options: ContactsImportRequest): Promise<BackgroundJobRecord> => ({
+        id: `job-contacts-${options.contacts.length}`,
+        moduleId: "contacts",
+        kind: "import",
+        status: "completed",
+        label: `Imported ${options.contacts.length} contacts`,
+        progress: { current: options.contacts.length, total: options.contacts.length },
+        // The 500-row batch was a re-import; the last row is new.
+        addedCount: options.contacts.length === 500 ? 0 : 1,
+        updatedCount: options.contacts.length === 500 ? 500 : 0,
+        createdAt: "2026-11-02T00:00:00.000Z",
+      }),
+    );
+    act(() => {
+      root.render(<ContactsCsvImportDialog open={true} onClose={vi.fn()} canWrite={true} />);
+    });
+    const rows = Array.from(
+      { length: 501 },
+      (_, index) =>
+        `"Contact ${index + 1}","+92300${String(index).padStart(7, "0")}","contact${index + 1}@example.com"`,
+    );
+    await selectCsv(['"Full Name","Phone Number","Email Address"', ...rows].join("\n"));
+
+    // Act
+    await clickImport("Import 501 record(s)");
+
+    // Assert
+    expect(document.body.textContent).toContain("1 added · 500 updated (already existed)");
+  });
+
+  it("given a batch that does not report added and updated counts, should not show a partial split", async () => {
+    // Arrange: the first (500-row) batch does not report counts; the last one does.
+    mockStartServerImport.mockImplementation(
+      async (options: ContactsImportRequest): Promise<BackgroundJobRecord> => ({
+        id: `job-contacts-${options.contacts.length}`,
+        moduleId: "contacts",
+        kind: "import",
+        status: "completed",
+        label: `Imported ${options.contacts.length} contacts`,
+        progress: { current: options.contacts.length, total: options.contacts.length },
+        ...(options.contacts.length === 1 ? { addedCount: 1, updatedCount: 0 } : {}),
+        createdAt: "2026-11-02T00:00:00.000Z",
+      }),
+    );
+    act(() => {
+      root.render(<ContactsCsvImportDialog open={true} onClose={vi.fn()} canWrite={true} />);
+    });
+    const rows = Array.from(
+      { length: 501 },
+      (_, index) =>
+        `"Contact ${index + 1}","+92300${String(index).padStart(7, "0")}","contact${index + 1}@example.com"`,
+    );
+    await selectCsv(['"Full Name","Phone Number","Email Address"', ...rows].join("\n"));
+
+    // Act
+    await clickImport("Import 501 record(s)");
+
+    // Assert
+    expect(document.body.textContent).toContain("Imported 501 of 501 contacts");
+    expect(document.body.textContent).not.toContain("updated (already existed)");
+  });
+
   it("surfaces a failed import and keeps the dialog open when the starter rejects", async () => {
     const { notify } = await import("@mms/fe-core/notify");
     const onClose = vi.fn();

@@ -106,6 +106,8 @@ export async function executeJob(
         label: patch?.label,
         progress: patch?.progress,
         errors: patch?.errors,
+        addedCount: patch?.addedCount,
+        updatedCount: patch?.updatedCount,
         hasDownload: patch?.hasDownload,
       });
       if (!updated) {

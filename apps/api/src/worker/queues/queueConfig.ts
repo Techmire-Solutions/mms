@@ -211,7 +211,7 @@ export function resolveJobExecutionTimeoutMs(moduleId: string, kind: string): nu
   return normalizedModule === "messaging" ? MESSAGING_JOB_TIMEOUT_MS : JOB_EXECUTION_TIMEOUT_MS;
 }
 
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -224,8 +224,13 @@ export function resolveProcessorPath(processorBaseName: string): string {
   return jsPath;
 }
 
-export const SANDBOXED_PDF_PROCESSOR_PATH = resolveProcessorPath("sandboxedPdfProcessor");
-export const SANDBOXED_EXPORT_PROCESSOR_PATH = resolveProcessorPath("sandboxedExportProcessor");
+// A file URL, not a path: the forked child import()s it, and Node rejects "D:\..." on Windows.
+export const SANDBOXED_PDF_PROCESSOR_PATH = pathToFileURL(
+  resolveProcessorPath("sandboxedPdfProcessor"),
+);
+export const SANDBOXED_EXPORT_PROCESSOR_PATH = pathToFileURL(
+  resolveProcessorPath("sandboxedExportProcessor"),
+);
 
 export const WORKER_FORK_OPTIONS = {
   execArgv: [

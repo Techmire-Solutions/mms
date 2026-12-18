@@ -10,7 +10,7 @@ import { invalidateDuplicateScanCache } from "./contactDuplicateScanUseCases.js"
 import { describeContactUniqueViolation, readPgErrorFields } from "./contactDbErrors.js";
 import { matchImportRowsToExistingContacts } from "./contactImportMatch.js";
 import { tenantUserHasPermission } from "../deps.js";
-import { broadcastTenantUpdate } from "@mms/be-core/realtime";
+import { broadcastTenantCollection } from "@mms/be-core/realtime";
 import { invalidateMultiTierCache } from "@mms/be-core/cache";
 import { logger } from "@mms/be-core/logger";
 import type { ContactsRepository } from "../repository/contactsRepository.js";
@@ -31,7 +31,10 @@ export interface ContactsImportJobRunContext {
 }
 
 export interface ContactsImportJobResult {
+  /** Rows written: `added` (new contacts) + `updated` (rows matched to an existing contact). */
   imported: number;
+  added: number;
+  updated: number;
   failed: number;
   total: number;
   failures: string[];
@@ -117,13 +120,14 @@ export async function runContactsImportJob(
     ]
       .sort((a, b) => a.row - b.row)
       .slice(0, MAX_ROW_ERRORS);
-    return { imported: 0, failed: total, total, failures, errors };
+    return { imported: 0, added: 0, updated: 0, failed: total, total, failures, errors };
   }
   const language = payload.language || "en";
   const failures: string[] = [];
   const errors: Array<{ row: number; reason: string }> = [...preErrors];
   const importedContactIds = new Set<string>();
   let imported = 0;
+  let added = 0;
 
   await context.updateProgress(0, total);
   // Tenant configuration is identical for every record in the batch: read it
@@ -166,6 +170,7 @@ export async function runContactsImportJob(
       });
       if (saved?.contact?.id != null) importedContactIds.add(String(saved.contact.id));
       imported += 1;
+      if (saved?.created) added += 1;
     } catch (error) {
       if (failures.length < MAX_RECORDED_FAILURES) {
         failures.push(error instanceof Error ? error.message : String(error));
@@ -199,15 +204,24 @@ export async function runContactsImportJob(
     // Batch mode skipped the per-record domain invalidation: drop the cached
     // list/metric reads once so the post-import refetch sees the new rows.
     await invalidateMultiTierCache({ tenantId: context.tenant, domain: "contacts" });
-    // The import runs in the worker: use the explicit tenant, not the request context.
-    broadcastTenantUpdate(context.tenant, "collection", "contacts");
+    // The import runs in the worker: use the explicit tenant, not the request context. Awaited so
+    // the cached metric cards are gone before the job completes and the client refetches them.
+    await broadcastTenantCollection(context.tenant, "contacts");
   }
 
   const failed = total - imported;
   await recordContactsImportAudit(context, imported, failed, total);
 
   errors.sort((a, b) => a.row - b.row);
-  return { imported, failed, total, failures, errors: errors.slice(0, MAX_ROW_ERRORS) };
+  return {
+    imported,
+    added,
+    updated: imported - added,
+    failed,
+    total,
+    failures,
+    errors: errors.slice(0, MAX_ROW_ERRORS),
+  };
 }
 
 async function recordContactsImportAudit(
@@ -241,8 +255,14 @@ async function recordContactsImportAudit(
 
 /** Human job label for a finished batch (the jobs tray shows this). */
 export function buildContactsImportJobLabel(result: ContactsImportJobResult): string {
+  const parts = [
+    result.added > 0 ? `${result.added} added` : "",
+    result.updated > 0 ? `${result.updated} updated` : "",
+    result.failed > 0 ? `${result.failed} failed` : "",
+  ].filter(Boolean);
+  const detail = parts.length > 0 ? ` (${parts.join(", ")})` : "";
   if (result.failed > 0) {
-    return `Imported ${result.imported} of ${result.total} contacts (${result.failed} failed)`;
+    return `Imported ${result.imported} of ${result.total} contacts${detail}`;
   }
-  return `Imported ${result.imported} contacts`;
+  return `Imported ${result.imported} contacts${detail}`;
 }

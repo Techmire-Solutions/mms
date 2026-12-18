@@ -21,6 +21,8 @@ const jobColumns = {
   hasDownload: backgroundJobs.hasDownload,
   error: backgroundJobs.error,
   errors: backgroundJobs.errors,
+  addedCount: backgroundJobs.addedCount,
+  updatedCount: backgroundJobs.updatedCount,
   cancelRequestedAt: backgroundJobs.cancelRequestedAt,
   completedAt: backgroundJobs.completedAt,
   createdAt: backgroundJobs.createdAt,

@@ -5800,6 +5800,7 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "module.import.skippedRows": "لم يتم رفع {count} صف بسبب مشكلات في التنسيق",
   "module.import.failedWithoutDetail": "فشل {count} صف دون سبب. استورد هذه الصفوف مرة أخرى لمعرفة السبب.",
   "module.import.formattingWarnings": "تحذيرات التنسيق ({count})",
+  "module.import.addedUpdated": "أُضيف {added} · حُدِّث {updated} (موجود مسبقًا)",
   "module.import.importedOfTotal": "تم استيراد {imported} من {total} صفًا",
   "module.import.importAnother": "استيراد ملف آخر",
   "module.import.importRecords": "استيراد {count} سجل",

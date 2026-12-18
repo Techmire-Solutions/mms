@@ -5869,6 +5869,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "module.import.skippedRows": "فارمیٹنگ کے مسائل کی وجہ سے {count} قطاریں اپ لوڈ نہیں ہوئیں",
   "module.import.failedWithoutDetail": "{count} قطاریں بغیر وجہ کے ناکام ہوئیں۔ وجہ دیکھنے کے لیے یہ قطاریں دوبارہ درآمد کریں۔",
   "module.import.formattingWarnings": "فارمیٹنگ انتباہات ({count})",
+  "module.import.addedUpdated": "{added} شامل کیے گئے · {updated} اپڈیٹ کیے گئے (پہلے سے موجود تھے)",
   "module.import.importedOfTotal": "{total} میں سے {imported} قطاریں درآمد ہوئیں",
   "module.import.importAnother": "ایک اور فائل امپورٹ کریں",
   "module.import.importRecords": "{count} ریکارڈ امپورٹ کریں",

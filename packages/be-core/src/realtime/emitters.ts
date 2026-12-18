@@ -231,9 +231,21 @@ export function broadcastTenantUpdate(
 export async function broadcastCollection(key: string): Promise<void> {
   const tenant = getRequestTenant();
   if (!tenant) return;
-  const cleanTenant = tenant.trim().toLowerCase();
-  if (cleanTenant) {
+  await broadcastTenantCollection(tenant, key);
+}
+
+/**
+ * `broadcastCollection` for an explicit tenant (background jobs have no request tenant).
+ * The metrics cache is cleared before the push, so a refetch the push or the job's completion
+ * triggers never reads the pre-write snapshot. A failed clear is logged, never fatal.
+ */
+export async function broadcastTenantCollection(subdomain: string, key: string): Promise<void> {
+  const cleanTenant = subdomain?.trim().toLowerCase();
+  if (!cleanTenant) return;
+  try {
     await invalidateTenantUpdateCaches(cleanTenant, "collection", key);
+  } catch (err) {
+    logger.warn({ err, subdomain: cleanTenant, key }, "Failed to clear collection caches");
   }
-  publishTenantUpdateNotification(tenant, "collection", key);
+  publishTenantUpdateNotification(subdomain, "collection", key);
 }

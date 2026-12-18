@@ -5889,6 +5889,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "module.import.skippedRows": "{count} ردیف به دلیل مشکلات قالب‌بندی بارگذاری نشد",
   "module.import.failedWithoutDetail": "{count} ردیف بدون دلیل ناموفق شد. برای دیدن دلیل، این ردیف‌ها را دوباره وارد کنید.",
   "module.import.formattingWarnings": "هشدارهای قالب‌بندی ({count})",
+  "module.import.addedUpdated": "{added} افزوده شد · {updated} به‌روزرسانی شد (از قبل وجود داشت)",
   "module.import.importedOfTotal": "{imported} از {total} ردیف وارد شد",
   "module.import.importAnother": "وارد کردن فایل دیگر",
   "module.import.importRecords": "وارد کردن {count} رکورد",

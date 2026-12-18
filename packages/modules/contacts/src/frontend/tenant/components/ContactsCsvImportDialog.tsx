@@ -35,6 +35,9 @@ async function submitContactRows(
   const batches = chunkContactsForImport(rows.map(toContactImportRow), CONTACTS_IMPORT_MAX_BATCH);
   let imported = 0;
   let failed = 0;
+  // Added/updated split across batches; null once any batch did not report it.
+  let added: number | null = 0;
+  let updated: number | null = 0;
   let lastJob: BackgroundJobRecord | null = null;
   let lastError: unknown;
   // Source-file row numbers across every batch; the hook supplies them from the manifest mapper.
@@ -62,6 +65,11 @@ async function submitContactRows(
       const batchImported = job.progress?.current ?? batch.length;
       imported += batchImported;
       failed += Math.max(batch.length - batchImported, 0);
+      added = added !== null && typeof job.addedCount === "number" ? added + job.addedCount : null;
+      updated =
+        updated !== null && typeof job.updatedCount === "number"
+          ? updated + job.updatedCount
+          : null;
       for (const issue of job.errors ?? []) {
         errors.push({ row: issue.row, reason: issue.reason });
       }
@@ -91,6 +99,9 @@ async function submitContactRows(
         ? t("contacts.import.importedWithFailures", { imported, total, failed })
         : t("contacts.import.imported", { imported, total }),
     progress: { current: imported, total },
+    // Partial counts would mislead: show the split only when every batch reported it.
+    addedCount: added ?? undefined,
+    updatedCount: updated ?? undefined,
     ...(errors.length > 0 ? { errors: errors.slice(0, 500) } : {}),
   };
 }

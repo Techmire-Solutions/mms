@@ -43,7 +43,7 @@ vi.mock("./connections.js", async (importOriginal) => ({
   getTenantSseConnections: () => new Set(),
 }));
 
-import { broadcastCollection } from "./emitters.js";
+import { broadcastCollection, broadcastTenantCollection } from "./emitters.js";
 
 describe("broadcastCollection", () => {
   it("awaits Redis metrics cache deletion before pushing WebSocket invalidations or resolving", async () => {
@@ -59,5 +59,32 @@ describe("broadcastCollection", () => {
 
     expect(lastRedisIndex).toBeGreaterThanOrEqual(0);
     expect(firstWsIndex).toBeGreaterThan(lastRedisIndex);
+  });
+});
+
+describe("broadcastTenantCollection", () => {
+  it("given an explicit worker tenant, clears the metrics cache before pushing the update", async () => {
+    events.length = 0;
+    mockRedisDel.mockClear();
+
+    await broadcastTenantCollection(" Demo ", "contacts");
+
+    const firstWsIndex = events.indexOf("wsSend");
+    const lastRedisIndex = Math.max(
+      events.lastIndexOf("redisDel"),
+      events.lastIndexOf("redisDelPattern"),
+    );
+    expect(mockRedisDel).toHaveBeenCalledWith("mms:demo:contacts:metrics");
+    expect(lastRedisIndex).toBeGreaterThanOrEqual(0);
+    expect(firstWsIndex).toBeGreaterThan(lastRedisIndex);
+  });
+
+  it("still pushes the update when the cache clear fails", async () => {
+    events.length = 0;
+    mockRedisDelPattern.mockRejectedValueOnce(new Error("redis down"));
+
+    await expect(broadcastTenantCollection("demo", "contacts")).resolves.toBeUndefined();
+
+    expect(events).toContain("wsSend");
   });
 });
