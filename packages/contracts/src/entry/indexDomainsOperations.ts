@@ -33,6 +33,7 @@ export * from "../finance/accountingVoucherNumbering.js";
 export * from "../finance/accountingLedgerPosting.js";
 export * from "../finance/obligationSplitAllocation.js";
 export * from "../finance/obligationPostingLogic.js";
+export * from "../obligations/obligationsDebitAccountEligibility.js";
 export * from "../finance/accountingListQuery.js";
 export * from "../finance/accountingRecordLists.js";
 export * from "../finance/accountingModuleManifest.js";

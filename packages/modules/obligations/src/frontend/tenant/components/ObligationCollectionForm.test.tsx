@@ -21,6 +21,9 @@ vi.mock("../hooks/useObligationsSettings", () => ({
   useObligationsSettings: () => ({ settings: {} }),
 }));
 
+vi.mock("../hooks/useObligationDebitAccountOptions", () => ({
+  useObligationDebitAccountOptions: () => ({ options: [], isLoading: false }),
+}));
 vi.mock("../hooks/useObligationCommissions", () => ({
   useObligationCommissions: () => ({ commissions: [] }),
 }));

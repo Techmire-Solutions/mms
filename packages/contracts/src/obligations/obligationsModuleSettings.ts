@@ -1,3 +1,4 @@
+import type { ObligationEligibleDebitAccounts } from "./obligationsDebitAccountEligibility.js";
 import type { SequenceYearFormat, SequenceRolloverPolicy } from "../core/sequenceNumberingTypes.js";
 
 // ─── Obligations Module Settings ─────────────────────────────────────────────
@@ -12,6 +13,7 @@ export interface ObligationsSettings {
   receiptRolloverPolicy?: SequenceRolloverPolicy;
   receiptCurrentSequence?: number;
   defaultViewLayout?: string;
+  eligibleDebitAccountIds?: ObligationEligibleDebitAccounts;
 }
 
 export const DEFAULT_OBLIGATIONS_SETTINGS: ObligationsSettings = {

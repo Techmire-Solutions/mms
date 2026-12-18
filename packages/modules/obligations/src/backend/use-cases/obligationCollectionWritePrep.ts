@@ -1,15 +1,62 @@
 import type { ObligationsRepository } from "../repository/obligationsRepository.js";
-import type { ObligationCollection } from "@mms/contracts";
 import {
+  isDebitAccountEligibleForObligation,
+  normalizeObligationEligibleDebitAccounts,
+  type ObligationCollection,
+  type ObligationEligibleDebitAccounts,
+} from "@mms/contracts";
+import {
+  assertReceiptDebitAccountEligible,
   assertReceiptDebitAccountValid,
   assertReceiptHasWakala,
   assertWakalaCompleteForReceipt,
 } from "../domain/obligationWriteGuards.js";
 import { ValidationError } from "@mms/be-core/http/errors";
 
+/** Setup-selected debit accounts; unrestricted when the repository exposes no preferences. */
+async function loadEligibleDebitAccounts(
+  repo: ObligationsRepository,
+  tenant: string,
+): Promise<ObligationEligibleDebitAccounts> {
+  const raw = typeof repo.getPreferences === "function" ? await repo.getPreferences(tenant) : null;
+  return normalizeObligationEligibleDebitAccounts(raw?.eligibleDebitAccountIds);
+}
+
+/**
+ * Debit accounts the stored receipts already use, for records whose account Setup no longer
+ * allows. Only those ids are read, so the common (eligible) path costs no extra query.
+ */
+async function loadRetainedDebitAccounts(
+  repo: ObligationsRepository,
+  tenant: string,
+  records: readonly ObligationCollection[],
+  eligible: ObligationEligibleDebitAccounts,
+): Promise<Map<string, string>> {
+  const ids = records
+    .filter(
+      (record) =>
+        record.id &&
+        record.debit_account_id &&
+        !isDebitAccountEligibleForObligation(
+          record.debit_account_id,
+          record.payment_mode,
+          eligible,
+        ),
+    )
+    .map((record) => record.id);
+  if (ids.length === 0) return new Map();
+  const previous = await repo.findObligationCollectionsByIds(tenant, ids, { deleted: "all" });
+  return new Map(
+    previous.flatMap((row) =>
+      row.debit_account_id ? [[row.id, row.debit_account_id] as const] : [],
+    ),
+  );
+}
+
 /**
  * Rejects receipts whose type/representative pair has no complete wakala (100% split with
- * mapped ledger accounts) or whose debit account is missing/mismatched for the payment mode.
+ * mapped ledger accounts), whose debit account is missing/mismatched for the payment mode, or
+ * whose debit account Obligations Setup has not selected (unless the stored receipt already uses it).
  */
 export async function guardReceipts(
   repo: ObligationsRepository,
@@ -26,6 +73,8 @@ export async function guardReceipts(
       ? repo.listLedgerAccounts(tenant)
       : Promise.resolve(null),
   ]);
+  const eligible = await loadEligibleDebitAccounts(repo, tenant);
+  const retained = await loadRetainedDebitAccounts(repo, tenant, records, eligible);
   const knownAccountIds = ledgerAccounts
     ? new Set(ledgerAccounts.map((account) => account.id))
     : undefined;
@@ -54,6 +103,12 @@ export async function guardReceipts(
     if (ledgerAccounts) {
       assertReceiptDebitAccountValid(record.debit_account_id, record.payment_mode, ledgerAccounts);
     }
+    assertReceiptDebitAccountEligible(
+      record.debit_account_id,
+      record.payment_mode,
+      eligible,
+      retained.get(record.id),
+    );
   }
 }
 

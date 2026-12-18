@@ -39,6 +39,12 @@ const ObligationsCommissionManager = lazy(() =>
   })),
 );
 
+const ObligationsDebitAccountsSection = lazy(() =>
+  import("./debit-accounts/ObligationsDebitAccountsSection").then((m) => ({
+    default: m.ObligationsDebitAccountsSection,
+  })),
+);
+
 const ObligationsCatalogueManager: React.ComponentType<any> = lazy(() =>
   import("./ObligationsCatalogueManager").then((m: any) => ({
     default: m.ObligationsCatalogueManager,
@@ -149,6 +155,8 @@ export function ObligationsSetupTier({
               )}
 
               {subTabs.sub === "commission" && <ObligationsCommissionManager />}
+
+              {subTabs.sub === "debit_accounts" && <ObligationsDebitAccountsSection />}
 
               {subTabs.sub === "numbering" && <ObligationsReceiptNumberingSection />}
 

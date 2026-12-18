@@ -269,7 +269,14 @@ export const OBLIGATIONS_MODULE_MANIFEST = {
   restBasePath: "/api/obligations",
   analyticsCategory: "obligations",
   tiers: ["work", "reports", "setup"] as const,
-  setupSubTabs: ["wakala", "catalogue", "commission", "numbering", "invoice_template"] as const,
+  setupSubTabs: [
+    "wakala",
+    "catalogue",
+    "commission",
+    "debit_accounts",
+    "numbering",
+    "invoice_template",
+  ] as const,
   softDelete: {
     workExcludesDeleted: true,
     reportsIncludeDeleted: false,
