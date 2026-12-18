@@ -49,19 +49,7 @@ export const obligationContactCommissionListSchema = z
     });
   });
 
-/**
- * Receipt-level commission fields.
- *
- * `commission_applied` is the user's Yes/No answer. The percentage and account are a **server
- * snapshot** of the reference contact's configuration at the time commission was applied: the
- * client may echo them but the server overwrites them, and later Setup changes never re-split a
- * posted receipt.
- */
-export const obligationCollectionCommissionFields = {
-  commission_applied: z.boolean().optional(),
-  commission_percentage: z.number().min(0).max(100).nullable().optional(),
-  commission_account_id: z.string().nullable().optional(),
-};
+export { obligationCollectionCommissionFields } from "./obligationsCommissionFields.js";
 
 /**
  * Splits a receipt (in integer cents) into the commission share and the remainder that the

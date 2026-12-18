@@ -7,7 +7,7 @@ import {
   obligationDistributionTypeSchema,
   obligationPaymentModeSchema,
 } from "./obligationsEnums.js";
-import { obligationCollectionCommissionFields } from "./obligationsCommission.js";
+import { obligationCollectionCommissionFields } from "./obligationsCommissionFields.js";
 
 export const obligationTypeRecordSchema = z
   .object({
