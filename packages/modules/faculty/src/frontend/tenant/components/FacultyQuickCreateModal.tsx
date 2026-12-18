@@ -12,6 +12,7 @@ const FacultyForm = lazy(() =>
 
 export interface FacultyQuickCreateModalProps {
   open: boolean;
+  contextLabel?: string;
   onClose: () => void;
   /** Called with the saved record so the caller can assign it immediately. */
   onCreated: (faculty: Faculty) => void;
@@ -25,6 +26,7 @@ export interface FacultyQuickCreateModalProps {
  */
 export function FacultyQuickCreateModal({
   open,
+  contextLabel,
   onClose,
   onCreated,
 }: FacultyQuickCreateModalProps): React.JSX.Element | null {
@@ -50,7 +52,7 @@ export function FacultyQuickCreateModal({
 
   return (
     <Suspense fallback={<ModuleOverlayLoadingFallback size="xl" />}>
-      <FacultyForm priority onClose={onClose} onSave={handleSave} />
+      <FacultyForm priority contextLabel={contextLabel} onClose={onClose} onSave={handleSave} />
     </Suspense>
   );
 }

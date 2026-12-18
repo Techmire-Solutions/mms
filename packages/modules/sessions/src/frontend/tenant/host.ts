@@ -5,6 +5,7 @@ export type SessionsHostHook = (...args: any[]) => any;
 
 export interface SessionsFacultyQuickCreateProps {
   open: boolean;
+  contextLabel?: string;
   onClose: () => void;
   onCreated: (faculty: FacultyMember) => void;
 }

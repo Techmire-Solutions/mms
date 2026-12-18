@@ -326,6 +326,13 @@ export function ClassDetailFacultyTab({
       {QuickCreateFacultyModal && quickCreateTarget ? (
         <QuickCreateFacultyModal
           open
+          contextLabel={
+            classDraft.name.trim()
+              ? t("sessions.classes.faculty.addNewFacultyForClass", {
+                  name: classDraft.name.trim(),
+                })
+              : undefined
+          }
           onClose={() => setQuickCreateTarget(null)}
           onCreated={handleFacultyCreated}
         />

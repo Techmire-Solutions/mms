@@ -70,7 +70,7 @@ export function FormCollectionShell({
         emptyIcon ? (
           <EmptyState variant="dashed" icon={emptyIcon} title={emptyMessage} compact />
         ) : (
-          <p className="text-xs text-muted-foreground italic border border-dashed rounded-lg p-3 text-center">
+          <p className="px-3 py-2 text-center text-xs italic text-muted-foreground">
             {emptyMessage}
           </p>
         )
