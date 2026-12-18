@@ -60,6 +60,7 @@ import { workshopsContract } from "./workshops.contract.js";
 import { workshopsCompletionContract } from "./workshopsCompletion.contract.js";
 import { notificationsContract } from "./notifications.contract.js";
 import { obligationContract } from "./obligations.contract.js";
+import { obligationCommissionsContract } from "./obligationCommissions.contract.js";
 import { examinationContract } from "./examinations.contract.js";
 export type { ExamEligibilityResponse } from "./examinations.contractEligibility.js";
 import { enrollmentContract } from "./enrollments.contract.js";
@@ -96,7 +97,6 @@ import {
 import { documentTemplatesContract } from "./documentTemplates.contract.js";
 import { platformIamContract } from "./iam.contract.js";
 export * from "./iam.contract.js";
-
 const c = initContract();
 
 export const rootContract = c.router({
@@ -126,6 +126,7 @@ export const rootContract = c.router({
   workshopsCompletion: workshopsCompletionContract,
   notifications: notificationsContract,
   obligations: obligationContract,
+  obligationCommissions: obligationCommissionsContract,
   examinations: examinationContract,
   enrollments: enrollmentContract,
   dashboard: dashboardContract,
@@ -207,6 +208,7 @@ export {
   workshopsCompletionContract,
   notificationsContract,
   obligationContract,
+  obligationCommissionsContract,
   examinationContract,
   enrollmentContract,
   dashboardContract,
@@ -266,6 +268,7 @@ export type DomainContracts = {
   workshopsCompletion: typeof workshopsCompletionContract;
   notifications: typeof notificationsContract;
   obligations: typeof obligationContract;
+  obligationCommissions: typeof obligationCommissionsContract;
   examinations: typeof examinationContract;
   enrollments: typeof enrollmentContract;
   dashboard: typeof dashboardContract;

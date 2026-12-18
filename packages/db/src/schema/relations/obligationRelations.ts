@@ -8,6 +8,7 @@ import {
   obligationDistributions,
   obligationCollections,
   obligationReceiptCounters,
+  obligationContactCommissions,
 } from "../obligations.js";
 
 export const obligationTypesRelations = relations(obligationTypes, ({ one, many }) => ({
@@ -90,6 +91,16 @@ export const obligationReceiptCountersRelations = relations(
   ({ one }) => ({
     workspace: one(workspaces, {
       fields: [obligationReceiptCounters.workspaceSubdomain],
+      references: [workspaces.subdomain],
+    }),
+  }),
+);
+
+export const obligationContactCommissionsRelations = relations(
+  obligationContactCommissions,
+  ({ one }) => ({
+    workspace: one(workspaces, {
+      fields: [obligationContactCommissions.workspaceSubdomain],
       references: [workspaces.subdomain],
     }),
   }),

@@ -5,7 +5,13 @@ import type {
   ObligationDistribution,
   WakalaType,
 } from "./obligationsData";
-import { generateClientEntityId, roundMoneyAmount, type AppTranslationKey } from "@mms/contracts";
+import {
+  generateClientEntityId,
+  moneyToCents,
+  roundMoneyAmount,
+  splitObligationCommissionCents,
+  type AppTranslationKey,
+} from "@mms/contracts";
 import type { ObligationCollectionFormState } from "../components/ObligationCollectionFormFields";
 
 function splitRuleBasisPoints(rules: readonly ObligationDistribution[]): number {
@@ -64,6 +70,7 @@ function isZeroAmountText(text: string): boolean {
 export function validateObligationCollectionForm(
   form: ObligationCollectionFormState,
   requireReceiptNo = false,
+  commissionAvailable = false,
 ): Partial<Record<keyof ObligationCollectionFormState, AppTranslationKey>> {
   const nextErrors: Partial<Record<keyof ObligationCollectionFormState, AppTranslationKey>> = {};
   if (requireReceiptNo && !form.receipt_no.trim()) {
@@ -93,14 +100,22 @@ export function validateObligationCollectionForm(
   }
   if (!form.received_by) nextErrors.received_by = "obligations.form.errors.receivedByRequired";
   if (!form.currency_id) nextErrors.currency_id = "obligations.form.errors.currencyRequired";
+  // The reference contact has a commission rate: the user must answer "Apply commission?".
+  if (commissionAvailable && !form.commission_applied) {
+    nextErrors.commission_applied = "obligations.form.errors.commissionChoiceRequired";
+  }
   return nextErrors;
 }
 
 export function toObligationCollectionPayload(
   form: ObligationCollectionFormState,
+  commissionAvailable = false,
 ): ObligationCollection {
+  const { commission_applied: commissionChoice, ...fields } = form;
   return {
-    ...form,
+    ...fields,
+    // Only the Yes/No answer is sent; the server snapshots the rate and credit account.
+    commission_applied: commissionAvailable && commissionChoice === "yes",
     id: generateClientEntityId("oc"),
     // Exact decimal → 2 dp through the shared invariant helper; the validator has already
     // established that the text is a positive amount with at most two decimals.
@@ -109,4 +124,21 @@ export function toObligationCollectionPayload(
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   } as ObligationCollection;
+}
+
+/**
+ * Live preview of the commission split for the entry form, using the same cent rule the ledger
+ * posts with. `null` while the amount is not yet a valid positive money value.
+ */
+export function previewObligationCommission(
+  amountText: string,
+  percentage: number,
+): { commission: number; remainder: number } | null {
+  const text = (amountText ?? "").trim();
+  if (!AMOUNT_TEXT_RE.test(text) || isZeroAmountText(text)) return null;
+  const { commissionCents, remainderCents } = splitObligationCommissionCents(
+    moneyToCents(roundMoneyAmount(text)),
+    percentage,
+  );
+  return { commission: commissionCents / 100, remainder: remainderCents / 100 };
 }

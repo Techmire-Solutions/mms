@@ -33,6 +33,12 @@ const ObligationsReceiptNumberingSection: React.ComponentType<any> = lazy(() =>
   })),
 );
 
+const ObligationsCommissionManager = lazy(() =>
+  import("./commission/ObligationsCommissionManager").then((m) => ({
+    default: m.ObligationsCommissionManager,
+  })),
+);
+
 const ObligationsCatalogueManager: React.ComponentType<any> = lazy(() =>
   import("./ObligationsCatalogueManager").then((m: any) => ({
     default: m.ObligationsCatalogueManager,
@@ -141,6 +147,8 @@ export function ObligationsSetupTier({
                   onChangeTypes={onChangeTypes}
                 />
               )}
+
+              {subTabs.sub === "commission" && <ObligationsCommissionManager />}
 
               {subTabs.sub === "numbering" && <ObligationsReceiptNumberingSection />}
 

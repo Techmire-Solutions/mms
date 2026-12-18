@@ -20,6 +20,7 @@ import { sendDatabaseError, sendForbidden, sendIfHttpDomainError } from "@mms/be
 import { canWriteCollection } from "@mms/be-core/rbac";
 
 import { obligationContractRouter } from "./obligations/obligationContractRouter.js";
+import { obligationCommissionRouter } from "./obligations/obligationCommissionRouter.js";
 import { obligationReportRoutes } from "./obligations/obligationReportRoutes.js";
 import { obligationsExportRoutes } from "./obligations/obligationsExportRoutes.js";
 import { obligationsUseCases } from "../use-cases/index.js";
@@ -133,4 +134,5 @@ export default async function obligationsRoutes(
   );
 
   await fastify.register(obligationContractRouter);
+  await fastify.register(obligationCommissionRouter);
 }

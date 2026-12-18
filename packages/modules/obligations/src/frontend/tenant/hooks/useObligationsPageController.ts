@@ -34,6 +34,7 @@ const SETUP_TAB_LABEL_KEYS: Record<
 > = {
   wakala: "obligations.wakala",
   catalogue: "obligations.setup.tabs.catalogue",
+  commission: "obligations.setup.tabs.commission",
   numbering: "obligations.setup.tabs.numbering",
   invoice_template: "obligations.setup.tabs.invoiceTemplate",
 };

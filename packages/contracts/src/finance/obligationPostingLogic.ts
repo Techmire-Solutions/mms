@@ -6,6 +6,7 @@
 import { isJournalEntryBalanced, moneyToCents } from "./accountingLedgerInvariants.js";
 import { allocateWakalaSplits } from "./obligationSplitAllocation.js";
 import type { JournalLine } from "./accountingModuleManifest.js";
+import { splitObligationCommissionCents } from "../obligations/obligationsCommission.js";
 
 export interface ObligationDistributionRule {
   id: string;
@@ -28,6 +29,9 @@ export interface ObligationPostingRevisionSource {
   received_date?: string;
   obligation_type_id: string;
   mujtahid_representative_id: string;
+  commission_applied?: boolean | null;
+  commission_percentage?: number | null;
+  commission_account_id?: string | null;
 }
 
 /**
@@ -47,6 +51,14 @@ export function buildObligationRevisionKey(source: ObligationPostingRevisionSour
     source.received_date || "",
     source.obligation_type_id,
     source.mujtahid_representative_id,
+    // Appended only when applied, so receipts that predate commission keep their old key and an
+    // unrelated edit never reposts them.
+    ...(source.commission_applied
+      ? [
+          `commission:${source.commission_percentage ?? 0}`,
+          (source.commission_account_id || "").trim(),
+        ]
+      : []),
   ].join("|");
 }
 
@@ -63,6 +75,11 @@ export interface ObligationPostingInput {
   bankAccountId?: string | null;
   defaultIncomeAccountId?: string | null;
   defaultLiabilityAccountId?: string | null;
+  /**
+   * The reference contact's commission, when the user applied it: credited first, and only the
+   * remainder is split across `distributions`. `null`/omitted means zero commission.
+   */
+  commission?: { percentage: number; accountId: string } | null;
   /** Ids of the workspace chart of accounts. Lines referencing anything else are rejected. */
   knownAccountIds: ReadonlySet<string>;
 }
@@ -166,8 +183,26 @@ export function buildObligationPostingLines(input: ObligationPostingInput): Jour
     distCentsList.push({ rule: dist, cents: 0, targetAccountId });
   }
 
-  const allocatedCents = allocateWakalaSplits(
+  const commissionAccountId = (input.commission?.accountId ?? "").trim();
+  if (input.commission && (!commissionAccountId || !knownAccountIds.has(commissionAccountId))) {
+    return null;
+  }
+  const { commissionCents, remainderCents } = splitObligationCommissionCents(
     totalCents,
+    input.commission?.percentage,
+  );
+  if (commissionCents > 0) {
+    lines.push({
+      id: `oc-cm-${collectionId}`,
+      account_id: commissionAccountId,
+      debit: 0,
+      credit: commissionCents / 100,
+      description: `Commission (${input.commission?.percentage}%)`,
+    });
+  }
+
+  const allocatedCents = allocateWakalaSplits(
+    remainderCents,
     distributions.map((dist) => dist.percentage),
   );
   for (let i = 0; i < distCentsList.length; i += 1) {

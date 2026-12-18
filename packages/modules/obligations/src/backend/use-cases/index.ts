@@ -1,6 +1,7 @@
 export * from "./obligationAuditTrail.js";
 export * from "./obligationCollectionServices.js";
 export * from "./obligationCollectionWritePrep.js";
+export * from "./obligationCommissionUseCases.js";
 export * from "./obligationDistributionAccounts.js";
 export * from "./obligationLedgerSync.js";
 export * from "./obligationsCatalogServices.js";

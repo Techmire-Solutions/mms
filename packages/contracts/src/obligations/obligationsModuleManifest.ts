@@ -7,6 +7,7 @@ import {
   obligationDistributionTypeSchema,
   obligationPaymentModeSchema,
 } from "./obligationsEnums.js";
+import { obligationCollectionCommissionFields } from "./obligationsCommissionFields.js";
 
 export const obligationTypeRecordSchema = z
   .object({
@@ -150,10 +151,8 @@ export const obligationDistributionUpdateSchema = obligationDistributionInsertSc
 export type ObligationDistributionUpdate = z.infer<typeof obligationDistributionUpdateSchema>;
 
 /**
- * A wakala and its distribution rules, replaced as one aggregate.
- *
- * They are a single unit of meaning — a wakala with no rules posts 100 % to the default income
- * account — so the API accepts them together and writes them in one transaction.
+ * A wakala and its distribution rules, replaced as one aggregate. They are a single unit of
+ * meaning, so the API accepts them together and writes them in one transaction.
  */
 export const wakalaAggregateBodySchema = z
   .object({
@@ -202,6 +201,7 @@ export const obligationCollectionRecordSchema = z
     mujtahid_representative_id: z.string(),
     debit_account_id: z.string().nullable().optional(),
     received_by: z.string(),
+    ...obligationCollectionCommissionFields,
     /**
      * OCC token (0258). Omitted by legacy payloads so they keep the last-write-wins path;
      * a save that carries a stale token writes nothing and answers 409.
@@ -235,6 +235,7 @@ export const obligationCollectionInsertSchema = z
     mujtahid_representative_id: z.string().min(1),
     debit_account_id: z.string().nullable().optional(),
     received_by: z.string().min(1),
+    ...obligationCollectionCommissionFields,
     version: z.number().int().positive().optional(),
     created_at: z.string().optional(),
     updated_at: z.string().optional(),
@@ -268,7 +269,7 @@ export const OBLIGATIONS_MODULE_MANIFEST = {
   restBasePath: "/api/obligations",
   analyticsCategory: "obligations",
   tiers: ["work", "reports", "setup"] as const,
-  setupSubTabs: ["wakala", "catalogue", "numbering", "invoice_template"] as const,
+  setupSubTabs: ["wakala", "catalogue", "commission", "numbering", "invoice_template"] as const,
   softDelete: {
     workExcludesDeleted: true,
     reportsIncludeDeleted: false,

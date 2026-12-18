@@ -8,6 +8,10 @@ import { buildTenantSoftDeleteConditions } from "@mms/be-core/data";
 import { obligationCollections } from "@mms/db/schema";
 import { withTenantRead } from "@mms/db/context";
 import { mapAuditTimestamps } from "@mms/db";
+import {
+  COLLECTION_COMMISSION_SELECT,
+  collectionCommissionRecordFields,
+} from "./obligationCollectionColumns.js";
 
 import {
   saveObligationCollection,
@@ -53,6 +57,7 @@ export function obligationCollectionRowToRecord(
     obligation_type_id: row.obligationTypeId,
     mujtahid_representative_id: row.mujtahidRepresentativeId,
     debit_account_id: row.debitAccountId ?? null,
+    ...collectionCommissionRecordFields(row),
     received_by: row.receivedBy,
     version: row.version,
     created_at: row.createdAt.toISOString(),
@@ -93,6 +98,7 @@ export async function listObligationCollectionsByWorkspace(
         obligationTypeId: obligationCollections.obligationTypeId,
         mujtahidRepresentativeId: obligationCollections.mujtahidRepresentativeId,
         debitAccountId: obligationCollections.debitAccountId,
+        ...COLLECTION_COMMISSION_SELECT,
         receivedBy: obligationCollections.receivedBy,
         version: obligationCollections.version,
         deletedAt: obligationCollections.deletedAt,
@@ -135,6 +141,7 @@ export async function findObligationCollectionById(
         obligationTypeId: obligationCollections.obligationTypeId,
         mujtahidRepresentativeId: obligationCollections.mujtahidRepresentativeId,
         debitAccountId: obligationCollections.debitAccountId,
+        ...COLLECTION_COMMISSION_SELECT,
         receivedBy: obligationCollections.receivedBy,
         version: obligationCollections.version,
         deletedAt: obligationCollections.deletedAt,
@@ -198,6 +205,7 @@ export async function findObligationCollectionsByIds(
         obligationTypeId: obligationCollections.obligationTypeId,
         mujtahidRepresentativeId: obligationCollections.mujtahidRepresentativeId,
         debitAccountId: obligationCollections.debitAccountId,
+        ...COLLECTION_COMMISSION_SELECT,
         receivedBy: obligationCollections.receivedBy,
         version: obligationCollections.version,
         deletedAt: obligationCollections.deletedAt,

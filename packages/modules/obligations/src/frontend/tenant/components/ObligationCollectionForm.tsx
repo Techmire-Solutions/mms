@@ -9,7 +9,7 @@ import {
   type MujtahidRep,
   type Mujtahid,
 } from "../lib/obligationsData";
-import { todayISO, type AppTranslationKey } from "@mms/contracts";
+import { findObligationContactCommission, todayISO, type AppTranslationKey } from "@mms/contracts";
 import { FormModal } from "@mms/fe-core/components/FormModal";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { mapApiFormError } from "@mms/fe-core/forms/serverFormErrors";
@@ -28,6 +28,9 @@ import {
   validateObligationCollectionForm,
 } from "../lib/obligationCollectionFormHelpers";
 import { useObligationsSettings } from "../hooks/useObligationsSettings";
+import { useObligationCommissions } from "../hooks/useObligationCommissions";
+import { useMergedObligationContacts } from "../hooks/useObligationLookups";
+import { ObligationCollectionCommissionSection } from "./ObligationCollectionCommissionSection";
 
 const EMPTY: ObligationCollectionFormState = {
   receipt_no: "",
@@ -41,6 +44,7 @@ const EMPTY: ObligationCollectionFormState = {
   obligation_type_id: "",
   mujtahid_representative_id: "",
   received_by: "",
+  commission_applied: "",
 };
 
 export interface ObligationCollectionFormProps {
@@ -89,6 +93,8 @@ export function ObligationCollectionForm({
           debit_account_id: initialDraft.debit_account_id ?? "",
           obligation_type_id: initialDraft.obligation_type_id ?? "",
           mujtahid_representative_id: initialDraft.mujtahid_representative_id ?? "",
+          // A copied receipt asks again: the contact's rate may have changed since.
+          commission_applied: "" as const,
         }
       : {}),
     receipt_no: "",
@@ -136,6 +142,12 @@ export function ObligationCollectionForm({
       { key: "received_by" },
     ]))();
 
+  const { commissions } = useObligationCommissions();
+  const referenceCommission = findObligationContactCommission(commissions, form.reference_id);
+  const [referenceContact] = useMergedObligationContacts(
+    referenceCommission ? [form.reference_id] : [],
+  );
+
   const eligibleReps = eligibleRepsForType(
     form.obligation_type_id,
     wakalaTypes,
@@ -152,7 +164,11 @@ export function ObligationCollectionForm({
   }
 
   const handleSave = async (): Promise<void> => {
-    const validationErrors = validateObligationCollectionForm(form, !autoGenerate);
+    const validationErrors = validateObligationCollectionForm(
+      form,
+      !autoGenerate,
+      Boolean(referenceCommission),
+    );
     if (Object.keys(validationErrors).length) {
       setErrors(validationErrors);
       return;
@@ -162,7 +178,7 @@ export function ObligationCollectionForm({
     setSubmitting(true);
     setServerError(null);
     try {
-      await onSave(toObligationCollectionPayload(form));
+      await onSave(toObligationCollectionPayload(form, Boolean(referenceCommission)));
     } catch (error) {
       setServerError(
         mapApiFormError(error, (message: any) => translateApiMessage(message, t)).message ??
@@ -223,6 +239,17 @@ export function ObligationCollectionForm({
             canAddRep={catalogCreate.canAddRep}
             onOpenAddType={catalogCreate.openAddType}
             onOpenAddRep={catalogCreate.openAddRep}
+            commissionSection={
+              referenceCommission ? (
+                <ObligationCollectionCommissionSection
+                  form={form}
+                  setForm={setForm}
+                  percentage={referenceCommission.percentage}
+                  referenceName={referenceContact?.name ?? t("obligations.form.reference")}
+                  error={errors.commission_applied}
+                />
+              ) : null
+            }
           />
         </form>
       </FormModal>
