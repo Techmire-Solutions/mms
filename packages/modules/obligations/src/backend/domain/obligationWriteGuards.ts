@@ -8,7 +8,9 @@
  * applied by the API, the CSV import and a future worker.
  */
 import {
+  isDebitAccountEligibleForObligation,
   isDebitAccountValidForPaymentMode,
+  type ObligationEligibleDebitAccounts,
   type ObligationDistribution,
   type WakalaType,
 } from "@mms/contracts";
@@ -128,6 +130,28 @@ export function assertReceiptDebitAccountValid(
       "obligation_debit_account_mode_mismatch",
     );
   }
+}
+
+/**
+ * Rejects a debit account that Obligations Setup has not selected for the payment mode.
+ *
+ * `retainedAccountId` is the account the stored receipt already debits: an edit that keeps it is
+ * accepted, so narrowing Setup never locks existing receipts out of unrelated corrections.
+ */
+export function assertReceiptDebitAccountEligible(
+  debitAccountId: string | null | undefined,
+  paymentMode: string,
+  eligible: Readonly<ObligationEligibleDebitAccounts>,
+  retainedAccountId?: string | null,
+): void {
+  const cleanId = (debitAccountId ?? "").trim();
+  if (!cleanId) return;
+  if (retainedAccountId && retainedAccountId.trim() === cleanId) return;
+  if (isDebitAccountEligibleForObligation(cleanId, paymentMode, eligible)) return;
+  throw new ValidationError(
+    `Selected debit account is not enabled for ${paymentMode} receipts in Obligations Setup`,
+    "obligation_debit_account_not_eligible",
+  );
 }
 
 /** Total of a wakala's distribution percentages, in hundredths of a percent to avoid float drift. */

@@ -9,6 +9,11 @@ import {
   DEFAULT_OBLIGATIONS_SETTINGS,
   type ObligationsSettings,
 } from "./obligationsModuleSettings.js";
+import {
+  normalizeObligationEligibleDebitAccounts,
+  obligationEligibleDebitAccountsSchema,
+  type ObligationEligibleDebitAccounts,
+} from "./obligationsDebitAccountEligibility.js";
 
 /** PUT /api/obligations/preferences — obligations prefs only. */
 export const obligationsPreferencesPutBodySchema = z
@@ -22,6 +27,7 @@ export const obligationsPreferencesPutBodySchema = z
     receiptRolloverPolicy: sequenceRolloverPolicySchema.optional(),
     receiptCurrentSequence: z.number().int().min(0).optional(),
     defaultViewLayout: z.string().optional(),
+    eligibleDebitAccountIds: obligationEligibleDebitAccountsSchema.optional(),
   })
   .passthrough();
 
@@ -35,6 +41,7 @@ export const obligationsPreferencesResponseSchema = z.object({
   receiptRolloverPolicy: sequenceRolloverPolicySchema,
   receiptCurrentSequence: z.number().optional(),
   defaultViewLayout: z.string(),
+  eligibleDebitAccountIds: obligationEligibleDebitAccountsSchema,
 });
 
 /** Typed preference state for Obligations module. */
@@ -48,6 +55,8 @@ export interface ObligationsModulePreferences {
   receiptRolloverPolicy: SequenceRolloverPolicy;
   receiptCurrentSequence?: number;
   defaultViewLayout: string;
+  /** Setup-selected debit accounts per payment mode; an empty list leaves that mode unrestricted. */
+  eligibleDebitAccountIds: ObligationEligibleDebitAccounts;
 }
 
 /** Extracts preferences slice from a raw composed settings blob. */
@@ -64,6 +73,7 @@ export function normalizeObligationsModulePreferences(raw: unknown): Obligations
         DEFAULT_OBLIGATIONS_SETTINGS.receiptRolloverPolicy ?? "annual_calendar",
       receiptCurrentSequence: DEFAULT_OBLIGATIONS_SETTINGS.receiptCurrentSequence,
       defaultViewLayout: DEFAULT_OBLIGATIONS_SETTINGS.defaultViewLayout || "list",
+      eligibleDebitAccountIds: normalizeObligationEligibleDebitAccounts(null),
     };
   }
 
@@ -111,6 +121,9 @@ export function normalizeObligationsModulePreferences(raw: unknown): Obligations
       typeof prefs.defaultViewLayout === "string"
         ? prefs.defaultViewLayout
         : DEFAULT_OBLIGATIONS_SETTINGS.defaultViewLayout || "list",
+    eligibleDebitAccountIds: normalizeObligationEligibleDebitAccounts(
+      prefs.eligibleDebitAccountIds,
+    ),
   };
 }
 

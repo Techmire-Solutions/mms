@@ -26,3 +26,13 @@ export type ObligationDistributionType = z.infer<typeof obligationDistributionTy
 export const OBLIGATION_DESIGNATED_FOR = ["Syed", "Non-Syed", "Both", "None"] as const;
 export const obligationDesignatedForSchema = z.enum(OBLIGATION_DESIGNATED_FOR);
 export type ObligationDesignatedFor = z.infer<typeof obligationDesignatedForSchema>;
+
+/** Obligations Setup sub-tabs, in display order (`OBLIGATIONS_MODULE_MANIFEST.setupSubTabs`). */
+export const OBLIGATIONS_SETUP_SUB_TABS = [
+  "wakala",
+  "catalogue",
+  "commission",
+  "debit_accounts",
+  "numbering",
+  "invoice_template",
+] as const;

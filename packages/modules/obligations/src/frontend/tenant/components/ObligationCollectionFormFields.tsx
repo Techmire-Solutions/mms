@@ -10,15 +10,12 @@ import { DEFAULT_CURRENCIES, type AppTranslationKey } from "@mms/contracts";
 import ContactPicker from "../host/ContactPicker";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { DatePicker } from "@mms/fe-core/components/DatePicker";
-import { Input } from "@mms/ui";
+import { Card, Input, SectionCard, cn } from "@mms/ui";
 import { FormSelect } from "@mms/fe-core/components/FormSelect";
 import { Field } from "@mms/fe-core/components/FormPrimitives";
-import { Card } from "@mms/ui";
-import { SectionCard } from "@mms/ui";
 import { ObligationCollectionWakalaSection } from "./ObligationCollectionWakalaSection";
-import { cn } from "@mms/ui";
 import { CARD_STRIPE_INSET } from "@mms/fe-core/ui/semanticTone";
-import { useObligationDebitAccountOptions } from "../hooks/useObligationDebitAccountOptions";
+import type { DebitAccountOption } from "../hooks/useObligationDebitAccountOptions";
 
 export type ObligationCollectionFormState = {
   receipt_no: string;
@@ -51,6 +48,8 @@ export interface ObligationCollectionFormFieldsProps {
   onOpenAddRep?: () => void;
   currencies?: Array<{ id: string; code: string; name: string; symbol: string }>;
   commissionSection?: React.ReactNode;
+  /** Setup-eligible debit accounts for the current payment mode. */
+  debitAccountOptions: DebitAccountOption[];
 }
 
 export function ObligationCollectionFormFields({
@@ -68,9 +67,9 @@ export function ObligationCollectionFormFields({
   onOpenAddRep,
   currencies = DEFAULT_CURRENCIES,
   commissionSection,
+  debitAccountOptions,
 }: ObligationCollectionFormFieldsProps): React.JSX.Element {
   const { t } = useTranslation();
-  const { options: debitAccountOptions } = useObligationDebitAccountOptions(form.payment_mode);
 
   const formField = (
     key: keyof ObligationCollectionFormState,

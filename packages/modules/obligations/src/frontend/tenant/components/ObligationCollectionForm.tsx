@@ -28,6 +28,7 @@ import {
   validateObligationCollectionForm,
 } from "../lib/obligationCollectionFormHelpers";
 import { useObligationsSettings } from "../hooks/useObligationsSettings";
+import { useObligationDebitAccountOptions } from "../hooks/useObligationDebitAccountOptions";
 import { useObligationCommissions } from "../hooks/useObligationCommissions";
 import { useMergedObligationContacts } from "../hooks/useObligationLookups";
 import { ObligationCollectionCommissionSection } from "./ObligationCollectionCommissionSection";
@@ -109,6 +110,11 @@ export function ObligationCollectionForm({
   // same tick both passed `!submitting` and could create the receipt twice. The ref is the lock.
   const inFlightRef = useRef(false);
   const [previousObligationTypeId, setPreviousObligationTypeId] = useState(form.obligation_type_id);
+  // An edited receipt keeps its stored account listed even after Setup narrows the selection.
+  const { options: debitAccountOptions } = useObligationDebitAccountOptions(
+    form.payment_mode,
+    initialDraft?.id ? initialDraft.debit_account_id : null,
+  );
 
   const catalogCreate = useObligationCollectionCatalogQuickCreate({
     obligationTypes,
@@ -239,6 +245,7 @@ export function ObligationCollectionForm({
             canAddRep={catalogCreate.canAddRep}
             onOpenAddType={catalogCreate.openAddType}
             onOpenAddRep={catalogCreate.openAddRep}
+            debitAccountOptions={debitAccountOptions}
             commissionSection={
               referenceCommission ? (
                 <ObligationCollectionCommissionSection

@@ -6,6 +6,7 @@ import {
   obligationDesignatedForSchema,
   obligationDistributionTypeSchema,
   obligationPaymentModeSchema,
+  OBLIGATIONS_SETUP_SUB_TABS,
 } from "./obligationsEnums.js";
 import { obligationCollectionCommissionFields } from "./obligationsCommissionFields.js";
 
@@ -269,7 +270,7 @@ export const OBLIGATIONS_MODULE_MANIFEST = {
   restBasePath: "/api/obligations",
   analyticsCategory: "obligations",
   tiers: ["work", "reports", "setup"] as const,
-  setupSubTabs: ["wakala", "catalogue", "commission", "numbering", "invoice_template"] as const,
+  setupSubTabs: OBLIGATIONS_SETUP_SUB_TABS,
   softDelete: {
     workExcludesDeleted: true,
     reportsIncludeDeleted: false,
@@ -288,10 +289,7 @@ export const OBLIGATIONS_MODULE_MANIFEST = {
     export: "obligations.read",
     reports: "obligations.read",
   } satisfies Record<string, Permission>,
-  work: {
-    directoryViews: ["summary", "collections"] as const,
-    bulkActions: ["delete"] as const,
-  },
+  work: { directoryViews: ["summary", "collections"] as const, bulkActions: ["delete"] as const },
   defaultPageSize: 12,
   maxPageSize: 100,
 } as const;
