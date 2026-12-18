@@ -10,7 +10,7 @@ import { invalidateDuplicateScanCache } from "./contactDuplicateScanUseCases.js"
 import { describeContactUniqueViolation, readPgErrorFields } from "./contactDbErrors.js";
 import { matchImportRowsToExistingContacts } from "./contactImportMatch.js";
 import { tenantUserHasPermission } from "../deps.js";
-import { broadcastTenantUpdate } from "@mms/be-core/realtime";
+import { broadcastTenantCollection } from "@mms/be-core/realtime";
 import { invalidateMultiTierCache } from "@mms/be-core/cache";
 import { logger } from "@mms/be-core/logger";
 import type { ContactsRepository } from "../repository/contactsRepository.js";
@@ -199,8 +199,9 @@ export async function runContactsImportJob(
     // Batch mode skipped the per-record domain invalidation: drop the cached
     // list/metric reads once so the post-import refetch sees the new rows.
     await invalidateMultiTierCache({ tenantId: context.tenant, domain: "contacts" });
-    // The import runs in the worker: use the explicit tenant, not the request context.
-    broadcastTenantUpdate(context.tenant, "collection", "contacts");
+    // The import runs in the worker: use the explicit tenant, not the request context. Awaited so
+    // the cached metric cards are gone before the job completes and the client refetches them.
+    await broadcastTenantCollection(context.tenant, "contacts");
   }
 
   const failed = total - imported;

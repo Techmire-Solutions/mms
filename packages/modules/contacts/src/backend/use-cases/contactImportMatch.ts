@@ -22,6 +22,11 @@ function dobKey(contact: Partial<Contact>): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : "";
 }
 
+/** CNIC digits, compared the way the unique check compares them ("42201-…" = "42201 …"). */
+function cnicKey(contact: Partial<Contact>): string {
+  return String(contact.cnic ?? "").replace(/\D/g, "");
+}
+
 /**
  * A name + birth-date match can differ in phone/email (that is why it was not caught by the
  * unique indexes), so keep the existing rows and add the incoming ones instead of replacing
@@ -107,16 +112,27 @@ export async function matchImportRowsToExistingContacts(
           phones: phoneDigitsOf(row, defaultCountryCode),
           emails: emailsOf(row),
           dob: importNameKey(row) ? dobKey(row) : "",
+          cnic: importNameKey(row) ? cnicKey(row) : "",
         },
   );
   const phoneDigits = [...new Set(keys.flatMap((key) => key?.phones ?? []))];
   const emails = [...new Set(keys.flatMap((key) => key?.emails ?? []))];
   const dobs = [...new Set(keys.map((key) => key?.dob ?? "").filter(Boolean))];
-  if (phoneDigits.length === 0 && emails.length === 0 && dobs.length === 0) return rows;
+  const cnics = [...new Set(keys.map((key) => key?.cnic ?? "").filter(Boolean))];
+  if (phoneDigits.length === 0 && emails.length === 0 && dobs.length === 0 && cnics.length === 0) {
+    return rows;
+  }
 
   const existing = await repo.findActiveContactsMatchingUniqueValues(
     tenant,
-    { phoneDigits, emails, scalars: dobs.map((normalized) => ({ fieldKey: "dob", normalized })) },
+    {
+      phoneDigits,
+      emails,
+      scalars: [
+        ...dobs.map((normalized) => ({ fieldKey: "dob", normalized })),
+        ...cnics.map((normalized) => ({ fieldKey: "cnic", normalized })),
+      ],
+    },
     [],
   );
   if (existing.length === 0) return rows;
@@ -124,6 +140,7 @@ export async function matchImportRowsToExistingContacts(
     contact,
     name: importNameKey(contact),
     dob: dobKey(contact),
+    cnic: cnicKey(contact),
     phones: new Set(phoneDigitsOf(contact, defaultCountryCode)),
     emails: new Set(emailsOf(contact)),
   }));
@@ -134,6 +151,8 @@ export async function matchImportRowsToExistingContacts(
     if (!key) return row;
     const name = importNameKey(row);
     const sameName = indexed.filter((entry) => entry.name === name);
+    // A CNIC belongs to one person: it settles a name that an earlier import left on two records.
+    const byCnic = key.cnic ? sameName.filter((entry) => entry.cnic === key.cnic) : [];
     const byUnique = sameName.filter(
       (entry) =>
         key.phones.some((digits) => entry.phones.has(digits)) ||
@@ -142,13 +161,14 @@ export async function matchImportRowsToExistingContacts(
     // A shared phone/email wins; the birth date is only a fallback for rows that share neither.
     const byDob =
       byUnique.length === 0 && key.dob ? sameName.filter((entry) => entry.dob === key.dob) : [];
-    const candidates = byUnique.length > 0 ? byUnique : byDob;
+    const byIdentity = byCnic.length > 0 ? byCnic : byUnique;
+    const candidates = byIdentity.length > 0 ? byIdentity : byDob;
     if (candidates.length !== 1) return row;
     const match = candidates[0].contact;
     const id = String(match.id);
     // Two file rows for the same contact: only the first updates it.
     if (claimed.has(id)) return row;
     claimed.add(id);
-    return byUnique.length > 0 ? { ...row, id } : { ...mergeCollectionsInto(row, match), id };
+    return byIdentity.length > 0 ? { ...row, id } : { ...mergeCollectionsInto(row, match), id };
   });
 }

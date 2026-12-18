@@ -26,7 +26,7 @@ vi.mock("@mms/be-core/cache", () => ({
   invalidateMultiTierCache: (...args: unknown[]) => mockInvalidateMultiTierCache(...args),
 }));
 vi.mock("@mms/be-core/realtime", () => ({
-  broadcastTenantUpdate: (...args: unknown[]) => mockBroadcastTenantUpdate(...args),
+  broadcastTenantCollection: (...args: unknown[]) => mockBroadcastTenantUpdate(...args),
 }));
 vi.mock("../systemTags/contactSystemTagUseCases.js", () => ({
   reconcileContactSystemTags: (...args: unknown[]) => mockReconcileContactSystemTags(...args),
@@ -68,7 +68,7 @@ describe("runContactsImportJob", () => {
       fieldConfig: null,
     });
     mockInvalidateDuplicateScanCache.mockReset().mockResolvedValue(undefined);
-    mockBroadcastTenantUpdate.mockReset();
+    mockBroadcastTenantUpdate.mockReset().mockResolvedValue(undefined);
     mockReconcileContactSystemTags.mockReset().mockResolvedValue(0);
   });
 
@@ -95,7 +95,7 @@ describe("runContactsImportJob", () => {
     );
     // Per-record side effects are collapsed into one live update + one invalidation.
     expect(mockInvalidateDuplicateScanCache).toHaveBeenCalledTimes(1);
-    expect(mockBroadcastTenantUpdate).toHaveBeenCalledWith("demo", "collection", "contacts");
+    expect(mockBroadcastTenantUpdate).toHaveBeenCalledWith("demo", "contacts");
   });
 
   it("reports failures on the exact sheet rows and keeps route-rejected records in the total", async () => {
@@ -120,6 +120,58 @@ describe("runContactsImportJob", () => {
       { row: 5, reason: "Bad Card: emails.0.address: Invalid email" },
       { row: 9, reason: expect.stringContaining("Email already belongs to another contact") },
     ]);
+  });
+
+  it("given cached metrics, should finish only after the cache-clearing broadcast completes", async () => {
+    // The client refetches the metric cards when the job completes; a broadcast still
+    // clearing the Redis metrics would let that refetch read the pre-import snapshot.
+    let releaseBroadcast: () => void = () => undefined;
+    mockBroadcastTenantUpdate.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        releaseBroadcast = resolve;
+      }),
+    );
+    let finished = false;
+    const run = runContactsImportJob(
+      { contacts: contacts(2), viewerRole: "admin" },
+      buildContext(),
+    ).then(() => {
+      finished = true;
+    });
+
+    await vi.waitFor(() =>
+      expect(mockBroadcastTenantUpdate).toHaveBeenCalledWith("demo", "contacts"),
+    );
+    expect(finished).toBe(false);
+    releaseBroadcast();
+    await run;
+    expect(finished).toBe(true);
+  });
+
+  it("given cached metrics, should finish only after the cache-clearing broadcast completes", async () => {
+    // The client refetches the metric cards when the job completes; a broadcast still clearing
+    // the Redis metrics would let that refetch read the pre-import snapshot.
+    let releaseBroadcast: () => void = () => undefined;
+    mockBroadcastTenantUpdate.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        releaseBroadcast = resolve;
+      }),
+    );
+    let finished = false;
+    const run = runContactsImportJob(
+      { contacts: contacts(2), viewerRole: "admin" },
+      buildContext(),
+    ).then(() => {
+      finished = true;
+    });
+
+    await vi.waitFor(() =>
+      expect(mockBroadcastTenantUpdate).toHaveBeenCalledWith("demo", "contacts"),
+    );
+    expect(finished).toBe(false);
+    releaseBroadcast();
+    await run;
+    expect(finished).toBe(true);
   });
 
   it("reconciles successfully imported contact ids once", async () => {

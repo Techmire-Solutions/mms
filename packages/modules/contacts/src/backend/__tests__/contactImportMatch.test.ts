@@ -84,6 +84,53 @@ describe("matchImportRowsToExistingContacts", () => {
     expect(matched.id).toBe("");
   });
 
+  it("given a CNIC held by one of two same-name contacts, should update the one that holds it", async () => {
+    // Arrange: an earlier import left a bare copy (same name and birth date, no CNIC) next to the
+    // full record, so name + birth date alone is ambiguous and the row used to fail on the CNIC.
+    const full: Contact = { ...existingAnam, id: "c-anam", cnic: "42201 4620428 1", phones: [] };
+    const bareCopy: Contact = { ...existingAnam, id: "c-anam-copy", phones: [] };
+    const repo = repoReturning([bareCopy, full]);
+    const row: Contact = {
+      id: "",
+      name: "Syeda Anam Zehra Rizvi",
+      firstName: "Syeda Anam",
+      lastName: "Zehra Rizvi",
+      dob: "1990-03-14",
+      cnic: "4220146204281",
+    };
+
+    // Act
+    const [matched] = await matchImportRowsToExistingContacts("demo", [row], "+92", repo);
+
+    // Assert
+    expect(matched).toEqual({ ...row, id: "c-anam" });
+    expect(repo.findActiveContactsMatchingUniqueValues).toHaveBeenCalledWith(
+      "demo",
+      expect.objectContaining({
+        scalars: expect.arrayContaining([{ fieldKey: "cnic", normalized: "4220146204281" }]),
+      }),
+      [],
+    );
+  });
+
+  it("given a CNIC held by a contact with a different name, should not overwrite that person", async () => {
+    // Arrange
+    const repo = repoReturning([{ ...existingAnam, cnic: "42201-4620428-1" }]);
+    const row: Contact = {
+      id: "",
+      name: "Hassan Raza",
+      firstName: "Hassan",
+      lastName: "Raza",
+      cnic: "42201-4620428-1",
+    };
+
+    // Act
+    const [matched] = await matchImportRowsToExistingContacts("demo", [row], "+92", repo);
+
+    // Assert
+    expect(matched.id).toBe("");
+  });
+
   it("given a shared phone, should match on it and leave the row's phones as sent", async () => {
     // Arrange
     const repo = repoReturning([existingAnam]);
