@@ -81,7 +81,7 @@
     "check:fe-core-boundaries": "node scripts/check-fe-core-boundaries.mjs"
   },
   "devDependencies": {
-    "eslint-config-prettier": "^10.1.9",
+    "eslint-config-prettier": "^10.2.0",
     "prettier": "^3.10.2",
     "turbo": "^2.11.14",
     "typescript": "~7.0.2",

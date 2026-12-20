@@ -72,7 +72,7 @@
     "@ts-rest/core": "^3.52.1",
     "@ts-rest/fastify": "^3.52.1",
     "drizzle-orm": "catalog:",
-    "nodemailer": "^10.6.3",
+    "nodemailer": "^10.6.6",
     "zod": "catalog:"
   },
   "peerDependencies": {
@@ -82,12 +82,12 @@
   },
   "devDependencies": {
     "@mms/eslint-config": "workspace:*",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "fastify": "catalog:",
     "happy-dom": "^21.0.4",
     "pg": "^8.23.1",
