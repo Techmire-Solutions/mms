@@ -36,6 +36,8 @@ interface StudentSaveFlowInput {
   setFormError: (message: string | null) => void;
   setPendingSaveData: (data: Partial<Student> | null) => void;
   setTypedDuplicateReason: (reason: StudentDuplicateReason | null) => void;
+  /** Names the saved student the draft duplicates ("Ali Khan (GR 1042)"). */
+  setDuplicateMatchLabel?: (label: string | null) => void;
   setDuplicateConfirmOpen: (open: boolean) => void;
 }
 
@@ -105,7 +107,7 @@ export async function runStudentSaveFlow(input: StudentSaveFlowInput): Promise<b
       });
     }
 
-    const duplicateReason = await checkStudentFormDuplicate({
+    const duplicate = await checkStudentFormDuplicate({
       studentId: input.student?.id ? String(input.student.id) : undefined,
       contactId: String(input.studentDraft.contactId),
       linkedContact: input.linkedContact,
@@ -113,22 +115,31 @@ export async function runStudentSaveFlow(input: StudentSaveFlowInput): Promise<b
         typeof input.studentDraft.grNumber === "string" ? input.studentDraft.grNumber : undefined,
     });
 
+    const duplicateReason = duplicate?.reason ?? null;
+    const match = duplicate?.match;
+    const matchLabel = match
+      ? match.grNumber
+        ? input.t("students.form.duplicateExistingWithGr", { name: match.name, gr: match.grNumber })
+        : input.t("students.form.duplicateExisting", { name: match.name })
+      : null;
+
     if (duplicateReason === "grNumber") {
       input.setValidationErrors([
         {
           fieldId: "grNumber",
           tabId: "registration",
-          message: input.t(DUPLICATE_ERROR_KEYS.grNumber),
+          message: [input.t(DUPLICATE_ERROR_KEYS.grNumber), matchLabel].filter(Boolean).join(" "),
         },
       ]);
       focusStudentValidationField(input.formInstanceId, "grNumber");
-      notify.error(input.t(DUPLICATE_ERROR_KEYS.grNumber));
+      notify.error([input.t(DUPLICATE_ERROR_KEYS.grNumber), matchLabel].filter(Boolean).join(" "));
       return false;
     }
 
     if (duplicateReason) {
       input.setPendingSaveData(input.studentDraft);
       input.setTypedDuplicateReason(duplicateReason);
+      input.setDuplicateMatchLabel?.(matchLabel);
       input.setDuplicateConfirmOpen(true);
       return false;
     }

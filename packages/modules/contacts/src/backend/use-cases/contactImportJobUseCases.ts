@@ -8,7 +8,10 @@ import { reconcileContactSystemTags } from "../systemTags/contactSystemTagUseCas
 import { loadContactWriteContext } from "./contactWriteContext.js";
 import { invalidateDuplicateScanCache } from "./contactDuplicateScanUseCases.js";
 import { describeContactUniqueViolation, readPgErrorFields } from "./contactDbErrors.js";
-import { matchImportRowsToExistingContacts } from "./contactImportMatch.js";
+import {
+  describeSkippedContactDuplicate,
+  findExistingContactsForImport,
+} from "./contactImportExisting.js";
 import { tenantUserHasPermission } from "../deps.js";
 import { broadcastTenantCollection } from "@mms/be-core/realtime";
 import { invalidateMultiTierCache } from "@mms/be-core/cache";
@@ -38,8 +41,10 @@ export interface ContactsImportJobResult {
   failed: number;
   total: number;
   failures: string[];
-  /** 1-based batch row + human reason for every failed contact (bounded). */
-  errors: Array<{ row: number; reason: string }>;
+  /** 1-based batch row + human reason for every failed or skipped contact (bounded). */
+  errors: Array<{ row: number; reason: string; kind?: "duplicate" }>;
+  /** Rows skipped because they match a saved contact (`existingPolicy: "skip"`). */
+  skipped: number;
 }
 
 function toFriendlyImportReason(error: unknown): string {
@@ -120,11 +125,23 @@ export async function runContactsImportJob(
     ]
       .sort((a, b) => a.row - b.row)
       .slice(0, MAX_ROW_ERRORS);
-    return { imported: 0, added: 0, updated: 0, failed: total, total, failures, errors };
+    return {
+      imported: 0,
+      added: 0,
+      updated: 0,
+      failed: total,
+      total,
+      failures,
+      errors,
+      skipped: 0,
+    };
   }
   const language = payload.language || "en";
   const failures: string[] = [];
-  const errors: Array<{ row: number; reason: string }> = [...preErrors];
+  const errors: Array<{ row: number; reason: string; kind?: "duplicate" }> = [...preErrors];
+  // Historical behaviour updates the matched contact; `skip` leaves it untouched.
+  const skipExisting = payload.existingPolicy === "skip";
+  let skipped = 0;
   const importedContactIds = new Set<string>();
   let imported = 0;
   let added = 0;
@@ -134,7 +151,7 @@ export async function runContactsImportJob(
   // once instead of once per contact (each read was ~5 queries).
   const writeContext = await loadContactWriteContext();
   // A re-imported export row has no id: point it at the contact it already describes.
-  const rows = await matchImportRowsToExistingContacts(
+  const { rows, existing } = await findExistingContactsForImport(
     context.tenant,
     contacts as Contact[],
     writeContext.runtimeDefaults.defaultPhoneCountryCode,
@@ -153,6 +170,18 @@ export async function runContactsImportJob(
   const previousTargets = await loadPreviousRelationshipTargets(repo, context.tenant, payloadIds);
 
   for (let index = 0; index < contacts.length; index += 1) {
+    const match = existing[index];
+    if (skipExisting && match) {
+      skipped += 1;
+      if (errors.length < MAX_ROW_ERRORS) {
+        errors.push({
+          row: sourceRowAt(index),
+          reason: describeSkippedContactDuplicate(match),
+          kind: "duplicate",
+        });
+      }
+      continue;
+    }
     try {
       const incoming = rows[index] as Contact;
       const saved = await upsertContact(incoming, {
@@ -209,7 +238,8 @@ export async function runContactsImportJob(
     await broadcastTenantCollection(context.tenant, "contacts");
   }
 
-  const failed = total - imported;
+  // Skipped duplicates were left alone on purpose: they are not failures.
+  const failed = total - imported - skipped;
   await recordContactsImportAudit(context, imported, failed, total);
 
   errors.sort((a, b) => a.row - b.row);
@@ -221,6 +251,7 @@ export async function runContactsImportJob(
     total,
     failures,
     errors: errors.slice(0, MAX_ROW_ERRORS),
+    skipped,
   };
 }
 
@@ -258,10 +289,11 @@ export function buildContactsImportJobLabel(result: ContactsImportJobResult): st
   const parts = [
     result.added > 0 ? `${result.added} added` : "",
     result.updated > 0 ? `${result.updated} updated` : "",
+    result.skipped > 0 ? `${result.skipped} duplicates skipped` : "",
     result.failed > 0 ? `${result.failed} failed` : "",
   ].filter(Boolean);
   const detail = parts.length > 0 ? ` (${parts.join(", ")})` : "";
-  if (result.failed > 0) {
+  if (result.failed > 0 || result.skipped > 0) {
     return `Imported ${result.imported} of ${result.total} contacts${detail}`;
   }
   return `Imported ${result.imported} contacts${detail}`;

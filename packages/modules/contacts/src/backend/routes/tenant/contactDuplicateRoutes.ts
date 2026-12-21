@@ -4,8 +4,8 @@ import { CONTACTS_MODULE_MANIFEST } from "@mms/contracts";
 import { sendDatabaseError } from "@mms/be-core/http/errors";
 import { parseRequest, replyValidationError } from "@mms/be-core/http/routes";
 import {
-  countContactDuplicateMatches,
   dismissContactDuplicatePair,
+  findContactDuplicateMatches,
   contactUseCases,
 } from "../../use-cases/index.js";
 import { z } from "zod";
@@ -41,8 +41,9 @@ export const contactDuplicateRoutes: FastifyPluginAsync = async (fastify) => {
     if (!parsed.ok) return replyValidationError(reply, parsed.message);
     try {
       const prepared = await prepareContactRecord(parsed.data.contact as Contact);
-      const matchCount = await countContactDuplicateMatches(prepared);
-      return reply.send({ matchCount });
+      const matches = await findContactDuplicateMatches(prepared);
+      // Names let the form say which saved contact this one duplicates (bounded list).
+      return reply.send({ matchCount: matches.length, matches: matches.slice(0, 5) });
     } catch (error) {
       return sendDatabaseError(reply, "Failed to check contact duplicates", error);
     }

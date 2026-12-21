@@ -12,6 +12,12 @@
 import type { Contact } from "./contactEntityTypes.js";
 import { resolveContactsExtraImportHeader } from "./contactsTransferExtraColumns.js";
 import {
+  IMPORT_DATE_FORMAT_HINT,
+  parseImportChoice,
+  parseImportDate,
+} from "../dataTransfer/core/importValueParsers.js";
+import { GENDERS } from "./contactPreferenceConstants.js";
+import {
   createModuleTransferSchema,
   registerModuleTransferSchema,
   type ModuleTransferSchema,
@@ -46,6 +52,7 @@ export const contactsTransferSchema: ModuleTransferSchema<Contact> =
         fallbackKeys: ["firstName", "lastName"],
         required: true,
         sample: "Zayd ibn Ali",
+        format: "Full name, or fill First Name and Last Name instead",
         extract: (c) => c.name || [c.firstName, c.lastName].filter(Boolean).join(" ") || "",
       },
       {
@@ -67,20 +74,25 @@ export const contactsTransferSchema: ModuleTransferSchema<Contact> =
         label: "Gender",
         aliases: ["Sex"],
         sample: "male",
+        format: GENDERS.join(" or "),
         extract: (c) => c.gender || "",
+        parse: parseImportChoice,
       },
       {
         key: "dob",
         label: "Date of Birth",
         aliases: ["dob", "date_of_birth", "Birth Date", "birthday"],
         sample: "1990-05-15",
+        format: IMPORT_DATE_FORMAT_HINT,
         extract: (c) => c.dob || "",
+        parse: parseImportDate,
       },
       {
         key: "cnic",
         label: "National ID",
         aliases: ["CNIC", "cnic", "CNIC / National ID", "id_number", "national_id"],
         sample: "42101-1234567-1",
+        format: "13 digits, dashes optional (42101-1234567-1)",
         extract: (c) => c.cnic || "",
       },
       {
@@ -88,6 +100,7 @@ export const contactsTransferSchema: ModuleTransferSchema<Contact> =
         label: "Is Syed",
         aliases: ["syed", "is_syed"],
         sample: "No",
+        format: "Yes or No",
         extract: (c) => (c.isSyed ? "Yes" : "No"),
         parse: (raw) => {
           const v = raw.trim().toLowerCase();
@@ -108,6 +121,7 @@ export const contactsTransferSchema: ModuleTransferSchema<Contact> =
           "Contact Number",
         ],
         sample: "+923001234567",
+        format: "International format with country code (+923001234567)",
         extract: (c) => c.phones?.[0]?.number ?? "",
         parse: (raw) => raw.trim().replace(/^'+/, ""),
       },
@@ -116,6 +130,7 @@ export const contactsTransferSchema: ModuleTransferSchema<Contact> =
         label: "Email Address",
         aliases: ["email_address", "Email", "Mail", "Primary Email", "E-mail 1 - Value", "E-mail"],
         sample: "zayd@example.com",
+        format: "name@example.com",
         extract: (c) => c.emails?.[0]?.address ?? "",
         parse: (raw) => raw.trim().toLowerCase(),
       },

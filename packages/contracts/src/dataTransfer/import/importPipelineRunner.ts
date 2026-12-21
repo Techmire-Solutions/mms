@@ -8,6 +8,7 @@
  */
 import type { ImportSpec, ImportResult, ImportRowError } from "../core/importTypes.js";
 import { validateImportRows } from "./validateImportRows.js";
+import type { ImportExistingPolicy } from "../core/importDuplicatePolicy.js";
 
 // ---------------------------------------------------------------------------
 // Context
@@ -43,6 +44,8 @@ export interface ImportPipelineContext {
    * the original file even when validation or transform removed earlier rows.
    */
   rowNumbers?: number[];
+  /** What to do with rows that match a saved record; modules without matching ignore it. */
+  existingPolicy?: ImportExistingPolicy;
   updateProgress(current: number, total: number): Promise<void>;
 }
 
@@ -60,7 +63,14 @@ export interface ImportPipelineContext {
 export type ImportBatchFn<TRow> = (
   rows: TRow[],
   ctx: ImportPipelineContext,
-) => Promise<{ imported: number; errors?: ImportRowError[] }>;
+) => Promise<{
+  imported: number;
+  errors?: ImportRowError[];
+  /** Rows saved as new records (optional; reported together with `updated`). */
+  added?: number;
+  /** Rows written onto an existing record. */
+  updated?: number;
+}>;
 
 // ---------------------------------------------------------------------------
 // Pipeline runner
@@ -101,6 +111,9 @@ export async function runImportPipeline<TRow>(
   await ctx.updateProgress(0, Math.max(total, 1));
 
   let imported = 0;
+  // Added/updated split; null once any persist call does not report it.
+  let added: number | null = 0;
+  let updated: number | null = 0;
 
   for (let rawOffset = 0; rawOffset < total; rawOffset += maxBatch) {
     throwIfAborted();
@@ -148,6 +161,9 @@ export async function runImportPipeline<TRow>(
       });
       throwIfAborted();
       imported += result.imported;
+      added = added !== null && typeof result.added === "number" ? added + result.added : null;
+      updated =
+        updated !== null && typeof result.updated === "number" ? updated + result.updated : null;
       if (result.errors) allErrors.push(...result.errors);
     }
 
@@ -160,5 +176,6 @@ export async function runImportPipeline<TRow>(
     imported,
     failed,
     errors: allErrors.length > 0 ? allErrors : undefined,
+    ...(added !== null && updated !== null && imported > 0 ? { added, updated } : {}),
   };
 }

@@ -85,17 +85,17 @@ describe("ModuleImportDialog", () => {
     });
 
     expect(document.body.textContent).toContain("Import Students");
-    expect(document.body.textContent).toContain("Download CSV Template");
-    expect(document.body.textContent).toContain("Drop CSV file here");
+    expect(document.body.textContent).toContain("CSV template");
+    expect(document.body.textContent).toContain("Drop a CSV or Excel file here");
 
     const templateBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
-      btn.textContent?.includes("Download CSV Template"),
+      btn.textContent?.includes("CSV template"),
     );
     expect(templateBtn).toBeDefined();
     act(() => {
       templateBtn?.click();
     });
-    expect(baseActions.handleDownloadTemplate).toHaveBeenCalledTimes(1);
+    expect(baseActions.handleDownloadTemplate).toHaveBeenCalledWith("csv");
   });
 
   it("triggers file picker when clicking the dropzone and forwards selected file", async () => {
@@ -118,7 +118,7 @@ describe("ModuleImportDialog", () => {
 
     const clickSpy = vi.spyOn(fileInput, "click");
     const dropzoneButton = Array.from(document.body.querySelectorAll("button")).find((btn) =>
-      btn.textContent?.includes("Drop CSV file here"),
+      btn.textContent?.includes("Drop a CSV or Excel file here"),
     );
     expect(dropzoneButton).not.toBeNull();
 
@@ -159,7 +159,7 @@ describe("ModuleImportDialog", () => {
     });
 
     expect(document.body.textContent).toContain("students.csv");
-    expect(document.body.textContent).toContain("1 valid record(s) ready to import");
+    expect(document.body.textContent).toContain("1 row(s) read from the file");
 
     const importBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
       btn.textContent?.includes("Import 1 record(s)"),

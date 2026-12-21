@@ -62,8 +62,8 @@ describe("useModuleServerCsvExportActions", () => {
     mutateAsync: Mock<NonNullable<Options["logExportAudit"]>["mutateAsync"]>;
   };
   let actions: {
-    handleExportCSV: () => Promise<void>;
-    handleBulkExport: () => Promise<void>;
+    handleExportCSV: (format?: "csv" | "xlsx") => Promise<void>;
+    handleBulkExport: (format?: "csv" | "xlsx") => Promise<void>;
     isExporting: boolean;
   };
 
@@ -137,6 +137,47 @@ describe("useModuleServerCsvExportActions", () => {
     expect(safeAudit).toHaveBeenCalledWith(expect.anything(), "contacts.export_audit");
     expect(notify.info).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("exports Excel through the same flow with an .xlsx filename and format", async () => {
+    renderHook({ hasActiveFilters: true });
+
+    await act(async () => {
+      await actions.handleExportCSV("xlsx");
+    });
+
+    expect(startExport.mock.calls[0]?.[0]).toMatchObject({
+      query: { search: "ali" },
+      filename: "contacts.xlsx",
+      format: "xlsx",
+    });
+    expect(downloadBackgroundJobArtifact).toHaveBeenCalledWith("job-1", "contacts.xlsx");
+    expect(notify.success).toHaveBeenCalledWith("Export downloaded");
+  });
+
+  it("keeps CSV requests free of a format field so the CSV-only endpoint accepts them", async () => {
+    renderHook({ selectedIds: ["c1"] });
+
+    await act(async () => {
+      await actions.handleBulkExport("csv");
+    });
+
+    expect(startExport.mock.calls[0]?.[0]).not.toHaveProperty("format");
+    expect(startExport.mock.calls[0]?.[0]).toMatchObject({ ids: ["c1"], filename: "contacts.csv" });
+  });
+
+  it("exports the selection as Excel", async () => {
+    renderHook({ selectedIds: ["c1", "c2"] });
+
+    await act(async () => {
+      await actions.handleBulkExport("xlsx");
+    });
+
+    expect(startExport.mock.calls[0]?.[0]).toMatchObject({
+      ids: ["c1", "c2"],
+      format: "xlsx",
+      filename: "contacts.xlsx",
+    });
   });
 
   it("skips the client audit when the module omits logExportAudit", async () => {

@@ -1,11 +1,17 @@
 import React, { useRef, useState } from "react";
 import { Download, FileSpreadsheet, Upload, X } from "lucide-react";
-import type { BackgroundJobRecord, ImportDuplicatePolicy } from "@mms/contracts";
+import type {
+  BackgroundJobRecord,
+  ImportDuplicatePolicy,
+  ImportExistingMatch,
+  ImportExistingPolicy,
+} from "@mms/contracts";
 import { DashedFileDropZone } from "@mms/ui/app/DashedFileDropZone";
 import { Modal } from "./Modal";
 import { ModuleImportFileDiagnostics } from "./ModuleImportFileDiagnostics.js";
 import { ModuleImportCompletedPanel } from "./ModuleImportCompletedPanel.js";
 import { ModuleImportDuplicatePolicySelect } from "./ModuleImportDuplicatePolicySelect.js";
+import { ModuleImportReviewPanel } from "./ModuleImportReviewPanel.js";
 import { Alert } from "@mms/ui";
 import { Button } from "@mms/ui";
 import { useTranslation } from "../i18n/index.js";
@@ -28,13 +34,19 @@ export interface ModuleImportDialogProps<TRow = Record<string, unknown>> {
     duplicatePolicy?: ImportDuplicatePolicy;
     setDuplicatePolicy?: (policy: ImportDuplicatePolicy) => void;
     preflightErrors: Array<{ row: number; reason: string }>;
+    /** Rows that match a saved record (from the preflight). */
+    existingMatches?: ImportExistingMatch[];
+    existingPolicy?: ImportExistingPolicy;
+    setExistingPolicy?: (policy: ImportExistingPolicy) => void;
+    parsedRowNumbers?: number[];
+    previewColumns?: Array<{ key: string; header: string }>;
     preflightUnavailable: string | null;
     isPreflighting: boolean;
     isImporting: boolean;
     progress: { current: number; total: number } | null;
     completedJob: BackgroundJobRecord | null;
     handleFileSelect: (file: File) => void | Promise<void>;
-    handleDownloadTemplate: () => void;
+    handleDownloadTemplate: (format?: "xlsx" | "csv") => void;
     handleDownloadFailedRows?: () => void;
     handleStartImport: () => void | Promise<void>;
     resetState: () => void;
@@ -66,6 +78,11 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
     duplicatePolicy,
     setDuplicatePolicy,
     preflightErrors,
+    existingMatches = [],
+    existingPolicy,
+    setExistingPolicy,
+    parsedRowNumbers = [],
+    previewColumns = [],
     preflightUnavailable,
     isPreflighting,
     isImporting,
@@ -98,22 +115,33 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
       icon={Upload}
       title={title}
       subtitle={subtitle ?? t("module.import.subtitle")}
-      size="md"
+      size="xl"
     >
       <div className="space-y-4 text-start">
-        <div className="flex items-center justify-between pb-2 border-b border-border">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
           <span className="text-xs text-muted-foreground">
             {t("module.import.downloadTemplateHint")}
           </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleDownloadTemplate}
-            className="gap-1.5 text-xs h-8 touch-target-coarse cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            {t("module.import.downloadTemplateButton")}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleDownloadTemplate("xlsx")}
+              className="gap-1.5 text-xs h-8 touch-target-coarse cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              {t("module.import.downloadExcelTemplate")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleDownloadTemplate("csv")}
+              className="gap-1.5 text-xs h-8 touch-target-coarse cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              {t("module.import.downloadCsvTemplate")}
+            </Button>
+          </div>
         </div>
 
         <ModuleImportFileDiagnostics
@@ -139,7 +167,7 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
                 <div className="min-w-0">
                   <p className="text-sm font-medium truncate">{fileName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {t("module.import.validRecords", { count: parsedRows.length })}
+                    {t("module.import.rowsRead", { count: parsedRows.length })}
                   </p>
                 </div>
               </div>
@@ -171,16 +199,19 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
             {preflightUnavailable ? (
               <Alert tone="warning" role="status" description={preflightUnavailable} />
             ) : null}
-            {preflightErrors.length > 0 ? (
-              <Alert role="alert" tone="destructive" title={t("module.import.preflightBlocked")}>
-                <div className="space-y-1">
-                  {preflightErrors.slice(0, 5).map((issue, index) => (
-                    <p key={`${issue.row}-${index}`} className="text-xs">
-                      {t("module.import.rowError", { row: issue.row, error: issue.reason })}
-                    </p>
-                  ))}
-                </div>
-              </Alert>
+            {!isPreflighting ? (
+              <ModuleImportReviewPanel
+                parsedRows={parsedRows}
+                parsedRowNumbers={parsedRowNumbers}
+                previewColumns={previewColumns}
+                fileRowErrors={rowErrors}
+                preflightErrors={preflightErrors}
+                existingMatches={existingMatches}
+                existingPolicy={existingPolicy}
+                setExistingPolicy={setExistingPolicy}
+                disabled={isImporting}
+                onDownloadReport={handleDownloadFailedRows}
+              />
             ) : null}
             {isImporting ? (
               <div className="space-y-2">
@@ -217,7 +248,8 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
                     missingHeaders.length > 0 ||
                     headerErrors.length > 0 ||
                     parsedRows.length === 0 ||
-                    preflightErrors.length > 0 ||
+                    // Every row would fail: nothing to import.
+                    new Set(preflightErrors.map((issue) => issue.row)).size >= parsedRows.length ||
                     isPreflighting
                   }
                   className="gap-1.5 cursor-pointer disabled:cursor-not-allowed"

@@ -38,6 +38,7 @@ export function StudentsPageView({
   shownCount,
   openCreateForm,
   handleExportCSV,
+  isExporting,
   tabPanelProps,
   pageOverlaysProps,
 }: StudentsPageViewProps): React.JSX.Element {
@@ -54,9 +55,8 @@ export function StudentsPageView({
           canExport={canExport}
           canWrite={canWrite}
           viewingDeleted={viewingDeleted}
-          onExport={() => {
-            void handleExportCSV();
-          }}
+          onExport={(format) => handleExportCSV(format)}
+          isExporting={isExporting}
           onImport={() => setImportOpen(true)}
           onAddStudent={openCreateForm}
         />

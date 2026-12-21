@@ -1,8 +1,9 @@
 import React from "react";
-import type { AppTranslationKey, ModuleTransferSchema } from "@mms/contracts";
+import type { AppTranslationKey, ImportExistingPolicy, ModuleTransferSchema } from "@mms/contracts";
 import { ModuleImportDialog } from "./ModuleImportDialog";
 import { useModuleCsvImportActions } from "../backgroundJobs/index.js";
 import type { ModuleCsvImportSubmitRows } from "../backgroundJobs/index.js";
+import type { ModuleImportPreflightBody } from "../backgroundJobs/moduleCsvImportPreflight.js";
 import { useTranslation } from "../i18n/index.js";
 import { useIdentityReset } from "../forms/useIdentityReset";
 
@@ -17,6 +18,10 @@ export interface StandardModuleCsvImportDialogProps<TRow = Record<string, unknow
   subtitle?: string;
   submitRows?: ModuleCsvImportSubmitRows<TRow>;
   preflightPath?: string;
+  /** Custom preflight body per batch (modules whose preflight is not `{ rows }`). */
+  preflightBody?: ModuleImportPreflightBody<TRow>;
+  /** Enables the skip/update choice for rows that match a saved record. */
+  defaultExistingPolicy?: ImportExistingPolicy;
   /** Opt out for bespoke import bodies that do not accept rowNumbers/duplicatePolicy. */
   supportsImportPolicy?: boolean;
   /** Called after the queued import job completes (invalidate module caches). */
@@ -38,6 +43,8 @@ export function StandardModuleCsvImportDialog<TRow = Record<string, unknown>>({
   subtitle,
   submitRows,
   preflightPath,
+  preflightBody,
+  defaultExistingPolicy,
   supportsImportPolicy,
   onSuccess,
 }: StandardModuleCsvImportDialogProps<TRow>): React.JSX.Element | null {
@@ -48,6 +55,8 @@ export function StandardModuleCsvImportDialog<TRow = Record<string, unknown>>({
     schema,
     submitRows,
     preflightPath,
+    ...(preflightBody ? { preflightBody } : {}),
+    ...(defaultExistingPolicy ? { defaultExistingPolicy } : {}),
     supportsImportPolicy,
     onSuccess,
     // Deliberately no `onSuccess: onClose`: closing on submit success unmounted the

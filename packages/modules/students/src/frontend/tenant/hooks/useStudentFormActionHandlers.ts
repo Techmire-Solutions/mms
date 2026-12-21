@@ -39,6 +39,7 @@ interface UseStudentFormActionHandlersOptions {
   setFormError: (message: string | null) => void;
   setPendingSaveData: (value: Partial<Student> | null) => void;
   setTypedDuplicateReason: (value: StudentDuplicateReason | null) => void;
+  setDuplicateMatchLabel?: (value: string | null) => void;
   setDuplicateConfirmOpen: (value: boolean) => void;
   formInstanceId: string;
   onBaselineReset?: (data: Partial<Student>) => void;
@@ -68,6 +69,7 @@ export function useStudentFormActionHandlers({
   setFormError,
   setPendingSaveData,
   setTypedDuplicateReason,
+  setDuplicateMatchLabel,
   setDuplicateConfirmOpen,
   formInstanceId,
   onBaselineReset,
@@ -77,8 +79,14 @@ export function useStudentFormActionHandlers({
   const clearDuplicatePrompt = useCallback(() => {
     setDuplicateConfirmOpen(false);
     setTypedDuplicateReason(null);
+    setDuplicateMatchLabel?.(null);
     setPendingSaveData(null);
-  }, [setDuplicateConfirmOpen, setPendingSaveData, setTypedDuplicateReason]);
+  }, [
+    setDuplicateConfirmOpen,
+    setDuplicateMatchLabel,
+    setPendingSaveData,
+    setTypedDuplicateReason,
+  ]);
 
   const handleDuplicateDialogOpenChange = (open: boolean) => {
     if (!open) clearDuplicatePrompt();
@@ -127,6 +135,7 @@ export function useStudentFormActionHandlers({
         setFormError,
         setPendingSaveData,
         setTypedDuplicateReason,
+        setDuplicateMatchLabel,
         setDuplicateConfirmOpen,
       });
     } finally {

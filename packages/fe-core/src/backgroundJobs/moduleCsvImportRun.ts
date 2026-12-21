@@ -1,6 +1,10 @@
 import { startServerModuleCsvImport } from "@mms/fe-core/backgroundJobs/startServerModuleCsvImport";
 import { notify } from "@mms/fe-core/notify";
-import type { BackgroundJobRecord, ImportDuplicatePolicy } from "@mms/contracts";
+import type {
+  BackgroundJobRecord,
+  ImportDuplicatePolicy,
+  ImportExistingPolicy,
+} from "@mms/contracts";
 import {
   csvImportAttemptSignature,
   nextCsvImportAttempt,
@@ -21,6 +25,8 @@ export async function submitModuleCsvImport<TRow>(options: {
   parsedRowNumbers: number[];
   duplicatePolicy: ImportDuplicatePolicy;
   supportsImportPolicy: boolean;
+  /** Set only for modules that match rows to saved records. */
+  existingPolicy?: ImportExistingPolicy;
   fileMeta: { name: string; size: number; lastModified: number } | null;
   attemptRef: { current: CsvImportAttempt | null };
   t: TranslationFunction;
@@ -38,6 +44,7 @@ export async function submitModuleCsvImport<TRow>(options: {
     fileMeta,
     duplicatePolicy,
     supportsImportPolicy,
+    existingPolicy,
     attemptRef,
     t,
     onSuccess,
@@ -46,7 +53,7 @@ export async function submitModuleCsvImport<TRow>(options: {
   } = options;
 
   const signature = csvImportAttemptSignature(effectiveModuleId, {
-    apiPath,
+    apiPath: existingPolicy ? `${apiPath}#${existingPolicy}` : apiPath,
     file: fileMeta,
     rows: parsedRows,
     sourceRowOffset: FILE_SOURCE_ROW_OFFSET,
@@ -60,6 +67,7 @@ export async function submitModuleCsvImport<TRow>(options: {
           idempotencyKey: attempt.key,
           sourceRowOffset: FILE_SOURCE_ROW_OFFSET,
           sourceRowNumbers: parsedRowNumbers,
+          ...(existingPolicy ? { existingPolicy } : {}),
         })
       : await startServerModuleCsvImport({
           path: apiPath,
@@ -69,6 +77,7 @@ export async function submitModuleCsvImport<TRow>(options: {
             idempotencyKey: attempt.key,
             sourceRowOffset: FILE_SOURCE_ROW_OFFSET,
             ...(supportsImportPolicy ? { rowNumbers: parsedRowNumbers, duplicatePolicy } : {}),
+            ...(existingPolicy ? { existingPolicy } : {}),
           },
           onProgress: (updatedJob) => {
             if (updatedJob.progress) {

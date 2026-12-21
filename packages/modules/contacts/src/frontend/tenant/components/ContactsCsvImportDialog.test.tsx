@@ -46,6 +46,7 @@ vi.mock("../hooks/useContactMutations", () => ({
 interface ContactsImportRequest {
   contacts: Contact[];
   label: string;
+  existingPolicy?: "skip" | "update";
   onProgress?: (job: BackgroundJobRecord) => void;
 }
 
@@ -144,16 +145,19 @@ describe("ContactsCsvImportDialog", () => {
     });
 
     expect(document.body.textContent).toContain("Import");
-    expect(document.body.textContent).toContain("Download CSV Template");
+    expect(document.body.textContent).toContain("CSV template");
 
-    const templateBtn = findButton("Download CSV Template");
+    const templateBtn = findButton("CSV template");
     expect(templateBtn).not.toBeNull();
 
     act(() => {
       templateBtn?.click();
     });
 
-    expect(triggerFileDownload).toHaveBeenCalledWith(expect.any(Blob), "contacts.csv");
+    expect(triggerFileDownload).toHaveBeenCalledWith(
+      expect.any(Blob),
+      "contacts_import_template.csv",
+    );
   });
 
   it("submits a 2-row file as one contacts batch and never posts {rows}", async () => {
@@ -163,7 +167,7 @@ describe("ContactsCsvImportDialog", () => {
 
     await selectCsv(twoRowCsv, "two_contacts.csv");
 
-    expect(document.body.textContent).toContain("2 valid record(s) ready to import");
+    expect(document.body.textContent).toContain("2 row(s) read from the file");
     await clickImport("Import 2 record(s)");
 
     expect(mockStartServerImport).toHaveBeenCalledTimes(1);
@@ -188,6 +192,32 @@ describe("ContactsCsvImportDialog", () => {
     expect(mockInvalidateContacts).toHaveBeenCalledTimes(1);
   });
 
+  it("previews rows matching saved contacts and skips them by default", async () => {
+    const { apiJson } = await import("@mms/fe-core/api/client");
+    vi.mocked(apiJson).mockResolvedValueOnce({
+      total: 2,
+      valid: 2,
+      invalid: 0,
+      errors: [],
+      existingMatches: [
+        { row: 3, existingId: "c-7", existingLabel: "Zayd ibn Ali", matchedOn: "Contact ID" },
+      ],
+    });
+    act(() => {
+      root.render(<ContactsCsvImportDialog open={true} onClose={vi.fn()} canWrite={true} />);
+    });
+
+    await selectCsv(twoRowCsv, "two_contacts.csv");
+
+    expect(vi.mocked(apiJson).mock.calls[0]?.[0]).toBe("/api/contacts/import/preflight");
+    expect(document.body.textContent).toContain("Zayd ibn Ali");
+    expect(document.body.textContent).toContain("Already saved");
+    await clickImport("Import 2 record(s)");
+
+    const request = mockStartServerImport.mock.calls[0]?.[0] as ContactsImportRequest;
+    expect(request.existingPolicy).toBe("skip");
+  });
+
   it("chunks a 501-row file into 500 + 1 contacts batches", async () => {
     act(() => {
       root.render(<ContactsCsvImportDialog open={true} onClose={vi.fn()} canWrite={true} />);
@@ -202,7 +232,7 @@ describe("ContactsCsvImportDialog", () => {
 
     await selectCsv(csv, "large_contacts.csv");
 
-    expect(document.body.textContent).toContain("501 valid record(s) ready to import");
+    expect(document.body.textContent).toContain("501 row(s) read from the file");
     await clickImport("Import 501 record(s)");
 
     expect(mockStartServerImport).toHaveBeenCalledTimes(2);
@@ -333,7 +363,7 @@ describe("ContactsCsvImportDialog", () => {
 
     expect(fileInput.value).toBe("");
     expect(document.body.textContent).toContain("browse_selected_contacts.csv");
-    expect(document.body.textContent).toContain("2 valid record(s) ready to import");
+    expect(document.body.textContent).toContain("2 row(s) read from the file");
 
     await clickImport("Import 2 record(s)");
 

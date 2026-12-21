@@ -12,6 +12,7 @@ import { registerModuleSetupAuditRoute } from "../lib/registerModuleSetupAuditRo
 import { ForbiddenError } from "@mms/be-core/http/errors";
 import {
   filterStudentIdsInAssignedSections,
+  preflightStudentImport,
   resolveStudentAccessScope,
 } from "../use-cases/index.js";
 import { canDeleteCollection, canReadCollection, canWriteCollection } from "@mms/be-core/rbac";
@@ -59,7 +60,12 @@ export const studentExportRoutes: FastifyPluginAsync = async (fastify) => {
   registerModuleCsvImportRoutes(fastify, {
     canWrite: (user) => canWriteCollection(user, "students"),
     bodySchema: studentsImportBodySchema,
-    preflight: { rowSchema: studentImportRowSchema },
+    preflight: {
+      rowSchema: studentImportRowSchema,
+      // Same per-row checks as the job, plus the saved students each row duplicates.
+      validate: (rows, { tenant, sourceRowOffset }) =>
+        preflightStudentImport(rows, { tenant, sourceRowOffset }),
+    },
     moduleId: STUDENTS_MODULE_MANIFEST.moduleId,
     defaultLabel: "Importing students…",
     entityNoun: "student",

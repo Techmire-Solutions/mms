@@ -132,14 +132,15 @@ describe("All Module Transfer Schemas (Monorepo Symmetry & Whitelist)", () => {
     ).toBe(false);
   });
 
-  it("uses the manifest-derived row schema for the students import body", async () => {
-    const { studentsImportBodySchema } = await import("../schemas/moduleImport.dto.js");
-    expect(
-      studentsImportBodySchema.safeParse({ rows: [{ name: "Ali", discountPct: 20 }] }).success,
-    ).toBe(true);
+  it("accepts any students body row and validates each row with the manifest schema", async () => {
+    const { studentsImportBodySchema, studentImportRowSchema } =
+      await import("../schemas/moduleImport.dto.js");
+    // One bad row must fail on its own row, not reject the whole file.
     expect(studentsImportBodySchema.safeParse({ rows: [{ name: "x".repeat(201) }] }).success).toBe(
-      false,
+      true,
     );
+    expect(studentImportRowSchema.safeParse({ name: "Ali", discountPct: 20 }).success).toBe(true);
+    expect(studentImportRowSchema.safeParse({ name: "x".repeat(201) }).success).toBe(false);
   });
 
   it("performs clean export-to-import roundtrip on studentTransferSchema", async () => {
@@ -175,10 +176,11 @@ describe("All Module Transfer Schemas (Monorepo Symmetry & Whitelist)", () => {
       city: "Karachi",
       phone: "+923001122334",
       email: "baqir@madrasa.org",
-      fatherName: "Ali Raza",
       status: "active",
       notes: "Scholar student",
     });
+    // Guardian names are linked records: exported for reading, never imported as text.
+    expect(result.rows[0]).not.toHaveProperty("fatherName");
   });
 
   it("performs clean export-to-import roundtrip on facultyTransferSchema", async () => {

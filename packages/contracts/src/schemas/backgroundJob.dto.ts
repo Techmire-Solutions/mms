@@ -21,7 +21,13 @@ export const backgroundJobUpsertSchema = z.preprocess(
       progress: progressSchema.optional(),
       error: z.string().max(500).optional(),
       errors: z
-        .array(z.object({ row: z.number().int().nonnegative(), reason: z.string().max(500) }))
+        .array(
+          z.object({
+            row: z.number().int().nonnegative(),
+            reason: z.string().max(500),
+            kind: z.literal("duplicate").optional(),
+          }),
+        )
         .max(500)
         .optional(),
       hasDownload: z.boolean().optional(),

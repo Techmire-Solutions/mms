@@ -14,6 +14,7 @@ import {
 import { BackgroundJobCancelledError, BackgroundJobTimeoutError } from "../backgroundJobs/index.js";
 import { notify } from "../notify.js";
 import { safeAudit } from "./safeAudit.js";
+import type { ModuleExportFileFormat } from "./useExportFormatOptions.js";
 
 export type ModuleCsvExportAuditScope = "all" | "filtered" | "selection";
 
@@ -51,6 +52,8 @@ export interface UseModuleServerCsvExportActionsOptions<
     label: string;
     ids?: Array<string | number>;
     idempotencyKey?: string;
+    /** File format; omitted means CSV. */
+    format?: ModuleExportFileFormat;
   }) => Promise<BackgroundJobRecord>;
   /**
    * Legacy client-reported export audit. Omit when the module's queue path
@@ -73,6 +76,12 @@ function missingExportArtifact(job: BackgroundJobRecord): Error {
 
 function isMissingExportArtifact(error: unknown): boolean {
   return error instanceof Error && error.message.includes(MISSING_EXPORT_ARTIFACT);
+}
+
+/** `school_contacts.csv` → `school_contacts.xlsx` for an Excel export. */
+function filenameForFormat(filename: string, format: ModuleExportFileFormat): string {
+  const base = filename.replace(/\.(csv|xlsx)$/i, "");
+  return `${base}.${format}`;
 }
 
 const sanitizeColumns = (cols: ModuleServerCsvExportColumn[]) =>
@@ -130,8 +139,10 @@ export function useModuleServerCsvExportActions<
       buildBody: (attemptKey: string) => Parameters<typeof startExport>[0],
       fallbackCount: number,
       signaturePayload: unknown,
+      format: ModuleExportFileFormat,
     ): Promise<void> => {
-      const signature = csvExportAttemptSignature(scope, signaturePayload);
+      const signature = csvExportAttemptSignature(scope, { format, payload: signaturePayload });
+      const downloadName = filenameForFormat(resolvedFilename, format);
       const attempt = nextCsvExportAttempt(attemptRef.current, signature);
       attemptRef.current = attempt;
 
@@ -139,7 +150,7 @@ export function useModuleServerCsvExportActions<
         let job = await startExport(buildBody(attempt.key));
         try {
           if (job.status !== "completed" || !job.hasDownload) throw missingExportArtifact(job);
-          await downloadBackgroundJobArtifact(job.id, resolvedFilename);
+          await downloadBackgroundJobArtifact(job.id, downloadName);
         } catch (downloadError) {
           if (!isMissingExportArtifact(downloadError)) throw downloadError;
           // The artifact vanished between completion and download (pruned, expired, or a
@@ -147,7 +158,7 @@ export function useModuleServerCsvExportActions<
           // re-runs the export once instead of surfacing "not found or expired".
           job = await startExport(buildBody(attempt.key));
           if (job.status !== "completed" || !job.hasDownload) throw missingExportArtifact(job);
-          await downloadBackgroundJobArtifact(job.id, resolvedFilename);
+          await downloadBackgroundJobArtifact(job.id, downloadName);
         }
         attemptRef.current = null;
         notify.success(successMessage);
@@ -179,7 +190,7 @@ export function useModuleServerCsvExportActions<
     [auditScope, resolvedFilename, label, logExportAudit, onError, startExport, successMessage],
   );
 
-  const handleExportCSV = async (): Promise<void> => {
+  const handleExportCSV = async (format: ModuleExportFileFormat = "csv"): Promise<void> => {
     if (!canExport || trashMode || isExporting || inFlightRef.current) return;
     inFlightRef.current = true;
     const query = buildFilteredQuery();
@@ -191,12 +202,14 @@ export function useModuleServerCsvExportActions<
         (idempotencyKey) => ({
           query,
           columns: sanitizeColumns(columns),
-          filename: resolvedFilename,
+          filename: filenameForFormat(resolvedFilename, format),
           label,
           idempotencyKey,
+          ...(format === "csv" ? {} : { format }),
         }),
         0,
         query,
+        format,
       );
     } finally {
       inFlightRef.current = false;
@@ -204,7 +217,7 @@ export function useModuleServerCsvExportActions<
     }
   };
 
-  const handleBulkExport = async (): Promise<void> => {
+  const handleBulkExport = async (format: ModuleExportFileFormat = "csv"): Promise<void> => {
     if (!canExport || trashMode || isExporting || inFlightRef.current) return;
     if (selectedIds.length === 0) return;
     inFlightRef.current = true;
@@ -216,13 +229,15 @@ export function useModuleServerCsvExportActions<
         (idempotencyKey) => ({
           query: {} as TQuery,
           columns: sanitizeColumns(columns),
-          filename: resolvedFilename,
+          filename: filenameForFormat(resolvedFilename, format),
           label,
           ids: selectedIds,
           idempotencyKey,
+          ...(format === "csv" ? {} : { format }),
         }),
         selectedIds.length,
         selectedIds.map(String),
+        format,
       );
     } finally {
       inFlightRef.current = false;

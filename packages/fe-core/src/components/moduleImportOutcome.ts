@@ -14,6 +14,10 @@ export interface ModuleImportOutcome {
   skipped: number;
   /** Server failures and skipped rows, ordered by sheet row. */
   issues: ModuleImportOutcomeIssue[];
+  /** Rows left out on purpose because they duplicate a saved or earlier record. */
+  duplicates: number;
+  /** The duplicate rows with the record each matched, ordered by sheet row. */
+  duplicateIssues: ModuleImportOutcomeIssue[];
   /** Failed rows the server returned no reason for. */
   undetailed: number;
   /** Imported rows saved as new records; unset when the job does not report it. */
@@ -35,10 +39,14 @@ export function summarizeModuleImportOutcome(
   const imported = job.progress.current;
   const submitted = Math.max(job.progress.total, imported);
   const skippedRows = fileRowErrors.filter((issue) => issue.row > 0);
-  const serverIssues = (job.errors ?? []).map((issue) => ({
-    row: issue.row,
-    reason: issue.reason,
-  }));
+  const serverIssues = (job.errors ?? [])
+    .filter((issue) => issue.kind !== "duplicate")
+    .map((issue) => ({ row: issue.row, reason: issue.reason }));
+  const duplicateIssues = (job.errors ?? [])
+    .filter((issue) => issue.kind === "duplicate")
+    .map((issue) => ({ row: issue.row, reason: issue.reason }))
+    .toSorted((a, b) => a.row - b.row);
+  const duplicates = new Set(duplicateIssues.map((issue) => issue.row)).size;
   const skippedIssues = skippedRows.map((issue) => ({ row: issue.row, reason: issue.error }));
   const seen = new Set<string>();
   const issues = [...serverIssues, ...skippedIssues]
@@ -51,7 +59,7 @@ export function summarizeModuleImportOutcome(
     .toSorted((a, b) => a.row - b.row);
   const skipped = new Set(skippedRows.map((issue) => issue.row)).size;
   const total = submitted + skipped;
-  const failed = total - imported;
+  const failed = Math.max(0, total - imported - duplicates);
   const detailedRows = new Set(issues.map((issue) => issue.row)).size;
   return {
     imported,
@@ -59,6 +67,8 @@ export function summarizeModuleImportOutcome(
     failed,
     skipped,
     issues,
+    duplicates,
+    duplicateIssues,
     undetailed: Math.max(0, failed - detailedRows),
     ...(typeof job.addedCount === "number" && typeof job.updatedCount === "number"
       ? { added: job.addedCount, updated: job.updatedCount }

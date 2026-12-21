@@ -253,6 +253,17 @@ export async function countContactDuplicateMatches(
   contact: Contact,
   repo: ContactsRepository = contactsRepository,
 ): Promise<number> {
+  return (await findContactDuplicateMatches(contact, repo)).length;
+}
+
+/**
+ * Saved contacts the draft would duplicate (one per matching pair), so the form can name them.
+ * The same rules as the duplicate scan: preferences, ignored name prefixes and guardian links.
+ */
+export async function findContactDuplicateMatches(
+  contact: Contact,
+  repo: ContactsRepository = contactsRepository,
+): Promise<Array<{ id: string; name: string }>> {
   const tenant = getRequestTenant();
   const preferences = await loadContactPreferences();
   const keys: ContactDuplicateCandidateKeys = {
@@ -261,9 +272,9 @@ export async function countContactDuplicateMatches(
   };
   const excludeIds = contact.id != null ? [String(contact.id)] : [];
   const ids = await loadContactDuplicateCandidateIds(keys, excludeIds, repo);
-  if (ids.length === 0) return 0;
+  if (ids.length === 0) return [];
 
-  if (!tenant) return 0;
+  if (!tenant) return [];
   const [hydrated, guardianContactIds] = await Promise.all([
     hydrateDuplicateParticipants(tenant, ids, repo),
     loadGuardianIds(tenant, [...ids, ...excludeIds], repo),
@@ -272,11 +283,17 @@ export async function countContactDuplicateMatches(
   const pairs = findContactDuplicatePairs([...peers, contact], preferences ?? {}, {
     guardianContactIds,
   });
-  return pairs.filter((pair) =>
-    pair.contacts.some(
-      (row) => row === contact || (contact.id != null && String(row.id) === String(contact.id)),
-    ),
-  ).length;
+  const isDraft = (row: Contact): boolean =>
+    row === contact || (contact.id != null && String(row.id) === String(contact.id));
+  return pairs
+    .filter((pair) => pair.contacts.some(isDraft))
+    .flatMap((pair) => {
+      const peer = pair.contacts.find((row) => !isDraft(row));
+      if (!peer || peer.id == null) return [];
+      const name =
+        peer.name?.trim() || [peer.firstName, peer.lastName].filter(Boolean).join(" ").trim();
+      return [{ id: String(peer.id), name: name || String(peer.id) }];
+    });
 }
 
 /** Persists a dismissed duplicate pair ID in tenant contact preferences and invalidates cache. */

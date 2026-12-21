@@ -1,3 +1,4 @@
+import { loadContactsSummaryByIdsForTenant } from "../deps.js";
 import {
   computeNextGrNumber,
   formatTemplateSequence,
@@ -86,13 +87,38 @@ export async function checkStudentRegistrationDuplicate(
   repo: StudentsRepository = studentsRepository,
   tenantOverride?: string,
   options?: { scopedSectionIds?: string[] },
-): Promise<{ reason: "contact" | "email" | "nameDob" | "grNumber" | null }> {
+): Promise<{
+  reason: "contact" | "email" | "nameDob" | "grNumber" | null;
+  /** The saved student the registration duplicates, so the form can name it. */
+  match?: { id: string; name: string; grNumber?: string };
+}> {
   const tenant = tenantOverride || getRequestTenant();
   if (!tenant) return { reason: null };
-  const reason = options
-    ? await repo.findRegistrationConflict(tenant, input, options)
-    : await repo.findRegistrationConflict(tenant, input);
-  return { reason };
+  if (!repo.findRegistrationConflictMatch) {
+    const reason = options
+      ? await repo.findRegistrationConflict(tenant, input, options)
+      : await repo.findRegistrationConflict(tenant, input);
+    return { reason };
+  }
+  const found = options
+    ? await repo.findRegistrationConflictMatch(tenant, input, options)
+    : await repo.findRegistrationConflictMatch(tenant, input);
+  if (!found) return { reason: null };
+  const [student] = await repo.findByIds(tenant, [found.studentId]);
+  const contactId = student?.contactId ? String(student.contactId) : "";
+  const [contact] = (
+    contactId ? await loadContactsSummaryByIdsForTenant(tenant, [contactId]) : []
+  ) as Array<{ name?: string; firstName?: string; lastName?: string }>;
+  const name =
+    contact?.name?.trim() || [contact?.firstName, contact?.lastName].filter(Boolean).join(" ");
+  return {
+    reason: found.reason,
+    match: {
+      id: found.studentId,
+      name: name || found.studentId,
+      ...(student?.grNumber?.trim() ? { grNumber: student.grNumber.trim() } : {}),
+    },
+  };
 }
 
 /**

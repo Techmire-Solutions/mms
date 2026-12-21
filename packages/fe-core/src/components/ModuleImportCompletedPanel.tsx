@@ -25,7 +25,7 @@ export function ModuleImportCompletedPanel({
   const { t } = useTranslation();
   const outcome = summarizeModuleImportOutcome(job, fileRowErrors);
   const heading =
-    outcome && outcome.skipped > 0
+    outcome && (outcome.skipped > 0 || outcome.duplicates > 0)
       ? t("module.import.completedSummary", {
           imported: outcome.imported,
           total: outcome.total,
@@ -52,6 +52,27 @@ export function ModuleImportCompletedPanel({
                 updated: outcome.updated,
               })}
             </p>
+          ) : null}
+          {outcome.duplicates > 0 ? (
+            <p className="text-warning">
+              {t("module.import.duplicatesSkipped", { count: outcome.duplicates })}
+            </p>
+          ) : null}
+          {outcome.duplicateIssues.length > 0 ? (
+            <div role="status" className="mt-2 space-y-0.5 text-start text-warning">
+              {outcome.duplicateIssues.slice(0, MAX_LISTED_ISSUES).map((issue) => (
+                <p key={`dup-${issue.row}`} className="break-words">
+                  {t("module.import.rowError", { row: issue.row, error: issue.reason })}
+                </p>
+              ))}
+              {outcome.duplicateIssues.length > MAX_LISTED_ISSUES ? (
+                <p>
+                  {t("module.import.andMoreIssues", {
+                    count: outcome.duplicateIssues.length - MAX_LISTED_ISSUES,
+                  })}
+                </p>
+              ) : null}
+            </div>
           ) : null}
           {outcome.failed > 0 ? (
             <p className="text-destructive">
@@ -95,7 +116,7 @@ export function ModuleImportCompletedPanel({
             className="gap-1.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            {t("module.import.downloadFailedRows")}
+            {t("module.import.downloadErrorReport")}
           </Button>
         ) : null}
         <Button variant="outline" size="sm" onClick={onImportAnother} className="cursor-pointer">

@@ -1,7 +1,11 @@
 import { z } from "zod";
 import {
   importDuplicatePolicySchema,
+  importExistingPolicySchema,
   type ImportDuplicatePolicy,
+  type ImportExistingMatch,
+  type ImportExistingPolicy,
+  type ImportIssueKind,
 } from "../dataTransfer/core/importDuplicatePolicy.js";
 import { deepSanitizeStrings } from "./sanitize.js";
 
@@ -42,6 +46,8 @@ export function csvImportBodySchema<TRowSchema extends z.ZodTypeAny>(
       sourceRowOffset: sourceRowOffsetSchema,
       rowNumbers: sourceRowNumbersSchema(maxBatch),
       duplicatePolicy: importDuplicatePolicySchema.optional(),
+      /** Rows matching a saved record: skip them (default) or update the saved record. */
+      existingPolicy: importExistingPolicySchema.optional(),
     })
     .strict();
 
@@ -58,6 +64,7 @@ export type CsvImportBody<TRow = Record<string, unknown>> = {
   sourceRowOffset?: number;
   rowNumbers?: number[];
   duplicatePolicy?: ImportDuplicatePolicy;
+  existingPolicy?: ImportExistingPolicy;
 };
 
 /**
@@ -81,6 +88,19 @@ export type CsvImportPreflightBody = {
 export interface ModuleImportRowError {
   row: number;
   reason: string;
+  kind?: ImportIssueKind;
+}
+
+/**
+ * Read-only import preflight answer. `errors` are rows that will fail; `existingMatches` are
+ * rows that match a saved record (skipped or updated per the chosen existing-record policy).
+ */
+export interface ModuleImportPreflightResponse {
+  total: number;
+  valid: number;
+  invalid: number;
+  errors: ModuleImportRowError[];
+  existingMatches?: ImportExistingMatch[];
 }
 
 export interface ModuleImportJobResult {

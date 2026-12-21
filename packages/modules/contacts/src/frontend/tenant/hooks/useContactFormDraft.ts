@@ -4,7 +4,7 @@ import { buildInitialContactDraft, contactDraftSnapshot } from "./contactFormDra
 import { useContactFormSubLists } from "./useContactFormSubLists.js";
 import { useContactFormSave } from "./useContactFormSave.js";
 import { useContactFormDraftHelpers } from "./useContactFormDraftHelpers.js";
-import { useContactDuplicateCheck } from "./useContactDuplicateCheck.js";
+import { useContactDuplicateMatches } from "./useContactDuplicateCheck.js";
 import { useContactDraftReset } from "./useContactDraftReset.js";
 import { useContactFormLookups } from "./useContactFormLookups.js";
 
@@ -127,16 +127,19 @@ export function useContactFormDraft({
     clearFormError,
   });
 
-  const duplicateCount = useContactDuplicateCheck({
+  const duplicateMatches = useContactDuplicateMatches({
     open,
     contactId: contact?.id,
     contactDraft,
   });
+  const duplicateCount = duplicateMatches.count;
+  const duplicateNames = duplicateMatches.names;
 
   return {
     formInstanceId,
     defaultCountryCode,
     duplicateCount,
+    duplicateNames,
     countryCodeOptions,
     countryOptions,
     updateCountryOptions,

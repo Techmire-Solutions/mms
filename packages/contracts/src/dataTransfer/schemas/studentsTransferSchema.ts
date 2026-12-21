@@ -9,6 +9,18 @@ import {
   registerModuleTransferSchema,
   type ModuleTransferSchema,
 } from "../index.js";
+import {
+  IMPORT_DATE_FORMAT_HINT,
+  importChoiceSchema,
+  importDateSchema,
+  importEmailSchema,
+  importPercentSchema,
+  parseImportChoice,
+  parseImportDate,
+  parseImportPercent,
+} from "../core/importValueParsers.js";
+import { STUDENT_STATUS_VALUES } from "../../students/studentTypes.js";
+import { GENDERS } from "../../contacts/contactPreferenceConstants.js";
 import { primaryResponsibleAdultDisplayName } from "../../students/studentGuardianFromContacts.js";
 
 export interface StudentTransferEntity {
@@ -38,12 +50,34 @@ export interface StudentTransferEntity {
 
 const studentText = (max: number) => z.string().trim().max(max);
 
+/**
+ * Columns the Students export writes but an import cannot apply (guardians are linked contacts,
+ * enrollments belong to the Enrollments module). A re-imported export carries them, so they are
+ * accepted silently instead of being reported as unknown columns.
+ */
+const EXPORT_ONLY_IMPORT_HEADERS = new Set(
+  [
+    "Solar DOB",
+    "Lunar DOB",
+    "Enrollment Date",
+    "Registration Type",
+    "Father Name",
+    "Mother Name",
+    "Guardian Name",
+    "Enrolled Sessions",
+    "Sessions",
+    "Parents",
+  ].map((header) => header.toLowerCase()),
+);
+
 export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity> =
   createModuleTransferSchema<StudentTransferEntity>({
     moduleId: "students",
     entityNounPlural: "students",
     defaultFilename: "students.csv",
     duplicateKey: (row) => row.grNumber?.trim().toLowerCase() || null,
+    resolveExtraImportHeader: (header) =>
+      EXPORT_ONLY_IMPORT_HEADERS.has(header.trim().toLowerCase()) ? null : undefined,
     fields: [
       {
         key: "name",
@@ -58,8 +92,9 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         key: "grNumber",
         label: "GR Number",
         aliases: ["gr_number", "GR", "grNo", "General Register"],
-        required: true,
-        sample: "GR-1042",
+        // Blank GR numbers are generated from the Students Setup sequence on import.
+        sample: "1042-2024",
+        format: "Leave blank to auto-generate; must be unique",
         extract: (s) => s.grNumber || "",
         validate: studentText(100),
       },
@@ -68,6 +103,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         label: "Student ID",
         aliases: ["student_id", "id_number"],
         sample: "STU-001",
+        format: "Optional; must be unique",
         extract: (s) => s.studentId || "",
         validate: studentText(100),
       },
@@ -76,16 +112,20 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         label: "Gender",
         aliases: ["Sex"],
         sample: "male",
+        format: GENDERS.join(" or "),
         extract: (s) => s.gender || "",
-        validate: studentText(50),
+        parse: parseImportChoice,
+        validate: importChoiceSchema(GENDERS),
       },
       {
         key: "dob",
         label: "Date of Birth",
         aliases: ["dob", "date_of_birth", "Birth Date"],
         sample: "2010-04-12",
+        format: IMPORT_DATE_FORMAT_HINT,
         extract: (s) => s.dob || "",
-        validate: studentText(50),
+        parse: parseImportDate,
+        validate: importDateSchema,
       },
       {
         key: "solarDob",
@@ -108,6 +148,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         label: "National ID / B-Form",
         aliases: ["CNIC", "cnic", "b_form", "B-Form"],
         sample: "42101-5544332-1",
+        format: "13 digits, dashes optional (42101-5544332-1)",
         extract: (s) => s.cnic || "",
         validate: studentText(50),
       },
@@ -116,6 +157,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         label: "Phone Number",
         aliases: ["Phone", "phone_number", "Mobile"],
         sample: "+923001234567",
+        format: "International format with country code (+923001234567)",
         extract: (s) => s.phone || "",
         parse: (raw) => raw.trim().replace(/^'+/, ""),
         validate: studentText(50),
@@ -125,9 +167,10 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         label: "Email Address",
         aliases: ["Email", "email_address"],
         sample: "student@madrasa.org",
+        format: "name@example.com",
         extract: (s) => s.email || "",
         parse: (raw) => raw.trim().toLowerCase(),
-        validate: studentText(255),
+        validate: importEmailSchema,
       },
       {
         key: "city",
@@ -143,7 +186,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["father_name", "Father"],
         sample: "Husayn ibn Ali",
         extract: (s) => s.fatherName || "",
-        validate: studentText(200),
+        transfer: "export-only",
       },
       {
         key: "motherName",
@@ -151,7 +194,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["mother_name", "Mother"],
         sample: "Fatima",
         extract: (s) => s.motherName || "",
-        validate: studentText(200),
+        transfer: "export-only",
       },
       {
         key: "guardianName",
@@ -159,23 +202,27 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["guardian_name", "Guardian"],
         sample: "Husayn ibn Ali",
         extract: (s) => s.guardianName || "",
-        validate: studentText(200),
+        transfer: "export-only",
       },
       {
         key: "status",
         label: "Status",
         aliases: ["Enrollment Status"],
         sample: "active",
+        format: `${STUDENT_STATUS_VALUES.join(", ")} (blank = active)`,
         extract: (s) => s.status || "active",
-        validate: studentText(50),
+        parse: parseImportChoice,
+        validate: importChoiceSchema(STUDENT_STATUS_VALUES),
       },
       {
         key: "registeredDate",
         label: "Registration Date",
         aliases: ["registered_date", "Reg Date"],
         sample: "2024-01-10",
+        format: `${IMPORT_DATE_FORMAT_HINT}; blank = today`,
         extract: (s) => s.registeredDate || "",
-        validate: studentText(50),
+        parse: parseImportDate,
+        validate: importDateSchema,
       },
       {
         key: "enrollmentDate",
@@ -202,7 +249,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
           Array.isArray(s.enrolledSessions)
             ? s.enrolledSessions.filter(Boolean).join("; ")
             : s.enrolledSessions || "",
-        validate: studentText(500),
+        transfer: "export-only",
       },
       {
         key: "sessions",
@@ -233,9 +280,10 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         label: "Discount %",
         aliases: ["discount_pct", "Discount Percentage"],
         sample: 10,
+        format: "Number from 0 to 100",
         extract: (s) => (s.discountPct != null ? s.discountPct : ""),
-        parse: (raw) => (raw ? Number(raw) : undefined),
-        validate: z.number(),
+        parse: parseImportPercent,
+        validate: importPercentSchema,
       },
       {
         key: "notes",

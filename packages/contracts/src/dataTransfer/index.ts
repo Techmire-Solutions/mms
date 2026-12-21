@@ -25,6 +25,12 @@ export {
   IMPORT_DUPLICATE_POLICIES,
   importDuplicatePolicySchema,
   type ImportDuplicatePolicy,
+  IMPORT_EXISTING_POLICIES,
+  importExistingPolicySchema,
+  type ImportExistingPolicy,
+  IMPORT_ISSUE_KIND_DUPLICATE,
+  type ImportIssueKind,
+  type ImportExistingMatch,
 } from "./core/importDuplicatePolicy.js";
 export {
   DataTransferError,
@@ -105,7 +111,22 @@ export {
   type CsvImportFieldMapping,
   type CsvImportMapResult,
 } from "../core/csvImportMapper.js";
-export { generateCsvTemplate, type CsvTemplateColumn } from "../core/csvTemplateGenerator.js";
+export {
+  generateCsvTemplate,
+  buildImportTemplateSheets,
+  type CsvTemplateColumn,
+  type ImportTemplateInstructionLabels,
+} from "../core/csvTemplateGenerator.js";
 
 // Schemas
 export * from "./schemas/index.js";
+export {
+  IMPORT_DATE_FORMAT_HINT,
+  parseImportDate,
+  importDateSchema,
+  parseImportChoice,
+  importChoiceSchema,
+  importEmailSchema,
+  parseImportPercent,
+  importPercentSchema,
+} from "./core/importValueParsers.js";

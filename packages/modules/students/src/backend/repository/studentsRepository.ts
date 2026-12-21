@@ -105,10 +105,18 @@ export interface StudentsRepository {
     input: StudentDuplicateCheckInput,
     options?: { scopedSectionIds?: string[] },
   ): Promise<StudentDuplicateReason | null>;
+  /** Like `findRegistrationConflict`, plus the id of the saved student that matched. */
+  findRegistrationConflictMatch?(
+    tenant: string,
+    input: StudentDuplicateCheckInput,
+    options?: { scopedSectionIds?: string[] },
+  ): Promise<{ reason: StudentDuplicateReason; studentId: string } | null>;
   /** Active GR → student id map for bulk-restore conflict checks. */
   findActiveGrNumberOwners(tenant: string, grNumbers: string[]): Promise<Map<string, string>>;
   /** Active Student ID → student id map for bulk-restore conflict checks. */
   findActiveStudentIdOwners(tenant: string, studentIds: string[]): Promise<Map<string, string>>;
+  /** Active contact id → student id map for import duplicate detection. */
+  findActiveContactOwners?(tenant: string, contactIds: string[]): Promise<Map<string, string>>;
   /** Soft-deleted student sharing `contactId` (restore-on-create probe). */
   findSoftDeletedByContactId(tenant: string, contactId: string): Promise<Student | null>;
   listActiveMissingGrNumber(tenant: string, options?: { limit?: number }): Promise<Student[]>;

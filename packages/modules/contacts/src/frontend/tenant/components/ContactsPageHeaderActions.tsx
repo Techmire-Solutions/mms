@@ -1,13 +1,11 @@
 import type React from "react";
-import {
-  ArrowLeft,
-  UserPlus,
-  AlertTriangle,
-  Download,
-  Upload,
-  FileSpreadsheet,
-} from "lucide-react";
+import { ArrowLeft, UserPlus, AlertTriangle, Upload, FileSpreadsheet } from "lucide-react";
 import { Button } from "@mms/ui";
+import { ExportFormatMenu } from "@mms/ui/app/ExportFormatMenu";
+import {
+  useExportFormatOptions,
+  type ModuleExportFileFormat,
+} from "@mms/fe-core/lib/useExportFormatOptions";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 
@@ -20,7 +18,8 @@ export interface ContactsPageHeaderActionsProps {
   /** Server export in flight — the CTA shows a spinner and blocks re-entry. */
   isExporting?: boolean;
   onOpenDuplicates: () => void;
-  onExport: () => void;
+  /** Exports the current view (all or filtered) in the chosen format. */
+  onExport: (format: ModuleExportFileFormat) => void | Promise<void>;
   /** Opens the vCard import dialog (`contacts.write`). */
   onImport: () => void;
   /** Opens the CSV import dialog (`contacts.write`). */
@@ -44,6 +43,7 @@ export function ContactsPageHeaderActions({
   onExitTrash,
 }: ContactsPageHeaderActionsProps): React.JSX.Element {
   const { t } = useTranslation();
+  const exportFormats = useExportFormatOptions(onExport);
 
   return (
     <>
@@ -63,17 +63,12 @@ export function ContactsPageHeaderActions({
           {t("contacts.duplicates")}
         </Button>
       )}
-      {canExport && !viewingDeleted && (
-        <Button
-          variant="ghost"
-          icon={Download}
-          onClick={onExport}
-          disabled={isExporting}
-          loading={isExporting}
-          aria-busy={isExporting}
-        >
-          {t("common.export")}
-        </Button>
+      {canExport && !viewingDeleted && exportFormats && (
+        <ExportFormatMenu
+          label={t("common.export")}
+          formats={exportFormats}
+          isPending={isExporting}
+        />
       )}
       {canWrite &&
         !viewingDeleted &&

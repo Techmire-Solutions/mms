@@ -17,7 +17,7 @@ export interface ModuleCsvImportPolicyData<TRow> {
   rowNumbers?: number[];
   policy: ImportDuplicatePolicy;
   duplicates: ImportDuplicateIssue[];
-  preErrors?: Array<{ row: number; reason: string }>;
+  preErrors?: Array<{ row: number; reason: string; kind?: "duplicate" }>;
   originalTotal?: number;
 }
 
@@ -92,7 +92,12 @@ export function resolveModuleCsvImportDuplicates<TRow>(
       rowNumbers: resolved.rowNumbers,
       policy: "skip",
       duplicates: resolved.duplicates,
-      preErrors: resolved.duplicates.map(({ row, reason }) => ({ row, reason })),
+      // Skipped on purpose: counted as duplicates, not failures.
+      preErrors: resolved.duplicates.map(({ row, reason }) => ({
+        row,
+        reason,
+        kind: "duplicate" as const,
+      })),
       originalTotal: resolved.originalTotal,
     },
   };

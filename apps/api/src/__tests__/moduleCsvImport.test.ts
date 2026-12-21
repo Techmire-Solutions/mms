@@ -635,7 +635,8 @@ describe("registerModuleCsvImportRoutes duplicate policy", () => {
       expect.objectContaining({
         rows: [{ name: "Ali", description: "first" }],
         rowNumbers: [2],
-        preErrors: [{ row: 3, reason: "Duplicate row (matches row 2)" }],
+        // Skipped in-file duplicates count as duplicates, not failures.
+        preErrors: [{ row: 3, reason: "Duplicate row (matches row 2)", kind: "duplicate" }],
         originalTotal: 2,
       }),
       expect.any(String),
@@ -765,7 +766,8 @@ describe("registerModuleCsvImportRoutes duplicate policy", () => {
       expect.objectContaining({
         rows: [{ name: "Ali", description: "First" }],
         rowNumbers: [2],
-        preErrors: [{ row: 3, reason: "Duplicate row (matches row 2)" }],
+        // Skipped in-file duplicates count as duplicates, not failures.
+        preErrors: [{ row: 3, reason: "Duplicate row (matches row 2)", kind: "duplicate" }],
         originalTotal: 2,
       }),
       expect.any(String),

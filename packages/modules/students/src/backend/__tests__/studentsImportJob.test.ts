@@ -5,6 +5,8 @@ const mockUpsertContact = vi.fn();
 const mockFindContacts = vi.fn();
 const mockCreateStudent = vi.fn();
 const mockBroadcastCollection = vi.fn();
+const mockFindExisting = vi.fn();
+const mockApplyUpdate = vi.fn();
 
 vi.mock("@mms/db/context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mms/db/context")>()),
@@ -20,6 +22,15 @@ vi.mock("../deps.js", () => ({
 
 vi.mock("../use-cases/studentWriteUseCases.js", () => ({
   createStudent: (...args: unknown[]) => mockCreateStudent(...args),
+}));
+
+vi.mock("../use-cases/studentImportExisting.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../use-cases/studentImportExisting.js")>()),
+  findExistingStudentsForImport: (...args: unknown[]) => mockFindExisting(...args),
+}));
+
+vi.mock("../use-cases/studentImportUpdate.js", () => ({
+  applyStudentImportUpdate: (...args: unknown[]) => mockApplyUpdate(...args),
 }));
 
 vi.mock("@mms/be-core/realtime", () => ({
@@ -47,6 +58,8 @@ describe("students CSV import", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockFindContacts.mockResolvedValue([]);
+    mockFindExisting.mockResolvedValue([]);
+    mockApplyUpdate.mockResolvedValue(undefined);
     mockUpsertContact.mockResolvedValue({ contact: { id: "c-1" }, created: true });
     mockCreateStudent.mockResolvedValue({ record: { id: "s-1" }, restored: false });
   });
@@ -68,7 +81,7 @@ describe("students CSV import", () => {
       context(),
     );
 
-    expect(result).toEqual({ imported: 1, errors: undefined });
+    expect(result).toEqual({ imported: 1, added: 1, updated: 0, errors: undefined });
     expect(mockUpsertContact).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Ali Khan", firstName: "Ali", phone: "0300-1234567" }),
     );
@@ -159,5 +172,43 @@ describe("students CSV import", () => {
     expect(result.errors).toEqual([
       { row: 1, reason: "A student with this GR number already exists." },
     ]);
+  });
+
+  it("skips a row that matches a saved student by default and names the existing record", async () => {
+    mockFindExisting.mockResolvedValueOnce([
+      { row: 1, existingId: "s-9", existingLabel: "Ali Khan (GR GR-1)", matchedOn: "GR Number" },
+    ]);
+
+    const result = await importStudentRows([{ name: "Ali Khan", grNumber: "GR-1" }], context());
+
+    expect(result.imported).toBe(0);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors?.[0]).toMatchObject({ row: 1, kind: "duplicate" });
+    expect(result.errors?.[0]?.reason).toContain("Ali Khan (GR GR-1)");
+    expect(mockCreateStudent).not.toHaveBeenCalled();
+    expect(mockApplyUpdate).not.toHaveBeenCalled();
+    expect(mockUpsertContact).not.toHaveBeenCalled();
+  });
+
+  it("updates the matched student instead of creating one when the user chose update", async () => {
+    mockFindExisting.mockResolvedValueOnce([
+      { row: 1, existingId: "s-9", existingLabel: "Ali Khan", matchedOn: "GR Number" },
+    ]);
+
+    const result = await importStudentRows(
+      [{ name: "Ali Khan", grNumber: "GR-1", city: "Lahore" }],
+      {
+        ...context(),
+        existingPolicy: "update",
+      },
+    );
+
+    expect(result).toEqual({ imported: 1, added: 0, updated: 1, errors: undefined });
+    expect(mockApplyUpdate).toHaveBeenCalledWith(
+      "s-9",
+      expect.objectContaining({ city: "Lahore" }),
+      "u-1",
+    );
+    expect(mockCreateStudent).not.toHaveBeenCalled();
   });
 });

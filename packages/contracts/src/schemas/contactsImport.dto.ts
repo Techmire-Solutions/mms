@@ -5,6 +5,10 @@ import { mergePhoneNumberSchema } from "../contacts/contactNestedSchemas.js";
 import { normalizeWhatsAppStatus } from "../contacts/contactWhatsAppStatus.js";
 import { deepSanitizeStrings } from "./sanitize.js";
 import { sourceRowNumbersSchema, sourceRowOffsetSchema } from "./csvImport.dto.js";
+import {
+  importExistingPolicySchema,
+  type ImportExistingPolicy,
+} from "../dataTransfer/core/importDuplicatePolicy.js";
 
 /**
  * Parsed contacts may still carry the pre-verification `unknown` WhatsApp state.
@@ -91,6 +95,23 @@ export const contactsImportBodySchema = z.preprocess(
       idempotencyKey: importIdempotencyKeySchema,
       sourceRowOffset: sourceRowOffsetSchema,
       rowNumbers: sourceRowNumbersSchema(CONTACTS_IMPORT_MAX_BATCH),
+      /** Rows matching a saved contact: `update` it (default) or `skip` the row. */
+      existingPolicy: importExistingPolicySchema.optional(),
+    })
+    .strict(),
+);
+
+/** Read-only contacts import preflight: per-record validation plus matches to saved contacts. */
+export const contactsImportPreflightBodySchema = z.preprocess(
+  (raw) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+    return deepSanitizeStrings(raw);
+  },
+  z
+    .object({
+      contacts: z.array(z.record(z.string(), z.unknown())).min(1).max(CONTACTS_IMPORT_MAX_BATCH),
+      sourceRowOffset: sourceRowOffsetSchema,
+      rowNumbers: sourceRowNumbersSchema(CONTACTS_IMPORT_MAX_BATCH),
     })
     .strict(),
 );
@@ -164,4 +185,6 @@ export interface ContactsImportJobPayload {
   preErrors?: Array<{ row: number; reason: string }>;
   /** Records received before validation filtering; keeps the job total aligned with the file. */
   originalTotal?: number;
+  /** Rows matching a saved contact: `update` (default, historical behaviour) or `skip`. */
+  existingPolicy?: ImportExistingPolicy;
 }

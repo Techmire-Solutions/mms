@@ -7,6 +7,7 @@
  * optional transform → batch-persist with per-row error reporting.
  */
 import type { z } from "zod";
+import type { ImportIssueKind } from "./importDuplicatePolicy.js";
 import { CSV_IMPORT_MAX_BATCH_DEFAULT } from "../../schemas/csvImport.dto.js";
 
 // ---------------------------------------------------------------------------
@@ -18,6 +19,8 @@ export interface ImportRowError {
   /** 1-based row number matching the source CSV row position. */
   row: number;
   reason: string;
+  /** `duplicate` when the row was skipped because it repeats a saved or earlier record. */
+  kind?: ImportIssueKind;
 }
 
 /** Aggregate result returned by `runImportPipeline` and job runners. */
@@ -26,6 +29,10 @@ export interface ImportResult {
   imported: number;
   failed: number;
   errors?: ImportRowError[];
+  /** Imported rows saved as new records, when the persist step reports it. */
+  added?: number;
+  /** Imported rows written onto an existing record, when the persist step reports it. */
+  updated?: number;
 }
 
 // ---------------------------------------------------------------------------

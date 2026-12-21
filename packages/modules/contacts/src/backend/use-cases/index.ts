@@ -14,6 +14,7 @@ export * from "./contactGoogleSyncOAuth.js";
 export * from "./contactGoogleSyncRun.js";
 export * from "./contactGoogleSyncUseCases.js";
 export * from "./contactImportJobUseCases.js";
+export * from "./contactImportPreflight.js";
 export * from "./contactInferenceApply.js";
 export * from "./contactInferenceUseCases.js";
 export * from "./contactLoadUseCases.js";

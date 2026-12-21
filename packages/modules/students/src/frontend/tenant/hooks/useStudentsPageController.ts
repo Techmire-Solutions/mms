@@ -138,7 +138,7 @@ export function useStudentsPageController() {
     }));
   }, [columnRegistry, isColumnVisible, t]);
 
-  const { handleExportCSV, handleBulkExport } = useStudentsExportActions({
+  const { handleExportCSV, handleBulkExport, isExporting } = useStudentsExportActions({
     tableColumns: exportColumns,
     canExport,
     // Debounced: the export must cover exactly what the visible list was filtered by.
@@ -207,6 +207,7 @@ export function useStudentsPageController() {
     shownCount,
     openCreateForm: formState.openCreateForm,
     handleExportCSV,
+    isExporting,
     tabPanelProps,
     pageOverlaysProps,
   };

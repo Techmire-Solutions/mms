@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 import { csvImportBodySchema } from "./csvImport.dto.js";
 import { studentsTransferSchema } from "../dataTransfer/schemas/studentsTransferSchema.js";
 import { sessionsTransferSchema } from "../dataTransfer/schemas/sessionsTransferSchema.js";
@@ -14,7 +14,12 @@ import { usersTransferSchema } from "../dataTransfer/schemas/usersTransferSchema
  */
 export const studentImportRowSchema = studentsTransferSchema.importRowSchema;
 
-export const studentsImportBodySchema = csvImportBodySchema(studentImportRowSchema);
+/**
+ * Rows are only shape-checked as objects here: the import job validates each row with
+ * `studentImportRowSchema`, so one row with a bad date or gender becomes a per-row failure
+ * instead of rejecting the whole file.
+ */
+export const studentsImportBodySchema = csvImportBodySchema(z.record(z.string(), z.unknown()));
 export type StudentsImportBody = z.infer<typeof studentsImportBodySchema>;
 
 export const sessionImportRowSchema = sessionsTransferSchema.importRowSchema;

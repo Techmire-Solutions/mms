@@ -70,6 +70,12 @@ export interface TransferFieldDefinition<TEntity = Record<string, unknown>> {
   sample?: string | number;
 
   /**
+   * Accepted value format shown in the import template's instructions sheet
+   * (e.g. `YYYY-MM-DD`, `male or female`). Plain English; omit for free text.
+   */
+  format?: string;
+
+  /**
    * Custom cell extractor for export.
    * If omitted, defaults to accessing `entity[key]` with null/undefined formatted cleanly.
    */

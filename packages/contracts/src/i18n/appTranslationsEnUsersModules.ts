@@ -224,6 +224,7 @@ export const APP_TRANSLATIONS_EN_USERS_MODULES = {
   "contacts.duplicates.mergePreview": "Merge preview",
   "contacts.duplicates.mergeWarning": "will be merged into",
   "contacts.duplicates.potentialDuplicatesAlert": "{count} potential duplicate contact(s) detected",
+  "contacts.duplicates.existingRecords": "Matches: {names}.",
   "contacts.duplicates.potentialFound": "{count} potential duplicates found",
   "contacts.duplicates.reason.cnic": "Matching CNIC",
   "contacts.duplicates.reason.cnicName": "Matching CNIC & name",

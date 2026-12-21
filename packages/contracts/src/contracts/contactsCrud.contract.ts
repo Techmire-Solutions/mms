@@ -259,7 +259,11 @@ export const contactsCrudRoutes = {
      */
     body: z.object({ contact: z.record(z.string(), z.unknown()) }).strict(),
     responses: {
-      200: z.object({ matchCount: z.number() }),
+      200: z.object({
+        matchCount: z.number(),
+        /** Up to five saved contacts the draft duplicates, so the form can name them. */
+        matches: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
+      }),
       400: errorResponse,
       403: errorResponse,
       500: errorResponse,

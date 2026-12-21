@@ -12,7 +12,7 @@ export interface BackgroundJobRecord {
   progress?: { current: number; total: number };
   error?: string;
   /** Row-level failures for import jobs; absent for jobs that do not report them. */
-  errors?: Array<{ row: number; reason: string }>;
+  errors?: Array<{ row: number; reason: string; kind?: "duplicate" }>;
   /** Import outcome: rows saved as new records. Absent for jobs that do not report it. */
   addedCount?: number;
   /** Import outcome: rows that matched and updated an existing record. */

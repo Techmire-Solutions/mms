@@ -96,6 +96,7 @@ describe("StudentsPageView Component", () => {
         shownCount={25}
         openCreateForm={vi.fn()}
         handleExportCSV={vi.fn()}
+        isExporting={false}
         tabPanelProps={{
           activeTab: "work",
           workTierProps: {} as never,

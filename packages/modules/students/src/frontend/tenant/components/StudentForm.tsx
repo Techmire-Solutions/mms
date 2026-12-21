@@ -156,7 +156,12 @@ export const StudentForm = function StudentForm({
         description={
           form.typedDuplicateReason
             ? form.t("students.form.duplicateSaveWarning", {
-                message: form.t(form.duplicateErrorKeys[form.typedDuplicateReason]),
+                message: [
+                  form.t(form.duplicateErrorKeys[form.typedDuplicateReason]),
+                  form.duplicateMatchLabel,
+                ]
+                  .filter(Boolean)
+                  .join(" "),
               })
             : ""
         }

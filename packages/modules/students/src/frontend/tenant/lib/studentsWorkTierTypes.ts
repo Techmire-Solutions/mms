@@ -1,3 +1,4 @@
+import type { ModuleExportFileFormat } from "@mms/fe-core/lib/useExportFormatOptions";
 import type { Student, StudentsListPageResult, StudentsQuickFilter } from "@mms/contracts";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import type { useStudentColumnLayout } from "../hooks/useStudentColumnLayout";
@@ -57,7 +58,7 @@ export interface StudentsWorkTierProps {
   ) => void | Promise<void | boolean>;
   bulkEnrollPending?: boolean;
   onBulkPrintIdCards?: () => void;
-  onBulkExport: () => void | Promise<void>;
+  onBulkExport: (format?: ModuleExportFileFormat) => void | Promise<void>;
   /** Disables the bulk status action while the status mutation is pending. */
   bulkStatusPending?: boolean;
   sortField: StudentsListContentSortField | null;

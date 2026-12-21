@@ -130,6 +130,7 @@ export function createModuleTransferSchema<TEntity = Record<string, unknown>, TS
     header: f.label,
     sample: f.sample,
     required: f.required,
+    ...(f.format ? { format: f.format } : {}),
   }));
 
   // One validator per importable field. Optional by default so malformed rows are

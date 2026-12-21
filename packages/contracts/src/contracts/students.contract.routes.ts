@@ -216,6 +216,10 @@ export const studentOperationRoutes = {
     responses: {
       200: z.object({
         reason: z.enum(["contact", "email", "nameDob", "grNumber"]).nullable(),
+        /** The saved student the registration duplicates, so the form can name it. */
+        match: z
+          .object({ id: z.string(), name: z.string(), grNumber: z.string().optional() })
+          .optional(),
       }),
       403: errorResponse,
       500: errorResponse,

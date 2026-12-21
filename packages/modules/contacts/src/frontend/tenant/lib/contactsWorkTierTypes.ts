@@ -1,3 +1,4 @@
+import type { ModuleExportFileFormat } from "@mms/fe-core/lib/useExportFormatOptions";
 import type { ComponentProps } from "react";
 import type { Contact, ContactsQuickFilter } from "@mms/contracts";
 import type { WorkDirectoryViewMode } from "@mms/fe-core/tenant";
@@ -45,7 +46,7 @@ export interface ContactsWorkTierProps {
   onWhatsApp: (targets: Contact[]) => void;
   onSms: (targets: Contact[]) => void;
   onEmail: (targets: Contact[]) => void;
-  onBulkExport: () => void | Promise<void>;
+  onBulkExport: (format?: ModuleExportFileFormat) => void | Promise<void>;
   /** Server export in flight — disables the bulk export CTA and shows a spinner. */
   isExporting: boolean;
   onRequestBulkDelete: () => void;
