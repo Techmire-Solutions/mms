@@ -13,7 +13,10 @@ import { broadcastCollection } from "@mms/be-core/realtime";
 import { withTenant } from "@mms/db/context";
 import { redisGet, redisSet, redisDel } from "@mms/be-core/redis";
 import { upsertContact } from "../deps.js";
-import { findContactsMatchingUniqueValues } from "../deps.js";
+import {
+  describeStudentImportContactConflict,
+  matchStudentImportContact,
+} from "./studentImportContactMatch.js";
 import { createStudent } from "./studentWriteUseCases.js";
 import {
   describeSkippedStudentDuplicate,
@@ -26,32 +29,24 @@ export type StudentImportRow = z.infer<typeof studentsTransferSchema.importRowSc
 
 const STUDENT_STATUS_SET = new Set<string>(STUDENT_STATUS_VALUES);
 
-function onlyDigits(value: string): string {
-  return value.replace(/\D/g, "");
-}
-
 /**
  * Resolves the person contact for an imported row.
  *
  * Student identity (name, gender, DOB, phone, email, city, CNIC) lives on the linked contact, so an
- * import that skipped this step would create students whose name is unrecoverable. Existing
- * contacts are reused by phone/email first (import must not fork duplicate people); otherwise a
- * contact is created from the row's identity fields.
+ * import that skipped this step would create students whose name is unrecoverable. A saved contact
+ * with the row's phone/email/CNIC and the same name is reused (import must not fork duplicate
+ * people). A value that belongs to a differently named person is a row error: linking would attach
+ * the student to the wrong person. Otherwise a contact is created from the row's identity fields.
  */
-async function resolveImportContact(row: StudentImportRow): Promise<string> {
+async function resolveImportContact(
+  row: StudentImportRow,
+): Promise<{ contactId: string } | { failed: string }> {
+  const match = await matchStudentImportContact(row);
+  if (match.kind === "same") return { contactId: match.contactId };
+  if (match.kind === "other") return { failed: describeStudentImportContactConflict(match) };
+
   const phone = row.phone?.trim() ?? "";
   const email = row.email?.trim() ?? "";
-  const cnic = row.cnic?.trim() ?? "";
-  if (phone || email || cnic) {
-    const matches = await findContactsMatchingUniqueValues({
-      phoneDigits: phone ? [onlyDigits(phone)].filter(Boolean) : [],
-      emails: email ? [email.toLowerCase()] : [],
-      scalars: cnic ? [{ fieldKey: "cnic", normalized: cnic }] : [],
-    });
-    const existing = matches[0];
-    if (existing) return String(existing.id);
-  }
-
   const name = (row.name ?? "").trim();
   const [firstName, ...rest] = name.split(/\s+/);
   const contact: Contact = {
@@ -67,7 +62,7 @@ async function resolveImportContact(row: StudentImportRow): Promise<string> {
     email: email || undefined,
   };
   const saved = await upsertContact(contact);
-  return String(saved.contact.id);
+  return { contactId: String(saved.contact.id) };
 }
 
 /** Student columns sourced from the row; unknown (custom) keys flow through untouched. */
@@ -185,7 +180,7 @@ export const importStudentRows: ImportBatchFn<StudentImportRow> = async (rows, c
       const outcome = await runWithTenant(ctx.tenant, () =>
         withTenant(
           ctx.tenant,
-          async (): Promise<"added" | "updated" | { skipped: string }> => {
+          async (): Promise<"added" | "updated" | { skipped: string } | { failed: string }> => {
             // Checked per row so a person repeated later in the same file is caught too.
             const [match] = await findExistingStudentsForImport(ctx.tenant, [row]);
             if (match && existingPolicy === "skip") {
@@ -195,8 +190,9 @@ export const importStudentRows: ImportBatchFn<StudentImportRow> = async (rows, c
               await applyStudentImportUpdate(match.existingId, row, ctx.userId);
               return "updated";
             }
-            const contactId = await resolveImportContact(row);
-            await createStudent(buildImportPayload(row, contactId), {
+            const contact = await resolveImportContact(row);
+            if ("failed" in contact) return contact;
+            await createStudent(buildImportPayload(row, contact.contactId), {
               actorId: ctx.userId,
               // One live-push per chunk (below) instead of one per imported row.
               deferBroadcast: true,
@@ -207,7 +203,12 @@ export const importStudentRows: ImportBatchFn<StudentImportRow> = async (rows, c
         ),
       );
       if (typeof outcome === "object") {
-        errors.push({ row: rowNumber, reason: outcome.skipped, kind: "duplicate" });
+        // A deterministic row outcome (skip or conflict): nothing persisted, so it counts as processed.
+        errors.push(
+          "skipped" in outcome
+            ? { row: rowNumber, reason: outcome.skipped, kind: "duplicate" }
+            : { row: rowNumber, reason: outcome.failed },
+        );
         await advanceCheckpoint(rowNumber);
         continue;
       }

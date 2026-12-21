@@ -4,6 +4,7 @@ import { WHATSAPP_STATUS_VALUES } from "../contacts/contactEntityTypes.js";
 import { mergePhoneNumberSchema } from "../contacts/contactNestedSchemas.js";
 import { normalizeWhatsAppStatus } from "../contacts/contactWhatsAppStatus.js";
 import { deepSanitizeStrings } from "./sanitize.js";
+import { contactImportFormatIssues } from "./contactsImportFormatChecks.js";
 import { sourceRowNumbersSchema, sourceRowOffsetSchema } from "./csvImport.dto.js";
 import {
   importExistingPolicySchema,
@@ -153,6 +154,13 @@ export function partitionContactsImportRecords(
   records.forEach((record, index) => {
     const row = rowNumbers?.[index] ?? offset + index + 1;
     const parsed = importContactRecordSchema.safeParse(record);
+    const formatIssues = parsed.success ? contactImportFormatIssues(record) : [];
+    if (formatIssues.length > 0) {
+      const label = importRecordLabel(record);
+      const detail = formatIssues.join("; ");
+      result.errors.push({ row, reason: (label ? `${label}: ${detail}` : detail).slice(0, 500) });
+      return;
+    }
     if (parsed.success) {
       result.valid.push(parsed.data);
       result.rowNumbers.push(row);

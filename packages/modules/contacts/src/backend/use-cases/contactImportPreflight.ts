@@ -8,6 +8,7 @@ import type { ContactsRepository } from "../repository/contactsRepository.js";
 import { contactsRepository } from "../repository/contactsRepositoryAdapter.js";
 import { loadContactWriteContext } from "./contactWriteContext.js";
 import { findExistingContactsForImport } from "./contactImportExisting.js";
+import { findContactImportConflicts } from "./contactImportConflicts.js";
 
 /**
  * Read-only dry run of a Contacts import batch: the same per-record validation the import route
@@ -33,11 +34,24 @@ export async function preflightContactsImport(
     const row = partition.rowNumbers[index];
     if (match && row !== undefined) existingMatches.push({ row, ...match });
   });
+  const conflicts = await findContactImportConflicts(
+    tenant,
+    partition.valid as Contact[],
+    existing.map((match) => match !== null),
+    writeContext,
+    repo,
+  );
+  const errors = [...partition.errors];
+  conflicts.forEach((reason, index) => {
+    const row = partition.rowNumbers[index];
+    if (reason && row !== undefined) errors.push({ row, reason });
+  });
+  errors.sort((a, b) => a.row - b.row);
   return {
     total: records.length,
-    valid: partition.valid.length,
-    invalid: partition.errors.length,
-    errors: partition.errors.slice(0, 500),
+    valid: records.length - errors.length,
+    invalid: errors.length,
+    errors: errors.slice(0, 500),
     existingMatches,
   };
 }

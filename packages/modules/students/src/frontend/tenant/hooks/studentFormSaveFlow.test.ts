@@ -7,7 +7,7 @@ import {
   prepareStudentForSave,
   validateStudentDraft,
 } from "./studentFormValidation";
-import { runStudentSaveFlow } from "./studentFormSaveFlow";
+import { confirmPendingStudentSave, runStudentSaveFlow } from "./studentFormSaveFlow";
 
 vi.mock("@mms/fe-core/notify", () => ({
   notify: { error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() },
@@ -229,5 +229,80 @@ describe("runStudentSaveFlow", () => {
       id: "cnt-1",
       contact: expect.objectContaining({ id: "cnt-1", dob: "2015-08-20" }),
     });
+  });
+
+  it("checks duplicates with the DOB being saved", async () => {
+    await runStudentSaveFlow(
+      baseInput({
+        effectiveDob: "2015-08-20",
+        linkedContact: { id: "cnt-1", name: "Zayd Harith", firstName: "Zayd", dob: "" },
+        updateContact: { mutateAsync: vi.fn().mockResolvedValue({}) },
+      }),
+    );
+    expect(checkStudentFormDuplicate).toHaveBeenCalledWith(
+      expect.objectContaining({ dob: "2015-08-20" }),
+    );
+  });
+
+  it("leaves the linked contact's DOB alone when a duplicate prompt stops the save", async () => {
+    vi.mocked(checkStudentFormDuplicate).mockResolvedValueOnce({ reason: "nameDob" });
+    const updateContact = { mutateAsync: vi.fn().mockResolvedValue({}) };
+    const onSave = vi.fn();
+
+    const success = await runStudentSaveFlow(
+      baseInput({
+        effectiveDob: "2015-08-20",
+        linkedContact: { id: "cnt-1", name: "Zayd Harith", firstName: "Zayd", dob: "" },
+        updateContact,
+        onSave,
+      }),
+    );
+
+    expect(success).toBe(false);
+    expect(updateContact.mutateAsync).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("leaves the linked contact's DOB alone when the GR number is taken", async () => {
+    vi.mocked(checkStudentFormDuplicate).mockResolvedValueOnce({ reason: "grNumber" });
+    const updateContact = { mutateAsync: vi.fn().mockResolvedValue({}) };
+
+    await runStudentSaveFlow(
+      baseInput({
+        effectiveDob: "2015-08-20",
+        linkedContact: { id: "cnt-1", name: "Zayd Harith", firstName: "Zayd", dob: "" },
+        updateContact,
+      }),
+    );
+
+    expect(updateContact.mutateAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe("confirmPendingStudentSave", () => {
+  it("writes the new DOB to the linked contact when the user saves anyway", async () => {
+    const updateContact = { mutateAsync: vi.fn().mockResolvedValue({}) };
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(prepareStudentForSave).mockImplementation(({ data }) => data as Student);
+
+    await confirmPendingStudentSave({
+      pendingSaveData: { contactId: "cnt-1", grNumber: "GR-001" },
+      student: null,
+      linkedContact: { id: "cnt-1", name: "Zayd Harith", firstName: "Zayd", dob: "" },
+      effectiveDob: "2015-08-20",
+      updateContact,
+      t: ((key: string) => key) as unknown as FlowInput["t"],
+      onSave,
+      onClose: vi.fn(),
+      setSaving: vi.fn(),
+      setPendingSaveData: vi.fn(),
+      setDuplicateConfirmOpen: vi.fn(),
+    });
+
+    expect(updateContact.mutateAsync).toHaveBeenCalledWith({
+      id: "cnt-1",
+      contact: expect.objectContaining({ dob: "2015-08-20" }),
+    });
+    expect(onSave).toHaveBeenCalled();
   });
 });

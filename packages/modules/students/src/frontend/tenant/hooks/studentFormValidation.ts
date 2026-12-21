@@ -157,6 +157,8 @@ interface StudentDuplicateCheckInput {
   contactId: string;
   linkedContact?: Contact | null;
   grNumber?: string;
+  /** DOB being saved (the form can change the linked contact's DOB). */
+  dob?: string;
 }
 
 export async function checkStudentFormDuplicate(
@@ -168,7 +170,7 @@ export async function checkStudentFormDuplicate(
     contactId: String(input.contactId),
     email,
     name: input.linkedContact?.name,
-    dob: input.linkedContact?.dob || undefined,
+    dob: input.dob || input.linkedContact?.dob || undefined,
     grNumber: input.grNumber,
   });
 }

@@ -12,6 +12,7 @@ import {
   reconcileContactSystemTags,
   loadContactsByIdsForTenant,
   loadContactsSummaryByIdsForTenant,
+  loadContactRuntimeDefaults,
 } from "@mms/mod-contacts/backend/use-cases";
 import { withdrawEnrollmentsForStudentStatus } from "@mms/mod-enrollments/backend/use-cases";
 import { bulkEnrollStudentsIntoClass } from "@mms/mod-enrollments/backend/use-cases";
@@ -37,6 +38,7 @@ export function configureStudentsAdapters(): void {
     reconcileContactSystemTags,
     loadContactsByIdsForTenant,
     loadContactsSummaryByIdsForTenant,
+    loadContactRuntimeDefaults,
     withdrawEnrollmentsForStudentStatus,
     bulkEnrollStudentsIntoClass,
     getModuleAccessDenial,

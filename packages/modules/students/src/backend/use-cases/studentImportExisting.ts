@@ -1,10 +1,12 @@
 import type { ImportExistingMatch } from "@mms/contracts";
-import { findContactsMatchingUniqueValues, loadContactsSummaryByIdsForTenant } from "../deps.js";
+import { loadContactsSummaryByIdsForTenant } from "../deps.js";
+import { matchStudentImportContact } from "./studentImportContactMatch.js";
 import type { StudentsRepository } from "../repository/studentsRepository.js";
 import { studentsRepository } from "../repository/studentsRepositoryAdapter.js";
 
 /** The identity fields of an import row used to find the student it may already describe. */
 export interface StudentImportIdentity {
+  name?: string;
   grNumber?: string;
   studentId?: string;
   phone?: string;
@@ -15,25 +17,15 @@ export interface StudentImportIdentity {
 /** A saved student an import row matches, without the source row number. */
 export type StudentExistingMatch = Omit<ImportExistingMatch, "row">;
 
-const onlyDigits = (value: string): string => value.replace(/\D/g, "");
 const lower = (value: string | undefined): string => (value ?? "").trim().toLowerCase();
 
 /**
- * Looks up the person contact an import row's phone, email or National ID belongs to.
- * Mirrors `resolveImportContact`: the first matching contact is the one the import would reuse.
+ * The saved person contact an import row describes: its phone, email or National ID belongs to a
+ * contact with the same name. Mirrors `resolveImportContact`, which reuses that contact.
  */
 export async function findImportRowContactId(row: StudentImportIdentity): Promise<string | null> {
-  const phone = row.phone?.trim() ?? "";
-  const email = row.email?.trim() ?? "";
-  const cnic = row.cnic?.trim() ?? "";
-  if (!phone && !email && !cnic) return null;
-  const matches = (await findContactsMatchingUniqueValues({
-    phoneDigits: phone ? [onlyDigits(phone)].filter(Boolean) : [],
-    emails: email ? [email.toLowerCase()] : [],
-    scalars: cnic ? [{ fieldKey: "cnic", normalized: cnic }] : [],
-  })) as Array<{ id: string | number }>;
-  const first = matches[0];
-  return first ? String(first.id) : null;
+  const match = await matchStudentImportContact(row);
+  return match.kind === "same" ? match.contactId : null;
 }
 
 /**

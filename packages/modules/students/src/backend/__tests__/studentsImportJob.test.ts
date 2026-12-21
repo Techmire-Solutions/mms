@@ -18,6 +18,7 @@ vi.mock("@mms/db/context", async (importOriginal) => ({
 vi.mock("../deps.js", () => ({
   upsertContact: (...args: unknown[]) => mockUpsertContact(...args),
   findContactsMatchingUniqueValues: (...args: unknown[]) => mockFindContacts(...args),
+  loadContactRuntimeDefaults: async () => ({ defaultPhoneCountryCode: "+92" }),
 }));
 
 vi.mock("../use-cases/studentWriteUseCases.js", () => ({
@@ -92,7 +93,7 @@ describe("students CSV import", () => {
   });
 
   it("reuses an existing person instead of forking a duplicate contact", async () => {
-    mockFindContacts.mockResolvedValue([{ id: "c-existing" }]);
+    mockFindContacts.mockResolvedValue([{ id: "c-existing", name: "Ali Khan" }]);
 
     await importStudentRows([{ name: "Ali Khan", email: "ali@example.com" }], context());
 
@@ -101,6 +102,36 @@ describe("students CSV import", () => {
       expect.objectContaining({ contactId: "c-existing" }),
       { actorId: "u-1", deferBroadcast: true },
     );
+  });
+
+  it("does not link a student to a differently named person who owns the phone", async () => {
+    mockFindContacts.mockResolvedValue([
+      { id: "c-father", name: "Tariq Mehmood", phones: [{ number: "+923111112222" }] },
+    ]);
+
+    const result = await importStudentRows(
+      [
+        { name: "Usman Tariq", phone: "03111112222" },
+        { name: "Sara", grNumber: "GR-3" },
+      ],
+      context(),
+    );
+
+    expect(mockUpsertContact).not.toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Usman Tariq" }),
+    );
+    expect(mockCreateStudent).not.toHaveBeenCalledWith(
+      expect.objectContaining({ contactId: "c-father" }),
+      expect.anything(),
+    );
+    expect(result.errors).toEqual([
+      expect.objectContaining({
+        row: 1,
+        reason: expect.stringContaining("Phone Number already belongs to Tariq Mehmood"),
+      }),
+    ]);
+    // The conflict is a row outcome, not a crash: the next row still imports.
+    expect(mockCreateStudent).toHaveBeenCalledTimes(1);
   });
 
   it("rejects a row without a name and keeps going", async () => {

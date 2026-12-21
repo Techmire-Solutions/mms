@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useWorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { useModuleTierPageNav } from "../host/useModuleTierPageNav";
 import { STUDENTS_MODULE_MANIFEST, resolveStudentStatuses } from "@mms/contracts";
-import { useTranslation } from "@mms/fe-core/i18n";
 import { useStudentsMetrics } from "./useStudentsAnalyticsQueries";
 import { useStudentMutations } from "./useStudents";
 import { useStudentColumnLayout } from "./useStudentColumnLayout";
@@ -19,10 +18,9 @@ import { useStudentsSelectionTargets } from "./useStudentsSelectionTargets";
 import { useStudentsCrudActions } from "./useStudentsCrudActions";
 import { useStudentsPageOverlayState } from "./useStudentsPageOverlayState";
 import { useStudentsPageOverlayProps } from "./useStudentsPageOverlayProps";
-import { defaultStudentsExportColumns, useStudentsExportActions } from "./useStudentsExportActions";
+import { allStudentsExportColumns, useStudentsExportActions } from "./useStudentsExportActions";
 
 export function useStudentsPageController() {
-  const { t } = useTranslation();
   const { canWrite, canDelete, canExport, canEditSetup, visibleTabs, setActiveTab, effectiveTab } =
     useModuleTierPageNav({
       manifest: STUDENTS_MODULE_MANIFEST,
@@ -123,20 +121,7 @@ export function useStudentsPageController() {
 
   const overlays = useStudentsPageOverlayState({ statuses: configuredStatuses });
 
-  // `columnRegistry` and `isColumnVisible` are memoized/stable in
-  // `useModuleColumnLayout`, so depending on them directly (not on the fresh
-  // `columnLayout` wrapper object) keeps this memo stable across renders.
-  const { columnRegistry, isColumnVisible } = columnLayout;
-  const exportColumns = useMemo(() => {
-    const visible = columnRegistry.filter(
-      (col) => isColumnVisible(col.key) && col.key !== "sessions",
-    );
-    if (visible.length === 0) return defaultStudentsExportColumns(t);
-    return visible.map((col) => ({
-      id: col.key,
-      label: col.label || col.key,
-    }));
-  }, [columnRegistry, isColumnVisible, t]);
+  const exportColumns = useMemo(() => allStudentsExportColumns(settings), [settings]);
 
   const { handleExportCSV, handleBulkExport, isExporting } = useStudentsExportActions({
     tableColumns: exportColumns,
