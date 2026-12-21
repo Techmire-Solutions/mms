@@ -133,8 +133,8 @@ export function StudentsWorkTier({
           onBulkEnroll={onBulkEnroll}
           isBulkEnrollPending={bulkEnrollPending}
           onBulkPrintIdCards={onBulkPrintIdCards}
-          onBulkExport={() => {
-            void onBulkExport();
+          onBulkExport={(format) => {
+            void onBulkExport(format);
           }}
           onRequestBulkDelete={() => {
             if (canDelete && selectedIds.length > 0) workOverlays.setConfirmBulkDeleteOpen(true);

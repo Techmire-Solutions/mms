@@ -19,6 +19,7 @@ import {
   type StudentsSettings,
 } from "@mms/contracts";
 import { checkStudentRegistrationDuplicate } from "./useStudents";
+import type { StudentDuplicateCheckResult } from "./useStudentsAnalyticsQueries";
 
 export const DUPLICATE_ERROR_KEYS: Record<StudentDuplicateReason, AppTranslationKey> = {
   contact: "students.form.contactAlreadyStudent",
@@ -160,7 +161,7 @@ interface StudentDuplicateCheckInput {
 
 export async function checkStudentFormDuplicate(
   input: StudentDuplicateCheckInput,
-): Promise<StudentDuplicateReason | null> {
+): Promise<StudentDuplicateCheckResult | null> {
   const email = (input.linkedContact ? getPrimaryEmail(input.linkedContact) : null) || "";
   return checkStudentRegistrationDuplicate({
     excludeId: input.studentId ? String(input.studentId) : undefined,

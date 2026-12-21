@@ -89,10 +89,10 @@ describe("StudentsCsvImportDialog", () => {
     });
 
     expect(document.body.textContent).toContain("Import");
-    expect(document.body.textContent).toContain("Download CSV Template");
+    expect(document.body.textContent).toContain("CSV template");
 
     const templateBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
-      btn.textContent?.includes("Download CSV Template"),
+      btn.textContent?.includes("CSV template"),
     );
     expect(templateBtn).toBeDefined();
 
@@ -100,7 +100,10 @@ describe("StudentsCsvImportDialog", () => {
       templateBtn?.click();
     });
 
-    expect(triggerFileDownload).toHaveBeenCalledWith(expect.any(Blob), "students.csv");
+    expect(triggerFileDownload).toHaveBeenCalledWith(
+      expect.any(Blob),
+      "students_import_template.csv",
+    );
   });
 
   it("accepts a valid exported student CSV and initiates background import", async () => {
@@ -127,7 +130,7 @@ describe("StudentsCsvImportDialog", () => {
     });
 
     expect(document.body.textContent).toContain("exported_students.csv");
-    expect(document.body.textContent).toContain("1 valid record(s) ready to import");
+    expect(document.body.textContent).toContain("1 row(s) read from the file");
 
     const importBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
       btn.textContent?.includes("Import 1 record(s)"),

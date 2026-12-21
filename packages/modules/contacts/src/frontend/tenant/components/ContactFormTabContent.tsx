@@ -122,9 +122,16 @@ export function ContactFormTabContent({
             density="compact"
             icon={AlertTriangle}
             title={t("contacts.duplicates.title")}
-            description={t("contacts.duplicates.potentialDuplicatesAlert", {
-              count: draft.duplicateCount,
-            })}
+            description={[
+              t("contacts.duplicates.potentialDuplicatesAlert", { count: draft.duplicateCount }),
+              draft.duplicateNames && draft.duplicateNames.length > 0
+                ? t("contacts.duplicates.existingRecords", {
+                    names: draft.duplicateNames.join(", "),
+                  })
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
           />
         </div>
       )}

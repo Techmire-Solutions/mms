@@ -40,6 +40,16 @@ vi.mock(
   }),
 );
 
+// No saved student matches these rows: this suite exercises checkpointing, not existing-match policy.
+vi.mock(
+  "../../../../packages/modules/students/dist/backend/use-cases/studentImportExisting.js",
+  async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    findExistingStudentsForImport: async (_tenant: string, rows: readonly unknown[]) =>
+      rows.map(() => null),
+  }),
+);
+
 vi.mock("@mms/be-core/realtime", () => ({
   broadcastCollection: (...args: unknown[]) => mockBroadcastCollection(...args),
 }));

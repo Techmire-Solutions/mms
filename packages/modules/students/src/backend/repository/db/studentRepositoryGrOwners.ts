@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { students } from "@mms/db/schema";
 import { withTenantRead } from "@mms/db/context";
 
@@ -79,6 +79,37 @@ export async function findActiveStudentIdOwnersSql(
     for (const row of rows) {
       const key = (row.studentId ?? "").trim().toLowerCase();
       if (key) owners.set(key, String(row.id));
+    }
+    return owners;
+  });
+}
+
+/**
+ * Active students linked to any of the given person contacts.
+ * Returns a map of contact id → owning student id (import duplicate detection).
+ */
+export async function findActiveContactOwnersSql(
+  tenant: string,
+  contactIds: string[],
+): Promise<Map<string, string>> {
+  const subdomain = tenant.trim().toLowerCase();
+  const ids = [...new Set(contactIds.map((id) => id.trim()).filter((id) => id.length > 0))];
+  if (ids.length === 0) return new Map();
+
+  return withTenantRead(subdomain, async (tx) => {
+    const rows = await tx
+      .select({ id: students.id, contactId: students.contactId })
+      .from(students)
+      .where(
+        and(
+          eq(students.workspaceSubdomain, subdomain),
+          isNull(students.deletedAt),
+          inArray(students.contactId, ids),
+        ),
+      );
+    const owners = new Map<string, string>();
+    for (const row of rows) {
+      if (row.contactId) owners.set(String(row.contactId), String(row.id));
     }
     return owners;
   });

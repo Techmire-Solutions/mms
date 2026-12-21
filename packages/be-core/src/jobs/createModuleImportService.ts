@@ -63,6 +63,7 @@ export function createModuleImportService<TRow>(
           viewerRole: ctx.viewerRole,
           signal: ctx.signal,
           rowNumberOffset: ctx.sourceRowOffset,
+          ...(ctx.existingPolicy ? { existingPolicy: ctx.existingPolicy } : {}),
           updateProgress: (current, total) => ctx.updateProgress(current, total),
         }),
     });

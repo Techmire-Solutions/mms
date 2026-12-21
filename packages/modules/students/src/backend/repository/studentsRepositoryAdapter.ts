@@ -22,8 +22,10 @@ import {
   listStudentLinkedContactIdsSql,
   countStudentsForNextGrNumber,
   findStudentRegistrationConflictSql,
+  findStudentRegistrationConflictMatchSql,
   findActiveGrNumberOwnersSql,
   findActiveStudentIdOwnersSql,
+  findActiveContactOwnersSql,
   findSoftDeletedStudentByContactIdSql,
 } from "../repository/db/studentRepositoryWidgets.js";
 import { guardStudentSoftDelete } from "../repository/db/studentDeleteGuard.js";
@@ -67,9 +69,12 @@ function createStudentsRepository(): StudentsRepository {
       generateNextGrNumberBatchSql(tenant, count, input),
     findRegistrationConflict: (tenant, input, options) =>
       findStudentRegistrationConflictSql(tenant, input, options),
+    findRegistrationConflictMatch: (tenant, input, options) =>
+      findStudentRegistrationConflictMatchSql(tenant, input, options),
     findActiveGrNumberOwners: (tenant, grNumbers) => findActiveGrNumberOwnersSql(tenant, grNumbers),
     findActiveStudentIdOwners: (tenant, studentIds) =>
       findActiveStudentIdOwnersSql(tenant, studentIds),
+    findActiveContactOwners: (tenant, contactIds) => findActiveContactOwnersSql(tenant, contactIds),
     findSoftDeletedByContactId: (tenant, contactId) =>
       findSoftDeletedStudentByContactIdSql(tenant, contactId),
     listActiveMissingGrNumber: (tenant, options) =>

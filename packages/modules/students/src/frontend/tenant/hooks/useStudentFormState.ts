@@ -60,6 +60,7 @@ export function useStudentFormState({
   const [typedDuplicateReason, setTypedDuplicateReason] = useState<
     import("@mms/contracts").StudentDuplicateReason | null
   >(null);
+  const [duplicateMatchLabel, setDuplicateMatchLabel] = useState<string | null>(null);
   const [duplicateConfirmOpen, setDuplicateConfirmOpen] = useState(false);
   const [pendingSaveData, setPendingSaveData] = useState<Partial<Student> | null>(null);
   const [isGrManuallyEdited, setIsGrManuallyEdited] = useState(false);
@@ -182,6 +183,7 @@ export function useStudentFormState({
     setFormError,
     setPendingSaveData,
     setTypedDuplicateReason,
+    setDuplicateMatchLabel,
     setDuplicateConfirmOpen,
     formInstanceId,
     onBaselineReset: (data) => setBaselineSnapshot(studentDraftSnapshot(data)),
@@ -210,6 +212,7 @@ export function useStudentFormState({
     rawDob,
     duplicateConfirmOpen,
     typedDuplicateReason,
+    duplicateMatchLabel,
     excludeIds,
     isGrAutoAssigned,
     grInputDisabled: autoGenerateId && isStudentCreate(student),

@@ -32,16 +32,27 @@ describe("buildFailedRowsCsv", () => {
     );
   });
 
-  it("returns null when no parsed row failed", () => {
+  it("returns null when nothing failed", () => {
     expect(
       buildFailedRowsCsv({
-        errors: [{ row: 9, reason: "x" }],
+        errors: [],
         mappings,
         moduleId: "contacts",
         parsedRows: [{ name: "Ali", phone: "1" }],
         parsedRowNumbers: [2],
       }),
     ).toBeNull();
+  });
+
+  it("still lists a failed row the parser could not map, with its reason", () => {
+    const result = buildFailedRowsCsv({
+      errors: [{ row: 9, reason: "x" }],
+      mappings,
+      moduleId: "contacts",
+      parsedRows: [{ name: "Ali", phone: "1" }],
+      parsedRowNumbers: [2],
+    });
+    expect(result?.csvContent).toContain('"Row 9: x"');
   });
 
   it("re-imports the fixed file without flagging the Import Error column", () => {

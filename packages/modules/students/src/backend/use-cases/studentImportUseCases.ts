@@ -15,6 +15,11 @@ import { redisGet, redisSet, redisDel } from "@mms/be-core/redis";
 import { upsertContact } from "../deps.js";
 import { findContactsMatchingUniqueValues } from "../deps.js";
 import { createStudent } from "./studentWriteUseCases.js";
+import {
+  describeSkippedStudentDuplicate,
+  findExistingStudentsForImport,
+} from "./studentImportExisting.js";
+import { applyStudentImportUpdate } from "./studentImportUpdate.js";
 
 /** One validated CSV row as produced by the students transfer manifest. */
 export type StudentImportRow = z.infer<typeof studentsTransferSchema.importRowSchema>;
@@ -136,6 +141,10 @@ export const importStudentRows: ImportBatchFn<StudentImportRow> = async (rows, c
     startIndex = checkpoint > chunkStart ? checkpoint - chunkStart : 0;
   }
   const errors: ImportRowError[] = [];
+  // Rows matching a saved student are skipped unless the user chose to update them.
+  const existingPolicy = ctx.existingPolicy ?? "skip";
+  let added = 0;
+  let updated = 0;
   let imported = startIndex; // rows before startIndex were persisted by an earlier attempt
   // A row-level persistence failure freezes the checkpoint at the last contiguous success:
   // the retry then re-attempts that row instead of silently skipping it.
@@ -173,20 +182,37 @@ export const importStudentRows: ImportBatchFn<StudentImportRow> = async (rows, c
     }
 
     try {
-      await runWithTenant(ctx.tenant, () =>
+      const outcome = await runWithTenant(ctx.tenant, () =>
         withTenant(
           ctx.tenant,
-          async () => {
+          async (): Promise<"added" | "updated" | { skipped: string }> => {
+            // Checked per row so a person repeated later in the same file is caught too.
+            const [match] = await findExistingStudentsForImport(ctx.tenant, [row]);
+            if (match && existingPolicy === "skip") {
+              return { skipped: describeSkippedStudentDuplicate(match) };
+            }
+            if (match) {
+              await applyStudentImportUpdate(match.existingId, row, ctx.userId);
+              return "updated";
+            }
             const contactId = await resolveImportContact(row);
             await createStudent(buildImportPayload(row, contactId), {
               actorId: ctx.userId,
               // One live-push per chunk (below) instead of one per imported row.
               deferBroadcast: true,
             });
+            return "added";
           },
           { readOnly: false },
         ),
       );
+      if (typeof outcome === "object") {
+        errors.push({ row: rowNumber, reason: outcome.skipped, kind: "duplicate" });
+        await advanceCheckpoint(rowNumber);
+        continue;
+      }
+      if (outcome === "added") added += 1;
+      else updated += 1;
       imported += 1;
       if ((index + 1) % 20 === 0) {
         await advanceCheckpoint(rowNumber);
@@ -221,5 +247,10 @@ export const importStudentRows: ImportBatchFn<StudentImportRow> = async (rows, c
 
   if (imported > 0) await broadcastCollection("students");
 
-  return { imported, errors: errors.length > 0 ? errors : undefined };
+  return {
+    imported,
+    // The split is exact only when no earlier attempt of this chunk was resumed.
+    ...(startIndex === 0 ? { added, updated } : {}),
+    errors: errors.length > 0 ? errors : undefined,
+  };
 };

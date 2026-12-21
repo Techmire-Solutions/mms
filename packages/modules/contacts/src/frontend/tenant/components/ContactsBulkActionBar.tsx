@@ -1,3 +1,4 @@
+import type { ModuleExportFileFormat } from "@mms/fe-core/lib/useExportFormatOptions";
 import React, { useState } from "react";
 import { Users, Tag } from "lucide-react";
 import { CONTACTS_MODULE_MANIFEST, type Contact } from "@mms/contracts";
@@ -22,7 +23,7 @@ export interface ContactsBulkActionBarProps {
   onWhatsApp: (targets: Contact[]) => void;
   onSms: (targets: Contact[]) => void;
   onEmail: (targets: Contact[]) => void;
-  onBulkExport: () => void | Promise<void>;
+  onBulkExport: (format?: ModuleExportFileFormat) => void | Promise<void>;
   /** Server export in flight — disables the export CTA and swaps in a spinner. */
   isExporting?: boolean;
   onRequestBulkDelete: () => void;
@@ -83,7 +84,8 @@ export const ContactsBulkActionBar = React.memo(function ContactsBulkActionBar({
           bulkActions.includes("export") && canExport
             ? {
                 label: t("contacts.bulkExport"),
-                onClick: onBulkExport,
+                onClick: () => onBulkExport("csv"),
+                onSelectFormat: onBulkExport,
                 isPending: isExporting,
               }
             : undefined

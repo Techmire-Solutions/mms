@@ -1,3 +1,4 @@
+import type { ModuleExportFileFormat } from "@mms/fe-core/lib/useExportFormatOptions";
 import { useCallback, useMemo, type ComponentProps } from "react";
 import type ContactsListCards from "../components/ContactsListCards";
 import type ContactsListDesktopTable from "../components/ContactsListDesktopTable";
@@ -60,7 +61,7 @@ export function useContactsPageTabPanelProps({
   tableColumns: ContactsColumnConfig[];
   commonDirectoryProps: ComponentProps<typeof ContactsListCards>;
   tableProps: ComponentProps<typeof ContactsListDesktopTable>;
-  handleBulkExport: () => void | Promise<void>;
+  handleBulkExport: (format?: ModuleExportFileFormat) => void | Promise<void>;
   isExporting: boolean;
 }) {
   const { setViewingDeleted, setSelected, refetchWork } = directory;

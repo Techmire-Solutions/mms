@@ -38,14 +38,27 @@ function contactCandidateSignature(draft: Partial<Contact>): string {
   });
 }
 
-export function useContactDuplicateCheck({
+export function useContactDuplicateCheck(options: UseContactDuplicateCheckOptions): number {
+  return useContactDuplicateMatches(options).count;
+}
+
+/** Duplicate probe result: how many saved contacts match, and the names of the first few. */
+export interface ContactDuplicateMatches {
+  count: number;
+  names: string[];
+}
+
+const NO_MATCHES: ContactDuplicateMatches = { count: 0, names: [] };
+
+export function useContactDuplicateMatches({
   open,
   contactId,
   contactDraft,
-}: UseContactDuplicateCheckOptions): number {
+}: UseContactDuplicateCheckOptions): ContactDuplicateMatches {
   const [duplicateResult, setDuplicateResult] = useState<{
     signature: string;
     count: number;
+    names: string[];
   } | null>(null);
   // Defer the draft so the check only re-runs once the urgent render settles,
   // rather than on every keystroke; the 600ms timeout below still debounces the
@@ -67,10 +80,8 @@ export function useContactDuplicateCheck({
   // A result only describes the candidate it was requested for: changing the name
   // (or phone/email/cnic) immediately falls back to 0 instead of a stale count.
   const candidateSignature = contactCandidateSignature(deferredDraft);
-  const effectiveCount =
-    hasCandidateKey && duplicateResult?.signature === candidateSignature
-      ? duplicateResult.count
-      : 0;
+  const effective =
+    hasCandidateKey && duplicateResult?.signature === candidateSignature ? duplicateResult : null;
 
   // Intentional query-factories exception: this is a debounced, non-blocking
   // transient probe (not cacheable server state), keyed by a candidate signature
@@ -109,8 +120,13 @@ export function useContactDuplicateCheck({
           return;
         }
         if (res.status === 200) {
-          const body = res.body as { matchCount?: number } | undefined;
-          setDuplicateResult({ signature, count: body?.matchCount ?? 0 });
+          const body = res.body as
+            { matchCount?: number; matches?: Array<{ name?: string }> } | undefined;
+          setDuplicateResult({
+            signature,
+            count: body?.matchCount ?? 0,
+            names: (body?.matches ?? []).flatMap((match) => (match.name ? [match.name] : [])),
+          });
         }
       } catch (err: unknown) {
         if (err instanceof DOMException && err.name === "AbortError") {
@@ -126,5 +142,5 @@ export function useContactDuplicateCheck({
     };
   }, [hasCandidateKey, deferredDraft, contactId]);
 
-  return effectiveCount;
+  return effective ? { count: effective.count, names: effective.names } : NO_MATCHES;
 }

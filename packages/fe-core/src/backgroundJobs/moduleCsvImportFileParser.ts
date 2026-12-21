@@ -9,6 +9,7 @@ import {
 } from "@mms/contracts";
 import type { TranslationFunction } from "../i18n/types.js";
 import { decodeCsvBuffer } from "../lib/csvEncoding.js";
+import { toImportTemplateSheetName } from "./moduleImportTemplateDownload.js";
 
 export const FILE_SOURCE_ROW_OFFSET = 1;
 export const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
@@ -103,8 +104,18 @@ export async function parseModuleCsvImportFile<TRow>(options: {
     const buffer = await file.arrayBuffer();
     const XLSX = await import("xlsx");
     const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
-    if (workbook.SheetNames.length > 1) {
-      warnings.push(t("module.import.extraSheets", { count: workbook.SheetNames.length - 1 }));
+    // The downloaded template's Instructions sheet is expected, not an ignored data sheet.
+    const instructionSheetNames = new Set(
+      [
+        "Instructions",
+        toImportTemplateSheetName(t("module.import.template.instructionsSheet"), "Instructions"),
+      ].map((name) => name.toLowerCase()),
+    );
+    const extraSheets = workbook.SheetNames.slice(1).filter(
+      (name) => !instructionSheetNames.has(name.toLowerCase()),
+    ).length;
+    if (extraSheets > 0) {
+      warnings.push(t("module.import.extraSheets", { count: extraSheets }));
     }
     const firstSheetName = workbook.SheetNames[0];
     const sheet = firstSheetName ? workbook.Sheets[firstSheetName] : undefined;

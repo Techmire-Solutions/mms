@@ -75,6 +75,7 @@
     "./app/genderUi": "./src/app/genderUi.ts",
     "./app/DashedFileDropZone": "./src/app/DashedFileDropZone.tsx",
     "./app/BulkSelectionActions": "./src/app/BulkSelectionActions.tsx",
+    "./app/ExportFormatMenu": "./src/app/ExportFormatMenu.tsx",
     "./app/ModuleClearFiltersButton": "./src/app/ModuleClearFiltersButton.tsx",
     "./app/ModuleTrashToggle": "./src/app/ModuleTrashToggle.tsx",
     "./app/directoryCardAccent": "./src/app/directoryCardAccent.ts",

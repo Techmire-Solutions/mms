@@ -4,9 +4,12 @@ export {
   listStudentLinkedContactIdsSql,
   countStudentsForNextGrNumber,
   findStudentRegistrationConflictSql,
+  findStudentRegistrationConflictMatchSql,
   findSoftDeletedStudentByContactIdSql,
+  type StudentRegistrationConflictMatch,
 } from "./studentRepositoryWidgetsOps.js";
 export {
   findActiveGrNumberOwnersSql,
   findActiveStudentIdOwnersSql,
+  findActiveContactOwnersSql,
 } from "./studentRepositoryGrOwners.js";

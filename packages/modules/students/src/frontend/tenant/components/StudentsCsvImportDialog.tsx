@@ -24,6 +24,8 @@ export function StudentsCsvImportDialog({
       canWrite={canWrite}
       apiPath="/api/students/import"
       preflightPath="/api/students/import/preflight"
+      // Rows matching a saved student are skipped unless the user chooses to update them.
+      defaultExistingPolicy="skip"
       schema={studentsTransferSchema}
       onSuccess={() => invalidateStudentsQueries(queryClient)}
       navKey="nav.students"

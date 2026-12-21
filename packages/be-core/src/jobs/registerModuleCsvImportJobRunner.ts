@@ -1,4 +1,5 @@
 import { registerBackgroundJobRunner } from "./jobRunnerRegistry.js";
+import type { ImportExistingPolicy } from "@mms/contracts";
 import { throwIfBackgroundJobAborted } from "./backgroundJobAbort.js";
 
 export type ModuleCsvImportJobPayload<TRow = unknown> = {
@@ -14,9 +15,11 @@ export type ModuleCsvImportJobPayload<TRow = unknown> = {
    */
   rowNumbers?: number[];
   /** Duplicate rows filtered by the route (skip policy); kept in the final job errors. */
-  preErrors?: Array<{ row: number; reason: string }>;
+  preErrors?: Array<{ row: number; reason: string; kind?: "duplicate" }>;
   /** Submitted rows before duplicate filtering; keeps final progress/total aligned with the file. */
   originalTotal?: number;
+  /** Rows matching a saved record: skip or update (applied by the module's persist step). */
+  existingPolicy?: ImportExistingPolicy;
 };
 
 export type RegisterModuleCsvImportJobRunnerOptions<TRow = unknown> = {
@@ -31,13 +34,16 @@ export type RegisterModuleCsvImportJobRunnerOptions<TRow = unknown> = {
       viewerRole: string;
       signal?: AbortSignal;
       sourceRowOffset: number;
+      existingPolicy?: ImportExistingPolicy;
       updateProgress: (current: number, total: number) => Promise<void>;
     },
   ) => Promise<{
     imported: number;
     failed?: number;
     total?: number;
-    errors?: Array<{ row: number; reason: string }>;
+    errors?: Array<{ row: number; reason: string; kind?: "duplicate" }>;
+    added?: number;
+    updated?: number;
   }>;
 };
 
@@ -100,6 +106,7 @@ export function registerModuleCsvImportJobRunner<TRow = unknown>(
       viewerRole: ctx.viewerRole ?? importPayload.viewerRole,
       signal: ctx.signal,
       sourceRowOffset: importPayload.sourceRowOffset ?? 0,
+      ...(importPayload.existingPolicy ? { existingPolicy: importPayload.existingPolicy } : {}),
       // Duplicate rows were removed before this call; keep reported totals aligned to the file.
       updateProgress: (current, tot) =>
         ctx.updateProgress(current, importPayload.originalTotal ?? tot),
@@ -124,7 +131,12 @@ export function registerModuleCsvImportJobRunner<TRow = unknown>(
         current: importedCount,
         total: Math.max(finalTotal, 1),
       },
-      ...(errors.length > 0 ? { errors: errors.slice(0, 500) } : {}),
+      ...(typeof result.added === "number" && typeof result.updated === "number"
+        ? { addedCount: result.added, updatedCount: result.updated }
+        : {}),
+      ...(errors.length > 0
+        ? { errors: [...errors].sort((a, b) => a.row - b.row).slice(0, 500) }
+        : {}),
     });
   });
 }

@@ -63,18 +63,28 @@ describe("ContactsPageHeaderActions Component", () => {
     expect(html).toContain("disabled");
   });
 
+  const menuTriggers = (html: string): number => html.split('aria-haspopup="menu"').length - 1;
+
+  it("renders Export as an Excel / CSV format menu", () => {
+    const html = render({ onImportCsv: undefined });
+
+    expect(html).toContain("common.export");
+    // The Export trigger is the only menu when the CSV import entry is not offered.
+    expect(menuTriggers(html)).toBe(1);
+  });
+
   it("renders a dropdown trigger with menu aria when onImportCsv is provided", () => {
     const html = render({ onImportCsv: vi.fn() });
 
     expect(html).toContain("contacts.import");
-    expect(html).toContain('aria-haspopup="menu"');
+    expect(menuTriggers(html)).toBe(2);
   });
 
-  it("renders a standard button without menu aria when onImportCsv is not provided", () => {
+  it("renders a standard Import button without menu aria when onImportCsv is not provided", () => {
     const html = render({ onImportCsv: undefined });
 
     expect(html).toContain("contacts.import");
-    expect(html).not.toContain('aria-haspopup="menu"');
+    expect(menuTriggers(html)).toBe(1);
   });
 });
 

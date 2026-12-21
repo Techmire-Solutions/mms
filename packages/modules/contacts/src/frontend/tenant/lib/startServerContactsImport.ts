@@ -1,4 +1,4 @@
-import type { BackgroundJobRecord, Contact } from "@mms/contracts";
+import type { BackgroundJobRecord, Contact, ImportExistingPolicy } from "@mms/contracts";
 import { startServerBackgroundJob } from "@mms/fe-core/backgroundJobs";
 import { mergeRejectedImportRows } from "./mergeRejectedImportRows";
 
@@ -20,6 +20,8 @@ export async function startServerContactsImport(options: {
   sourceRowOffset?: number;
   /** Exact source-file row per contact, parallel to `contacts`. */
   rowNumbers?: number[];
+  /** Rows matching a saved contact: skip them or update the saved contact. */
+  existingPolicy?: ImportExistingPolicy;
   onProgress?: (job: BackgroundJobRecord) => void;
 }): Promise<BackgroundJobRecord> {
   let rejected: Array<{ row: number; reason: string }> | undefined;
@@ -31,6 +33,7 @@ export async function startServerContactsImport(options: {
       idempotencyKey: options.idempotencyKey,
       sourceRowOffset: options.sourceRowOffset,
       ...(options.rowNumbers ? { rowNumbers: options.rowNumbers } : {}),
+      ...(options.existingPolicy ? { existingPolicy: options.existingPolicy } : {}),
     },
     onProgress: options.onProgress,
     onAccepted: (response) => {

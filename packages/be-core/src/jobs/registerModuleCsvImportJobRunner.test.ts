@@ -135,8 +135,8 @@ describe("registerModuleCsvImportJobRunner source rows", () => {
       label: "Imported 2 of 4 rows",
       progress: { current: 2, total: 4 },
       errors: [
-        { row: 3, reason: "Duplicate row (matches row 2)" },
         { row: 2, reason: "module row error" },
+        { row: 3, reason: "Duplicate row (matches row 2)" },
       ],
     });
   });

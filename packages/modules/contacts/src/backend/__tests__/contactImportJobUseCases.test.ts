@@ -303,6 +303,45 @@ describe("runContactsImportJob", () => {
     expect(mockUpsertContact.mock.calls[1][0]).not.toHaveProperty("id");
   });
 
+  it("given the skip policy, should leave a matched contact untouched and report the row as a duplicate", async () => {
+    // Arrange
+    const existing = {
+      id: "c-ali",
+      name: "Ali Khan",
+      phones: [{ label: "Mobile", countryCode: "+92", number: "3001234567" }],
+    };
+    const repo = {
+      findActiveContactsMatchingUniqueValues: vi.fn().mockResolvedValue([existing]),
+      findSummaryByIds: vi.fn().mockResolvedValue([existing]),
+    };
+    const rows = [
+      {
+        name: "Ali Khan",
+        phones: [{ label: "Mobile", countryCode: "+92", number: "03001234567" }],
+      },
+      { name: "New Person" },
+    ];
+
+    // Act
+    const result = await runContactsImportJob(
+      { contacts: rows, viewerRole: "admin", existingPolicy: "skip", sourceRowOffset: 1 },
+      buildContext(),
+      repo as unknown as Parameters<typeof runContactsImportJob>[2],
+    );
+
+    // Assert
+    expect(mockUpsertContact).toHaveBeenCalledTimes(1);
+    expect(mockUpsertContact.mock.calls[0][0]).toMatchObject({ name: "New Person" });
+    expect(result).toMatchObject({ imported: 1, skipped: 1, failed: 0, total: 2 });
+    expect(result.errors).toEqual([
+      {
+        row: 2,
+        reason: expect.stringContaining("Already exists: Ali Khan"),
+        kind: "duplicate",
+      },
+    ]);
+  });
+
   it("writes one aggregate audit row for a clean batch", async () => {
     await runContactsImportJob({ contacts: contacts(2), viewerRole: "admin" }, buildContext());
 
@@ -371,14 +410,15 @@ describe("runContactsImportJob", () => {
 });
 
 describe("buildContactsImportJobLabel", () => {
-  const result = (imported: number, added: number, failed: number) => ({
+  const result = (imported: number, added: number, failed: number, skipped = 0) => ({
     imported,
     added,
     updated: imported - added,
     failed,
-    total: imported + failed,
+    total: imported + failed + skipped,
     failures: [],
     errors: [],
+    skipped,
   });
 
   it("given a clean and a partial import, should say how many were added and updated", () => {
@@ -386,6 +426,13 @@ describe("buildContactsImportJobLabel", () => {
     expect(buildContactsImportJobLabel(result(5, 5, 0))).toBe("Imported 5 contacts (5 added)");
     expect(buildContactsImportJobLabel(result(3, 1, 2))).toBe(
       "Imported 3 of 5 contacts (1 added, 2 updated, 2 failed)",
+    );
+  });
+
+  it("given skipped duplicates, should count them apart from failures", () => {
+    // Act + Assert
+    expect(buildContactsImportJobLabel(result(2, 2, 0, 3))).toBe(
+      "Imported 2 of 5 contacts (2 added, 3 duplicates skipped)",
     );
   });
 

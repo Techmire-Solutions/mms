@@ -74,7 +74,22 @@ export async function countStudentsForNextGrNumber(
   });
 }
 
+/** A saved student a registration would duplicate, and which rule matched. */
+export interface StudentRegistrationConflictMatch {
+  reason: "contact" | "email" | "nameDob" | "grNumber";
+  studentId: string;
+}
+
+/** First registration conflict reason (see `findStudentRegistrationConflictMatchSql`). */
 export async function findStudentRegistrationConflictSql(
+  tenant: string,
+  input: Parameters<typeof findStudentRegistrationConflictMatchSql>[1],
+  options?: { scopedSectionIds?: string[] },
+): Promise<"contact" | "email" | "nameDob" | "grNumber" | null> {
+  return (await findStudentRegistrationConflictMatchSql(tenant, input, options))?.reason ?? null;
+}
+
+export async function findStudentRegistrationConflictMatchSql(
   tenant: string,
   input: {
     excludeId?: string;
@@ -85,7 +100,7 @@ export async function findStudentRegistrationConflictSql(
     grNumber?: string;
   },
   options?: { scopedSectionIds?: string[] },
-): Promise<"contact" | "email" | "nameDob" | "grNumber" | null> {
+): Promise<StudentRegistrationConflictMatch | null> {
   const subdomain = tenant.trim().toLowerCase();
   return withTenantRead(subdomain, async (tx) => {
     const exclude = input.excludeId?.trim();
@@ -106,7 +121,7 @@ export async function findStudentRegistrationConflictSql(
         .from(students)
         .where(and(...baseConditions, eq(students.contactId, contactId)))
         .limit(1);
-      if (rows.length > 0) return "contact";
+      if (rows[0]) return { reason: "contact", studentId: String(rows[0].id) };
     }
 
     const email = input.email?.trim().toLowerCase();
@@ -126,7 +141,7 @@ export async function findStudentRegistrationConflictSql(
           ),
         )
         .limit(1);
-      if (rows.length > 0) return "email";
+      if (rows[0]) return { reason: "email", studentId: String(rows[0].id) };
     }
 
     const grNumber = input.grNumber?.trim().toLowerCase();
@@ -142,7 +157,7 @@ export async function findStudentRegistrationConflictSql(
           ),
         )
         .limit(1);
-      if (rows.length > 0) return "grNumber";
+      if (rows[0]) return { reason: "grNumber", studentId: String(rows[0].id) };
     }
 
     const name = input.name?.trim().toLowerCase();
@@ -167,7 +182,7 @@ export async function findStudentRegistrationConflictSql(
           ),
         )
         .limit(1);
-      if (rows.length > 0) return "nameDob";
+      if (rows[0]) return { reason: "nameDob", studentId: String(rows[0].id) };
     }
 
     return null;

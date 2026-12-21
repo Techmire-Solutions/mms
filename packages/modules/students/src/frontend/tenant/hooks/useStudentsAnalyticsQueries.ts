@@ -51,12 +51,20 @@ export function useStudentNextGrNumber(params: StudentNextGrNumberParams) {
   return { ...query, data: grNumber };
 }
 
+/** A registration conflict and the saved student it matches (named in the warning). */
+export interface StudentDuplicateCheckResult {
+  reason: StudentDuplicateReason;
+  match?: { id: string; name: string; grNumber?: string };
+}
+
 export async function checkStudentRegistrationDuplicate(
   input: StudentDuplicateCheckInput,
-): Promise<StudentDuplicateReason | null> {
+): Promise<StudentDuplicateCheckResult | null> {
   const res = await apiContract.students.duplicateCheck({ body: input });
   assertContractOk(res, "Duplicate check failed");
-  return (res.body as { reason?: StudentDuplicateReason | null } | null)?.reason ?? null;
+  const body = res.body as Partial<StudentDuplicateCheckResult> | null;
+  if (!body?.reason) return null;
+  return { reason: body.reason, ...(body.match ? { match: body.match } : {}) };
 }
 
 export function useStudentsMetrics(options?: { enabled?: boolean }) {

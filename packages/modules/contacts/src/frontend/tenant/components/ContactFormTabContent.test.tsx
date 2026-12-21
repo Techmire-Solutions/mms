@@ -50,6 +50,7 @@ const mockDraft = {
   collectionCounts: {},
   formInstanceId: "inst-1",
   duplicateCount: 0,
+  duplicateNames: [],
   isFieldEnabled: () => true,
   isFieldRequired: () => false,
   getFieldError: () => undefined,

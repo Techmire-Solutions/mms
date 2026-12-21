@@ -4,6 +4,10 @@ import { type BulkSelectionMessageChannel } from "@mms/ui/app/BulkSelectionActio
 import { BulkSelectionStatusAction } from "./BulkSelectionStatusAction";
 import type { StatusBadgeConfigItem } from "./StatusBadge";
 import { useTranslation } from "../i18n/index.js";
+import {
+  useExportFormatOptions,
+  type ModuleExportFileFormat,
+} from "../lib/useExportFormatOptions.js";
 import { hasTranslationKey, type AppTranslationKey } from "@mms/contracts";
 
 export interface BulkSelectionBarProps<T = unknown> {
@@ -34,10 +38,14 @@ export interface BulkSelectionBarProps<T = unknown> {
   statusPending?: boolean;
   // Export
   exportLabel?: string;
-  onBulkExport?: () => void;
+  /** Exports the selection; the bar offers Excel and CSV and passes the chosen format. */
+  onBulkExport?: (format: ModuleExportFileFormat) => void | Promise<void>;
   exportAction?: {
     label: string;
+    /** Plain click handler, used when `onSelectFormat` is not set. */
     onClick: () => void | Promise<void>;
+    /** When set, the action opens an Excel / CSV menu and exports in the chosen format. */
+    onSelectFormat?: (format: ModuleExportFileFormat) => void | Promise<void>;
     /** Export in flight — disables the CTA and shows a spinner. */
     isPending?: boolean;
   };
@@ -89,6 +97,9 @@ export function BulkSelectionBar<T>({
   extraActions,
 }: BulkSelectionBarProps<T>): React.JSX.Element | null {
   const { t } = useTranslation();
+  const exportFormats = useExportFormatOptions(
+    exportAction ? exportAction.onSelectFormat : onBulkExport,
+  );
 
   if (selectedCount === 0) return null;
 
@@ -155,11 +166,13 @@ export function BulkSelectionBar<T>({
               label: exportAction.label,
               onClick: exportAction.onClick,
               isPending: exportAction.isPending,
+              formats: exportFormats,
             }
           : bulkActions?.includes("export") && canExport && onBulkExport
             ? {
                 label: exportLabel ?? t(`${i18nNamespace}.bulkExport` as AppTranslationKey),
-                onClick: onBulkExport,
+                onClick: () => onBulkExport("csv"),
+                formats: exportFormats,
               }
             : undefined
       }

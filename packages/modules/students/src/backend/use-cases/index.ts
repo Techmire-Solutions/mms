@@ -4,6 +4,7 @@ export * from "./studentConfigService.js";
 export * from "./studentCreateGuard.js";
 export * from "./studentHydrateUseCases.js";
 export * from "./studentImportUseCases.js";
+export * from "./studentImportPreflight.js";
 export * from "./studentLoadAggregateUseCases.js";
 export * from "./studentLoadEntityUseCases.js";
 export * from "./studentLookupsService.js";

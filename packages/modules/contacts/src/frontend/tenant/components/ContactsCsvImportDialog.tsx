@@ -41,7 +41,7 @@ async function submitContactRows(
   let lastJob: BackgroundJobRecord | null = null;
   let lastError: unknown;
   // Source-file row numbers across every batch; the hook supplies them from the manifest mapper.
-  const errors: Array<{ row: number; reason: string }> = [];
+  const errors: Array<{ row: number; reason: string; kind?: "duplicate" }> = [];
   let batchStart = 0;
 
   for (const [batchIndex, batch] of batches.entries()) {
@@ -56,6 +56,7 @@ async function submitContactRows(
         sourceRowOffset: batchSourceRowOffset,
         // Exact sheet rows: rows skipped by the file check leave gaps the offset cannot express.
         ...(batchRowNumbers.length === batch.length ? { rowNumbers: batchRowNumbers } : {}),
+        ...(context.existingPolicy ? { existingPolicy: context.existingPolicy } : {}),
         // Overall counts across batches: the job reports its own batch progress.
         onProgress: (jobState) => {
           onProgress({ current: imported + (jobState.progress?.current ?? 0), total });
@@ -64,14 +65,20 @@ async function submitContactRows(
       lastJob = job;
       const batchImported = job.progress?.current ?? batch.length;
       imported += batchImported;
-      failed += Math.max(batch.length - batchImported, 0);
+      // Rows skipped as duplicates of saved contacts are not failures.
+      const batchSkipped = (job.errors ?? []).filter((issue) => issue.kind === "duplicate").length;
+      failed += Math.max(batch.length - batchImported - batchSkipped, 0);
       added = added !== null && typeof job.addedCount === "number" ? added + job.addedCount : null;
       updated =
         updated !== null && typeof job.updatedCount === "number"
           ? updated + job.updatedCount
           : null;
       for (const issue of job.errors ?? []) {
-        errors.push({ row: issue.row, reason: issue.reason });
+        errors.push({
+          row: issue.row,
+          reason: issue.reason,
+          ...(issue.kind ? { kind: issue.kind } : {}),
+        });
       }
     } catch (error) {
       lastError = error;
@@ -106,6 +113,17 @@ async function submitContactRows(
   };
 }
 
+/** Preflight batches carry the same contact records the import sends. */
+const contactsPreflightBody = (batch: {
+  rows: Contact[];
+  rowNumbers: number[];
+  sourceRowOffset: number;
+}) => ({
+  contacts: batch.rows.map(toContactImportRow),
+  rowNumbers: batch.rowNumbers,
+  sourceRowOffset: batch.sourceRowOffset,
+});
+
 /** Standardized CSV import dialog for Contacts using SSOT schema. */
 export function ContactsCsvImportDialog({
   open,
@@ -125,6 +143,9 @@ export function ContactsCsvImportDialog({
       onClose={onClose}
       canWrite={canWrite}
       apiPath="/api/contacts/import"
+      preflightPath="/api/contacts/import/preflight"
+      preflightBody={contactsPreflightBody}
+      defaultExistingPolicy="skip"
       schema={contactsTransferSchema}
       submitRows={submitRows}
       onSuccess={invalidateContacts}

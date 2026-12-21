@@ -4,6 +4,7 @@ import {
   type AppLanguageCode,
   type BackgroundJobRecord,
   type ImportDuplicatePolicy,
+  type ImportExistingPolicy,
   type User,
 } from "@mms/contracts";
 import { getRequestAuditContext, getRequestTenant } from "../tenantContext.js";
@@ -29,8 +30,10 @@ export interface ModuleCsvImportQueueInput {
   language?: AppLanguageCode;
   /** Effective duplicate-row policy after module default and request override are resolved. */
   duplicatePolicy?: ImportDuplicatePolicy;
+  /** Rows matching a saved record: skip them or update the saved record (module-applied). */
+  existingPolicy?: ImportExistingPolicy;
   /** Source-row duplicate diagnostics already removed from `rows` (skip policy). */
-  preErrors?: Array<{ row: number; reason: string }>;
+  preErrors?: Array<{ row: number; reason: string; kind?: "duplicate" }>;
   /** Rows submitted before duplicate filtering; keeps job progress/total aligned with the file. */
   originalTotal?: number;
   diagnostics?: Record<string, unknown>;
@@ -87,6 +90,7 @@ export async function enqueueModuleCsvImport(
     ...(input.duplicatePolicy && input.duplicatePolicy !== "allow"
       ? { duplicatePolicy: input.duplicatePolicy }
       : {}),
+    ...(input.existingPolicy ? { existingPolicy: input.existingPolicy } : {}),
   };
   const digest = buildPayloadDigest(operationPayload);
   const importPayload = {
@@ -97,6 +101,7 @@ export async function enqueueModuleCsvImport(
     correlationId,
     sourceRowOffset,
     ...(rowNumbers ? { rowNumbers } : {}),
+    ...(input.existingPolicy ? { existingPolicy: input.existingPolicy } : {}),
     ...(input.preErrors && input.preErrors.length > 0 ? { preErrors: input.preErrors } : {}),
     ...(input.originalTotal !== undefined ? { originalTotal: input.originalTotal } : {}),
   };

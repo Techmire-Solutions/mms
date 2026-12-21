@@ -100,7 +100,7 @@ describe("useModuleCsvImportActions", () => {
     });
 
     act(() => {
-      hookResult.handleDownloadTemplate();
+      hookResult.handleDownloadTemplate("csv");
     });
 
     expect(triggerFileDownload).toHaveBeenCalledWith(
@@ -161,10 +161,13 @@ describe("useModuleCsvImportActions", () => {
     });
 
     act(() => {
-      schemaHookResult.handleDownloadTemplate();
+      schemaHookResult.handleDownloadTemplate("csv");
     });
 
-    expect(triggerFileDownload).toHaveBeenCalledWith(expect.any(Blob), "contacts.csv");
+    expect(triggerFileDownload).toHaveBeenCalledWith(
+      expect.any(Blob),
+      "contacts_import_template.csv",
+    );
 
     const contactCsv = new File(
       ['Full Name,Phone Number,Is Syed\n"Ammar Yasir",+923001234567,Yes'],
@@ -414,7 +417,7 @@ describe("useModuleCsvImportActions", () => {
 
     expect(triggerFileDownload).toHaveBeenCalledTimes(1);
     const [blob, filename] = vi.mocked(triggerFileDownload).mock.calls[0]!;
-    expect(filename).toBe("test-module_import_template_failed_rows.csv");
+    expect(filename).toBe("test-module_failed_rows.csv");
     const text = await (blob as Blob).text();
     expect(text).toContain('"Name","Age"');
     expect(text).toContain('"Zayd","24"');
@@ -605,7 +608,7 @@ describe("useModuleCsvImportActions", () => {
     });
 
     act(() => {
-      localizedHook.handleDownloadTemplate();
+      localizedHook.handleDownloadTemplate("csv");
     });
 
     const [blob] = vi.mocked(triggerFileDownload).mock.calls[0] as [Blob, string];

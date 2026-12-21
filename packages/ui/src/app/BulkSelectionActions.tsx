@@ -14,6 +14,7 @@ import {
   bulkActionDockRestoreClassName,
 } from "./bulkActionDockStyles";
 import { Button } from "../button";
+import { ExportFormatMenu, type ExportFormatOption } from "./ExportFormatMenu";
 
 export type BulkSelectionMessageChannel = "whatsapp" | "sms" | "email";
 
@@ -78,6 +79,8 @@ export interface BulkSelectionExportActionProps {
   onClick: () => void | Promise<void>;
   /** Export in flight — disables re-entry and shows a spinner. */
   isPending?: boolean;
+  /** When set, the action opens a file-format menu (Excel, CSV) instead of exporting directly. */
+  formats?: readonly ExportFormatOption[];
 }
 
 /** Outline export action for Work bulk bars. */
@@ -85,7 +88,19 @@ export function BulkSelectionExportAction({
   label,
   onClick,
   isPending = false,
+  formats,
 }: BulkSelectionExportActionProps): ReactElement {
+  if (formats && formats.length > 0) {
+    return (
+      <ExportFormatMenu
+        label={label}
+        formats={formats}
+        isPending={isPending}
+        variant="outline"
+        className={bulkActionDockActionClassName}
+      />
+    );
+  }
   return (
     <Button
       type="button"

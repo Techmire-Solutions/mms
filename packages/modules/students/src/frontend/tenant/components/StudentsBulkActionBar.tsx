@@ -1,3 +1,4 @@
+import type { ModuleExportFileFormat } from "@mms/fe-core/lib/useExportFormatOptions";
 import { useState } from "react";
 import { GraduationCap, BookOpen, IdCard } from "lucide-react";
 import {
@@ -31,7 +32,7 @@ export interface StudentsBulkActionBarProps {
   onBulkEnroll?: (payload: StudentsBulkEnrollPlacement) => Promise<void | boolean> | void;
   isBulkEnrollPending?: boolean;
   onBulkPrintIdCards?: () => void;
-  onBulkExport?: () => void;
+  onBulkExport?: (format: ModuleExportFileFormat) => void;
   onRequestBulkDelete: () => void;
   onRequestBulkRestore: () => void;
   onClearSelection: () => void;

@@ -6,6 +6,7 @@ import {
   getModuleTransferSchema,
   validateImportRows,
   type ImportDuplicatePolicy,
+  type ImportExistingPolicy,
   type User,
 } from "@mms/contracts";
 import { getRequestTenant } from "../tenantContext.js";
@@ -47,7 +48,7 @@ export type RegisterModuleCsvImportRoutesOptions = {
         user: User;
         request: FastifyRequest;
       },
-    ) => Promise<Record<string, unknown>> | Record<string, unknown>;
+    ) => Promise<object> | object;
     maxBatch?: number;
     bodyLimit?: number;
   };
@@ -95,6 +96,7 @@ export function registerModuleCsvImportRoutes(
       sourceRowOffset?: number;
       rowNumbers?: number[];
       duplicatePolicy?: ImportDuplicatePolicy;
+      existingPolicy?: ImportExistingPolicy;
     };
     if (data.rowNumbers && data.rowNumbers.length !== data.rows.length) {
       return replyValidationError(reply, "rowNumbers must align with rows");
@@ -128,6 +130,7 @@ export function registerModuleCsvImportRoutes(
       label: data.label,
       idempotencyKey: data.idempotencyKey,
       duplicatePolicy,
+      ...(data.existingPolicy ? { existingPolicy: data.existingPolicy } : {}),
       ...(resolved.preErrors ? { preErrors: resolved.preErrors } : {}),
       ...(resolved.originalTotal !== undefined ? { originalTotal: resolved.originalTotal } : {}),
       ...(resolved.duplicates.length > 0

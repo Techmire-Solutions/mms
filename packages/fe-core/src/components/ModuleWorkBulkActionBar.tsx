@@ -9,6 +9,7 @@ import {
   BulkSelectionRestoreAction,
   type BulkSelectionMessageChannel,
 } from "@mms/ui/app/BulkSelectionActions";
+import type { ExportFormatOption } from "@mms/ui/app/ExportFormatMenu";
 
 export interface ModuleWorkBulkActionBarProps {
   selectedCount: number;
@@ -39,6 +40,8 @@ export interface ModuleWorkBulkActionBarProps {
     onClick: () => void | Promise<void>;
     /** Export in flight — disables the CTA and shows a spinner. */
     isPending?: boolean;
+    /** File formats offered as a menu (Excel, CSV); omit for a single-format button. */
+    formats?: readonly ExportFormatOption[];
   };
   /** Module-specific middle actions (e.g. Students status). */
   extraActions?: ReactNode;
@@ -114,6 +117,7 @@ export const ModuleWorkBulkActionBar = function ModuleWorkBulkActionBar({
               label={exportAction.label}
               onClick={exportAction.onClick}
               isPending={exportAction.isPending}
+              formats={exportAction.formats}
             />
           )}
           {extraActions}

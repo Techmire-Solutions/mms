@@ -2,16 +2,23 @@ import type { FastifyPluginAsync } from "fastify";
 import type { Contact, User } from "@mms/contracts";
 import { CONTACTS_MODULE_MANIFEST, getDisplayName } from "@mms/contracts";
 import { registerModuleCsvExportRoutes } from "../registerModuleCsvExportRoutes.js";
-import { sendDatabaseError, sendNotFound, sendServiceUnavailable } from "@mms/be-core/http/errors";
+import {
+  sendDatabaseError,
+  sendForbidden,
+  sendNotFound,
+  sendServiceUnavailable,
+} from "@mms/be-core/http/errors";
+import { getRequestTenant } from "@mms/be-core/http";
 import { parseRequest, replyValidationError } from "@mms/be-core/http/routes";
 import { canReadContacts, canDeleteContacts } from "@mms/be-core/rbac";
 import { hasBackgroundJobRunner } from "../../deps.js";
 import { ARTIFACT_RATE_LIMIT, createStrictRateLimitGuard } from "@mms/be-core/http/rate-limit";
-import { contactUseCases } from "../../use-cases/index.js";
+import { contactUseCases, preflightContactsImport } from "../../use-cases/index.js";
 import {
   buildContactMergeBodySchema,
   contactsCsvExportBodySchema,
   contactsImportBodySchema,
+  contactsImportPreflightBodySchema,
   contactsVcfExportBodySchema,
   partitionContactsImportRecords,
 } from "@mms/contracts";
@@ -96,11 +103,14 @@ export const contactAuditExportRoutes: FastifyPluginAsync = async (fastify) => {
           rowNumbers: partition.rowNumbers,
           ...(partition.errors.length > 0 ? { preErrors: partition.errors } : {}),
           originalTotal: parsed.data.contacts.length,
+          ...(parsed.data.existingPolicy ? { existingPolicy: parsed.data.existingPolicy } : {}),
         },
-        // Row numbers are diagnostic metadata: the digest stays the operation (rows + offset).
+        // Row numbers are diagnostic metadata: the digest stays the operation (rows + offset,
+        // plus a skip policy because it changes which rows land).
         idempotencyPayload: {
           contacts: parsed.data.contacts,
           sourceRowOffset,
+          ...(parsed.data.existingPolicy === "skip" ? { existingPolicy: "skip" } : {}),
         },
         idempotencyKey: parsed.data.idempotencyKey,
         user,
@@ -116,6 +126,36 @@ export const contactAuditExportRoutes: FastifyPluginAsync = async (fastify) => {
       return reply
         .status(202)
         .send({ job, ...(partition.errors.length > 0 ? { rejected: partition.errors } : {}) });
+    },
+  );
+
+  /** Read-only import dry run: per-row validation plus matches to saved contacts. */
+  fastify.post(
+    "/import/preflight",
+    transferRateLimit
+      ? { bodyLimit: 2 * 1024 * 1024, preHandler: transferRateLimit }
+      : { bodyLimit: 2 * 1024 * 1024 },
+    async (request, reply) => {
+      const user = request.user as User;
+      if (!requireContactPermission(reply, user, "write")) return;
+      const parsed = parseRequest(contactsImportPreflightBodySchema, request.body);
+      if (!parsed.ok) return replyValidationError(reply, parsed.message);
+      const tenant = getRequestTenant();
+      if (!tenant) return sendForbidden(reply);
+      const { rowNumbers } = parsed.data;
+      if (rowNumbers && rowNumbers.length !== parsed.data.contacts.length) {
+        return replyValidationError(reply, "rowNumbers must align with contacts");
+      }
+      try {
+        return reply.send(
+          await preflightContactsImport(tenant, parsed.data.contacts, {
+            ...(rowNumbers ? { rowNumbers } : {}),
+            sourceRowOffset: parsed.data.sourceRowOffset ?? 0,
+          }),
+        );
+      } catch (error) {
+        return sendDatabaseError(reply, "Failed to check the contacts import", error);
+      }
     },
   );
 
