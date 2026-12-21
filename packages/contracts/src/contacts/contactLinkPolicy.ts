@@ -7,6 +7,7 @@
 export const CONTACT_PROFILE_FIELDS = [
   "name",
   "phone",
+  "phoneCountryCode",
   "email",
   "gender",
   "dob",
@@ -26,7 +27,7 @@ export interface ContactLike {
   email?: string;
   phone?: string;
   city?: string;
-  phones?: { number?: string; isPrimary?: boolean }[];
+  phones?: { number?: string; countryCode?: string; isPrimary?: boolean }[];
   emails?: { address?: string; isPrimary?: boolean }[];
   addresses?: {
     city?: string;

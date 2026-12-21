@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_IMPORT_DUPLICATE_POLICY,
+  applyImportDuplicatePolicy,
   localizeImportMappings,
   localizeTemplateColumns,
   type BackgroundJobRecord,
@@ -242,6 +243,18 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
     supportsImportPolicy,
   ]);
 
+  // The duplicate-row choice only matters when the file repeats a row (by the module key).
+  const hasDuplicateRows = useMemo(
+    () =>
+      supportsImportPolicy &&
+      applyImportDuplicatePolicy({
+        rows: parsedRows,
+        policy: "skip",
+        duplicateKey: schema?.duplicateKey,
+      }).duplicates.length > 0,
+    [parsedRows, schema?.duplicateKey, supportsImportPolicy],
+  );
+
   return {
     isOpen,
     setIsOpen,
@@ -264,6 +277,7 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
     progress,
     completedJob,
     duplicatePolicy: supportsImportPolicy ? duplicatePolicy : undefined,
+    hasDuplicateRows,
     setDuplicatePolicy: supportsImportPolicy ? setDuplicatePolicy : undefined,
     resetState,
     handleFileSelect,

@@ -662,6 +662,17 @@ describe("useModuleCsvImportActions", () => {
       await hookResult.handleFileSelect(file);
     });
     expect(hookResult.duplicatePolicy).toBe("allow");
+    expect(hookResult.hasDuplicateRows).toBe(false);
+    const repeated = new File(['Name,Age\n"Sara",22\n"sara ",23'], "rows.csv", {
+      type: "text/csv",
+    });
+    await act(async () => {
+      await hookResult.handleFileSelect(repeated);
+    });
+    expect(hookResult.hasDuplicateRows).toBe(true);
+    await act(async () => {
+      await hookResult.handleFileSelect(file);
+    });
     act(() => {
       hookResult.setDuplicatePolicy?.("skip");
     });

@@ -1,4 +1,5 @@
 import type { FastifyReply } from "fastify";
+import type { Contact } from "@mms/contracts";
 import { ConflictError, sendDatabaseError, sendForbidden } from "@mms/be-core/http/errors";
 import { replyValidationError } from "@mms/be-core/http/routes";
 import { ContactPermissionError, ContactUniqueFieldError } from "../../services/index.js";
@@ -13,8 +14,11 @@ export type { ParsedUniqueConstraintError };
  * Extracts fieldId, tabId, and message from a Postgres 23505 unique violation,
  * including one wrapped by Drizzle (`DrizzleQueryError.cause`).
  */
-export function parsePostgresUniqueError(error: unknown): ParsedUniqueConstraintError | null {
-  return describeContactUniqueViolation(error);
+export function parsePostgresUniqueError(
+  error: unknown,
+  input?: Partial<Contact>,
+): ParsedUniqueConstraintError | null {
+  return describeContactUniqueViolation(error, input);
 }
 
 export function handleContactWriteError(
@@ -43,7 +47,11 @@ export function handleContactWriteError(
   return sendDatabaseError(reply, fallbackMessage, error);
 }
 
-export function formatContactWriteError(error: unknown, fallbackMessage: string) {
+export function formatContactWriteError(
+  error: unknown,
+  fallbackMessage: string,
+  input?: Partial<Contact>,
+) {
   if (error instanceof ContactPermissionError) {
     return {
       status: 403 as const,
@@ -69,7 +77,7 @@ export function formatContactWriteError(error: unknown, fallbackMessage: string)
     };
   }
 
-  const uniqueError = parsePostgresUniqueError(error);
+  const uniqueError = parsePostgresUniqueError(error, input);
   if (uniqueError) {
     return {
       status: 400 as const,

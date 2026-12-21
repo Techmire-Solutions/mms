@@ -37,6 +37,8 @@ export interface ModuleImportDialogProps<TRow = Record<string, unknown>> {
     rowErrors: Array<{ row: number; error: string }>;
     /** Shared schema-backed route supports rowNumbers/duplicatePolicy in the import body. */
     duplicatePolicy?: ImportDuplicatePolicy;
+    /** False hides the duplicate-row choice for a file that repeats no row. */
+    hasDuplicateRows?: boolean;
     setDuplicatePolicy?: (policy: ImportDuplicatePolicy) => void;
     preflightErrors: Array<{ row: number; reason: string }>;
     /** Rows that match a saved record (from the preflight). */
@@ -82,6 +84,7 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
     rowErrors,
     duplicatePolicy,
     setDuplicatePolicy,
+    hasDuplicateRows,
     preflightErrors,
     existingMatches = [],
     existingPolicy,
@@ -197,11 +200,13 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
               ) : null}
             </div>
 
-            <ModuleImportDuplicatePolicySelect
-              value={duplicatePolicy}
-              onChange={setDuplicatePolicy}
-              disabled={isImporting}
-            />
+            {hasDuplicateRows !== false ? (
+              <ModuleImportDuplicatePolicySelect
+                value={duplicatePolicy}
+                onChange={setDuplicatePolicy}
+                disabled={isImporting}
+              />
+            ) : null}
             {isPreflighting ? (
               <p role="status" className="text-xs text-muted-foreground">
                 {t("module.import.validating")}

@@ -48,6 +48,8 @@ export interface Student extends SerializedEntityAuditFields {
   bloodGroup?: StandardBloodGroup | string;
   dob?: string;
   phone?: string;
+  /** Dial code of the hydrated `phone` (e.g. "+92"), from the student Contact. */
+  phoneCountryCode?: string;
   email?: string;
   city?: string;
   fatherContactId?: string | number | null;

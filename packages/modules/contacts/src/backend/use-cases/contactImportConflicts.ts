@@ -3,6 +3,7 @@ import type { ContactsRepository } from "../repository/contactsRepository.js";
 import type { ContactWriteContext } from "./contactWriteContextTypes.js";
 import { prepareContactRecord } from "./contactValidationUseCases.js";
 import { assertContactUniqueFields, ContactUniqueFieldError } from "./contactUniqueValidation.js";
+import { typedPhoneForDigits } from "./contactPhoneDisplay.js";
 
 const normalizedName = (contact: Partial<Contact>): string =>
   (contact.name?.trim() || [contact.firstName, contact.lastName].filter(Boolean).join(" "))
@@ -40,10 +41,18 @@ function displayName(contact: Partial<Contact>): string {
 }
 
 /** Reason when a phone or email is already used by a differently named saved or file contact. */
-function sharedValueReason(keys: UniqueKeys, owner: Contact, where: string): string | null {
+function sharedValueReason(
+  keys: UniqueKeys,
+  owner: Contact,
+  where: string,
+  typed: Contact,
+): string | null {
   const ownerKeys = uniqueKeysOf(owner);
   const phone = keys.phones.find((digits) => ownerKeys.phones.includes(digits));
-  if (phone) return `Phone number +${phone} already belongs to ${displayName(owner)}${where}`;
+  if (phone) {
+    const shown = typedPhoneForDigits(phone, typed, `+${phone}`);
+    return `Phone number ${shown} already belongs to ${displayName(owner)}${where}`;
+  }
   const email = keys.emails.find((address) => ownerKeys.emails.includes(address));
   if (email) return `Email address ${email} already belongs to ${displayName(owner)}${where}`;
   return null;
@@ -92,10 +101,10 @@ export async function findContactImportConflicts(
     const sharedReason =
       saved
         .filter((owner) => normalizedName(owner) !== name)
-        .map((owner) => sharedValueReason(keys, owner, ""))
+        .map((owner) => sharedValueReason(keys, owner, "", row))
         .find(Boolean) ??
       otherPeople
-        .map((peer) => sharedValueReason(keys, peer, " (earlier in this file)"))
+        .map((peer) => sharedValueReason(keys, peer, " (earlier in this file)", row))
         .find(Boolean);
     if (sharedReason) {
       reasons.push(withLabel(sharedReason));

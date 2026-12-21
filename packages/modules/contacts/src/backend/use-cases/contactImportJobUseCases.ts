@@ -47,8 +47,8 @@ export interface ContactsImportJobResult {
   skipped: number;
 }
 
-function toFriendlyImportReason(error: unknown): string {
-  const unique = describeContactUniqueViolation(error);
+function toFriendlyImportReason(error: unknown, contact?: Contact): string {
+  const unique = describeContactUniqueViolation(error, contact);
   if (unique) return unique.message;
   const code = readPgErrorFields(error)?.code ?? "";
   const raw = error instanceof Error ? error.message : String(error);
@@ -74,7 +74,7 @@ function toFriendlyImportReason(error: unknown): string {
 }
 
 function describeImportFailure(contact: Contact | undefined, error: unknown): string {
-  const message = toFriendlyImportReason(error);
+  const message = toFriendlyImportReason(error, contact);
   const name =
     contact?.name?.trim() || [contact?.firstName, contact?.lastName].filter(Boolean).join(" ");
   return (name ? `${name}: ${message}` : message).slice(0, 500);

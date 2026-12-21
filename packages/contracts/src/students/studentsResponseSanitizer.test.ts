@@ -32,6 +32,17 @@ function student(overrides: Partial<Student> = {}): Student {
 }
 
 describe("studentsResponseSanitizer", () => {
+  it("hides the phone dial code whenever the phone is hidden", () => {
+    const hiddenPhone: FieldDefinition = { ...restrictedCnic, key: "phone", label: "Phone" };
+    const config = { fields: { basic: [hiddenPhone] }, tabs: [basicTab] };
+    const row = student({ phone: "3001234567", phoneCountryCode: "+92" });
+
+    const teacherView = sanitizeStudentForViewer(row, "teacher", config);
+    expect(teacherView.phone).toBeUndefined();
+    expect(teacherView.phoneCountryCode).toBeUndefined();
+    expect(sanitizeStudentForViewer(row, "admin", config).phoneCountryCode).toBe("+92");
+  });
+
   it("strips a role-restricted field for a role that may not read it", () => {
     const config = { fields: { basic: [restrictedCnic] }, tabs: [basicTab] };
 

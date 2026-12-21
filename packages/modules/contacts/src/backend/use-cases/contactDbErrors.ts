@@ -1,3 +1,6 @@
+import type { Contact } from "@mms/contracts";
+import { typedPhoneForDigits } from "./contactPhoneDisplay.js";
+
 /** Field attribution for a Postgres unique violation on a contact write. */
 export interface ParsedUniqueConstraintError {
   fieldId: string;
@@ -45,8 +48,14 @@ function conflictingValue(detail: string): string {
   return (parts[parts.length - 1] ?? "").trim();
 }
 
-/** Maps a unique violation (raw or Drizzle-wrapped) to the field it concerns. */
-export function describeContactUniqueViolation(error: unknown): ParsedUniqueConstraintError | null {
+/**
+ * Maps a unique violation (raw or Drizzle-wrapped) to the field it concerns. `input` is the
+ * submitted contact, so a phone conflict names the number as the user typed it.
+ */
+export function describeContactUniqueViolation(
+  error: unknown,
+  input?: Partial<Contact>,
+): ParsedUniqueConstraintError | null {
   const pg = readPgErrorFields(error);
   if (!pg || pg.code !== "23505") return null;
   const value = conflictingValue(pg.detail);
@@ -65,7 +74,9 @@ export function describeContactUniqueViolation(error: unknown): ParsedUniqueCons
     return {
       fieldId: "number",
       tabId: "phones",
-      message: taken("Phone number", "Phone number must be unique per contact"),
+      message: value
+        ? `Phone number ${typedPhoneForDigits(value, input)} already belongs to another contact`
+        : "Phone number must be unique per contact",
     };
   }
   if (has("email")) {
