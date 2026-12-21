@@ -149,7 +149,7 @@ vi.mock("./useStudentsPageOverlayProps", () => ({
 }));
 
 vi.mock("./useStudentsExportActions", () => ({
-  defaultStudentsExportColumns: (...args: unknown[]) => mocks.defaultExportColumns(...(args as [])),
+  allStudentsExportColumns: (...args: unknown[]) => mocks.defaultExportColumns(...(args as [])),
   useStudentsExportActions: () => ({
     handleExportCSV: mocks.handleExportCSV,
     handleBulkExport: mocks.handleBulkExport,
@@ -202,7 +202,7 @@ describe("useStudentsPageController", () => {
     expect(view.pageOverlaysProps).toEqual({ overlayPropsMarker: true });
   });
 
-  it("falls back to the default export columns when no registry column is visible", () => {
+  it("exports every student field, not only the visible table columns", () => {
     renderController();
     expect(mocks.defaultExportColumns).toHaveBeenCalled();
   });

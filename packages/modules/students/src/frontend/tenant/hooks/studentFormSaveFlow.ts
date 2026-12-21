@@ -95,24 +95,13 @@ export async function runStudentSaveFlow(input: StudentSaveFlowInput): Promise<b
       return false;
     }
 
-    if (
-      effectiveDob &&
-      input.linkedContact &&
-      input.linkedContact.dob !== effectiveDob &&
-      input.updateContact
-    ) {
-      await input.updateContact.mutateAsync({
-        id: String(input.linkedContact.id),
-        contact: { ...input.linkedContact, dob: effectiveDob },
-      });
-    }
-
     const duplicate = await checkStudentFormDuplicate({
       studentId: input.student?.id ? String(input.student.id) : undefined,
       contactId: String(input.studentDraft.contactId),
       linkedContact: input.linkedContact,
       grNumber:
         typeof input.studentDraft.grNumber === "string" ? input.studentDraft.grNumber : undefined,
+      dob: effectiveDob,
     });
 
     const duplicateReason = duplicate?.reason ?? null;
@@ -144,6 +133,9 @@ export async function runStudentSaveFlow(input: StudentSaveFlowInput): Promise<b
       return false;
     }
 
+    // Only now, once the save is going ahead, write the DOB to the linked contact:
+    // a duplicate prompt or GR conflict must leave the saved contact untouched.
+    await syncLinkedContactDob(input);
     await commitStudentSave({
       data: input.studentDraft,
       student: input.student,
@@ -186,20 +178,23 @@ export async function runStudentSaveFlow(input: StudentSaveFlowInput): Promise<b
   }
 }
 
-export async function confirmPendingStudentSave(input: {
-  pendingSaveData: Partial<Student> | null;
-  student?: Partial<Student> | null;
-  blueprintVersion?: string | number | null;
-  t: TranslationFunction;
-  onSave: (student: Student) => void | Promise<void>;
-  onClose: () => void;
-  setSaving: (saving: boolean) => void;
-  setPendingSaveData: (data: Partial<Student> | null) => void;
-  setDuplicateConfirmOpen: (open: boolean) => void;
-}): Promise<void> {
+export async function confirmPendingStudentSave(
+  input: {
+    pendingSaveData: Partial<Student> | null;
+    student?: Partial<Student> | null;
+    blueprintVersion?: string | number | null;
+    t: TranslationFunction;
+    onSave: (student: Student) => void | Promise<void>;
+    onClose: () => void;
+    setSaving: (saving: boolean) => void;
+    setPendingSaveData: (data: Partial<Student> | null) => void;
+    setDuplicateConfirmOpen: (open: boolean) => void;
+  } & LinkedContactDobInput,
+): Promise<void> {
   if (!input.pendingSaveData) return;
   input.setSaving(true);
   try {
+    await syncLinkedContactDob(input);
     await commitStudentSave({
       data: input.pendingSaveData,
       student: input.student,
@@ -214,6 +209,23 @@ export async function confirmPendingStudentSave(input: {
   } finally {
     input.setSaving(false);
   }
+}
+
+type LinkedContactDobInput = Pick<
+  StudentSaveFlowInput,
+  "linkedContact" | "effectiveDob" | "updateContact"
+>;
+
+/** Writes a DOB entered on the student form to its linked contact when it changed. */
+async function syncLinkedContactDob(input: LinkedContactDobInput): Promise<void> {
+  const { effectiveDob, linkedContact, updateContact } = input;
+  if (!effectiveDob || !linkedContact || !updateContact || linkedContact.dob === effectiveDob) {
+    return;
+  }
+  await updateContact.mutateAsync({
+    id: String(linkedContact.id),
+    contact: { ...linkedContact, dob: effectiveDob },
+  });
 }
 
 async function commitStudentSave(input: {

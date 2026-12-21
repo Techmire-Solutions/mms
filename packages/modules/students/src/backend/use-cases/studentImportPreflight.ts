@@ -9,6 +9,10 @@ import {
   findExistingStudentsForImport,
   type StudentImportIdentity,
 } from "./studentImportExisting.js";
+import {
+  describeStudentImportContactConflict,
+  matchStudentImportContact,
+} from "./studentImportContactMatch.js";
 
 /** Rows the preflight probes for saved duplicates; bounds the per-row contact lookups. */
 const MAX_DUPLICATE_PROBE_ROWS = 500;
@@ -43,9 +47,18 @@ export async function preflightStudentImport(
     probed.map((candidate) => candidate.identity),
   );
   const existingMatches: ImportExistingMatch[] = [];
-  matches.forEach((match, index) => {
-    if (match) existingMatches.push({ row: probed[index]!.row, ...match });
-  });
+  for (const [index, match] of matches.entries()) {
+    const candidate = probed[index]!;
+    if (match) {
+      existingMatches.push({ row: candidate.row, ...match });
+      continue;
+    }
+    // A new student whose phone/email/ID belongs to someone else fails at import: show it now.
+    const contact = await matchStudentImportContact(candidate.identity);
+    if (contact.kind === "other") {
+      errors.push({ row: candidate.row, reason: describeStudentImportContactConflict(contact) });
+    }
+  }
 
   errors.sort((a, b) => a.row - b.row);
   return {

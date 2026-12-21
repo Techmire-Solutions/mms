@@ -31,7 +31,7 @@ describe("findExistingStudentsForImport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockFindContacts.mockImplementation(async (query: { emails: string[] }) =>
-      query.emails.includes("sara@example.com") ? [{ id: "c-3" }] : [],
+      query.emails.includes("sara@example.com") ? [{ id: "c-3", name: "Sara Bano" }] : [],
     );
     mockLoadContacts.mockImplementation(async (_tenant: string, ids: string[]) =>
       ids.map((id) => ({ id, name: `Person ${id}` })),
@@ -44,7 +44,7 @@ describe("findExistingStudentsForImport", () => {
       [
         { grNumber: " gr-1 " },
         { studentId: "STU-2" },
-        { email: "sara@example.com" },
+        { name: "sara bano", email: "sara@example.com" },
         { email: "new@example.com", grNumber: "GR-404" },
       ],
       fakeRepo(),
@@ -60,6 +60,16 @@ describe("findExistingStudentsForImport", () => {
       },
       null,
     ]);
+  });
+
+  it("does not treat a differently named person sharing the email as the same student", async () => {
+    const matches = await findExistingStudentsForImport(
+      "demo",
+      [{ name: "Ali Raza", email: "sara@example.com" }],
+      fakeRepo(),
+    );
+
+    expect(matches).toEqual([null]);
   });
 
   it("does not probe contacts for rows already matched by a student number", async () => {

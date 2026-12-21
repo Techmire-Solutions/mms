@@ -11,6 +11,8 @@ export interface StudentContactsPort {
   reconcileContactSystemTags(...args: any[]): Promise<any>;
   loadContactsByIdsForTenant(...args: any[]): Promise<any>;
   loadContactsSummaryByIdsForTenant(...args: any[]): Promise<any>;
+  /** Tenant contact defaults (default phone country code) for normalizing imported phones. */
+  loadContactRuntimeDefaults(): Promise<{ defaultPhoneCountryCode?: string }>;
 }
 
 export interface StudentEnrollmentsPort {

@@ -10,6 +10,7 @@ configureStudentPorts({
   reconcileContactSystemTags: noop,
   loadContactsByIdsForTenant: vi.fn(async () => []),
   loadContactsSummaryByIdsForTenant: vi.fn(async () => []),
+  loadContactRuntimeDefaults: vi.fn(async () => ({ defaultPhoneCountryCode: "+92" })),
   withdrawEnrollmentsForStudentStatus: noop,
   bulkEnrollStudentsIntoClass: noop,
   getModuleAccessDenial: vi.fn(async () => null),

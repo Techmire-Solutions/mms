@@ -2,6 +2,8 @@ import {
   DEFAULT_STUDENT_EXPORT_COLUMNS,
   mergeCustomStudentExportColumns,
   studentColumnLabelKey,
+  studentsTransferSchema,
+  INITIAL_STUDENT_FIELD_SEED,
   type AppTranslationKey,
   type StudentExportColumn,
   type StudentsListQuery,
@@ -90,4 +92,27 @@ export function defaultStudentsExportColumns(
     label: t(studentColumnLabelKey(column.id)),
   }));
   return mergeCustomStudentExportColumns(base, settings);
+}
+
+const STUDENT_SEED_FIELD_KEYS = new Set(
+  Object.values(INITIAL_STUDENT_FIELD_SEED).flatMap((fields) => fields.map((field) => field.key)),
+);
+
+/**
+ * Every field the Students export can write, plus Setup custom fields: the same columns as the
+ * import template (English headers), so an export re-imports without losing data. Matches
+ * Contacts, which also exports all fields rather than only the visible table columns.
+ * The server still drops fields disabled in Setup. Class sessions stay out (one row per student).
+ */
+export function allStudentsExportColumns(
+  settings?: StudentsSettings | null,
+): StudentExportColumn[] {
+  const base = studentsTransferSchema.exportColumns
+    .filter((column) => column.id !== "sessions")
+    .map((column) => ({ id: column.id, label: column.label }));
+  // Built-in Setup fields (the linked contact id, relationship/address/education links) are
+  // either already exported above or are links with no readable cell: only custom fields remain.
+  return mergeCustomStudentExportColumns(base, settings).filter(
+    (column) => !STUDENT_SEED_FIELD_KEYS.has(column.id) || base.some((b) => b.id === column.id),
+  );
 }

@@ -153,6 +153,9 @@ export function useStudentFormActionHandlers({
     void confirmPendingStudentSave({
       pendingSaveData: pending,
       student,
+      linkedContact,
+      effectiveDob: contactDobOverride ?? (linkedContact?.dob || ""),
+      updateContact,
       blueprintVersion: settings.version,
       t,
       onSave,

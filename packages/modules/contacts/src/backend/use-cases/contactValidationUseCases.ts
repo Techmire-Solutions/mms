@@ -23,6 +23,7 @@ import {
 } from "./contactUniqueValidation.js";
 import type { ContactCountryCodeRow, ContactWriteContext } from "./contactWriteContextTypes.js";
 import { validateContactDynamic } from "./contactBlueprintValidation.js";
+import { foldContactScalarItems } from "./contactScalarItems.js";
 
 export {
   type AssertContactUniqueFieldsOptions,
@@ -134,7 +135,7 @@ export async function prepareContactRecord(
     systemTags: undefined,
   };
   const withPhones = dedupeContactCollections(
-    await normalizeContactPhones(cleanedWithManualTags, context, options),
+    await normalizeContactPhones(foldContactScalarItems(cleanedWithManualTags), context, options),
   );
   const withScalars = syncContactScalarFields(withPhones);
   const rawId =
