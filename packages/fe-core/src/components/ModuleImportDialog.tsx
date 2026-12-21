@@ -12,6 +12,11 @@ import { ModuleImportFileDiagnostics } from "./ModuleImportFileDiagnostics.js";
 import { ModuleImportCompletedPanel } from "./ModuleImportCompletedPanel.js";
 import { ModuleImportDuplicatePolicySelect } from "./ModuleImportDuplicatePolicySelect.js";
 import { ModuleImportReviewPanel } from "./ModuleImportReviewPanel.js";
+import {
+  describeModuleImportPlan,
+  moduleImportPlanWrites,
+  planModuleImport,
+} from "./moduleImportPlan.js";
 import { Alert } from "@mms/ui";
 import { Button } from "@mms/ui";
 import { useTranslation } from "../i18n/index.js";
@@ -94,6 +99,12 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
     handleStartImport,
     resetState,
   } = actions;
+  const importPlan = planModuleImport({
+    rowCount: parsedRows.length,
+    preflightErrors,
+    existingMatches,
+    existingPolicy,
+  });
 
   const handleReset = () => {
     if (fileInputRef.current) {
@@ -247,15 +258,14 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
                   disabled={
                     missingHeaders.length > 0 ||
                     headerErrors.length > 0 ||
-                    parsedRows.length === 0 ||
-                    // Every row would fail: nothing to import.
-                    new Set(preflightErrors.map((issue) => issue.row)).size >= parsedRows.length ||
+                    // Nothing would be created or updated (all rows fail or are skipped).
+                    !moduleImportPlanWrites(importPlan) ||
                     isPreflighting
                   }
                   className="gap-1.5 cursor-pointer disabled:cursor-not-allowed"
                 >
                   <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                  {t("module.import.importRecords", { count: parsedRows.length })}
+                  {describeModuleImportPlan(importPlan, t)}
                 </Button>
               </div>
             )}

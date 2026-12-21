@@ -212,7 +212,7 @@ describe("ContactsCsvImportDialog", () => {
     expect(vi.mocked(apiJson).mock.calls[0]?.[0]).toBe("/api/contacts/import/preflight");
     expect(document.body.textContent).toContain("Zayd ibn Ali");
     expect(document.body.textContent).toContain("Already saved");
-    await clickImport("Import 2 record(s)");
+    await clickImport("Import 1 new, skip 1 already saved");
 
     const request = mockStartServerImport.mock.calls[0]?.[0] as ContactsImportRequest;
     expect(request.existingPolicy).toBe("skip");

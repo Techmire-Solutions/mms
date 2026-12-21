@@ -19,6 +19,7 @@ const hookState = {
   parsedRows: [] as unknown[],
   missingHeaders: [] as string[],
   rowErrors: [] as Array<{ row: number; error: string }>,
+  preflightErrors: [] as Array<{ row: number; reason: string }>,
   isImporting: false,
   progress: null as { current: number; total: number } | null,
   completedJob: null as Record<string, unknown> | null,

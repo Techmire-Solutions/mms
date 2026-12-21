@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@mms/ui";
 import { useTranslation } from "../i18n/index.js";
+import { planModuleImport } from "./moduleImportPlan.js";
 import { ModuleImportPreviewTable, type ModuleImportRowState } from "./ModuleImportPreviewTable.js";
 
 const MAX_LISTED = 5;
@@ -54,11 +55,13 @@ export function ModuleImportReviewPanel<TRow>({
     for (const issue of preflightErrors) states.set(issue.row, "error");
     return states;
   }, [existingMatches, preflightErrors]);
-  const invalidRows = new Set(preflightErrors.map((issue) => issue.row));
-  const fileRejected = new Set(fileRowErrors.filter((i) => i.row > 0).map((i) => i.row)).size;
-  const existingCount = existingMatches.filter((match) => !invalidRows.has(match.row)).length;
-  const newCount = Math.max(0, parsedRows.length - invalidRows.size - existingCount);
-  const errorCount = invalidRows.size + fileRejected;
+  const { newCount, existingCount, errorCount } = planModuleImport({
+    rowCount: parsedRows.length,
+    preflightErrors,
+    existingMatches,
+    existingPolicy,
+    fileRejectedCount: new Set(fileRowErrors.filter((i) => i.row > 0).map((i) => i.row)).size,
+  });
 
   return (
     <div className="space-y-3">
