@@ -19,6 +19,8 @@ import {
   stripClientSoftDeleteFields,
 } from "../use-cases/index.js";
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 function fakeContact(id: string, overrides: Partial<Contact> = {}): Contact {
   return {
     id,
@@ -216,25 +218,25 @@ describe("contactValidationUseCases", () => {
       expect(prepared.tags).toEqual(["VIP"]);
     });
 
-    it("uses the explicit id and falls back to a temp id otherwise", async () => {
+    it("uses the explicit id and falls back to a generated UUID otherwise", async () => {
       const prepared = await prepareContactRecord(fakeContact("c1"), "explicit-id");
       expect(prepared.id).toBe("explicit-id");
       const noId = { ...fakeContact("c1"), id: undefined } as unknown as Contact;
       const temp = await prepareContactRecord(noId);
-      expect(String(temp.id)).toMatch(/^temp-/);
+      expect(String(temp.id)).toMatch(UUID_PATTERN);
     });
 
-    it("falls back to contact id or temp id when id is blank or whitespace", async () => {
+    it("falls back to contact id or a generated UUID when id is blank or whitespace", async () => {
       const blankExplicit = await prepareContactRecord(fakeContact("c1"), "   ");
       expect(blankExplicit.id).toBe("c1");
       const emptyBoth = await prepareContactRecord(
         { ...fakeContact(""), id: "" } as unknown as Contact,
         "   ",
       );
-      expect(String(emptyBoth.id)).toMatch(/^temp-/);
+      expect(String(emptyBoth.id)).toMatch(UUID_PATTERN);
       const emptyContactId = { ...fakeContact(""), id: "" } as unknown as Contact;
       const tempEmpty = await prepareContactRecord(emptyContactId);
-      expect(String(tempEmpty.id)).toMatch(/^temp-/);
+      expect(String(tempEmpty.id)).toMatch(UUID_PATTERN);
     });
   });
 });

@@ -193,4 +193,28 @@ describe("ModuleImportDialog", () => {
 
     expect(document.body.textContent).toContain("Duplicate rows in this file");
   });
+  it("hides the duplicate-row policy when the file repeats no row", () => {
+    const actions = {
+      ...baseActions,
+      fileName: "students.csv",
+      parsedRows: [{ id: "1" }],
+      duplicatePolicy: "allow" as const,
+      setDuplicatePolicy: vi.fn(),
+      hasDuplicateRows: false,
+    };
+
+    act(() => {
+      root.render(
+        <ModuleImportDialog
+          open={true}
+          onClose={vi.fn()}
+          title="Import Students"
+          canWrite={true}
+          actions={actions}
+        />,
+      );
+    });
+
+    expect(document.body.textContent).not.toContain("Duplicate rows in this file");
+  });
 });

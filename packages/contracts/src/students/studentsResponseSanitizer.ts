@@ -62,6 +62,8 @@ export function resolveStudentKeysToStripForViewer(
       }
     }
   }
+  // The hydrated dial code is part of the phone: hide it whenever the phone is hidden.
+  if (toStrip.includes("phone") || toStrip.includes("phones")) toStrip.push("phoneCountryCode");
   return toStrip;
 }
 

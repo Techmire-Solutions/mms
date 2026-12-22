@@ -187,6 +187,19 @@ describe("formatContactWriteError", () => {
     });
   });
 
+  it("names a conflicting phone the way the user typed it", () => {
+    const pgError = {
+      code: "23505",
+      constraint: "contact_phones_workspace_number_active_uidx",
+      detail: "Key (workspace_subdomain, regexp_replace(...))=(demo, 923001234567) already exists.",
+    };
+    const typed = { phones: [{ countryCode: "+92", number: "0300 1234567" }] };
+    const res = formatContactWriteError(pgError, "Fallback message", typed as never);
+    expect(res.body).toMatchObject({
+      message: "Phone number 0300 1234567 already belongs to another contact",
+    });
+  });
+
   it("given a Drizzle-wrapped 23505 on contact_phones, should return 400 naming the phone number instead of a 500", () => {
     // Arrange
     const wrapped = Object.assign(

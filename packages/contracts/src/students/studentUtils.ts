@@ -75,10 +75,19 @@ export function hydrateStudentFromContacts<T extends Student>(
     guardianName: guardians.guardianName,
   } as T;
 
-  return hydrateParentContactNames(
+  const hydrated = hydrateParentContactNames(
     hydrateContactProfile(withGuardians, contactLookup),
     contactLookup,
   ) as T;
+  return withPhoneCountryCode(hydrated, primary);
+}
+
+/** Carries the dial code of the hydrated phone so exports can write the full number. */
+function withPhoneCountryCode<T extends Student>(student: T, contact: ContactLike | undefined): T {
+  const firstPhone = contact?.phones?.[0];
+  const code = firstPhone?.countryCode?.trim();
+  if (!code || !student.phone || student.phone !== firstPhone?.number?.trim()) return student;
+  return { ...student, phoneCountryCode: code };
 }
 
 /** Batch hydrates students + parent display fields from contacts with O(1) indexed lookup. */

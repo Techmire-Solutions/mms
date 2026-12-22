@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   applyTitleCaseToContact,
   cleanContactDraft,
@@ -144,9 +145,8 @@ export async function prepareContactRecord(
     (typeof withScalars.id === "string" && withScalars.id.trim()) ||
     (typeof withScalars.id === "number" && String(withScalars.id)) ||
     undefined;
-  const resolvedId =
-    rawId ??
-    `temp-${typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`}`;
+  // A new contact gets a plain UUID, like every other server write path (seed, Google sync).
+  const resolvedId = rawId ?? randomUUID();
   const titled = applyTitleCaseToContact({ ...withScalars, id: resolvedId });
   // `_blueprintId` is concurrency metadata verified by `validateContactDynamic`,
   // not a contact column: never persist or echo it back.

@@ -20,6 +20,7 @@ vi.mock("../use-cases/contactUniqueValidation.js", () => {
 
 import { findContactImportConflicts } from "../use-cases/contactImportConflicts.js";
 import { ContactUniqueFieldError } from "../use-cases/contactUniqueValidation.js";
+import { prepareContactRecord } from "../use-cases/contactValidationUseCases.js";
 import type { ContactWriteContext } from "../use-cases/contactWriteContextTypes.js";
 import type { ContactsRepository } from "../repository/contactsRepository.js";
 
@@ -69,6 +70,22 @@ describe("findContactImportConflicts", () => {
       "Nadia: Email address zayd@example.com already belongs to Zayd Ibn Ali",
       null,
     ]);
+  });
+
+  it("names the shared phone as the row typed it", async () => {
+    mockAssertUnique.mockResolvedValue(undefined);
+    const typedRow = {
+      name: "Kamran",
+      firstName: "Kamran",
+      phones: [{ number: "0300-1234567", countryCode: "+92" }],
+    } as Contact;
+    // The real prepare step stores the national number with its dial code.
+    vi.mocked(prepareContactRecord).mockResolvedValueOnce({
+      ...typedRow,
+      phones: [{ number: "3001234567", countryCode: "+92" }],
+    } as Contact);
+    const reasons = await run([typedRow]);
+    expect(reasons).toEqual(["Kamran: Phone number 0300-1234567 already belongs to Zayd Ibn Ali"]);
   });
 
   it("flags a later row reusing another person's phone, not a repeat of the same person", async () => {

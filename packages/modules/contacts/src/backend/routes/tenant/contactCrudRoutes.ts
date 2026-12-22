@@ -142,7 +142,7 @@ export const contactCrudRoutes: FastifyPluginAsync = async (fastify) => {
         };
       } catch (error: unknown) {
         request.log.error(error, "Failed to save contact record");
-        return formatContactWriteError(error, "Failed to save contact record");
+        return formatContactWriteError(error, "Failed to save contact record", body as Contact);
       }
     },
     update: async ({
@@ -199,7 +199,7 @@ export const contactCrudRoutes: FastifyPluginAsync = async (fastify) => {
           };
         }
         request.log.error(error, "Failed to update contact");
-        return formatContactWriteError(error, "Failed to update contact");
+        return formatContactWriteError(error, "Failed to update contact", body as Contact);
       }
     },
     delete: async ({

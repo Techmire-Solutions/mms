@@ -22,6 +22,7 @@ import {
 import { STUDENT_STATUS_VALUES } from "../../students/studentTypes.js";
 import { GENDERS } from "../../contacts/contactPreferenceConstants.js";
 import { primaryResponsibleAdultDisplayName } from "../../students/studentGuardianFromContacts.js";
+import { studentExportPhone } from "../../students/studentExportPhone.js";
 
 export interface StudentTransferEntity {
   name?: string;
@@ -50,11 +51,8 @@ export interface StudentTransferEntity {
 
 const studentText = (max: number) => z.string().trim().max(max);
 
-/**
- * Columns the Students export writes but an import cannot apply (guardians are linked contacts,
- * enrollments belong to the Enrollments module). A re-imported export carries them, so they are
- * accepted silently instead of being reported as unknown columns.
- */
+/** Export-only columns (guardians are linked contacts, enrollments belong to Enrollments):
+ * a re-imported export carries them, so they are accepted silently, not reported as unknown. */
 const EXPORT_ONLY_IMPORT_HEADERS = new Set(
   [
     "Solar DOB",
@@ -158,7 +156,7 @@ export const studentsTransferSchema: ModuleTransferSchema<StudentTransferEntity>
         aliases: ["Phone", "phone_number", "Mobile"],
         sample: "+923001234567",
         format: "International format with country code (+923001234567)",
-        extract: (s) => s.phone || "",
+        extract: studentExportPhone,
         parse: (raw) => raw.trim().replace(/^'+/, ""),
         validate: studentText(50),
       },
