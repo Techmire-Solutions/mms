@@ -99,6 +99,9 @@ overrides:
   # Security: ip-address <10.7.4 — quadratic-complexity advisory.
   # Transitive path: @fastify/rate-limit → ip-address.
   ip-address: ">=10.7.4"
+  # Security: mysql2 <=3.24.6 — SQL injection under NO_BACKSLASH_ESCAPES (GHSA-f763-mv98-7rv9).
+  # Transitive path: drizzle-orm (optional peer) → mysql2. MMS uses PostgreSQL only.
+  mysql2: ">=3.24.7"
   # Security: build-tooling only (not shipped runtime code).
   # Transitive paths: vite-plugin-pwa → workbox-build → @rollup/plugin-terser → serialize-javascript.
   serialize-javascript: ">=7.1.2"

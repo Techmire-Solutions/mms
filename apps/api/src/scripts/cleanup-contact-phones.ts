@@ -133,9 +133,14 @@ async function main(): Promise<void> {
     perWorkspace.set(first.workspace_subdomain, tally);
   }
 
+  // Public audit logs (ops-audit.yml) must not name customer workspaces.
+  const redact = /^(1|true|yes)$/i.test(process.env.AUDIT_REDACT_SAMPLES ?? "");
+  let workspaceIndex = 0;
   for (const [workspace, tally] of perWorkspace) {
+    workspaceIndex += 1;
+    const label = redact ? `workspace #${workspaceIndex}` : workspace;
     console.log(
-      `[cleanup:contact-phones] ${workspace}: ${tally.contacts} contact(s), ${tally.rows} duplicate phone row(s)`,
+      `[cleanup:contact-phones] ${label}: ${tally.contacts} contact(s), ${tally.rows} duplicate phone row(s)`,
     );
   }
   if (!options.apply) {

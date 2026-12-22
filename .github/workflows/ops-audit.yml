@@ -18,6 +18,7 @@ on:
           - date-columns
           - academic-contract
           - class-references
+          - contact-phones
 
 permissions:
   contents: read
