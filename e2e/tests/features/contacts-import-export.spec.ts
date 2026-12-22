@@ -148,9 +148,10 @@ test.describe.serial("Contacts import + export E2E", { tag: "@local-only" }, () 
       timeout: 20_000,
     });
 
-    // ── Export: header CTA queues the CSV job and downloads the artifact ──────────
-    const download = page.waitForEvent("download", { timeout: 90_000 });
+    // ── Export: header menu → CSV queues the job and downloads the artifact ───────
     await page.getByRole("button", { name: "Export", exact: true }).click();
+    const download = page.waitForEvent("download", { timeout: 90_000 });
+    await page.getByRole("menuitem", { name: "CSV (.csv)" }).click();
     const file = await download;
     // Exports are tenant-qualified (`buildTenantExportFilename`), not the bare base name.
     const filename = file.suggestedFilename().toLowerCase();
