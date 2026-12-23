@@ -12,6 +12,8 @@ export interface ContactUniqueLookupValues {
   emails: string[];
   /** Scalar unique fields: typed column text equality after lower(trim). */
   scalars: Array<{ fieldKey: string; normalized: string }>;
+  /** Lowercased full names for name-only import matching. */
+  names?: string[];
 }
 
 import {
@@ -49,13 +51,36 @@ export async function findActiveContactsMatchingUniqueValues(
       scalars.push(entry);
     }
   }
-  if (phoneDigits.length === 0 && emails.length === 0 && scalars.length === 0) {
+  const names: string[] = [];
+  const seenNames = new Set<string>();
+  for (const raw of values.names ?? []) {
+    const lower = raw?.trim().toLowerCase();
+    if (lower && !seenNames.has(lower)) {
+      seenNames.add(lower);
+      names.push(lower);
+    }
+  }
+  if (
+    phoneDigits.length === 0 &&
+    emails.length === 0 &&
+    scalars.length === 0 &&
+    names.length === 0
+  ) {
     return [];
   }
 
   const subdomain = tenant.trim().toLowerCase();
   const excluded = dedupeTrimmedIds(excludeIds);
   const matchClauses: SQL[] = [];
+
+  if (names.length > 0) {
+    matchClauses.push(
+      sql`lower(trim(COALESCE(${contacts.name}, ''))) IN (${sql.join(
+        names.map((name) => sql`${name}`),
+        sql`, `,
+      )})`,
+    );
+  }
 
   if (phoneDigits.length > 0) {
     matchClauses.push(sql`(
@@ -115,6 +140,7 @@ export async function findActiveContactsMatchingUniqueValues(
   }
 
   return withTenantRead(subdomain, async (tx) => {
+    if (typeof tx?.select !== "function") return [];
     const rows = await tx
       .select({
         id: contacts.id,

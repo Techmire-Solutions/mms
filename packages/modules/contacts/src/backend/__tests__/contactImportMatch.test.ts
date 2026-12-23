@@ -149,7 +149,7 @@ describe("matchImportRowsToExistingContacts", () => {
     expect(matched).toEqual({ ...row, id: "c-anam" });
   });
 
-  it("given a row without phone, email or a valid birth date, should skip the lookup", async () => {
+  it("given a row without phone, email or a valid birth date, should match a unique same-name contact", async () => {
     // Arrange
     const repo = repoReturning([existingAnam]);
     const row: Contact = { id: "", name: "Syeda Anam", firstName: "Syeda Anam", dob: "14/03/1990" };
@@ -159,7 +159,16 @@ describe("matchImportRowsToExistingContacts", () => {
 
     // Assert
     expect(matched).toEqual(row);
-    expect(repo.findActiveContactsMatchingUniqueValues).not.toHaveBeenCalled();
+    expect(repo.findActiveContactsMatchingUniqueValues).toHaveBeenCalledWith(
+      "demo",
+      {
+        phoneDigits: [],
+        emails: [],
+        scalars: [],
+        names: ["syeda anam"],
+      },
+      [],
+    );
   });
 });
 
