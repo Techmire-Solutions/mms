@@ -21,6 +21,8 @@ vi.mock("../db/ports/backgroundJobsPort.js", () => ({
   },
 }));
 
+vi.mock("../lib/workerBuild.js", () => ({ getWorkerBuildId: () => "55dd50dfa41b" }));
+
 vi.mock("../services/backgroundJobService.js", () => ({
   rowToJobRecord: (row: unknown) => row,
 }));
@@ -73,5 +75,13 @@ describe("patchJob", () => {
 
     // Assert
     expect(captured.values).toMatchObject({ addedCount: 0, updatedCount: 100 });
+  });
+
+  it("given a finished job, should drop the request payload and keep only the code version", async () => {
+    // Act
+    await finalizeBackgroundJobIfNotCancelled("demo", "job-1", { status: "completed" });
+
+    // Assert
+    expect(captured.values?.payload).toEqual({ workerBuild: "55dd50dfa41b" });
   });
 });

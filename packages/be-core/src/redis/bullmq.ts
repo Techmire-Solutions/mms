@@ -56,7 +56,14 @@ export function getBullMQConnectionOptions(): BullMQConnectionOptions {
   }
 }
 
-/** BullMQ key prefix, isolated per environment/deployment. */
+/**
+ * Fixed namespace appended to every MMS queue prefix. A process that shares the Redis server
+ * but runs other or older code (default BullMQ prefix `bull`) can no longer take MMS jobs.
+ */
+export const MMS_QUEUE_NAMESPACE = "mmsv2";
+
+/** BullMQ key prefix, isolated per environment/deployment: `<QUEUE_PREFIX|bull>:mmsv2`. */
 export function getQueuePrefix(): string {
-  return process.env.QUEUE_PREFIX?.trim() || "bull";
+  const base = process.env.QUEUE_PREFIX?.trim() || "bull";
+  return `${base}:${MMS_QUEUE_NAMESPACE}`;
 }
