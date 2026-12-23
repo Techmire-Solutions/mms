@@ -125,23 +125,31 @@ export default async function backgroundJobRoutes(
       // Streamed (keyed) artifacts are served straight from blob storage without
       // re-buffering the file in memory; inline artifacts are sent as a UTF-8 Buffer.
       if (artifact.key && artifact.storageType) {
-        const source = await readStreamFromStorage(artifact.key, artifact.storageType);
-        if (
-          Buffer.isBuffer(source) ||
-          typeof source === "string" ||
-          typeof (source as NodeJS.ReadableStream)?.pipe === "function"
-        ) {
-          payload = source;
-        } else if (
-          source &&
-          typeof (source as unknown as { getReader?: unknown }).getReader === "function"
-        ) {
-          payload = Readable.fromWeb(source as never);
-        } else {
-          payload = Buffer.from(
-            typeof artifact.content === "string" ? artifact.content : "",
-            "utf8",
-          );
+        try {
+          const source = await readStreamFromStorage(artifact.key, artifact.storageType);
+          if (
+            Buffer.isBuffer(source) ||
+            typeof source === "string" ||
+            typeof (source as NodeJS.ReadableStream)?.pipe === "function"
+          ) {
+            payload = source;
+          } else if (
+            source &&
+            typeof (source as unknown as { getReader?: unknown }).getReader === "function"
+          ) {
+            payload = Readable.fromWeb(source as never);
+          } else {
+            payload = Buffer.from(
+              typeof artifact.content === "string" ? artifact.content : "",
+              "utf8",
+            );
+          }
+        } catch (streamErr) {
+          if (isMissingStorageObjectError(streamErr) && typeof artifact.content === "string") {
+            payload = Buffer.from(artifact.content, "utf8");
+          } else {
+            throw streamErr;
+          }
         }
       } else {
         payload = Buffer.from(typeof artifact.content === "string" ? artifact.content : "", "utf8");

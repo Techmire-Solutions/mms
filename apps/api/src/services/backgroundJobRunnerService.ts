@@ -133,18 +133,27 @@ export function registerDefaultBackgroundJobRunners(): void {
   });
 
   registerBackgroundJobRunner(`${contactsModuleId}:import`, async (payload, ctx) => {
-    const result = await runContactsImportJob(payload as ContactsImportJobPayload, {
+    const typedPayload = payload as ContactsImportJobPayload;
+    const result = await runContactsImportJob(typedPayload, {
       tenant: ctx.tenant,
       userId: ctx.userId,
       jobId: ctx.jobId,
       updateProgress: (current, total) => ctx.updateProgress(current, total),
     });
+    const { saveContactImportErrorsArtifact } = await import("./contactImportErrorArtifact.js");
+    const hasDownload = await saveContactImportErrorsArtifact(
+      ctx.userId,
+      ctx.jobId,
+      typedPayload,
+      result.errors,
+    );
     await ctx.complete({
       label: buildContactsImportJobLabel(result),
       // `current` = imported, `total` = received, so the client can derive the failure count.
       progress: { current: result.imported, total: Math.max(result.total, 1) },
       addedCount: result.added,
       updatedCount: result.updated,
+      ...(hasDownload ? { hasDownload: true } : {}),
       ...(result.errors.length > 0 ? { errors: result.errors } : {}),
     });
   });
