@@ -119,7 +119,25 @@ export async function matchImportRowsToExistingContacts(
   const emails = [...new Set(keys.flatMap((key) => key?.emails ?? []))];
   const dobs = [...new Set(keys.map((key) => key?.dob ?? "").filter(Boolean))];
   const cnics = [...new Set(keys.map((key) => key?.cnic ?? "").filter(Boolean))];
-  if (phoneDigits.length === 0 && emails.length === 0 && dobs.length === 0 && cnics.length === 0) {
+  const nameOnlyNames = [
+    ...new Set(
+      rows
+        .map((row, index) => {
+          const key = keys[index];
+          if (!key) return "";
+          if (key.phones.length > 0 || key.emails.length > 0 || key.dob || key.cnic) return "";
+          return importNameKey(row);
+        })
+        .filter(Boolean),
+    ),
+  ];
+  if (
+    phoneDigits.length === 0 &&
+    emails.length === 0 &&
+    dobs.length === 0 &&
+    cnics.length === 0 &&
+    nameOnlyNames.length === 0
+  ) {
     return rows;
   }
 
@@ -132,6 +150,7 @@ export async function matchImportRowsToExistingContacts(
         ...dobs.map((normalized) => ({ fieldKey: "dob", normalized })),
         ...cnics.map((normalized) => ({ fieldKey: "cnic", normalized })),
       ],
+      ...(nameOnlyNames.length > 0 ? { names: nameOnlyNames } : {}),
     },
     [],
   );
