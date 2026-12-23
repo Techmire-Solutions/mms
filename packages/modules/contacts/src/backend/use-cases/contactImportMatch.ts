@@ -162,7 +162,16 @@ export async function matchImportRowsToExistingContacts(
     const byDob =
       byUnique.length === 0 && key.dob ? sameName.filter((entry) => entry.dob === key.dob) : [];
     const byIdentity = byCnic.length > 0 ? byCnic : byUnique;
-    const candidates = byIdentity.length > 0 ? byIdentity : byDob;
+    const isNameOnly =
+      key.phones.length === 0 && key.emails.length === 0 && !key.dob && !key.cnic && name !== "";
+    const candidates =
+      byIdentity.length > 0
+        ? byIdentity
+        : byDob.length > 0
+          ? byDob
+          : isNameOnly && sameName.length === 1
+            ? sameName
+            : [];
     if (candidates.length !== 1) return row;
     const match = candidates[0].contact;
     const id = String(match.id);
