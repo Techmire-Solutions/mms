@@ -3,6 +3,7 @@ import {
   patchBackgroundJobRow,
   patchBackgroundJobRowIfNotCancelled,
 } from "../db/ports/backgroundJobsPort.js";
+import { getWorkerBuildId } from "../lib/workerBuild.js";
 import { rowToJobRecord } from "./backgroundJobService.js";
 
 /**
@@ -120,7 +121,8 @@ export async function finalizeBackgroundJobIfNotCancelled(
     status: patch.status,
     updatedAt: now,
     completedAt: now,
-    payload: {},
+    // The request payload is dropped at completion; keep only which code finished the job.
+    payload: { workerBuild: getWorkerBuildId() },
   };
   if (patch.label !== undefined) updateValues.label = patch.label;
   if (patch.progress !== undefined) {

@@ -31,6 +31,8 @@ export const backgroundJobUpsertSchema = z.preprocess(
         .max(500)
         .optional(),
       hasDownload: z.boolean().optional(),
+      // Server-owned version stamp echoed back by the client mirror; accepted and ignored.
+      workerBuild: z.string().max(64).optional(),
       createdAt: z.string().min(1),
       completedAt: z.string().optional(),
     })

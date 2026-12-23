@@ -41,6 +41,7 @@ export function rowToJobRecord(row: {
   addedCount?: number | null;
   updatedCount?: number | null;
   cancelRequestedAt?: Date | string | null | undefined;
+  workerBuild?: string | null;
   createdAt: Date | string | null | undefined;
   completedAt?: Date | string | null | undefined;
   [key: string]: unknown;
@@ -71,6 +72,7 @@ export function rowToJobRecord(row: {
   if (row.errors && Array.isArray(row.errors)) record.errors = row.errors;
   if (typeof row.addedCount === "number") record.addedCount = row.addedCount;
   if (typeof row.updatedCount === "number") record.updatedCount = row.updatedCount;
+  if (typeof row.workerBuild === "string" && row.workerBuild) record.workerBuild = row.workerBuild;
   if (row.cancelRequestedAt) {
     const safeCancelRequested = toSafeIsoString(row.cancelRequestedAt, "");
     if (safeCancelRequested) record.cancelRequestedAt = safeCancelRequested;

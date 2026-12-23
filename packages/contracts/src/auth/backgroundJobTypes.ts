@@ -21,6 +21,8 @@ export interface BackgroundJobRecord {
   hasDownload?: boolean;
   /** Set when the owner requested cancellation; the worker acknowledges it by moving to `cancelled`. */
   cancelRequestedAt?: string;
+  /** Code version (commit) of the process that finished the job; absent when an older process ran it. */
+  workerBuild?: string;
   createdAt: string;
   completedAt?: string;
 }

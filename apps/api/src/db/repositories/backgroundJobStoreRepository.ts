@@ -1,4 +1,4 @@
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 import { type TenantTransaction } from "@mms/db/context";
 import { backgroundJobs } from "@mms/db/schema";
 import { BACKGROUND_JOBS_MAX_PER_USER, type BackgroundJobRecord } from "@mms/contracts";
@@ -24,6 +24,8 @@ const jobColumns = {
   addedCount: backgroundJobs.addedCount,
   updatedCount: backgroundJobs.updatedCount,
   cancelRequestedAt: backgroundJobs.cancelRequestedAt,
+  // Only the version stamp is read from the payload; the rest may hold request data.
+  workerBuild: sql<string | null>`${backgroundJobs.payload} ->> 'workerBuild'`,
   completedAt: backgroundJobs.completedAt,
   createdAt: backgroundJobs.createdAt,
 };
