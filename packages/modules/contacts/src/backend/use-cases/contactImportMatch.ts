@@ -90,6 +90,18 @@ function emailsOf(contact: Partial<Contact>): string[] {
     .filter(Boolean);
 }
 
+/** Everything an export row says about who the person is, in a comparable form. */
+function identityPrint(
+  name: string,
+  dob: string,
+  cnic: string,
+  phones: Iterable<string>,
+  emails: Iterable<string>,
+): string {
+  const sorted = (values: Iterable<string>) => [...new Set(values)].sort().join(",");
+  return [name, dob, cnic, sorted(phones), sorted(emails)].join("|");
+}
+
 /**
  * Re-imported rows (e.g. MMS's own export) carry no id, so each would be created
  * as a new contact and fail on the active phone/email unique indexes. Give a row
@@ -164,12 +176,35 @@ export async function matchImportRowsToExistingContacts(
     emails: new Set(emailsOf(contact)),
   }));
   const claimed = new Set<string>();
+  // Pass 1: a row identical to a saved contact (same name, birth date, National ID, phones and
+  // emails) is that contact, even when an earlier import left a second same-name record behind.
+  const entryPrints = indexed.map((entry) =>
+    identityPrint(entry.name, entry.dob, entry.cnic, entry.phones, entry.emails),
+  );
+  const exact = rows.map((row, index): string | undefined => {
+    const key = keys[index];
+    const name = importNameKey(row);
+    if (!key || !name) return undefined;
+    const print = identityPrint(name, key.dob, key.cnic, key.phones, key.emails);
+    const hit = indexed.find(
+      (entry, entryIndex) =>
+        entryPrints[entryIndex] === print && !claimed.has(String(entry.contact.id)),
+    );
+    if (!hit) return undefined;
+    claimed.add(String(hit.contact.id));
+    return String(hit.contact.id);
+  });
 
   return rows.map((row, index) => {
     const key = keys[index];
     if (!key) return row;
+    const exactId = exact[index];
+    if (exactId) return { ...row, id: exactId };
     const name = importNameKey(row);
-    const sameName = indexed.filter((entry) => entry.name === name);
+    // Saved contacts another row already claimed are out: the rest may now be unambiguous.
+    const sameName = indexed.filter(
+      (entry) => entry.name === name && !claimed.has(String(entry.contact.id)),
+    );
     // A CNIC belongs to one person: it settles a name that an earlier import left on two records.
     const byCnic = key.cnic ? sameName.filter((entry) => entry.cnic === key.cnic) : [];
     const byUnique = sameName.filter(

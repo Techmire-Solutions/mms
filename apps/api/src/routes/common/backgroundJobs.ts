@@ -26,6 +26,7 @@ import {
   missingExportArtifactMessage,
 } from "../../services/exportArtifactDiagnostics.js";
 import { readStreamFromStorage } from "../../config/storage.js";
+import { inlineArtifactBytes } from "../../services/exportArtifactBytes.js";
 import { enforceModuleAccess } from "../../middleware/requireTenantModule.js";
 import { applyPrivateDownloadHeaders } from "@mms/be-core/http";
 import { registerBackgroundJobCancelRoute } from "./registerBackgroundJobCancelRoute.js";
@@ -139,20 +140,18 @@ export default async function backgroundJobRoutes(
           ) {
             payload = Readable.fromWeb(source as never);
           } else {
-            payload = Buffer.from(
-              typeof artifact.content === "string" ? artifact.content : "",
-              "utf8",
-            );
+            payload = inlineArtifactBytes(artifact) ?? Buffer.alloc(0);
           }
         } catch (streamErr) {
-          if (isMissingStorageObjectError(streamErr) && typeof artifact.content === "string") {
-            payload = Buffer.from(artifact.content, "utf8");
+          const inline = inlineArtifactBytes(artifact);
+          if (isMissingStorageObjectError(streamErr) && inline) {
+            payload = inline;
           } else {
             throw streamErr;
           }
         }
       } else {
-        payload = Buffer.from(typeof artifact.content === "string" ? artifact.content : "", "utf8");
+        payload = inlineArtifactBytes(artifact) ?? Buffer.alloc(0);
       }
 
       applyPrivateDownloadHeaders(reply, { contentType, filename, checksum: artifact.sha256 });

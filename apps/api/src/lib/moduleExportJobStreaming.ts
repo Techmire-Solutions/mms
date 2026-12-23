@@ -22,6 +22,7 @@ import type {
  * Exports up to this size are kept inline in the DB-backed artifact registry instead of
  * blob storage, so the download never depends on the API and worker processes sharing a
  * filesystem/bucket view (a cross-process blob miss surfaced as "Export file not found").
+ * Binary formats (Excel) are kept inline too, base64-encoded.
  */
 const INLINE_ARTIFACT_MAX_BYTES = 512 * 1024;
 
@@ -130,8 +131,9 @@ export async function streamExportToStorage(
   );
 
   try {
-    // Keep a bounded copy of text streams so small exports can be stored inline.
+    // Keep a bounded copy so small exports can be stored inline (text as-is, binary as bytes).
     let inlineChunks: string[] | null = formatInfo.inlineText ? [] : null;
+    let inlineBinary: Buffer[] | null = formatInfo.inlineText ? null : [];
     let inlineBytes = 0;
     let totalBytes = 0;
     const hash = createHash("sha256");
@@ -156,6 +158,10 @@ export async function streamExportToStorage(
           if (inlineBytes <= INLINE_ARTIFACT_MAX_BYTES) inlineChunks.push(value);
           else inlineChunks = null;
         }
+      } else if (inlineBinary) {
+        inlineBytes += chunk.length;
+        if (inlineBytes <= INLINE_ARTIFACT_MAX_BYTES) inlineBinary.push(chunk);
+        else inlineBinary = null;
       }
       if (!passThrough.write(chunk)) {
         // Apply backpressure so the in-memory buffer stays bounded to a few chunks.
@@ -174,14 +180,26 @@ export async function streamExportToStorage(
     const result = await uploadPromise;
     const artifactFilename = meta?.filename || fallbackFilename;
 
-    if (inlineChunks) {
-      await saveExportArtifact(
-        ctx.userId,
-        ctx.jobId,
-        inlineChunks.join(""),
-        artifactFilename,
-        formatInfo.contentType,
-      );
+    if (inlineChunks || inlineBinary) {
+      if (inlineChunks) {
+        await saveExportArtifact(
+          ctx.userId,
+          ctx.jobId,
+          inlineChunks.join(""),
+          artifactFilename,
+          formatInfo.contentType,
+        );
+      } else {
+        // The checksum header describes the decoded bytes the user downloads.
+        await saveExportArtifact(
+          ctx.userId,
+          ctx.jobId,
+          Buffer.concat(inlineBinary ?? []).toString("base64"),
+          artifactFilename,
+          formatInfo.contentType,
+          { encoding: "base64", sha256: hash.digest("hex") },
+        );
+      }
       // The inline copy is authoritative; the blob is no longer referenced.
       await deleteStorageObject(result.key, result.storageType).catch(() => undefined);
       await progressChain;
