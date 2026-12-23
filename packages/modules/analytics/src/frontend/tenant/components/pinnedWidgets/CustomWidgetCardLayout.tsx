@@ -7,6 +7,7 @@ import { useReducedMotion } from "@mms/fe-core/tenant";
 import { COLOR_MAP, ICONS_LIST } from "../../lib/pinnedWidgetTypes";
 import { CARD_STRIPE_BASE, CARD_STRIPE_INSET } from "@mms/fe-core/ui/semanticTone";
 import { cn } from "@mms/ui";
+import { WidgetOpenOverlay } from "./WidgetOpenOverlay";
 import type { computeCustomCard } from "../../lib/reportMetadata";
 
 type ComputedCustomCard = ReturnType<typeof computeCustomCard>;
@@ -14,11 +15,16 @@ type ComputedCustomCard = ReturnType<typeof computeCustomCard>;
 interface CustomWidgetCardLayoutProps {
   computedCard: ComputedCustomCard;
   hideTitle?: boolean;
+  /** Opens the records behind the number; without it the card is plain content. */
+  onOpen?: () => void;
+  openLabel?: string;
 }
 
 export function CustomWidgetCardLayout({
   computedCard,
   hideTitle = false,
+  onOpen,
+  openLabel,
 }: CustomWidgetCardLayoutProps): React.JSX.Element {
   const Icon = ICONS_LIST[computedCard.icon || ""] || Users;
   const colorClasses = COLOR_MAP[computedCard.color || ""] || COLOR_MAP.emerald;
@@ -27,12 +33,13 @@ export function CustomWidgetCardLayout({
   return (
     <m.div
       layout={!reducedMotion}
-      whileHover={reducedMotion ? undefined : { y: -4, scale: 1.015 }}
+      whileHover={reducedMotion || !onOpen ? undefined : { y: -4, scale: 1.015 }}
       transition={{ type: "spring", stiffness: 350, damping: 25 }}
       className={cn(
         WORK_SURFACE,
         CARD_STRIPE_INSET,
-        "p-5 hover:shadow-surface-lg transition-all relative text-start flex flex-col justify-between min-h-card-compact font-sans overflow-hidden group",
+        "p-5 transition-all relative text-start flex flex-col justify-between min-h-card-compact font-sans overflow-hidden group",
+        onOpen && "hover:shadow-surface-lg",
       )}
     >
       <div
@@ -50,6 +57,7 @@ export function CustomWidgetCardLayout({
         footer={computedCard.sub}
         trend={computedCard.trend}
       />
+      {onOpen && openLabel ? <WidgetOpenOverlay label={openLabel} onOpen={onOpen} /> : null}
     </m.div>
   );
 }

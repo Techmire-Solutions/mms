@@ -49,6 +49,8 @@ export function useFacultyDirectoryDrillDown({
     if (pending) applyDrillDown(pending);
 
     const handler = (event: Event) => {
+      // Already applied live: a pending copy would re-filter the next visit.
+      consumeFacultyWorkDrillDown();
       const detail = (event as CustomEvent<FacultyWorkDrillDown>).detail;
       if (detail) applyDrillDown(detail);
     };

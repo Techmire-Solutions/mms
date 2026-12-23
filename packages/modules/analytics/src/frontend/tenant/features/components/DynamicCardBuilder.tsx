@@ -116,7 +116,6 @@ export default function DynamicCardBuilder({
           collections={{} as Parameters<typeof CustomWidgetRenderer>[0]["collections"]}
           isCompact={isCompact}
           onSwitchToggle={() => {}}
-          onMetricClick={() => {}}
         />
       )}
     />

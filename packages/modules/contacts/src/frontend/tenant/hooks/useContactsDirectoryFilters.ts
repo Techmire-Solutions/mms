@@ -54,14 +54,18 @@ export function useContactsDirectoryFilters({
 
   const applyDrillDown = useCallback(
     (filter: ContactsWorkDrillDown) => {
-      if (filter.gender) setFilterGender(filter.gender);
-      if (filter.search) setSearch(filter.search);
-      if (filter.quickFilter && isContactsQuickFilter(filter.quickFilter)) {
-        setQuickFilter(filter.quickFilter);
-      }
+      // Replace, never merge: the directory must show the set the source counted.
+      setFilterGender(filter.gender ?? "");
+      setSearch(filter.search ?? "");
+      setQuickFilter(
+        filter.quickFilter && isContactsQuickFilter(filter.quickFilter)
+          ? filter.quickFilter
+          : "all",
+      );
+      setViewingDeleted(false);
       setActiveTab("work");
     },
-    [setActiveTab],
+    [setActiveTab, setViewingDeleted],
   );
 
   useEffect(() => {
@@ -70,6 +74,8 @@ export function useContactsDirectoryFilters({
     }
 
     const handler = (event: Event) => {
+      // Already applied live: a pending copy would re-filter the next visit.
+      consumeContactsWorkDrillDown();
       const detail = (event as CustomEvent<ContactsWorkDrillDown>).detail;
       if (detail) applyDrillDown(detail);
     };

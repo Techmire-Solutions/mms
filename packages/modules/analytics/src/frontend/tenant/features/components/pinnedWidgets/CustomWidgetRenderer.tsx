@@ -43,7 +43,8 @@ export function CustomWidgetRenderer({
   isEditMode?: boolean;
   hideTitle?: boolean;
   onSwitchToggle: (widget: CustomWidget) => void;
-  onMetricClick: (widget: CustomWidget) => void;
+  /** Omit on previews: the widget then renders without any click affordance. */
+  onMetricClick?: (widget: CustomWidget) => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
   const palette = useBrandPalette();

@@ -2,7 +2,7 @@ import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import { useWorkDirectoryViewMode } from "@mms/fe-core/tenant";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useModuleTierPageNav } from "../host/useModuleTierPageNav";
-import type { SessionSortField } from "../lib/sessionPageTypes";
+import type { SessionSortField, SessionStatus } from "../lib/sessionPageTypes";
 import type { Session } from "../lib/sessionsData";
 import { useSessionsPaginated, useSessionMutations } from "./useSessions";
 import { useSessionDisplayConfig } from "./useSessionDisplayConfig";
@@ -11,6 +11,12 @@ import { useSessionsDirectoryFilters } from "./useSessionsDirectoryFilters";
 import { useSessionsKeyboardShortcuts } from "./useSessionsKeyboardShortcuts";
 import { useSessionsDialogs } from "./useSessionsDialogs";
 import { useSessionConfig } from "../host/useSessionConfig";
+import { useWorkDrillDownListener } from "../host/useWorkDrillDownListener";
+import {
+  SESSIONS_WORK_DRILLDOWN_EVENT,
+  consumeSessionsWorkDrillDown,
+  type SessionsWorkDrillDown,
+} from "./sessionsWorkDrillDown";
 import { useSessionTerms } from "./useSessionTerm";
 import { SESSIONS_MODULE_MANIFEST, type SessionsListPageResult } from "@mms/contracts";
 import { useSessionsPageCrudActions } from "./useSessionsPageCrudActions";
@@ -50,6 +56,17 @@ export function useSessionsPageController() {
   const columnLayout = useSessionColumnLayout();
   const { viewMode, setViewMode } = useWorkDirectoryViewMode();
   const directory = useSessionsDirectoryFilters();
+  // Report/dashboard widgets open the directory on the set they counted.
+  useWorkDrillDownListener<SessionsWorkDrillDown>(
+    SESSIONS_WORK_DRILLDOWN_EVENT,
+    consumeSessionsWorkDrillDown,
+    (drillDown) => {
+      setActiveTab("work");
+      directory.clearFilters();
+      directory.setShowDeleted(false);
+      if (drillDown.status) directory.setFilterStatus([drillDown.status as SessionStatus]);
+    },
+  );
   const handleDeleteRef = useRef<(id: string, reason?: string) => void>(() => {});
   const dialogs = useSessionsDialogs((id, reason) => handleDeleteRef.current(id, reason));
   const activeTab = effectiveTab;

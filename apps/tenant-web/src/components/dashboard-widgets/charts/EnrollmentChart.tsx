@@ -17,6 +17,8 @@ import {
 } from "@mms/contracts";
 import { ChartPrefsControlGroup } from "@/components/dashboard-widgets/charts/ChartPrefsControlGroup";
 import { ChartEmptyState } from "@/components/dashboard-widgets/charts/ChartEmptyState";
+import { ChartRecordsLink } from "@/components/dashboard-widgets/charts/ChartRecordsLink";
+import { ROUTES } from "@mms/fe-core/config/routes";
 import {
   buildChartTooltip,
   ChartAreaGradient,
@@ -142,6 +144,7 @@ export default function EnrollmentChart({ isEditMode = false }: { isEditMode?: b
                 +{formatPercent(growth)}
               </bdi>
             </Badge>
+            {!isEditMode ? <ChartRecordsLink to={ROUTES.enrollments} /> : null}
           </>
         }
       />

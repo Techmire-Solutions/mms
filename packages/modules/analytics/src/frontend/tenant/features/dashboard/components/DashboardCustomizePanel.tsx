@@ -93,7 +93,6 @@ export function DashboardCustomizePanel({
                   collections={{} as Parameters<typeof CustomWidgetRenderer>[0]["collections"]}
                   isCompact={isCompact}
                   onSwitchToggle={() => {}}
-                  onMetricClick={() => {}}
                 />
               )}
             />

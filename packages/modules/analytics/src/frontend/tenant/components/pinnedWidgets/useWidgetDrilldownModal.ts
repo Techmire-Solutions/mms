@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "@mms/fe-core/i18n";
-import { applyContactsWidgetWorkDrillDown } from "../../host/reportLibs";
 import { notify } from "@mms/fe-core/notify";
 import { useLocalPagination } from "@mms/fe-core/hooks/useLocalPagination";
 import {
@@ -15,24 +14,14 @@ import { getFilteredRecords } from "../../lib/widgetDataUtils";
 export function useWidgetDrilldownModal(widget: CustomWidget) {
   const { t } = useTranslation();
 
-  // Contacts widgets have no row dump — redirect to Work with equivalent filters.
-  useEffect(() => {
-    if (widget.collection === "contacts") {
-      applyContactsWidgetWorkDrillDown(widget);
-    }
-  }, [widget]);
-
   const requiredCollections = useMemo(
     () => new Set<ReportCollection>([widget.collection, "students"]),
     [widget.collection],
   );
-  const collections = useWidgetCollections({
-    requiredCollections,
-    enabled: widget.collection !== "contacts",
-  });
+  const collections = useWidgetCollections({ requiredCollections });
 
   const widgetRecords = useMemo(
-    () => (widget.collection === "contacts" ? [] : getFilteredRecords(widget, collections)),
+    () => getFilteredRecords(widget, collections),
     [widget, collections],
   );
 

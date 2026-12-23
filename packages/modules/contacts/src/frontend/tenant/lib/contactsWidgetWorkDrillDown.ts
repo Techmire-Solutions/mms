@@ -1,6 +1,4 @@
 import type { ContactsWorkDrillDown } from "@mms/contracts";
-import { applyContactsWorkDrillDown } from "./contactsWorkDrillDown.js";
-import { TENANT_PATHS } from "@mms/fe-core/routing/tenantPaths";
 
 /** Minimal widget shape needed to map Reports/dashboard clicks → Work filters. */
 interface ContactsWidgetDrillDownSource {
@@ -35,13 +33,4 @@ export function contactsWidgetToWorkDrillDown(
   }
 
   return {};
-}
-
-/** Navigate to Contacts Work with filters derived from the widget. */
-export function applyContactsWidgetWorkDrillDown(widget: ContactsWidgetDrillDownSource): boolean {
-  const drillDown = contactsWidgetToWorkDrillDown(widget);
-  if (drillDown === null) return false;
-  applyContactsWorkDrillDown(drillDown);
-  window.location.assign(TENANT_PATHS.contacts);
-  return true;
 }

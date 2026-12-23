@@ -14,6 +14,7 @@ export * from "./sessionSetupConfigApi.js";
 export * from "./sessionsCollection.js";
 export * from "./sessionsPageControllerActions.js";
 export * from "./sessionsQueryKeys.js";
+export * from "./sessionsWorkDrillDown.js";
 export * from "./useRegistrationLinks.js";
 export * from "./useSectionOperations.js";
 export * from "./useSectionStaff.js";

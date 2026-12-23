@@ -5,9 +5,9 @@ import { resolveWidgetTitle } from "../../host/reportLibs";
 import { getWidgetSubtitle } from "./customWidgetLayoutHelpers";
 import { ComposedDashboardWidget } from "../../host/ComposedDashboardWidget";
 import { isComposedWidgetType } from "../../host/dashboardWidgets";
-import { Button } from "@mms/ui";
 import { Switch } from "@mms/ui";
 import { SectionLabel } from "@mms/ui";
+import { useReducedMotion } from "@mms/fe-core/tenant";
 import { StatusBadge } from "@mms/fe-core/components/StatusBadge";
 import { WORK_SURFACE } from "@mms/ui";
 import { CARD_STRIPE_BASE, SEMANTIC_BADGE } from "@mms/fe-core/ui/semanticTone";
@@ -15,6 +15,7 @@ import { cn } from "@mms/ui";
 import { ProgressRing } from "./WidgetProgressRing";
 import { COLOR_MAP, type CustomWidget } from "../../lib/pinnedWidgetTypes";
 import { CustomWidgetCardLayout } from "./CustomWidgetCardLayout";
+import { WidgetOpenOverlay } from "./WidgetOpenOverlay";
 import type { ReportCollectionsSnapshot } from "../../lib/useReportCollections";
 import type { computeCustomCard } from "../../lib/reportMetadata";
 import type { TranslationFunction } from "@mms/fe-core/i18n";
@@ -47,7 +48,7 @@ type CustomWidgetComfortableLayoutProps = {
   isEditMode: boolean;
   hideTitle?: boolean;
   onSwitchToggle: (widget: CustomWidget) => void;
-  onMetricClick: (widget: CustomWidget) => void;
+  onMetricClick?: (widget: CustomWidget) => void;
   t: TranslationFunction;
 };
 
@@ -69,9 +70,20 @@ export function CustomWidgetComfortableLayout({
   onMetricClick,
   t,
 }: CustomWidgetComfortableLayoutProps): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
+  const openLabel = t("reports.widgets.records", { title: resolveWidgetTitle(widget, t) });
+  const onOpen = onMetricClick ? () => onMetricClick(widget) : undefined;
+
   if (resolvedWidgetType === "card") {
     if (!computedCard) return <></>;
-    return <CustomWidgetCardLayout computedCard={computedCard} hideTitle={hideTitle} />;
+    return (
+      <CustomWidgetCardLayout
+        computedCard={computedCard}
+        hideTitle={hideTitle}
+        onOpen={onOpen}
+        openLabel={openLabel}
+      />
+    );
   }
 
   if (isComposedWidgetType(resolvedWidgetType)) {
@@ -85,18 +97,23 @@ export function CustomWidgetComfortableLayout({
   }
 
   const colorTheme = COLOR_MAP[widget.color || ""] || COLOR_MAP.emerald;
+  // Switches and charts have nowhere to go, so only metric cards may look clickable.
+  const isMetric = resolvedWidgetType === "kpi" || resolvedWidgetType === "progress";
+  const opensRecords = isMetric && Boolean(onOpen);
   const widgetSubtitle = getWidgetSubtitle(widget, resolvedWidgetType, t);
 
   return (
     <m.div
-      layout
-      whileHover={{ y: -4, scale: 1.015 }}
+      layout={!reducedMotion}
+      whileHover={opensRecords && !reducedMotion ? { y: -4, scale: 1.015 } : undefined}
       transition={{ type: "spring", stiffness: 350, damping: 25 }}
-      className={`w-full h-full min-w-0 p-5 flex flex-col justify-between shadow-sm relative group hover:shadow-surface-lg transition-all overflow-hidden ${
+      className={cn(
+        "group relative flex w-full min-w-0 flex-col overflow-hidden p-4 shadow-sm transition-all sm:p-5",
         alertScheme
           ? `rounded-2xl ${alertScheme.bg} ${alertScheme.border} ${alertScheme.glow} border-2`
-          : WORK_SURFACE
-      }`}
+          : WORK_SURFACE,
+        opensRecords && "hover:shadow-surface-lg",
+      )}
     >
       <div
         aria-hidden="true"
@@ -109,7 +126,7 @@ export function CustomWidgetComfortableLayout({
       <div
         className={`absolute -end-8 -top-8 w-24 h-24 rounded-full ${colorTheme.glow} transition-all duration-500`}
       />
-      <div className="flex min-w-0 items-center justify-between gap-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 space-y-0.5 text-start">
           {!hideTitle ? (
             <SectionLabel tone="foreground" className="block truncate leading-none">
@@ -141,63 +158,64 @@ export function CustomWidgetComfortableLayout({
         )}
       </div>
 
-      <div className="py-4 flex items-center justify-between min-h-18">
+      <div className="flex min-h-18 min-w-0 flex-1 items-center pt-4">
         {resolvedWidgetType === "kpi" && (
-          <Button
-            onClick={() => onMetricClick(widget)}
-            className="h-auto whitespace-normal text-start select-none outline-none group/kpi shadow-none px-0 py-0 hover:bg-transparent"
-            type="button"
-            variant="ghost"
-          >
-            <span className="block">
-              <h4
-                className={`text-3xl font-black tracking-tight font-mono flex items-baseline gap-1.5 ${alertScheme ? alertScheme.text : "text-foreground"}`}
-              >
-                {formattedValue}
-                <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/35 transition-all group-hover/kpi:translate-x-0.5 group-hover/kpi:-translate-y-0.5 group-hover/kpi:text-primary rtl:-scale-x-100 rtl:group-hover/kpi:-translate-x-0.5" />
-              </h4>
+          <div className="min-w-0 max-w-full text-start">
+            <p
+              className={cn(
+                "m-0 flex flex-wrap items-baseline gap-1.5 break-all font-mono text-3xl font-black tracking-tight",
+                alertScheme ? alertScheme.text : "text-foreground",
+              )}
+            >
+              {formattedValue}
+              {opensRecords ? (
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
+                />
+              ) : null}
+            </p>
+            {opensRecords ? (
               <p
                 className={cn(
-                  "text-xs font-bold uppercase tracking-wider mt-1",
+                  "mt-1 text-pretty text-xs font-bold uppercase tracking-wider",
                   alertScheme ? "text-foreground" : "text-muted-foreground",
                 )}
               >
                 {t("reports.widgets.clickToViewRecords")}
               </p>
-            </span>
-          </Button>
+            ) : null}
+          </div>
         )}
 
         {resolvedWidgetType === "progress" && (
-          <div className="flex items-center gap-4 w-full">
-            <Button
-              onClick={() => onMetricClick(widget)}
-              className="flex-1 h-auto text-start outline-none group/prog shadow-none px-0 py-0 hover:bg-transparent justify-start"
-              type="button"
-              variant="ghost"
-            >
-              <span className="block">
-                <h4 className="text-sm font-black text-foreground flex items-center gap-1">
-                  {t("reports.widgets.progression")}
-                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/40 transition-transform group-hover/prog:translate-x-0.5 rtl:rotate-180 rtl:group-hover/prog:-translate-x-0.5" />
-                </h4>
-                <p
-                  className={cn(
-                    "text-xs font-semibold mt-1",
-                    alertScheme ? "text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  {t("reports.widgets.progressionDesc")}
-                </p>
-              </span>
-            </Button>
+          <div className="flex w-full min-w-0 items-center gap-4">
+            <div className="min-w-0 flex-1 text-start">
+              <p className="m-0 flex items-center gap-1 text-sm font-black text-foreground">
+                {t("reports.widgets.progression")}
+                {opensRecords ? (
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+                  />
+                ) : null}
+              </p>
+              <p
+                className={cn(
+                  "mt-1 text-pretty text-xs font-semibold",
+                  alertScheme ? "text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {t("reports.widgets.progressionDesc")}
+              </p>
+            </div>
             <ProgressRing percentage={value} colorHex={colorHex} />
           </div>
         )}
 
         {resolvedWidgetType === "switch" && (
-          <div className="flex items-center justify-between w-full">
-            <div className="text-start">
+          <div className="flex w-full min-w-0 items-center justify-between gap-3">
+            <div className="min-w-0 text-start">
               <span
                 className={`text-base font-black uppercase tracking-wider ${isSwitchOn ? "text-primary" : "text-muted-foreground"}`}
               >
@@ -216,7 +234,7 @@ export function CustomWidgetComfortableLayout({
             <Switch
               checked={isSwitchOn}
               onCheckedChange={() => onSwitchToggle(widget)}
-              className="h-6 w-11"
+              className="h-6 w-11 shrink-0"
               aria-label={switchLabel}
             />
           </div>
@@ -232,6 +250,7 @@ export function CustomWidgetComfortableLayout({
           </div>
         )}
       </div>
+      {isMetric && onOpen ? <WidgetOpenOverlay label={openLabel} onOpen={onOpen} /> : null}
     </m.div>
   );
 }

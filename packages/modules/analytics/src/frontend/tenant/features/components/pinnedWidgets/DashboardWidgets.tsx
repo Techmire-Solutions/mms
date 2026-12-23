@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { toggleDashboardSwitchState } from "./useDashboardSectionSettings";
 import { isRestWidgetCollection, persistWidgetRecordToggle } from "../../../lib/widgetRecordToggle";
@@ -13,7 +12,7 @@ import { useStudentsWidgetAggregates } from "../../../host/collections";
 import { useFacultyWidgetAggregates } from "../../../host/collections";
 import { useSessionsWidgetAggregates } from "../../../host/collections";
 import { useEnrollmentsWidgetAggregates } from "../../../host/collections";
-import { applyContactsWidgetWorkDrillDown } from "../../../host/reportLibs";
+import { useWidgetMetricClick } from "../../hooks/useWidgetMetricClick";
 import { notify } from "@mms/fe-core/notify";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { DashboardWidgetsHeader } from "../../../components/pinnedWidgets/DashboardWidgetsHeader";
@@ -53,7 +52,7 @@ export function DashboardWidgets({
 }: DashboardWidgetsProps = {}): React.JSX.Element | null {
   const { t } = useTranslation();
   const { gridMode, updatePref, canPin } = useDashboardConfig();
-  const [drilldownWidget, setDrilldownWidget] = useState<CustomWidget | null>(null);
+  const { drilldownWidget, closeDrilldown, handleMetricClick } = useWidgetMetricClick();
 
   const activeWidgets = widgets ?? [];
   const requiredCollections = (() => {
@@ -74,11 +73,6 @@ export function DashboardWidgets({
   useFacultyWidgetAggregates(aggregateSource);
   useSessionsWidgetAggregates(aggregateSource);
   useEnrollmentsWidgetAggregates(aggregateSource);
-
-  const handleMetricClick = (widget: CustomWidget) => {
-    if (applyContactsWidgetWorkDrillDown(widget)) return;
-    setDrilldownWidget(widget);
-  };
 
   const handleLocalUnpin = (id: string) => {
     onUnpin?.(id);
@@ -146,10 +140,7 @@ export function DashboardWidgets({
 
       <AnimatePresence>
         {drilldownWidget && (
-          <WidgetDrilldownDrawer
-            widget={drilldownWidget}
-            onClose={() => setDrilldownWidget(null)}
-          />
+          <WidgetDrilldownDrawer widget={drilldownWidget} onClose={closeDrilldown} />
         )}
       </AnimatePresence>
     </div>

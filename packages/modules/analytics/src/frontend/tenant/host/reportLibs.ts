@@ -1,5 +1,6 @@
-export const applyContactsWidgetWorkDrillDown = (...a: any[]): any =>
-  libCall("applyContactsWidgetWorkDrillDown", ...a);
+/** Opens the Work directory behind a widget; the opener returns `false` when a drawer should. */
+export const useOpenWidgetRecords = (): ((widget: CustomWidget) => boolean) | undefined =>
+  libCall("useOpenWidgetRecords");
 export const applyContactsWorkDrillDown = (...a: any[]): any =>
   libCall("applyContactsWorkDrillDown", ...a);
 export const applyStudentsWorkDrillDown = (...a: any[]): any =>
