@@ -11,27 +11,22 @@ const MAX_USER_ARTIFACTS = 10;
 /** Per-artifact content cap so a single cross-user document cannot grow unbounded. */
 const MAX_ARTIFACT_BYTES = 25 * 1024 * 1024;
 
-interface ExportArtifact {
+export interface ExportArtifact {
   filename: string;
   expiresAt: string;
   /** SHA-256 of the uncompressed artifact bytes, for tamper-evident downloads. */
   sha256?: string;
   /** Legacy inline content (buffered doc-store artifact). */
   content?: string;
+  /** `base64` when `content` holds binary bytes (an inline Excel file); text otherwise. */
+  contentEncoding?: "base64";
   /** Streaming artifact stored in blob storage (S3 or local). */
   storageType?: "s3" | "local";
   key?: string;
   contentType?: string;
 }
 
-export interface ExportArtifactResult {
-  filename: string;
-  sha256?: string;
-  content?: string;
-  storageType?: "s3" | "local";
-  key?: string;
-  contentType?: string;
-}
+export type ExportArtifactResult = Omit<ExportArtifact, "expiresAt">;
 
 type UserArtifactMap = Record<string, Record<string, ExportArtifact>>;
 type BlobRef = { key: string; storageType: "s3" | "local" };
@@ -136,6 +131,7 @@ export async function saveExportArtifact(
   content: string,
   filename: string,
   contentType?: string,
+  options: { encoding?: "base64"; sha256?: string } = {},
 ): Promise<void> {
   if (Buffer.byteLength(content, "utf8") > MAX_ARTIFACT_BYTES) {
     throw new Error(
@@ -149,7 +145,8 @@ export async function saveExportArtifact(
       content,
       filename,
       expiresAt: new Date(Date.now() + ARTIFACT_TTL_MS).toISOString(),
-      sha256: sha256Hex(content),
+      sha256: options.sha256 ?? sha256Hex(content),
+      ...(options.encoding ? { contentEncoding: options.encoding } : {}),
       ...(contentType ? { contentType } : {}),
     };
     artifactsByUser[userId] = userArtifacts;
@@ -180,6 +177,7 @@ export async function getExportArtifact(
       artifact.sha256 ??
       (typeof artifact.content === "string" ? sha256Hex(artifact.content) : undefined),
     content: artifact.content,
+    ...(artifact.contentEncoding === "base64" ? { contentEncoding: "base64" as const } : {}),
     storageType: normalizeStorageType(artifact.storageType),
     key: artifact.key,
     contentType: artifact.contentType,

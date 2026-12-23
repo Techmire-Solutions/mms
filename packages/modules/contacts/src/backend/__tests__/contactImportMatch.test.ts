@@ -173,6 +173,68 @@ describe("matchImportRowsToExistingContacts", () => {
 });
 
 describe("importNameKey", () => {
+  it("given an export of a full record and its bare copy, should match each row to its own record", async () => {
+    // Arrange: the workspace holds a full record and a bare same-name copy; the export carries
+    // both, and re-importing it showed the bare row as "new" because name + birth date matched two.
+    const full: Contact = {
+      ...existingAnam,
+      id: "c-full",
+      cnic: "42101 7351717 4",
+      phones: [],
+      emails: [{ address: "anam@example.com", isPrimary: true, label: "Personal" }],
+    };
+    const bare: Contact = { ...existingAnam, id: "c-bare", phones: [], emails: [] };
+    const repo = repoReturning([full, bare]);
+    const base = {
+      id: "",
+      name: "Syeda Anam Zehra Rizvi",
+      firstName: "Syeda Anam",
+      lastName: "Zehra Rizvi",
+      dob: "1990-03-14",
+    };
+    const fullRow: Contact = { ...base, cnic: "42101 7351717 4", email: "anam@example.com" };
+    const bareRow: Contact = { ...base };
+
+    // Act: the bare row comes first, so order alone cannot settle it.
+    const matched = await matchImportRowsToExistingContacts(
+      "demo",
+      [bareRow, fullRow],
+      "+92",
+      repo,
+    );
+
+    // Assert
+    expect(matched.map((row) => row.id)).toEqual(["c-bare", "c-full"]);
+  });
+
+  it("given a name-only bare copy next to a record with a CNIC, should match the bare row once the CNIC row claims the full record", async () => {
+    // Arrange
+    const full: Contact = {
+      ...existingAnam,
+      id: "c-full",
+      dob: "",
+      cnic: "4240161444327",
+      phones: [],
+    };
+    const bare: Contact = { ...existingAnam, id: "c-bare", dob: "", phones: [] };
+    const repo = repoReturning([bare, full]);
+    const base = { id: "", name: "Syeda Anam Zehra Rizvi", firstName: "Syeda Anam" };
+
+    // Act
+    const matched = await matchImportRowsToExistingContacts(
+      "demo",
+      [
+        { ...base, cnic: "42401 6144432 7" },
+        { ...base, lastName: "Zehra Rizvi" },
+      ],
+      "+92",
+      repo,
+    );
+
+    // Assert
+    expect(matched.map((row) => row.id)).toEqual(["c-full", "c-bare"]);
+  });
+
   it("given a surname typed into both name boxes, should key the same as the plain name", () => {
     // Arrange
     const doubled: Contact = {

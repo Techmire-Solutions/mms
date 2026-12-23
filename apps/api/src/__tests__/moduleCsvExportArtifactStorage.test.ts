@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -164,18 +165,40 @@ describe("registerModuleCsvExportJobRunner artifact storage", () => {
     expect(mocks.saveStreamedExportArtifact).not.toHaveBeenCalled();
   });
 
-  it("streams XLSX as a binary blob with the XLSX content type", async () => {
+  function registerXlsx(chunks: Buffer[]) {
     registerModuleCsvExportJobRunner({
       moduleId: "xlsx-export-test",
       entityNounPlural: "rows",
       formats: ["csv", "json", "xlsx"],
       buildExport: async () => ({ csv: "", filename: "rows.csv", count: 0 }),
       generateStreamChunks: async function* () {
-        yield Buffer.from("PK\u0003\u0004xlsx");
+        for (const chunk of chunks) yield chunk;
         return { count: 1, filename: "rows.xlsx" };
       },
     });
-    const runner = mocks.runners.get("xlsx-export-test:export")!;
+    return mocks.runners.get("xlsx-export-test:export")!;
+  }
+
+  it("stores a small XLSX inline (base64) so the download never needs the worker's disk", async () => {
+    const bytes = Buffer.from("PK\u0003\u0004xlsx");
+    const runner = registerXlsx([bytes]);
+    await runner({ viewerRole: "admin", format: "xlsx", filename: "rows.csv" }, ctx());
+
+    expect(mocks.saveStreamedExportArtifact).not.toHaveBeenCalled();
+    expect(mocks.saveExportArtifact).toHaveBeenCalledWith(
+      "u-1",
+      "job-1",
+      bytes.toString("base64"),
+      "rows.xlsx",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      { encoding: "base64", sha256: createHash("sha256").update(bytes).digest("hex") },
+    );
+    expect(mocks.deleteStorageObject).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a large XLSX in blob storage", async () => {
+    const big = Buffer.alloc(300 * 1024, 1);
+    const runner = registerXlsx([big, big]);
     await runner({ viewerRole: "admin", format: "xlsx", filename: "rows.csv" }, ctx());
 
     expect(mocks.saveExportArtifact).not.toHaveBeenCalled();
