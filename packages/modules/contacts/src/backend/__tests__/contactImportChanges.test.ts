@@ -77,7 +77,9 @@ describe("diffContactImportFields", () => {
       ...saved,
       tags: ["Student"],
       tag: "Student",
-      systemTags: [{ name: "Student", source: "student", systemKey: "student:self", archived: false }],
+      systemTags: [
+        { name: "Student", source: "student", systemKey: "student:self", archived: false },
+      ],
     };
     const next: Contact = { ...saved, tags: [], tag: "" };
 
