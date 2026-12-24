@@ -1,5 +1,21 @@
-import { asc, desc, eq, ilike, isNotNull, isNull, or, type AnyColumn, type SQL } from "drizzle-orm";
-import { isQueryFlagTrue, toSqlSearchPattern, type FinanceListQuery } from "@mms/contracts";
+import {
+  asc,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  type AnyColumn,
+  type SQL,
+} from "drizzle-orm";
+import {
+  isQueryFlagTrue,
+  parseInvoiceStatusFilter,
+  toSqlSearchPattern,
+  type FinanceListQuery,
+} from "@mms/contracts";
 import { financeInvoices, financePayments } from "@mms/db/schema";
 
 /**
@@ -30,6 +46,13 @@ export function buildInvoiceListConditions(subdomain: string, query: FinanceList
       ) as SQL,
     );
   }
+
+  const statuses = parseInvoiceStatusFilter(query.status);
+  // drizzle renders an empty list as `false`, so an unknown status matches nothing.
+  if (statuses) conditions.push(inArray(financeInvoices.status, statuses));
+
+  const studentId = query.studentId?.trim();
+  if (studentId) conditions.push(eq(financeInvoices.studentId, studentId));
 
   return conditions;
 }

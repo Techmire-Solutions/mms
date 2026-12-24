@@ -1,0 +1,19 @@
+abstract final class Routes {
+  static const connect = '/connect';
+  static const signIn = '/sign-in';
+  static const code = '/sign-in/code';
+  static const forgotPassword = '/forgot-password';
+  static const changePassword = '/change-password';
+  static const shell = '/home';
+  static const roster = '/roster';
+  static const student = '/student';
+  static const contact = '/contact';
+  static const staff = '/staff';
+  static const invoice = '/invoice';
+  static const payment = '/payment';
+  static const tasks = '/tasks';
+  static const newTask = '/tasks/new';
+  static const notifications = '/notifications';
+  static const records = '/records';
+  static const settings = '/settings';
+}

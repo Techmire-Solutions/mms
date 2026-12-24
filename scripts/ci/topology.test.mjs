@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  FLUTTER_APPS,
   MODULE_SLICES,
   REQUIRED_WORKSPACE_GLOBS,
   TARGET_APPS,
@@ -88,8 +89,8 @@ test("fails closed when apps/ or packages/ is missing", () => {
 });
 
 test("rejects an undeclared app root", () => {
-  const root = makeRepo({ apps: [["mobile", "mms-mobile"]] });
-  assert.match(errorsOf(root).join("\n"), /undeclared app root: apps\/mobile/);
+  const root = makeRepo({ apps: [["desktop", "mms-desktop"]] });
+  assert.match(errorsOf(root).join("\n"), /undeclared app root: apps\/desktop/);
 });
 
 test("rejects an app whose package name is not mms-<kebab>", () => {
@@ -174,7 +175,25 @@ test("rejects a missing pnpm-workspace.yaml", () => {
   assert.match(errorsOf(root).join("\n"), /missing pnpm-workspace\.yaml/);
 });
 
+test("accepts a Flutter app that stays outside the pnpm workspace", () => {
+  const root = makeRepo();
+  write(root, "apps/mobile/pubspec.yaml", "name: mms_mobile\n");
+  write(root, "apps/mobile/lib/main.dart", "void main() {}\n");
+  const { errors, summary } = evaluateTopology({ root });
+  assert.deepEqual(errors, []);
+  assert.deepEqual(summary.flutterApps, ["mobile"]);
+});
+
+test("rejects a half-created Flutter app and one that joins the pnpm workspace", () => {
+  const root = makeRepo({ apps: [["mobile", "mms-mobile"]] });
+  const errors = errorsOf(root).join("\n");
+  assert.match(errors, /apps\/mobile has no pubspec\.yaml/);
+  assert.match(errors, /apps\/mobile has no lib\//);
+  assert.match(errors, /apps\/mobile is a Flutter app and must not have a package\.json/);
+});
+
 test("exposes the declared app and module rosters", () => {
+  assert.deepEqual([...FLUTTER_APPS], ["mobile"]);
   assert.deepEqual([...TRANSITIONAL_APPS], ["frontend"]);
   assert.deepEqual([...TARGET_APPS], ["api", "tenant-web", "platform-web"]);
   assert.equal(MODULE_SLICES["question-bank"], "question-bank");

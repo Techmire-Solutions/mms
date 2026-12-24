@@ -5,7 +5,9 @@
  * This gate catches *undeclared* topology drift — the half-created directory that
  * no ledger entry mentions and no import breaks on yet:
  *
- *   - an app root that is not one of the declared transitional/target apps;
+ *   - an app root that is not one of the declared transitional/target/Flutter apps;
+ *   - a Flutter app root without `pubspec.yaml` or `lib/`, or one that has a
+ *     `package.json` and would silently join the pnpm workspace (ADR-028);
  *   - a package that is not `@mms/<dir>`, or a module that is not
  *     `@mms/mod-<slice>` (lowercase — npm rejects uppercase package names, so a
  *     camelCase module id such as `questionBank` must not leak into the name);
@@ -26,6 +28,9 @@ import { ROOT } from "./lib/repo-paths.mjs";
 /** Transitional app roots and the target roots that replace them (D6/D11). */
 export const TRANSITIONAL_APPS = Object.freeze(["frontend"]);
 export const TARGET_APPS = Object.freeze(["api", "tenant-web", "platform-web"]);
+
+/** Flutter apps: outside the pnpm workspace, so they carry no `package.json` (ADR-028). */
+export const FLUTTER_APPS = Object.freeze(["mobile"]);
 
 /** Flat package directories under `packages/`. */
 export const FLAT_PACKAGES = Object.freeze(["contracts", "db", "be-core", "fe-core", "ui"]);
@@ -140,6 +145,24 @@ function readGitignoredRoots(root) {
 }
 
 /**
+ * @param {string} root
+ * @param {string} app
+ * @returns {string[]}
+ */
+function evaluateFlutterApp(root, app) {
+  const dir = path.join(root, "apps", app);
+  const errors = [];
+  if (!fs.existsSync(path.join(dir, "pubspec.yaml"))) {
+    errors.push(`apps/${app} has no pubspec.yaml`);
+  }
+  if (!isDir(path.join(dir, "lib"))) errors.push(`apps/${app} has no lib/`);
+  if (fs.existsSync(path.join(dir, PACKAGE_JSON))) {
+    errors.push(`apps/${app} is a Flutter app and must not have a ${PACKAGE_JSON} (ADR-028)`);
+  }
+  return errors;
+}
+
+/**
  * Evaluate the topology under `root`. Exported for `scripts/ci/topology.test.mjs`.
  * @param {{ root?: string }} [options]
  * @returns {{ errors: string[], summary: Record<string, unknown> }}
@@ -180,12 +203,16 @@ export function evaluateTopology({ root = ROOT } = {}) {
   }
 
   // ── apps ────────────────────────────────────────────────────────────────────
-  const allowedApps = new Set([...TRANSITIONAL_APPS, ...TARGET_APPS]);
+  const allowedApps = new Set([...TRANSITIONAL_APPS, ...TARGET_APPS, ...FLUTTER_APPS]);
   if (isDir(path.join(root, "apps"))) {
     summary.apps = listDirs(path.join(root, "apps"));
     for (const app of summary.apps) {
       if (!allowedApps.has(app)) errors.push(`undeclared app root: apps/${app}`);
       const manifest = path.join(root, "apps", app, PACKAGE_JSON);
+      if (FLUTTER_APPS.includes(app)) {
+        errors.push(...evaluateFlutterApp(root, app));
+        continue;
+      }
       if (!fs.existsSync(manifest)) {
         errors.push(`apps/${app} has no ${PACKAGE_JSON}`);
         continue;
@@ -322,6 +349,7 @@ export function evaluateTopology({ root = ROOT } = {}) {
 
   summary.transitionalApps = (summary.apps ?? []).filter((app) => TRANSITIONAL_APPS.includes(app));
   summary.targetApps = (summary.apps ?? []).filter((app) => TARGET_APPS.includes(app));
+  summary.flutterApps = (summary.apps ?? []).filter((app) => FLUTTER_APPS.includes(app));
   return { errors, summary };
 }
 
@@ -333,7 +361,8 @@ function main() {
     console.log("Topology ratchet");
     console.log(
       `  apps: ${summary.apps?.length ?? 0} (transitional: ${summary.transitionalApps?.join(", ") || "none"}; ` +
-        `target: ${summary.targetApps?.join(", ") || "none"})`,
+        `target: ${summary.targetApps?.join(", ") || "none"}; ` +
+        `flutter: ${summary.flutterApps?.join(", ") || "none"})`,
     );
     console.log(`  packages: ${summary.packages?.join(", ") ?? "none"}`);
     console.log(`  modules: ${summary.modules?.join(", ") ?? "none"}`);
