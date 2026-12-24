@@ -1,18 +1,29 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import { useTranslation } from "@mms/fe-core/i18n";
 import type { TranslationFunction } from "@mms/fe-core/i18n";
 import type { BackgroundJobRecord, Contact } from "@mms/contracts";
 import { CONTACTS_IMPORT_MAX_BATCH, contactsTransferSchema } from "@mms/contracts";
 import { StandardModuleCsvImportDialog } from "@mms/fe-core/components/StandardModuleCsvImportDialog";
-import type {
-  ModuleCsvImportAttemptContext,
-  ModuleCsvImportProgress,
-  ModuleCsvImportSubmitRows,
+import {
+  getImportRowBlankKeys,
+  type ModuleCsvImportAttemptContext,
+  type ModuleCsvImportProgress,
+  type ModuleCsvImportSubmitRows,
 } from "@mms/fe-core/backgroundJobs";
 import { chunkContactsForImport } from "@mms/mod-contacts/frontend/tenant/lib/contactsImportBatching";
 import { startServerContactsImport } from "@mms/mod-contacts/frontend/tenant/lib/startServerContactsImport";
 import { useInvalidateContactsQueries } from "../hooks/useContactMutations";
 import { toContactImportRow } from "../lib/contactsCsvImportRow";
+
+/** Row key the server reads for columns the file left blank (see contactImportClearedFields). */
+const CLEARED_FIELDS_KEY = "_clearedFields";
+
+/** The import row plus the columns this file row left blank, when there are any. */
+function toContactImportRowWithBlanks(row: Contact): Contact {
+  const next = toContactImportRow(row);
+  const blank = getImportRowBlankKeys(row);
+  return blank.length > 0 ? { ...next, [CLEARED_FIELDS_KEY]: [...blank] } : next;
+}
 
 export interface ContactsCsvImportDialogProps {
   open: boolean;
@@ -30,9 +41,12 @@ async function submitContactRows(
   onProgress: (progress: ModuleCsvImportProgress) => void,
   t: TranslationFunction,
   context: ModuleCsvImportAttemptContext,
+  clearBlankCells: boolean,
 ): Promise<BackgroundJobRecord> {
   const total = rows.length;
-  const batches = chunkContactsForImport(rows.map(toContactImportRow), CONTACTS_IMPORT_MAX_BATCH);
+  // Blank cells erase saved values only when the user turned that on in the review.
+  const toRow = clearBlankCells ? toContactImportRowWithBlanks : toContactImportRow;
+  const batches = chunkContactsForImport(rows.map(toRow), CONTACTS_IMPORT_MAX_BATCH);
   let imported = 0;
   let failed = 0;
   // Added/updated split across batches; null once any batch did not report it.
@@ -113,13 +127,13 @@ async function submitContactRows(
   };
 }
 
-/** Preflight batches carry the same contact records the import sends. */
+/** Preflight batches carry the import records plus blank columns, so emptied fields show. */
 const contactsPreflightBody = (batch: {
   rows: Contact[];
   rowNumbers: number[];
   sourceRowOffset: number;
 }) => ({
-  contacts: batch.rows.map(toContactImportRow),
+  contacts: batch.rows.map(toContactImportRowWithBlanks),
   rowNumbers: batch.rowNumbers,
   sourceRowOffset: batch.sourceRowOffset,
 });
@@ -132,15 +146,20 @@ export function ContactsCsvImportDialog({
 }: ContactsCsvImportDialogProps): React.JSX.Element | null {
   const { t } = useTranslation();
   const invalidateContacts = useInvalidateContactsQueries();
+  const [clearBlankCells, setClearBlankCells] = useState(false);
   const submitRows = useCallback<ModuleCsvImportSubmitRows<Contact>>(
-    (rows, onProgress, context) => submitContactRows(rows, onProgress, t, context),
-    [t],
+    (rows, onProgress, context) => submitContactRows(rows, onProgress, t, context, clearBlankCells),
+    [t, clearBlankCells],
   );
+  const handleClose = useCallback(() => {
+    setClearBlankCells(false);
+    onClose();
+  }, [onClose]);
 
   return (
     <StandardModuleCsvImportDialog<Contact>
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       canWrite={canWrite}
       apiPath="/api/contacts/import"
       preflightPath="/api/contacts/import/preflight"
@@ -150,6 +169,7 @@ export function ContactsCsvImportDialog({
       submitRows={submitRows}
       onSuccess={invalidateContacts}
       navKey="nav.contacts"
+      clearBlankCells={{ checked: clearBlankCells, onChange: setClearBlankCells }}
     />
   );
 }

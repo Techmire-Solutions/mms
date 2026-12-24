@@ -3,6 +3,29 @@ import { mapCsvGridToObjects } from "../core/csvImportMapper.js";
 import { generateCsvTemplate } from "../core/csvTemplateGenerator.js";
 
 describe("csvImportMapper", () => {
+  it("given blank cells in present columns, should list their keys per row without setting them", () => {
+    // Arrange
+    const grid = [
+      ["Full Name", "CNIC", "Skill Name"],
+      ["Ahmed Khan", "", "Calligraphy"],
+      ["Fatima Ali", "42101-1234567-1", ""],
+    ];
+    const mappings = [
+      { key: "name", header: "Full Name" },
+      { key: "cnic", header: "CNIC" },
+      { key: "dob", header: "Date of Birth" },
+    ];
+
+    // Act
+    const result = mapCsvGridToObjects(grid, mappings, {
+      resolveExtraHeader: (header) => (header === "Skill Name" ? "skills_name" : undefined),
+    });
+
+    // Assert
+    expect(result.rows[0]).not.toHaveProperty("cnic");
+    expect(result.blankKeys).toEqual([["cnic"], ["skills_name"]]);
+  });
+
   it("maps grid rows to object keys with case and punctuation insensitivity", () => {
     const grid = [
       ["Full Name", "Email Address", "Phone Number"],

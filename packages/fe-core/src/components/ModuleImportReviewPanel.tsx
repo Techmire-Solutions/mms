@@ -14,6 +14,10 @@ import {
 import { useTranslation } from "../i18n/index.js";
 import { planModuleImport } from "./moduleImportPlan.js";
 import { ModuleImportPreviewTable, type ModuleImportRowState } from "./ModuleImportPreviewTable.js";
+import {
+  ModuleImportChangesPanel,
+  type ModuleImportClearBlankCells,
+} from "./ModuleImportChangesPanel.js";
 
 const MAX_LISTED = 5;
 
@@ -28,6 +32,8 @@ export interface ModuleImportReviewPanelProps<TRow> {
   setExistingPolicy?: (policy: ImportExistingPolicy) => void;
   disabled: boolean;
   onDownloadReport?: () => void;
+  /** Opt-in for blank cells to erase saved values (modules whose import supports it). */
+  clearBlankCells?: ModuleImportClearBlankCells | undefined;
 }
 
 /**
@@ -46,6 +52,7 @@ export function ModuleImportReviewPanel<TRow>({
   setExistingPolicy,
   disabled,
   onDownloadReport,
+  clearBlankCells,
 }: ModuleImportReviewPanelProps<TRow>): React.JSX.Element {
   const { t } = useTranslation();
   const policyId = useId();
@@ -57,14 +64,17 @@ export function ModuleImportReviewPanel<TRow>({
     for (const issue of preflightErrors) states.set(issue.row, "error");
     return states;
   }, [existingMatches, preflightErrors]);
-  // Edited rows first: they are the ones the skip/update choice matters for.
+  // Changed rows get their own tile and list; the saved-record list names the untouched ones.
+  const changedMatches = useMemo(
+    () => existingMatches.filter((match) => match.changes?.length),
+    [existingMatches],
+  );
   const listedMatches = useMemo(
-    () =>
-      existingMatches.toSorted((a, b) => (b.changes?.length ? 1 : 0) - (a.changes?.length ? 1 : 0)),
+    () => existingMatches.filter((match) => !match.changes?.length),
     [existingMatches],
   );
   const comparesChanges = existingMatches.some((match) => match.changes !== undefined);
-  const changedCount = existingMatches.filter((match) => match.changes?.length).length;
+  const changedCount = changedMatches.length;
   const { newCount, existingCount, errorCount } = planModuleImport({
     rowCount: parsedRows.length,
     preflightErrors,
@@ -75,7 +85,10 @@ export function ModuleImportReviewPanel<TRow>({
 
   return (
     <div className="space-y-3">
-      <ul className="grid grid-cols-3 gap-2 text-center" aria-live="polite">
+      <ul
+        className={`grid gap-2 text-center ${comparesChanges ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}
+        aria-live="polite"
+      >
         <li className="rounded-md border border-border bg-success/10 p-2">
           <p className="text-lg font-semibold text-success">{newCount}</p>
           <p className="text-xs text-muted-foreground">{t("module.import.review.new")}</p>
@@ -83,39 +96,40 @@ export function ModuleImportReviewPanel<TRow>({
         <li className="rounded-md border border-border bg-warning/10 p-2">
           <p className="text-lg font-semibold text-warning">{existingCount}</p>
           <p className="text-xs text-muted-foreground">{t("module.import.review.existing")}</p>
-          {comparesChanges ? (
-            <p className="text-xs font-medium text-info">
-              {t("module.import.review.changedCount", { count: changedCount })}
-            </p>
-          ) : null}
         </li>
+        {comparesChanges ? (
+          <li className="rounded-md border border-border bg-info/10 p-2">
+            <p className="text-lg font-semibold text-info">{changedCount}</p>
+            <p className="text-xs text-muted-foreground">{t("module.import.review.changes")}</p>
+          </li>
+        ) : null}
         <li className="rounded-md border border-border bg-destructive/10 p-2">
           <p className="text-lg font-semibold text-destructive">{errorCount}</p>
           <p className="text-xs text-muted-foreground">{t("module.import.review.errors")}</p>
         </li>
       </ul>
 
-      {existingCount > 0 ? (
+      <ModuleImportChangesPanel
+        changedMatches={changedMatches}
+        {...(clearBlankCells ? { clearBlankCells } : {})}
+        disabled={disabled}
+      />
+
+      {existingCount > 0 && listedMatches.length > 0 ? (
         <Alert tone="warning" role="status" title={t("module.import.review.existingTitle")}>
           <div className="space-y-1">
             {listedMatches.slice(0, MAX_LISTED).map((match) => (
               <p key={`${match.row}-${match.existingId}`} className="text-xs">
-                {match.changes?.length
-                  ? t("module.import.review.changedRow", {
-                      row: match.row,
-                      name: match.existingLabel,
-                      fields: match.changes.join(", "),
-                    })
-                  : t("module.import.review.existingRow", {
-                      row: match.row,
-                      name: match.existingLabel,
-                      field: match.matchedOn,
-                    })}
+                {t("module.import.review.existingRow", {
+                  row: match.row,
+                  name: match.existingLabel,
+                  field: match.matchedOn,
+                })}
               </p>
             ))}
-            {existingMatches.length > MAX_LISTED ? (
+            {listedMatches.length > MAX_LISTED ? (
               <p className="text-xs">
-                {t("module.import.andMoreIssues", { count: existingMatches.length - MAX_LISTED })}
+                {t("module.import.andMoreIssues", { count: listedMatches.length - MAX_LISTED })}
               </p>
             ) : null}
           </div>

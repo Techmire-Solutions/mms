@@ -47,7 +47,10 @@ describe("ModuleImportReviewPanel change detection", () => {
     container.remove();
   });
 
-  function renderPanel(existingMatches: ImportExistingMatch[]): void {
+  function renderPanel(
+    existingMatches: ImportExistingMatch[],
+    clearBlankCells?: { checked: boolean; onChange: (checked: boolean) => void },
+  ): void {
     act(() => {
       root.render(
         <ModuleImportReviewPanel
@@ -60,12 +63,19 @@ describe("ModuleImportReviewPanel change detection", () => {
           existingPolicy="skip"
           setExistingPolicy={vi.fn()}
           disabled={false}
+          clearBlankCells={clearBlankCells}
         />,
       );
     });
   }
 
-  it("given an edited row among saved rows, should list it first with the changed fields and warn that skip drops it", () => {
+  function tileTexts(): string[] {
+    return Array.from(container.querySelectorAll("ul[aria-live] > li")).map(
+      (tile) => tile.textContent ?? "",
+    );
+  }
+
+  it("given an edited row among saved rows, should count it in the Changes tile, list its fields and warn that skip drops it", () => {
     // Arrange + Act
     renderPanel([
       match(2, "Ali", []),
@@ -75,29 +85,53 @@ describe("ModuleImportReviewPanel change detection", () => {
 
     // Assert
     const text = container.textContent ?? "";
-    expect(text).toContain("1 with changes");
-    expect(text.indexOf("Row 4: Omar — changed: Gender, Phone Number")).toBeLessThan(
-      text.indexOf("Row 2: matches Ali"),
-    );
+    expect(tileTexts()).toContain("1Changes");
+    expect(text).toContain("These rows differ from the saved record:");
+    expect(text).toContain("Row 4: Omar — changed: Gender, Phone Number");
+    expect(text).toContain("Row 2: matches Ali");
+    expect(text).not.toContain("Row 4: matches Omar");
     expect(text).toContain("1 saved record(s) differ from the file");
-    expect(text).toContain("Changed");
   });
 
-  it("given untouched rows, should report no changes and no skip warning", () => {
+  it("given untouched rows, should show zero changes and no change list or skip warning", () => {
     // Arrange + Act
     renderPanel([match(2, "Ali", []), match(3, "Sara", [])]);
 
     // Assert
     const text = container.textContent ?? "";
-    expect(text).toContain("0 with changes");
+    expect(tileTexts()).toContain("0Changes");
+    expect(text).not.toContain("These rows differ");
     expect(text).not.toContain("differ from the file");
   });
 
-  it("given a module that does not compare rows, should not show a change count", () => {
+  it("given a module that does not compare rows, should not show a Changes tile", () => {
     // Arrange + Act
     renderPanel([match(2, "Ali")]);
 
     // Assert
-    expect(container.textContent).not.toContain("with changes");
+    expect(tileTexts()).toHaveLength(3);
+  });
+
+  it("given a field the file emptied, should offer the off-by-default switch to erase saved values", () => {
+    // Arrange
+    const onChange = vi.fn();
+
+    // Act
+    renderPanel([match(2, "Ali", ["CNIC / National ID (emptied)"])], { checked: false, onChange });
+    const toggle = container.querySelector<HTMLButtonElement>('button[role="switch"]');
+    act(() => toggle?.click());
+
+    // Assert
+    expect(container.textContent).toContain("Erase saved values for cells left blank in the file");
+    expect(toggle?.getAttribute("aria-checked")).toBe("false");
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it("given changes with no emptied field, should not offer the erase switch", () => {
+    // Arrange + Act
+    renderPanel([match(2, "Ali", ["Gender"])], { checked: false, onChange: vi.fn() });
+
+    // Assert
+    expect(container.querySelector('button[role="switch"]')).toBeNull();
   });
 });
