@@ -4,6 +4,7 @@ import {
   type ContactsImportJobPayload,
 } from "@mms/contracts";
 import { upsertContact } from "./contactWriteUseCases.js";
+import { applyImportClearedFields, takeImportClearedFields } from "./contactImportClearedFields.js";
 import { reconcileContactSystemTags } from "../systemTags/contactSystemTagUseCases.js";
 import { loadContactWriteContext } from "./contactWriteContext.js";
 import { invalidateDuplicateScanCache } from "./contactDuplicateScanUseCases.js";
@@ -102,8 +103,7 @@ export async function runContactsImportJob(
       ? payload.rowNumbers
       : undefined;
   const sourceRowAt = (index: number): number => rowNumbers?.[index] ?? sourceRowOffset + index + 1;
-  // Evaluate the acting user's *current* role + tenant catalog, not the
-  // queue-time role string (revoked/edited roles must not run imports).
+  // Current role + tenant catalog, not the queue-time role (revoked roles must not import).
   const canRestore = await tenantUserHasPermission(
     context.tenant,
     context.userId,
@@ -147,9 +147,10 @@ export async function runContactsImportJob(
   let added = 0;
 
   await context.updateProgress(0, total);
-  // Tenant configuration is identical for every record in the batch: read it
-  // once instead of once per contact (each read was ~5 queries).
+  // Tenant configuration is identical for every record: read it once (~5 queries each).
   const writeContext = await loadContactWriteContext();
+  // Present only when the user chose to erase saved values for blank cells.
+  const blankColumns = contacts.map((record) => takeImportClearedFields(record));
   // A re-imported export row has no id: point it at the contact it already describes.
   const { rows, existing } = await findExistingContactsForImport(
     context.tenant,
@@ -183,7 +184,8 @@ export async function runContactsImportJob(
       continue;
     }
     try {
-      const incoming = rows[index] as Contact;
+      const row = rows[index] as Contact;
+      const incoming = match ? applyImportClearedFields(row, blankColumns[index] ?? []).row : row;
       const saved = await upsertContact(incoming, {
         canRestore,
         language,
@@ -211,15 +213,13 @@ export async function runContactsImportJob(
         });
       }
     }
-    // Every write is a round-trip; report progress often enough to feel live without
-    // hammering the job row.
+    // Report progress often enough to feel live without hammering the job row.
     if ((index + 1) % 10 === 0 || index + 1 === contacts.length) {
       await context.updateProgress(preErrors.length + index + 1, total);
     }
   }
 
-  // Per-record side effects were suppressed by `batchMode`; run each once for
-  // the whole batch instead of once per contact.
+  // Per-record side effects were suppressed by `batchMode`; run each once for the batch.
   if (imported > 0) {
     // Batch writes skip per-record role probes; reconcile the imported contacts and
     // any relationship target they just unlinked.

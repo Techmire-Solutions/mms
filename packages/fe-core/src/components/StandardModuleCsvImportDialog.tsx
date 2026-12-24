@@ -6,6 +6,7 @@ import type { ModuleCsvImportSubmitRows } from "../backgroundJobs/index.js";
 import type { ModuleImportPreflightBody } from "../backgroundJobs/moduleCsvImportPreflight.js";
 import { useTranslation } from "../i18n/index.js";
 import { useIdentityReset } from "../forms/useIdentityReset";
+import type { ModuleImportClearBlankCells } from "./ModuleImportChangesPanel.js";
 
 export interface StandardModuleCsvImportDialogProps<TRow = Record<string, unknown>> {
   open: boolean;
@@ -26,6 +27,8 @@ export interface StandardModuleCsvImportDialogProps<TRow = Record<string, unknow
   supportsImportPolicy?: boolean;
   /** Called after the queued import job completes (invalidate module caches). */
   onSuccess?: () => void;
+  /** Opt-in for blank cells to erase saved values; the module's submitter must apply it. */
+  clearBlankCells?: ModuleImportClearBlankCells;
 }
 
 /**
@@ -47,6 +50,7 @@ export function StandardModuleCsvImportDialog<TRow = Record<string, unknown>>({
   defaultExistingPolicy,
   supportsImportPolicy,
   onSuccess,
+  clearBlankCells,
 }: StandardModuleCsvImportDialogProps<TRow>): React.JSX.Element | null {
   const { t } = useTranslation();
 
@@ -86,7 +90,7 @@ export function StandardModuleCsvImportDialog<TRow = Record<string, unknown>>({
       title={resolvedTitle}
       subtitle={resolvedSubtitle}
       canWrite={canWrite}
-      actions={actions}
+      actions={clearBlankCells ? { ...actions, clearBlankCells } : actions}
     />
   );
 }

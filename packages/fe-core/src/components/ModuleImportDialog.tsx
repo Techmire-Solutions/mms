@@ -12,6 +12,7 @@ import { ModuleImportFileDiagnostics } from "./ModuleImportFileDiagnostics.js";
 import { ModuleImportCompletedPanel } from "./ModuleImportCompletedPanel.js";
 import { ModuleImportDuplicatePolicySelect } from "./ModuleImportDuplicatePolicySelect.js";
 import { ModuleImportReviewPanel } from "./ModuleImportReviewPanel.js";
+import type { ModuleImportClearBlankCells } from "./ModuleImportChangesPanel.js";
 import {
   describeModuleImportPlan,
   moduleImportPlanWrites,
@@ -41,10 +42,10 @@ export interface ModuleImportDialogProps<TRow = Record<string, unknown>> {
     hasDuplicateRows?: boolean;
     setDuplicatePolicy?: (policy: ImportDuplicatePolicy) => void;
     preflightErrors: Array<{ row: number; reason: string }>;
-    /** Rows that match a saved record (from the preflight). */
-    existingMatches?: ImportExistingMatch[];
+    existingMatches?: ImportExistingMatch[]; // rows matching a saved record (preflight)
     existingPolicy?: ImportExistingPolicy;
     setExistingPolicy?: (policy: ImportExistingPolicy) => void;
+    clearBlankCells?: ModuleImportClearBlankCells;
     parsedRowNumbers?: number[];
     previewColumns?: Array<{ key: string; header: string }>;
     preflightUnavailable: string | null;
@@ -227,6 +228,7 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
                 setExistingPolicy={setExistingPolicy}
                 disabled={isImporting}
                 onDownloadReport={handleDownloadFailedRows}
+                clearBlankCells={actions.clearBlankCells}
               />
             ) : null}
             {isImporting ? (

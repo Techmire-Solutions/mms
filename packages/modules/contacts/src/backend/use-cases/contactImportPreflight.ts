@@ -10,6 +10,11 @@ import { loadContactWriteContext } from "./contactWriteContext.js";
 import { findExistingContactsForImport } from "./contactImportExisting.js";
 import { findContactImportConflicts } from "./contactImportConflicts.js";
 import { previewContactImportChanges } from "./contactImportChangePreview.js";
+import {
+  applyImportClearedFields,
+  labelEmptiedChanges,
+  takeImportClearedFields,
+} from "./contactImportClearedFields.js";
 
 /**
  * Read-only dry run of a Contacts import batch: the same per-record validation the import route
@@ -23,6 +28,8 @@ export async function preflightContactsImport(
   repo: ContactsRepository = contactsRepository,
 ): Promise<ModuleImportPreflightResponse> {
   const partition = partitionContactsImportRecords(records, options);
+  // Blank cells are shown as emptied fields whether or not the import will erase them.
+  const blankColumns = partition.valid.map((record) => takeImportClearedFields(record));
   const writeContext = await loadContactWriteContext();
   const { rows, existing, saved } = await findExistingContactsForImport(
     tenant,
@@ -38,15 +45,17 @@ export async function preflightContactsImport(
     if (!match || row === undefined) continue;
     // What "update the saved record" would change, so an edited row reads differently from an
     // untouched one in the review.
-    const changes =
-      savedContact && incoming
+    const cleared = incoming ? applyImportClearedFields(incoming, blankColumns[index] ?? []) : null;
+    const diff =
+      savedContact && cleared
         ? await previewContactImportChanges(
             savedContact,
-            incoming,
+            cleared.row,
             writeContext,
             options.viewerRole,
           )
         : undefined;
+    const changes = diff && cleared ? labelEmptiedChanges(diff, cleared.labels) : undefined;
     existingMatches.push({ row, ...match, ...(changes ? { changes } : {}) });
   }
   const conflicts = await findContactImportConflicts(

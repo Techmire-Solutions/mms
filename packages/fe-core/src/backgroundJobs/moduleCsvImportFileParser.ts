@@ -10,6 +10,7 @@ import {
 import type { TranslationFunction } from "../i18n/types.js";
 import { decodeCsvBuffer } from "../lib/csvEncoding.js";
 import { toImportTemplateSheetName } from "./moduleImportTemplateDownload.js";
+import { setImportRowBlankKeys } from "./importRowBlankKeys.js";
 
 export const FILE_SOURCE_ROW_OFFSET = 1;
 export const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
@@ -204,6 +205,8 @@ export async function parseModuleCsvImportFile<TRow>(options: {
       rowErrors: [{ row: 0, error: t("module.import.tooManyRows") }],
     };
   }
+
+  result.rows.forEach((row, index) => setImportRowBlankKeys(row, result.blankKeys?.[index]));
 
   return {
     ok: true,

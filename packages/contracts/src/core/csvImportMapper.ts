@@ -21,6 +21,11 @@ export interface CsvImportMapResult<T> {
   unexpectedHeaders: string[];
   /** 1-based source-file row numbers parallel to `rows`. */
   rowNumbers: number[];
+  /**
+   * Keys whose column is in the file but blank on that row (parallel to `rows`). Blank cells
+   * are left off the row object, so this is how a consumer tells "emptied" from "not in file".
+   */
+  blankKeys?: string[][];
 }
 
 /**
@@ -59,6 +64,7 @@ function emptyResult<T>(
     headerErrors,
     unexpectedHeaders,
     rowNumbers: [],
+    blankKeys: [],
   };
 }
 
@@ -151,6 +157,7 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
 
   const rows: T[] = [];
   const rowNumbers: number[] = [];
+  const blankKeys: string[][] = [];
   const rowErrors: Array<{ row: number; error: string }> = [];
 
   for (let r = 1; r < grid.length; r++) {
@@ -179,6 +186,7 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
     }
 
     const rowObj: Record<string, unknown> = {};
+    const rowBlankKeys: string[] = [];
     let hasError = false;
 
     for (const [mapping, colIdx] of fieldToCol.entries()) {
@@ -193,6 +201,7 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
         break;
       }
 
+      if (rawVal.length === 0) rowBlankKeys.push(mapping.key);
       if (rawVal.length > 0) {
         if (mapping.transform) {
           try {
@@ -216,9 +225,11 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
       for (const extra of extraColumns) {
         const rawVal = (line[extra.col] ?? "").trim();
         if (rawVal.length > 0 && !(extra.key in rowObj)) rowObj[extra.key] = rawVal;
+        else if (rawVal.length === 0) rowBlankKeys.push(extra.key);
       }
       rows.push(rowObj as T);
       rowNumbers.push(sourceRowNumber);
+      blankKeys.push(rowBlankKeys);
     }
   }
 
@@ -229,5 +240,6 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
     headerErrors: [],
     unexpectedHeaders,
     rowNumbers,
+    blankKeys,
   };
 }

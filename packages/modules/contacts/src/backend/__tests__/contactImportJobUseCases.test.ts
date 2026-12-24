@@ -245,6 +245,44 @@ describe("runContactsImportJob", () => {
     ]);
   });
 
+  it("given blank cells the user chose to erase on a matched row, should empty those saved fields", async () => {
+    // Arrange
+    mockUpsertContact.mockResolvedValueOnce({ contact: { id: "c-1" }, created: false });
+    const saved = { id: "c-1", name: "Syed Ali", cnic: "42101-1234567-1" };
+    const repo = {
+      findByIds: vi.fn().mockResolvedValue([saved]),
+      findSummaryByIds: vi.fn().mockResolvedValue([saved]),
+    } as unknown as import("../repository/index.js").ContactsRepository;
+
+    // Act
+    await runContactsImportJob(
+      {
+        contacts: [{ id: "c-1", name: "Syed Ali", _clearedFields: ["cnic"] }],
+        viewerRole: "admin",
+      },
+      buildContext(),
+      repo,
+    );
+
+    // Assert
+    const written = mockUpsertContact.mock.calls[0][0];
+    expect(written.cnic).toBe("");
+    expect(written).not.toHaveProperty("_clearedFields");
+  });
+
+  it("given blank cells on a new row, should create it without writing the blank-column list", async () => {
+    // Act
+    await runContactsImportJob(
+      { contacts: [{ firstName: "New Person", _clearedFields: ["cnic"] }], viewerRole: "admin" },
+      buildContext(),
+    );
+
+    // Assert
+    const written = mockUpsertContact.mock.calls[0][0];
+    expect(written).not.toHaveProperty("cnic");
+    expect(written).not.toHaveProperty("_clearedFields");
+  });
+
   it("counts per-contact failures without aborting the batch", async () => {
     mockUpsertContact
       .mockResolvedValueOnce({ created: true })
