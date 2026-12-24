@@ -29,9 +29,13 @@ const COLLECTION_FIELDS: ReadonlyArray<readonly [keyof Contact, string]> = [
   ["customFields", "Custom fields"],
 ];
 const CASE_INSENSITIVE = new Set<keyof Contact>(["gender", "whatsappStatus"]);
-/** Bookkeeping keys on collection items: not something the user typed. */
+/**
+ * Bookkeeping keys on collection items: not something the user typed. `sortOrder` is stored
+ * per row but the export does not carry it (order is already ignored by the sort below).
+ */
 const IGNORED_ITEM_KEYS = new Set([
   "id",
+  "sortOrder",
   "_localId",
   "createdAt",
   "updatedAt",
