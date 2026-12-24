@@ -10,6 +10,7 @@ import {
   type ParseContactsRowContext,
 } from "./contactsCsvRowParser.js";
 import { normalizeWhatsAppStatus } from "./contactWhatsAppStatus.js";
+import { parseImportDate } from "../dataTransfer/core/importValueParsers.js";
 
 /**
  * Columns of the full Contacts export the flat transfer fields already read (under their own
@@ -116,9 +117,14 @@ export function takeContactsExtraImportColumns(row: Record<string, unknown>): {
     if (education.length > 0) fields.education = education;
   }
   if (has("experience_title", "experience_organization")) {
-    const experience = buildExperience(ctx).filter((item) =>
-      hasText([item.title, item.organization]),
-    );
+    // Spreadsheets re-save dates day-first (01/09/2025): store them as YYYY-MM-DD like Date of Birth.
+    const experience = buildExperience(ctx)
+      .filter((item) => hasText([item.title, item.organization]))
+      .map((item) => ({
+        ...item,
+        ...(item.startDate ? { startDate: parseImportDate(item.startDate) } : {}),
+        ...(item.endDate ? { endDate: parseImportDate(item.endDate) } : {}),
+      }));
     if (experience.length > 0) fields.experience = experience;
   }
   if (has("skills_name")) {

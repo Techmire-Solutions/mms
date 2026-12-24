@@ -22,6 +22,29 @@ describe("Contacts CSV import reads the full Contacts export", () => {
     expect(result.rows).toHaveLength(1);
   });
 
+  it("given job dates a spreadsheet re-saved day-first, should store them as YYYY-MM-DD", () => {
+    // Arrange
+    const { rows } = contactsTransferSchema.mapGrid([
+      EXPORT_HEADERS,
+      exportRow({
+        name: "Ali Raza",
+        experience_title: "Teacher; Clerk",
+        experience_organization: "City School; Board Office",
+        experience_startDate: "01/09/2025; 2023-01-01",
+        experience_endDate: "31/01/2026; ",
+      }),
+    ]);
+
+    // Act
+    const { fields } = takeContactsExtraImportColumns(rows[0] as Record<string, unknown>);
+
+    // Assert
+    expect(fields.experience?.map((job) => [job.startDate, job.endDate])).toEqual([
+      ["2025-09-01", "2026-01-31"],
+      ["2023-01-01", undefined],
+    ]);
+  });
+
   it("still reports columns that are not part of the export", () => {
     const result = contactsTransferSchema.mapGrid([
       ["Full Name", "Favourite Colour"],
