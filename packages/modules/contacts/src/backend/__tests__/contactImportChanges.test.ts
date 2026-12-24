@@ -86,4 +86,36 @@ describe("diffContactImportFields", () => {
     // Act + Assert
     expect(diffContactImportFields(withSystemTag, next)).toEqual([]);
   });
+
+  it("given saved education and skills with stored sortOrder, should match the same items from the file", () => {
+    // Arrange
+    const stored: Contact = {
+      ...saved,
+      education: [
+        {
+          id: "edu-1",
+          sortOrder: 0,
+          institution: "City School",
+          degree: "Matric / Secondary",
+          year: "2022",
+        },
+      ],
+      skills: [{ id: "skl-1", sortOrder: 0, name: "Calligraphy", isCertified: false }],
+    };
+    const next: Contact = {
+      ...saved,
+      education: [
+        {
+          institution: "City School",
+          degree: "Matric / Secondary",
+          year: "2022",
+          isCurrentlyEnrolled: false,
+        },
+      ],
+      skills: [{ name: "Calligraphy", isCertified: false }],
+    };
+
+    // Act + Assert
+    expect(diffContactImportFields(stored, next)).toEqual([]);
+  });
 });
