@@ -79,9 +79,13 @@ export function diffContactImportFields(saved: Contact, next: Contact): string[]
   for (const [field, label] of SCALAR_FIELDS) {
     if (scalarKey(field, saved[field]) !== scalarKey(field, next[field])) changed.push(label);
   }
+  // System tags (Student, Faculty, …) are a read-only projection the import cannot change, and
+  // the saved read shape lists them among `tags` while the write pipeline strips them.
+  const systemTagNames = new Set((saved.systemTags ?? []).map((tag) => tag.name.toLowerCase()));
   const tagKey = (contact: Contact) =>
     getContactTags(contact)
       .map((tag) => tag.toLowerCase())
+      .filter((tag) => !systemTagNames.has(tag))
       .sort()
       .join("|");
   if (tagKey(saved) !== tagKey(next)) changed.push("Tag");
