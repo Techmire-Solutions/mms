@@ -70,4 +70,18 @@ describe("diffContactImportFields", () => {
     // Act + Assert
     expect(diffContactImportFields(saved, next)).toEqual(["First Name", "Gender", "Date of Birth"]);
   });
+
+  it("given a saved system tag the write pipeline strips, should not report a Tag change", () => {
+    // Arrange
+    const withSystemTag: Contact = {
+      ...saved,
+      tags: ["Student"],
+      tag: "Student",
+      systemTags: [{ name: "Student", source: "student", systemKey: "student:self", archived: false }],
+    };
+    const next: Contact = { ...saved, tags: [], tag: "" };
+
+    // Act + Assert
+    expect(diffContactImportFields(withSystemTag, next)).toEqual([]);
+  });
 });
