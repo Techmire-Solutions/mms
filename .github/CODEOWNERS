@@ -42,3 +42,4 @@
 # Architecture decision records and the migration milestones register.
 /docs/adr/                                  @hasnainwasaya88
 /docs/migration-milestones.md               @hasnainwasaya88
+/apps/mobile/                               @hasnainwasaya88

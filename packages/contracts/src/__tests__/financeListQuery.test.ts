@@ -35,6 +35,19 @@ describe("finance list pagination", () => {
     expect(paginateFinanceInvoices([invoice], { search: "class a" }).invoices).toEqual([invoice]);
   });
 
+  it("filters invoices by status list and student", () => {
+    const paid: Invoice = { ...invoice, id: "inv-2", status: "paid" };
+    const other: Invoice = { ...invoice, id: "inv-3", studentId: "student-2" };
+    const all = [invoice, paid, other];
+
+    expect(paginateFinanceInvoices(all, { status: "pending,overdue" }).total).toBe(2);
+    expect(
+      paginateFinanceInvoices(all, { status: "pending", studentId: "student-1" }).invoices,
+    ).toEqual([invoice]);
+    expect(paginateFinanceInvoices(all, { status: "nonsense" }).total).toBe(0);
+    expect(paginateFinanceInvoices(all, { status: " " }).total).toBe(3);
+  });
+
   it("filters payments and clamps page size", () => {
     const result = paginateFinancePayments([payment], { search: "installment", limit: 999 });
     expect(result.payments).toEqual([payment]);

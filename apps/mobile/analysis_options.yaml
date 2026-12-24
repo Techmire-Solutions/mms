@@ -1,0 +1,21 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-raw-types: true
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+
+linter:
+  rules:
+    avoid_print: true
+    prefer_single_quotes: true
+    unawaited_futures: true
+    # Widgets take their directional insets from the reading direction.
+    use_named_constants: true
+
+formatter:
+  page_width: 100
