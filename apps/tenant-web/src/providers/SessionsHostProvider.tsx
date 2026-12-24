@@ -19,6 +19,7 @@ import { useWorkspaceToday } from "@/hooks/useWorkspaceToday";
 import { useCurrency, useFinanceCurrency } from "@/hooks/useCurrency";
 import { useMessageComposerState } from "@/hooks/useMessageComposerState";
 import { useGlobalSettings } from "@/tenant/hooks/useGlobalSettings";
+import { useWorkDrillDownListener } from "@/lib/query/useWorkDrillDownListener";
 import * as enrollments from "@/tenant/hooks/collections/enrollments";
 import { invalidateSessionsQueries } from "@mms/mod-sessions/frontend/tenant/hooks/invalidateSessionsQueries";
 import { invalidateStudentsQueriesFromAnyRoute as invalidateStudentsQueries } from "@/lib/query/invalidateStudentsQueries";
@@ -69,6 +70,7 @@ export function SessionsHostBridge({ children }: { children: React.ReactNode }):
     useFinanceCurrency,
     useMessageComposerState,
     useGlobalSettings,
+    useWorkDrillDownListener,
     enrollmentsCollection: enrollments as unknown as Record<string, SessionsHostHook>,
     facultyCollection: faculty as unknown as Record<string, SessionsHostHook>,
     facultyAssignment: facultyAssignment as unknown as Record<string, unknown>,

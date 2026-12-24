@@ -52,6 +52,7 @@ export function useEnrollmentsPageState() {
   });
   const [tab, setTab] = usePersistedTabState<string>("enrollments_active_tab", "work");
   const [activeSubTab, setActiveSubTab] = useState("directory");
+  const directoryFilters = useEnrollmentsDirectoryFilters();
   // Notifications (e.g. a freed waitlist seat) open a specific Work sub-tab.
   useWorkDrillDownListener<EnrollmentsWorkDrillDown>(
     ENROLLMENTS_WORK_DRILLDOWN_EVENT,
@@ -59,9 +60,13 @@ export function useEnrollmentsPageState() {
     (drillDown: any) => {
       setTab("work");
       setActiveSubTab(drillDown.subTab);
+      if (drillDown.subTab === "directory") {
+        directoryFilters.clearFilters();
+        directoryFilters.setShowDeleted(false);
+        if (drillDown.status) directoryFilters.setStatusFilter(drillDown.status);
+      }
     },
   );
-  const directoryFilters = useEnrollmentsDirectoryFilters();
   const {
     listPage,
     showDeleted,

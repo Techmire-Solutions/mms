@@ -17,6 +17,7 @@ export {
   useSessionMutations,
   useSessionsMetrics,
 } from "./useSessions";
+export { applySessionsWorkDrillDown } from "./sessionsWorkDrillDown";
 export { invalidateSessionsQueries } from "./invalidateSessionsQueries";
 export {
   useComposedSessionsSettings,

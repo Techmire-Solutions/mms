@@ -5,6 +5,8 @@ export const STUDENTS_WORK_DRILLDOWN_EVENT = "students-work-drilldown";
 export interface StudentsWorkDrillDown {
   /** Work status filter preset (e.g. active, inactive). */
   status?: string;
+  /** Work gender filter preset. */
+  gender?: string;
 }
 
 const { apply, consume } = createModuleWorkDrillDown<StudentsWorkDrillDown>({

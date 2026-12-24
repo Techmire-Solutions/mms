@@ -32,6 +32,7 @@ import { useModuleAccess } from "@/tenant/hooks/useModuleAccess";
 import { useContactConfig } from "@mms/mod-contacts/frontend/tenant/components/ContactConfigContext";
 import { useNotificationReadState } from "@/tenant/hooks/notifications/useNotificationReadState";
 import { useOpenTenantNotification } from "@/tenant/hooks/notifications/useOpenTenantNotification";
+import { useOpenWidgetRecords } from "@/tenant/hooks/widgets/useOpenWidgetRecords";
 
 const lazyNamed = (
   loader: () => Promise<Record<string, unknown>>,
@@ -130,6 +131,7 @@ export function installAnalyticsReportBindings(): void {
       useBranding,
       useContactConfig,
       useOpenTenantNotification,
+      useOpenWidgetRecords,
       useNotificationReadState,
       useModuleAccess,
       useGenericSavedReportsSource: savedReportsSource.useGenericSavedReportsSource,

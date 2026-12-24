@@ -27,6 +27,7 @@ export interface SessionsHostValue {
   useFinanceCurrency: SessionsHostHook;
   useMessageComposerState: SessionsHostHook;
   useGlobalSettings: SessionsHostHook;
+  useWorkDrillDownListener: SessionsHostHook;
   enrollmentsCollection: Record<string, SessionsHostHook>;
   invalidation: Record<string, any>;
   facultyCollection: Record<string, SessionsHostHook>;
@@ -80,6 +81,7 @@ const TEST_HOST: SessionsHostValue = {
   useFinanceCurrency: () => ({ format: (v: unknown) => String(v), currency: "PKR" }),
   useMessageComposerState: () => ({ state: {}, setState: allow }),
   useGlobalSettings: () => ({}),
+  useWorkDrillDownListener: () => undefined,
   enrollmentsCollection: {},
   invalidation: {
     invalidateEnrollmentsQueries: (qc: {

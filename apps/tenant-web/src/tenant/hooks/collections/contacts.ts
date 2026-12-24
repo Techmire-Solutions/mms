@@ -26,6 +26,8 @@ export {
   useContactLookupMutation,
 } from "@mms/mod-contacts/frontend/tenant/hooks/useContactLookups";
 export { invalidateContactsQueries } from "@mms/mod-contacts/frontend/tenant/hooks/invalidateContactsQueries";
+export { applyContactsWorkDrillDown } from "@mms/mod-contacts/frontend/tenant/lib/contactsWorkDrillDown";
+export { contactsWidgetToWorkDrillDown } from "@mms/mod-contacts/frontend/tenant/lib/contactsWidgetWorkDrillDown";
 // Contract-driven tsrClient hooks & query factories
 export {
   contactsListQueryOptions,

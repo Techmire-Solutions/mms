@@ -16,6 +16,7 @@ import {
 } from "@/components/dashboard-widgets/charts/attendanceChartData";
 import { ChartPrefsControlGroup } from "@/components/dashboard-widgets/charts/ChartPrefsControlGroup";
 import { ChartEmptyState } from "@/components/dashboard-widgets/charts/ChartEmptyState";
+import { ChartRecordsLink } from "@/components/dashboard-widgets/charts/ChartRecordsLink";
 import {
   buildChartTooltip,
   ChartAreaGradient,
@@ -98,6 +99,7 @@ export function AttendanceChart({ isEditMode = false }: { isEditMode?: boolean }
                 {t("dashboard.charts.attendance.weeklyAvg")}
               </p>
             </div>
+            {!isEditMode ? <ChartRecordsLink to={ROUTES.attendance} /> : null}
           </>
         }
       />

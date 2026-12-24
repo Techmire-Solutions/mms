@@ -1,10 +1,11 @@
 import React from "react";
+import { AnimatePresence } from "framer-motion";
 import { PinnedWidgetsBuilderSection } from "../../components/PinnedWidgetsBuilderSection";
 import { PinnedWidgetsChrome } from "../../components/PinnedWidgetsChrome";
 import { PinnedWidgetsGrid } from "../../components/PinnedWidgetsGrid";
 import { usePinnedWidgetsController } from "../hooks/usePinnedWidgetsController";
-import { CustomWidgetRenderer } from "./pinnedWidgets/CustomWidgetRenderer";
-import { applyContactsWidgetWorkDrillDown } from "../../host/reportLibs";
+import { useWidgetMetricClick } from "../hooks/useWidgetMetricClick";
+import { CustomWidgetRenderer, WidgetDrilldownDrawer } from "./pinnedWidgets/CustomWidgetRenderer";
 
 export type { CustomWidget } from "../../lib/pinnedWidgetTypes";
 export {
@@ -42,6 +43,7 @@ export default function PinnedWidgets({ category }: { category: string }): React
     handleEditClick,
     handleToggleSwitchStateLocal,
   } = usePinnedWidgetsController(category);
+  const { drilldownWidget, closeDrilldown, handleMetricClick } = useWidgetMetricClick();
 
   return (
     <div className="space-y-4 font-sans text-start">
@@ -70,9 +72,6 @@ export default function PinnedWidgets({ category }: { category: string }): React
             collections={collections}
             isCompact={isCompact}
             onSwitchToggle={handleToggleSwitchStateLocal}
-            onMetricClick={(clicked: any) => {
-              if (applyContactsWidgetWorkDrillDown(clicked)) return;
-            }}
           />
         )}
       />
@@ -93,12 +92,16 @@ export default function PinnedWidgets({ category }: { category: string }): React
             collections={collectionArg}
             hideTitle={true}
             onSwitchToggle={handleToggleSwitchStateLocal}
-            onMetricClick={(clicked: any) => {
-              if (applyContactsWidgetWorkDrillDown(clicked)) return;
-            }}
+            onMetricClick={handleMetricClick}
           />
         )}
       />
+
+      <AnimatePresence>
+        {drilldownWidget ? (
+          <WidgetDrilldownDrawer widget={drilldownWidget} onClose={closeDrilldown} />
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

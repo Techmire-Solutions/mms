@@ -32,7 +32,7 @@ type CustomWidgetCompactLayoutProps = {
   isSwitchOn: boolean;
   switchLabel: string;
   onSwitchToggle: (widget: CustomWidget) => void;
-  onMetricClick: (widget: CustomWidget) => void;
+  onMetricClick?: (widget: CustomWidget) => void;
   t: TranslationFunction;
 };
 
@@ -55,11 +55,12 @@ export function CustomWidgetCompactLayout({
 
     return (
       <m.button
-        whileHover={{ scale: 1.04, y: -2 }}
-        whileTap={{ scale: 0.96 }}
+        whileHover={onMetricClick ? { scale: 1.04, y: -2 } : undefined}
+        whileTap={onMetricClick ? { scale: 0.96 } : undefined}
         transition={{ type: "spring", stiffness: 450, damping: 20 }}
-        onClick={() => onMetricClick(widget)}
-        className={`size-widget-compact p-2.5 text-center flex flex-col justify-between items-center cursor-pointer outline-none select-none relative overflow-hidden ${WORK_SURFACE} hover:border-primary/20 hover:shadow-md`}
+        onClick={() => onMetricClick?.(widget)}
+        disabled={!onMetricClick}
+        className={`size-widget-compact p-2.5 text-center flex flex-col justify-between items-center enabled:cursor-pointer outline-none select-none relative overflow-hidden ${WORK_SURFACE} hover:border-primary/20 hover:shadow-md`}
         type="button"
       >
         <span className="text-xs font-black uppercase text-muted-foreground tracking-wider line-clamp-1 w-full mt-0.5">
@@ -165,7 +166,7 @@ function CompactMetricButton({
 }: {
   widget: CustomWidget;
   alertScheme: AlertScheme;
-  onMetricClick: (widget: CustomWidget) => void;
+  onMetricClick?: (widget: CustomWidget) => void;
   t: TranslationFunction;
   body: React.ReactNode;
   bodyClassName?: string;
@@ -173,11 +174,12 @@ function CompactMetricButton({
 }): React.JSX.Element {
   return (
     <m.button
-      whileHover={{ scale: 1.04, y: -2 }}
-      whileTap={{ scale: 0.96 }}
+      whileHover={onMetricClick ? { scale: 1.04, y: -2 } : undefined}
+      whileTap={onMetricClick ? { scale: 0.96 } : undefined}
       transition={{ type: "spring", stiffness: 450, damping: 20 }}
-      onClick={() => onMetricClick(widget)}
-      className={`size-widget-compact ${isProgress ? "p-1.5" : "p-2"} text-center flex flex-col justify-between items-center rounded-2xl border cursor-pointer outline-none select-none relative overflow-hidden ${
+      onClick={() => onMetricClick?.(widget)}
+      disabled={!onMetricClick}
+      className={`size-widget-compact ${isProgress ? "p-1.5" : "p-2"} text-center flex flex-col justify-between items-center rounded-2xl border enabled:cursor-pointer outline-none select-none relative overflow-hidden ${
         alertScheme
           ? `${alertScheme.bg} ${alertScheme.border} ${alertScheme.glow}`
           : `${WORK_SURFACE} hover:border-primary/20 hover:shadow-md`

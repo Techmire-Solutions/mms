@@ -26,7 +26,9 @@ export function useStudentsDirectoryFilters({
   const [studentFilterStatus, setStudentFilterStatus] = useState<string[]>(() =>
     initialDrillDown?.status ? [initialDrillDown.status] : [],
   );
-  const [studentFilterGender, setStudentFilterGender] = useState("");
+  const [studentFilterGender, setStudentFilterGender] = useState(
+    () => initialDrillDown?.gender ?? "",
+  );
   const [quickFilter, setQuickFilter] = useState<StudentsQuickFilter>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -54,11 +56,16 @@ export function useStudentsDirectoryFilters({
 
   const applyDrillDown = useCallback(
     (filter: StudentsWorkDrillDown) => {
+      // The directory must show exactly the set the source counted, so leftover
+      // search/gender/trash state from an earlier visit is replaced, not merged.
       setQuickFilter("all");
-      if (filter.status) setStudentFilterStatus([filter.status]);
+      setStudentSearch("");
+      setStudentFilterStatus(filter.status ? [filter.status] : []);
+      setStudentFilterGender(filter.gender ?? "");
+      setViewingDeleted(false);
       setActiveTab("work");
     },
-    [setActiveTab],
+    [setActiveTab, setViewingDeleted],
   );
 
   useEffect(() => {
@@ -67,6 +74,8 @@ export function useStudentsDirectoryFilters({
     }
 
     const handler = (event: Event) => {
+      // Already applied live: a pending copy would re-filter the next visit.
+      consumeStudentsWorkDrillDown();
       const detail = (event as CustomEvent<StudentsWorkDrillDown>).detail;
       if (detail) applyDrillDown(detail);
     };
