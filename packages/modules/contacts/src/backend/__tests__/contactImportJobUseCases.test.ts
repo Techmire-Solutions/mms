@@ -183,13 +183,13 @@ describe("runContactsImportJob", () => {
 
   it("reconciles relationship targets removed by the import", async () => {
     mockUpsertContact.mockResolvedValueOnce({ contact: { id: "c-1" }, created: true });
+    const saved = {
+      id: "c-1",
+      relationshipContacts: [{ contactId: "g-1", relationship: "Guardian" }],
+    };
     const repo = {
-      findSummaryByIds: vi.fn().mockResolvedValue([
-        {
-          id: "c-1",
-          relationshipContacts: [{ contactId: "g-1", relationship: "Guardian" }],
-        },
-      ]),
+      findByIds: vi.fn().mockResolvedValue([saved]),
+      findSummaryByIds: vi.fn().mockResolvedValue([saved]),
     } as unknown as import("../repository/index.js").ContactsRepository;
 
     await runContactsImportJob(
@@ -204,6 +204,45 @@ describe("runContactsImportJob", () => {
       expect.arrayContaining(["c-1", "g-1"]),
       { actorId: "u-admin" },
     );
+  });
+
+  it("given a re-imported export row whose relationship cell holds the linked id, should keep the saved link on update", async () => {
+    // Arrange
+    mockUpsertContact.mockResolvedValueOnce({ contact: { id: "c-1" }, created: false });
+    const saved = {
+      id: "c-1",
+      name: "Mujtoba Hassan",
+      relationshipContacts: [
+        { id: "r-1", contactId: "a1abbd5e-99d7-49f9-9210-2dc8421ce5e6", relationship: "Brother" },
+      ],
+    };
+    const repo = {
+      findByIds: vi.fn().mockResolvedValue([saved]),
+      findSummaryByIds: vi.fn().mockResolvedValue([saved]),
+    } as unknown as import("../repository/index.js").ContactsRepository;
+
+    // Act
+    await runContactsImportJob(
+      {
+        contacts: [
+          {
+            id: "c-1",
+            name: "Mujtoba Hassan",
+            relationshipContacts: [
+              { name: "A1abbd5e-99d7-49f9-9210-2dc8421ce5e6", relationship: "Brother" },
+            ],
+          },
+        ],
+        viewerRole: "admin",
+      },
+      buildContext(),
+      repo,
+    );
+
+    // Assert
+    expect(mockUpsertContact.mock.calls[0][0].relationshipContacts).toEqual([
+      { id: "r-1", contactId: "a1abbd5e-99d7-49f9-9210-2dc8421ce5e6", relationship: "Brother" },
+    ]);
   });
 
   it("counts per-contact failures without aborting the batch", async () => {
@@ -273,6 +312,7 @@ describe("runContactsImportJob", () => {
     };
     const repo = {
       findActiveContactsMatchingUniqueValues: vi.fn().mockResolvedValue([existing]),
+      findByIds: vi.fn().mockResolvedValue([]),
       findSummaryByIds: vi.fn().mockResolvedValue([]),
     };
     const rows = [
@@ -312,6 +352,7 @@ describe("runContactsImportJob", () => {
     };
     const repo = {
       findActiveContactsMatchingUniqueValues: vi.fn().mockResolvedValue([existing]),
+      findByIds: vi.fn().mockResolvedValue([existing]),
       findSummaryByIds: vi.fn().mockResolvedValue([existing]),
     };
     const rows = [
