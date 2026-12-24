@@ -9,6 +9,7 @@ import { contactsRepository } from "../repository/contactsRepositoryAdapter.js";
 import { loadContactWriteContext } from "./contactWriteContext.js";
 import { findExistingContactsForImport } from "./contactImportExisting.js";
 import { findContactImportConflicts } from "./contactImportConflicts.js";
+import { previewContactImportChanges } from "./contactImportChangePreview.js";
 
 /**
  * Read-only dry run of a Contacts import batch: the same per-record validation the import route
@@ -18,22 +19,36 @@ import { findContactImportConflicts } from "./contactImportConflicts.js";
 export async function preflightContactsImport(
   tenant: string,
   records: Array<Record<string, unknown>>,
-  options: { rowNumbers?: number[]; sourceRowOffset?: number },
+  options: { rowNumbers?: number[]; sourceRowOffset?: number; viewerRole?: string },
   repo: ContactsRepository = contactsRepository,
 ): Promise<ModuleImportPreflightResponse> {
   const partition = partitionContactsImportRecords(records, options);
   const writeContext = await loadContactWriteContext();
-  const { existing } = await findExistingContactsForImport(
+  const { rows, existing, saved } = await findExistingContactsForImport(
     tenant,
     partition.valid as Contact[],
     writeContext.runtimeDefaults.defaultPhoneCountryCode,
     repo,
   );
   const existingMatches: ImportExistingMatch[] = [];
-  existing.forEach((match, index) => {
+  for (const [index, match] of existing.entries()) {
     const row = partition.rowNumbers[index];
-    if (match && row !== undefined) existingMatches.push({ row, ...match });
-  });
+    const savedContact = match ? saved.get(match.existingId) : undefined;
+    const incoming = rows[index];
+    if (!match || row === undefined) continue;
+    // What "update the saved record" would change, so an edited row reads differently from an
+    // untouched one in the review.
+    const changes =
+      savedContact && incoming
+        ? await previewContactImportChanges(
+            savedContact,
+            incoming,
+            writeContext,
+            options.viewerRole,
+          )
+        : undefined;
+    existingMatches.push({ row, ...match, ...(changes ? { changes } : {}) });
+  }
   const conflicts = await findContactImportConflicts(
     tenant,
     partition.valid as Contact[],

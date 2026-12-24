@@ -1,13 +1,14 @@
 import type { Contact, ImportExistingMatch } from "@mms/contracts";
 import type { ContactsRepository } from "../repository/contactsRepository.js";
 import { matchImportRowsToExistingContacts } from "./contactImportMatch.js";
+import { keepSavedRelationshipLinks } from "./contactImportRelationships.js";
 
 /** A saved contact an import row matches, without the source row number. */
 export type ContactExistingMatch = Omit<ImportExistingMatch, "row">;
 
 type ExistingRepo = Pick<
   ContactsRepository,
-  "findActiveContactsMatchingUniqueValues" | "findByIds" | "findSummaryByIds"
+  "findActiveContactsMatchingUniqueValues" | "findByIds"
 >;
 
 function displayName(contact: Partial<Contact>): string {
@@ -29,29 +30,48 @@ export async function findExistingContactsForImport(
   rows: Contact[],
   defaultCountryCode: string,
   repo: ExistingRepo,
-): Promise<{ rows: Contact[]; existing: Array<ContactExistingMatch | null> }> {
+): Promise<{
+  rows: Contact[];
+  existing: Array<ContactExistingMatch | null>;
+  /** Full saved record of each matched contact, by id (for change previews). */
+  saved: Map<string, Contact>;
+}> {
   const matched = await matchImportRowsToExistingContacts(tenant, rows, defaultCountryCode, repo);
   const ids = [
     ...new Set(
       matched.flatMap((row) => (row.id != null && String(row.id).trim() ? [String(row.id)] : [])),
     ),
   ];
-  if (ids.length === 0) return { rows: matched, existing: matched.map(() => null) };
-  const load = repo.findSummaryByIds?.bind(repo) ?? repo.findByIds.bind(repo);
-  const saved = (await load(tenant, ids)).filter((contact) => !contact.deletedAt);
-  const nameById = new Map(saved.map((contact) => [String(contact.id), displayName(contact)]));
+  const saved = new Map<string, Contact>();
+  if (ids.length === 0) return { rows: matched, existing: matched.map(() => null), saved };
+  // Full records: an update must keep each saved relationship link the export cannot carry.
+  for (const contact of await repo.findByIds(tenant, ids)) {
+    if (!contact.deletedAt) saved.set(String(contact.id), contact);
+  }
   const existing = matched.map((row, index): ContactExistingMatch | null => {
     const id = row.id != null ? String(row.id) : "";
-    const label = id ? nameById.get(id) : undefined;
-    if (!label) return null;
+    const contact = id ? saved.get(id) : undefined;
+    if (!contact) return null;
     const hadId = rows[index]?.id != null && String(rows[index]?.id).trim() !== "";
     return {
       existingId: id,
-      existingLabel: label,
+      existingLabel: displayName(contact),
       matchedOn: hadId ? "Contact ID" : "Name with phone, email, National ID or birth date",
     };
   });
-  return { rows: matched, existing };
+  const linkedRows = matched.map((row, index) => {
+    const match = existing[index];
+    const contact = match ? saved.get(match.existingId) : undefined;
+    if (!contact || !row.relationshipContacts?.length) return row;
+    return {
+      ...row,
+      relationshipContacts: keepSavedRelationshipLinks(
+        contact.relationshipContacts,
+        row.relationshipContacts,
+      ),
+    };
+  });
+  return { rows: linkedRows, existing, saved };
 }
 
 /** The user-facing reason recorded for a row skipped because it duplicates a saved contact. */

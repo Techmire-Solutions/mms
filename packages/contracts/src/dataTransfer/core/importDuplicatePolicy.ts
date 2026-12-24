@@ -30,4 +30,9 @@ export interface ImportExistingMatch {
   existingLabel: string;
   /** Which identity matched, e.g. `GR Number`, `Phone Number`. */
   matchedOn: string;
+  /**
+   * Labels of the fields "update the saved record" would change (e.g. `Gender`, `Phone Number`);
+   * empty when the row matches the saved record exactly, absent when the module does not compare.
+   */
+  changes?: string[];
 }

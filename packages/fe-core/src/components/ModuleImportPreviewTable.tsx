@@ -8,7 +8,7 @@ const PREVIEW_ROWS = 10;
 /** Columns shown; the first mapped columns carry the identity fields. */
 const PREVIEW_COLUMNS = 5;
 
-export type ModuleImportRowState = "ready" | "error" | "existing";
+export type ModuleImportRowState = "ready" | "error" | "existing" | "changed";
 
 export interface ModuleImportPreviewTableProps<TRow> {
   rows: TRow[];
@@ -18,11 +18,17 @@ export interface ModuleImportPreviewTableProps<TRow> {
   rowStates: ReadonlyMap<number, ModuleImportRowState>;
 }
 
-const STATE_TONE = { ready: "success", error: "destructive", existing: "warning" } as const;
+const STATE_TONE = {
+  ready: "success",
+  error: "destructive",
+  existing: "warning",
+  changed: "info",
+} as const;
 const STATE_LABEL = {
   ready: "module.import.preview.ready",
   error: "module.import.preview.error",
   existing: "module.import.preview.existing",
+  changed: "module.import.preview.changed",
 } as const;
 
 /** Read-only preview of the first parsed rows with the import status of each. */

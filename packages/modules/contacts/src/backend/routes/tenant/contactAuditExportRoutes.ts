@@ -151,6 +151,7 @@ export const contactAuditExportRoutes: FastifyPluginAsync = async (fastify) => {
           await preflightContactsImport(tenant, parsed.data.contacts, {
             ...(rowNumbers ? { rowNumbers } : {}),
             sourceRowOffset: parsed.data.sourceRowOffset ?? 0,
+            viewerRole: user.role,
           }),
         );
       } catch (error) {
