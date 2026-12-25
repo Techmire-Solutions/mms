@@ -28,6 +28,12 @@ class FakeServer {
   Json bodyOf(String route) =>
       asJson(jsonDecode(requests.lastWhere((r) => '${r.method} ${r.url.path}' == route).body));
 
+  /// The one record in a `/bulk` save, which sends a list.
+  Json recordOf(String route) {
+    final last = requests.lastWhere((r) => '${r.method} ${r.url.path}' == route);
+    return asJson((jsonDecode(last.body) as List).single);
+  }
+
   late final http.Client client = MockClient((request) async {
     requests.add(request);
     if (offline) throw http.ClientException('offline');

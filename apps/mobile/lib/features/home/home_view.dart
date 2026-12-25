@@ -3,7 +3,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
-import '../../core/session/session_controller.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/app_button.dart';
@@ -16,6 +15,7 @@ import '../attendance/attendance_models.dart';
 import '../attendance/outbox_notice.dart';
 import '../notifications/notifications.dart';
 import '../shell/shell_view.dart';
+import 'greeting.dart';
 import 'home_controller.dart';
 
 class HomeView extends GetView<HomeController> {
@@ -33,7 +33,7 @@ class HomeView extends GetView<HomeController> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: AppSpace.xl),
         children: [
-          const _Greeting(),
+          const HomeGreeting(),
           const OutboxNotice(),
           if (error != null)
             Padding(
@@ -75,52 +75,6 @@ class HomeView extends GetView<HomeController> {
       ),
     );
   });
-}
-
-class _Greeting extends StatelessWidget {
-  const _Greeting();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.fromSTEB(
-      AppSpace.page,
-      AppSpace.sm,
-      AppSpace.sm,
-      AppSpace.md,
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(formatLongDay(DateTime.now()), style: context.detailStyle),
-              Semantics(
-                header: true,
-                child: Text(
-                  'home.greeting'.trParams({
-                    'name': SessionController.to.user.value?.firstName ?? '',
-                  }),
-                  style: context.textStyle(AppText.page, weight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Obx(() {
-          final unread = Get.find<NotificationsController>().unread;
-          return AppIconButton(
-            icon: LucideIcons.bell,
-            badge: unread > 0,
-            label: unread > 0
-                ? 'notifications.unreadCount'.trParams({'count': formatCount(unread)})
-                : 'notifications.title'.tr,
-            onPressed: () => Get.toNamed<void>(Routes.notifications),
-          );
-        }),
-      ],
-    ),
-  );
 }
 
 class _AttendanceCard extends StatelessWidget {
@@ -192,14 +146,14 @@ class _MoneyTiles extends StatelessWidget {
           spacing: AppSpace.md,
           children: [
             Expanded(
-              child: _MoneyTile(
+              child: AppFigureTile(
                 'home.collected'.tr,
                 formatMoney(totals.collectedThisMonth, currency),
                 openFees,
               ),
             ),
             Expanded(
-              child: _MoneyTile(
+              child: AppFigureTile(
                 'fees.outstanding'.tr,
                 formatMoney(totals.outstanding, currency),
                 openFees,
@@ -210,27 +164,6 @@ class _MoneyTiles extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MoneyTile extends StatelessWidget {
-  const _MoneyTile(this.label, this.value, this.onTap);
-
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => AppCard(
-    onTap: onTap,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpace.xs,
-      children: [
-        Text(label, style: context.detailStyle),
-        Text(value, style: context.textStyle(AppText.title, weight: FontWeight.w600)),
-      ],
-    ),
-  );
 }
 
 class _ClassRow extends StatelessWidget {

@@ -23,7 +23,7 @@ pnpm verify:all                                          # typechecks + all gate
 ```
 apps/tenant-web/   React 19 + Vite 8 · TanStack Query v5 · Tailwind v4 (customer SaaS portal)
 apps/platform-web/ React 19 + Vite 8 · TanStack Query v5 · Tailwind v4 (operator console)
-apps/mobile/   Flutter + GetX (staff phone app; outside the pnpm workspace, ADR-028)
+apps/mobile/   Flutter + GetX (staff and accounts phone apps; outside the pnpm workspace, ADR-028/029)
 apps/api/      Fastify 5 + Node.js 24 + PostgreSQL 16 + Drizzle · BullMQ worker
 packages/contracts/ @mms/contracts — Zod schemas, DTOs, pagination/filter contracts, error codes, domain enums (SSOT)
 packages/db/        @mms/db — Drizzle schema, DDL migrations, seed fixtures, soft-delete helpers, tenant-scoped client

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../core/session/access_policy.dart';
 import '../../core/session/session_controller.dart';
+import '../../core/utils/both.dart';
 import '../../core/utils/format.dart';
 import '../attendance/attendance_models.dart';
 import '../attendance/attendance_repository.dart';
@@ -45,7 +46,7 @@ class HomeController extends GetxController {
         _part(() async => classes.assignAll(await _attendance.classDays(isoDay(DateTime.now())))),
       if (_access.canRead(AppModule.finance))
         _part(() async {
-          final (figures, preferences) = await (_fees.totals(), _fees.preferences()).wait;
+          final (figures, preferences) = await both(_fees.totals(), _fees.preferences());
           currency.value = preferences.currency;
           totals.value = figures;
         }),

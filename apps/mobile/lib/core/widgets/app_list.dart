@@ -77,3 +77,22 @@ class AppListRow extends StatelessWidget {
     );
   }
 }
+
+/// A row that leads somewhere, on a menu screen.
+class AppMenuRow extends StatelessWidget {
+  const AppMenuRow(this.icon, this.title, this.onTap, {this.detail, super.key});
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) => AppListRow(
+    leading: Icon(icon, size: 22, color: context.colors.mutedForeground),
+    title: title,
+    detail: detail,
+    chevron: true,
+    onTap: onTap,
+  );
+}

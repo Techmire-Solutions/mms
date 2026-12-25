@@ -75,6 +75,41 @@ class AppCard extends StatelessWidget {
   }
 }
 
+/// A named figure in a card, side by side with others.
+class AppFigureTile extends StatelessWidget {
+  const AppFigureTile(this.label, this.value, this.onTap, {this.tone, super.key});
+
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+  final AppTone? tone;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpace.xs,
+      children: [
+        Text(label, style: context.detailStyle),
+        // Shrinks rather than wraps, so a long amount stays one number.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            softWrap: false,
+            style: context.textStyle(
+              AppText.title,
+              weight: FontWeight.w600,
+              color: tone?.of(context),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class AppAvatar extends StatelessWidget {
   const AppAvatar(this.name, {this.size = AppSize.touch, super.key});
 

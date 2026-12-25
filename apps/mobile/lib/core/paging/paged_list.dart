@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_tokens.dart';
 import '../widgets/app_button.dart';
-import '../widgets/app_field.dart';
 import '../widgets/app_states.dart';
 import 'paged_controller.dart';
 
@@ -98,27 +97,4 @@ class _ListEnd extends StatelessWidget {
       ),
     );
   }
-}
-
-class AppSearchField extends StatelessWidget {
-  const AppSearchField({required this.hint, required this.onChanged, super.key});
-
-  final String hint;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpace.page, AppSpace.xs, AppSpace.page, AppSpace.md),
-    child: TextField(
-      onChanged: onChanged,
-      textInputAction: TextInputAction.search,
-      autocorrect: false,
-      style: context.textStyle(AppText.control),
-      decoration: appInputDecoration(
-        context,
-        hint: hint,
-        prefix: Icon(LucideIcons.search, size: 20, color: context.colors.mutedForeground),
-      ),
-    ),
-  );
 }

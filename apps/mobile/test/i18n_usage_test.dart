@@ -3,6 +3,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mms_mobile/core/i18n/translations.dart';
 import 'package:mms_mobile/core/session/default_roles.dart';
+import 'package:mms_mobile/features/accounting/account_models.dart';
+import 'package:mms_mobile/features/accounting/accounting_level.dart';
+import 'package:mms_mobile/features/accounting/accounts_shell.dart';
+import 'package:mms_mobile/features/accounting/report_controllers.dart';
+import 'package:mms_mobile/features/accounting/report_models.dart';
+import 'package:mms_mobile/features/accounting/voucher_models.dart';
 import 'package:mms_mobile/features/attendance/attendance_models.dart';
 import 'package:mms_mobile/features/fees/fee_repository.dart';
 import 'package:mms_mobile/features/more/records.dart';
@@ -42,6 +48,21 @@ void main() {
       for (final f in ['all', 'active', 'new', 'graduated', 'whatsapp', 'recent', 'missingInfo'])
         'filter.$f',
       for (final m in ['system', 'light', 'dark']) 'settings.theme.$m',
+      for (final t in AccountsTab.values) t.labelKey,
+      for (final l in AccountingLevel.values) 'level.${l.name}',
+      for (final k in ReportKind.values) 'books.report.${k.name}',
+      for (final t in AccountType.values) ...['books.type.${t.name}', 'books.types.${t.name}'],
+      for (final k in VoucherKind.values)
+        if (k != VoucherKind.template) 'books.kind.${k.name}',
+      for (final f in VoucherFilter.values)
+        if (f.status != null) 'books.filter.${f.name}',
+      for (final c in SpanChoice.values) ...[
+        'books.span.${c.name}',
+        if (c != SpanChoice.year) 'books.day.${c.name}',
+      ],
+      for (final c in ['operating', 'investing', 'financing']) 'books.cash.$c',
+      for (final b in agingBuckets(const {}).keys) 'books.late.$b',
+      for (final s in ['draft', 'posted', 'reversed', 'open', 'closed']) 'status.$s',
       for (final s in ['todo', 'in_progress', 'in_review', 'blocked', 'completed', 'cancelled'])
         'status.$s',
     ];

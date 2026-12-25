@@ -100,11 +100,14 @@ class SessionController extends GetxController {
   Future<void> loadAccess([AppUser? signedIn]) async {
     final current = signedIn ?? user.value;
     if (current == null) return;
-    final modules = parseModules(await api.get('/api/module-access'));
+    final answer = await api.get('/api/module-access');
+    final permissions = parsePermissions(answer);
     access.value = AccessPolicy(
       role: current.role,
-      customRoles: await _loadRoles(),
-      modules: modules,
+      // Only people who manage users may read the role table, so it is the fallback.
+      customRoles: permissions == null ? await _loadRoles() : const {},
+      modules: parseModules(answer),
+      permissions: permissions,
     );
     user.value = current;
     await _store.write(

@@ -214,3 +214,27 @@ class AppPickerField extends StatelessWidget {
     );
   }
 }
+
+/// The search box above a list.
+class AppSearchField extends StatelessWidget {
+  const AppSearchField({required this.hint, required this.onChanged, super.key});
+
+  final String hint;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.page, AppSpace.xs, AppSpace.page, AppSpace.md),
+    child: TextField(
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      autocorrect: false,
+      style: context.textStyle(AppText.control),
+      decoration: appInputDecoration(
+        context,
+        hint: hint,
+        prefix: Icon(LucideIcons.search, size: 20, color: context.colors.mutedForeground),
+      ),
+    ),
+  );
+}

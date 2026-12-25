@@ -1,5 +1,6 @@
 import '../../core/network/api_client.dart';
 import '../../core/network/api_exception.dart';
+import '../../core/utils/both.dart';
 import '../../core/utils/json.dart';
 import 'attendance_models.dart';
 
@@ -46,10 +47,10 @@ class AttendanceRepository {
   }
 
   Future<List<ClassDay>> classDays(String date) async {
-    final (classList, report) = await (
+    final (classList, report) = await both(
       classes(),
       _api.get('/api/attendance/report-aggregates', query: {'dateFrom': date, 'dateTo': date}),
-    ).wait;
+    );
     final rates = {
       for (final rate in report.object('overview').list('classRates')) rate.str('classId'): rate,
     };
@@ -64,11 +65,13 @@ class AttendanceRepository {
   }
 
   Future<RosterData> roster(String classId, String date) async {
-    final (enrollments, response, day) = await (
-      _all('/api/enrollments', 'enrollments', {'classId': classId}),
-      _api.get('/api/attendance/roster', query: {'classId': classId, 'date': date}),
+    final ((enrollments, response), day) = await both(
+      both(
+        _all('/api/enrollments', 'enrollments', {'classId': classId}),
+        _api.get('/api/attendance/roster', query: {'classId': classId, 'date': date}),
+      ),
       _api.get('/api/attendance/days/${Uri.encodeComponent(classId)}/$date'),
-    ).wait;
+    );
     final records = {for (final r in response.list('records')) r.str('studentId'): r};
     final active = [
       for (final enrollment in enrollments)
