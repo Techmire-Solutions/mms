@@ -13,6 +13,11 @@ export const moduleAvailabilitySchema = z.object({
 
 export const moduleAccessResponseSchema = z.object({
   modules: z.record(z.string(), moduleAvailabilitySchema),
+  /**
+   * What the caller's own current role allows (`Permission` names). Clients that cannot read
+   * the role catalog — it needs `users.read` — learn a workspace-made role's rights from here.
+   */
+  permissions: z.array(z.string()).optional(),
 });
 export type ModuleAccessResponse = z.infer<typeof moduleAccessResponseSchema>;
 
@@ -35,6 +40,7 @@ export const moduleAccessContract = c.router({
       403: z.unknown(),
       503: z.unknown(),
     },
-    summary: "Platform grants and tenant enablement for every module in the current workspace",
+    summary:
+      "Platform grants and tenant enablement for every module, and the caller's own permissions",
   },
 });

@@ -10,7 +10,9 @@ type TokenRole =
   | "assistant_teacher"
   | "viewer"
   | "guardian"
-  | "auditor";
+  | "auditor"
+  /** A role a workspace made for itself. */
+  | "accounts_clerk";
 
 type TenantTokenOptions = {
   role?: TokenRole;

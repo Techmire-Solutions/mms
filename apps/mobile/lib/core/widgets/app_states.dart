@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../network/api_exception.dart';
 import '../theme/app_tokens.dart';
+import '../utils/json.dart';
 import 'app_button.dart';
 
 /// The sentence shown for a failure. The server's own text is English only, so it is used
@@ -11,11 +12,21 @@ import 'app_button.dart';
 String errorText(Object error) => switch (error) {
   NetworkException() => 'error.offline'.tr,
   SessionEndedException() => 'error.sessionEnded'.tr,
+  ApiException(:final body, :final type) when _known(body, type) != null => _known(body, type)!,
   ApiException(isForbidden: true) => 'error.forbidden'.tr,
   ApiException(isRateLimited: true) => 'error.rateLimited'.tr,
   ApiException(:final status, :final message) when status < 500 && message.isNotEmpty => message,
   _ => 'error.unexpected'.tr,
 };
+
+/// The translation for the problem's own code, when there is one.
+String? _known(Json body, String type) {
+  for (final name in [body.str('code'), type]) {
+    final key = 'error.$name';
+    if (name.isNotEmpty && key.tr != key) return key.tr;
+  }
+  return null;
+}
 
 class AppMessage extends StatelessWidget {
   const AppMessage({required this.icon, required this.title, this.text, this.action, super.key});

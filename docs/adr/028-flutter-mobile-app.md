@@ -1,6 +1,6 @@
 # ADR-028: Flutter mobile app for madrasa staff
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [ADR-029](./029-flutter-accounts-app.md)
 - **Date:** 2026-12-24
 - **Deciders:** Product owner, frontend/platform maintainers
 

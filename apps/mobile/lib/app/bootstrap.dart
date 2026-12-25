@@ -12,24 +12,40 @@ import '../features/attendance/attendance_repository.dart';
 import '../features/more/settings_controller.dart';
 import 'pages.dart';
 
-/// Registers what lives as long as the app and reads what the phone remembers.
+/// Registers what lives as long as the staff app and reads what the phone remembers.
 Future<void> bootstrap({
   required KeyValueStore store,
   required SharedPreferencesWithCache preferences,
+  http.Client? client,
+}) async {
+  final session = await bootstrapCore(
+    store: store,
+    preferences: preferences,
+    client: client,
+    pages: appPages,
+  );
+  final outbox = Get.put(
+    AttendanceOutbox(repository: AttendanceRepository(session.api), store: store, session: session),
+    permanent: true,
+  );
+  await outbox.restore();
+}
+
+/// The part of start-up both apps share.
+Future<SessionController> bootstrapCore({
+  required KeyValueStore store,
+  required SharedPreferencesWithCache preferences,
+  required List<GetPage<dynamic>> pages,
   http.Client? client,
 }) async {
   await initializeDateFormatting();
   Get
     ..addTranslations(appTranslations)
     ..fallbackLocale = appFallbackLocale
-    ..addPages(appPages);
+    ..addPages(pages);
   final api = ApiClient(store: store, client: client);
   final session = Get.put(SessionController(api: api, store: store), permanent: true);
-  final outbox = Get.put(
-    AttendanceOutbox(repository: AttendanceRepository(api), store: store, session: session),
-    permanent: true,
-  );
   Get.put(SettingsController(preferences), permanent: true).restore();
   await session.restore();
-  await outbox.restore();
+  return session;
 }

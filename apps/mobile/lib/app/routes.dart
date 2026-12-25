@@ -16,4 +16,12 @@ abstract final class Routes {
   static const notifications = '/notifications';
   static const records = '/records';
   static const settings = '/settings';
+
+  // The accounts app only.
+  static const voucher = '/voucher';
+  static const voucherForm = '/voucher/form';
+  static const ledger = '/ledger';
+  static const accountForm = '/account/form';
+  static const report = '/report';
+  static const periods = '/periods';
 }

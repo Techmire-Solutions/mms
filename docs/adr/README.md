@@ -32,7 +32,8 @@ Enforced unless noted. Open follow-ups live in [`../open-items.md`](../open-item
 | 025 | [First-commit paint ownership for the tenant dashboard](./025-first-commit-paint-ownership.md) | Accepted |
 | 026 | [Document-painted first paint for the authenticated tenant shell](./026-document-painted-first-paint.md) | Accepted — CSS-first part shipped, prerender deferred |
 | 027 | [Enable React Compiler for the tenant app](./027-react-compiler-default-on.md) | Accepted |
-| 028 | [Flutter mobile app for madrasa staff](./028-flutter-mobile-app.md) | Accepted |
+| 028 | [Flutter mobile app for madrasa staff](./028-flutter-mobile-app.md) | Accepted — amended by 029 |
+| 029 | [A second Flutter app for accounting and finance](./029-flutter-accounts-app.md) | Accepted |
 
 ## Adding a record
 

@@ -8,6 +8,7 @@ import '../../core/utils/format.dart';
 import '../../core/utils/labels.dart';
 import '../../core/widgets/app_choices.dart';
 import '../../core/widgets/app_display.dart';
+import '../../core/widgets/app_field.dart';
 import '../../core/widgets/app_list.dart';
 import '../../core/widgets/app_page.dart';
 import 'fee_controllers.dart';

@@ -40,6 +40,12 @@ vi.mock("../services/rbacService.js", async (importOriginal) => {
   return { ...actual, getTenantRoleMatrix: (...args: unknown[]) => mockRoleMatrix(...args) };
 });
 
+const mockRoleCatalog = vi.fn();
+vi.mock("../lib/tenantRoleCatalog.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/tenantRoleCatalog.js")>()),
+  getTenantRoleCatalog: (...args: unknown[]) => mockRoleCatalog(...args),
+}));
+
 const mockLoadStudentsPage = vi.fn();
 const mockBulkSoftDeleteStudents = vi.fn();
 vi.mock("@mms/mod-students/backend/use-cases", async (importOriginal) => {
@@ -251,5 +257,40 @@ describe("module access guard (direct API requests)", () => {
     expect(modules.accounting).toEqual({ granted: false, enabled: false });
     expect(modules.finance).toEqual({ granted: true, enabled: false });
     expect(modules.students).toEqual({ granted: true, enabled: true });
+  });
+
+  it("tells every signed-in user what their own current role allows", async () => {
+    const res = await call("GET", "/api/module-access", accountantToken);
+    const { permissions } = res.json() as { permissions: string[] };
+    expect(permissions).toEqual(expect.arrayContaining(["accounting.read", "accounting.post"]));
+    expect(permissions).not.toContain("accounting.manage");
+    expect(permissions).not.toContain("users.read");
+  });
+
+  it("reports the demoted role's permissions before the token expires", async () => {
+    mockRoleMatrix.mockResolvedValue(matrix({ "u-accountant": "auditor" }));
+    const res = await call("GET", "/api/module-access", accountantToken);
+    const { permissions } = res.json() as { permissions: string[] };
+    expect(permissions).toContain("accounting.read");
+    expect(permissions).not.toContain("accounting.write");
+    expect(permissions).not.toContain("accounting.post");
+  });
+
+  it("reports a workspace's own role from its saved catalog", async () => {
+    mockRoleMatrix.mockResolvedValue({ "u-clerk": { role: "accounts_clerk", deletedAt: null } });
+    mockRoleCatalog.mockResolvedValue([
+      {
+        id: "accounts_clerk",
+        labelKey: "users.role.accountant",
+        descriptionKey: "users.role.accountant",
+        isSystem: false,
+        badgeVariant: "muted",
+        permissions: { accounting: ["create", "read"] },
+      },
+    ]);
+    const res = await call("GET", "/api/module-access", (app) =>
+      signTenantToken(app, { role: "accounts_clerk", id: "u-clerk" }),
+    );
+    expect(res.json().permissions).toEqual(["accounting.read", "accounting.write"]);
   });
 });

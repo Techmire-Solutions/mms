@@ -1,25 +1,18 @@
 import 'package:get/get.dart';
 
 import '../core/network/api_client.dart';
+import '../core/session/access_policy.dart';
 import '../core/session/session_controller.dart';
 import '../features/attendance/attendance_outbox.dart';
 import '../features/attendance/attendance_repository.dart';
 import '../features/attendance/class_list_controller.dart';
 import '../features/attendance/roster_controller.dart';
 import '../features/attendance/roster_view.dart';
-import '../features/auth/auth_controller.dart';
-import '../features/auth/connect_view.dart';
-import '../features/auth/password_views.dart';
-import '../features/auth/sign_in_view.dart';
 import '../features/fees/fee_controllers.dart';
-import '../features/fees/fee_models.dart';
 import '../features/fees/fee_repository.dart';
-import '../features/fees/invoice_view.dart';
-import '../features/fees/payment_view.dart';
 import '../features/home/home_controller.dart';
 import '../features/more/records.dart';
 import '../features/more/records_view.dart';
-import '../features/more/settings_view.dart';
 import '../features/notifications/notifications.dart';
 import '../features/notifications/notifications_view.dart';
 import '../features/people/people_controllers.dart';
@@ -32,6 +25,7 @@ import '../features/tasks/task_controllers.dart';
 import '../features/tasks/task_repository.dart';
 import '../features/tasks/tasks_view.dart';
 import 'routes.dart';
+import 'shared_pages.dart';
 
 ApiClient get _api => SessionController.to.api;
 AttendanceRepository get _attendance => AttendanceRepository(_api);
@@ -39,25 +33,10 @@ FeeRepository get _fees => FeeRepository(_api);
 PeopleRepository get _people => PeopleRepository(_api);
 TaskRepository get _tasks => TaskRepository(_api);
 
-final _auth = BindingsBuilder<AuthController>.put(() => AuthController(SessionController.to));
-
-/// Every screen with the controllers it owns. GetX disposes them with the route.
+/// Every screen of the staff app with the controllers it owns. GetX disposes them with the
+/// route.
 final List<GetPage<dynamic>> appPages = [
-  GetPage(name: Routes.connect, page: ConnectView.new, binding: _auth),
-  GetPage(name: Routes.signIn, page: SignInView.new, binding: _auth),
-  GetPage(
-    name: Routes.code,
-    page: () => CodeView(request: Get.arguments as CodeRequest),
-  ),
-  GetPage(
-    name: Routes.forgotPassword,
-    page: () => ForgotPasswordView(email: Get.arguments as String? ?? ''),
-  ),
-  GetPage(
-    name: Routes.changePassword,
-    page: () => ChangePasswordView(required: Get.arguments == true),
-    binding: _auth,
-  ),
+  ...sharedPages,
   GetPage(
     name: Routes.shell,
     page: ShellView.new,
@@ -101,16 +80,6 @@ final List<GetPage<dynamic>> appPages = [
     page: () => StaffDetailView(member: Get.arguments as StaffMember),
   ),
   GetPage(
-    name: Routes.invoice,
-    page: InvoiceView.new,
-    binding: BindingsBuilder.put(() => InvoiceController(_fees, Get.arguments as Invoice)),
-  ),
-  GetPage(
-    name: Routes.payment,
-    page: PaymentView.new,
-    binding: BindingsBuilder.put(() => PaymentController(_fees, Get.arguments as Invoice)),
-  ),
-  GetPage(
     name: Routes.tasks,
     page: TasksView.new,
     binding: BindingsBuilder.put(() => TasksController(_tasks)),
@@ -120,11 +89,20 @@ final List<GetPage<dynamic>> appPages = [
     page: NewTaskView.new,
     binding: BindingsBuilder.put(() => NewTaskController(_tasks)),
   ),
-  GetPage(name: Routes.notifications, page: NotificationsView.new),
+  GetPage(
+    name: Routes.notifications,
+    page: () => NotificationsView(
+      onOpen: (item) {
+        final access = SessionController.to.access.value;
+        if (item.kind.startsWith('task_') && access.canRead(AppModule.tasks)) {
+          Get.toNamed<void>(Routes.tasks);
+        }
+      },
+    ),
+  ),
   GetPage(
     name: Routes.records,
     page: RecordsView.new,
     binding: BindingsBuilder.put(() => RecordsController(_api, Get.arguments as RecordKind)),
   ),
-  GetPage(name: Routes.settings, page: SettingsView.new),
 ];

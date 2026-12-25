@@ -26,6 +26,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Android builds the staff app unless told `--flavor accounts`.
+  default-flavor: staff
   fonts:
     - family: Geist
       fonts:

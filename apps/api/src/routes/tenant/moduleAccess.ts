@@ -1,5 +1,12 @@
 import type { FastifyPluginAsync } from "fastify";
-import { moduleAccessContract, type ModuleAccessResponse } from "@mms/contracts";
+import {
+  getPermissionsForRole,
+  moduleAccessContract,
+  type ModuleAccessResponse,
+  type User,
+} from "@mms/contracts";
+import { getUserRoleCatalog } from "@mms/be-core/rbac";
+import { resolveCurrentTenantRole } from "../../lib/currentTenantRole.js";
 import { loadModuleAvailability } from "../../lib/moduleAvailabilityService.js";
 import { authenticateTenant } from "../../middleware/authenticate.js";
 import { sendForbidden } from "../../lib/httpErrors.js";
@@ -7,10 +14,9 @@ import { logger } from "../../lib/logger.js";
 
 /**
  * Authoritative module availability (platform grant + tenant enablement) for the
- * signed-in workspace — `moduleAccessContract.get`. Non-module route: every
- * tenant user needs it to render navigation; permissions are evaluated
- * client-side from the session role and re-enforced by `registerModuleAccess`
- * on every module request.
+ * signed-in workspace, plus the caller's own permissions — `moduleAccessContract.get`.
+ * Non-module route: every tenant user needs it to render navigation. It only decides
+ * what a client shows; `registerModuleAccess` re-enforces both on every module request.
  */
 const moduleAccessRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.addHook("preHandler", authenticateTenant);
@@ -19,7 +25,15 @@ const moduleAccessRoutes: FastifyPluginAsync = async (fastify) => {
     const tenant = request.tenant?.id;
     if (!tenant) return sendForbidden(reply, "Missing tenant context");
     try {
-      const body: ModuleAccessResponse = { modules: await loadModuleAvailability(tenant) };
+      const user = request.user as User | undefined;
+      const [modules, role] = await Promise.all([
+        loadModuleAvailability(tenant),
+        user?.id ? resolveCurrentTenantRole(tenant, String(user.id), user.role) : null,
+      ]);
+      const body: ModuleAccessResponse = {
+        modules,
+        permissions: [...getPermissionsForRole(role ?? undefined, getUserRoleCatalog(user))],
+      };
       reply.header("Cache-Control", "private, no-store");
       return reply.send(body);
     } catch (err) {

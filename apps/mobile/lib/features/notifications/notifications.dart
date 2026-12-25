@@ -41,6 +41,13 @@ class AppNotification {
   );
 }
 
+/// Reads the list again when a screen is using it.
+Future<void> refreshNotifications() async {
+  if (Get.isRegistered<NotificationsController>()) {
+    await Get.find<NotificationsController>().load();
+  }
+}
+
 class NotificationsController extends GetxController {
   NotificationsController(this._api);
 

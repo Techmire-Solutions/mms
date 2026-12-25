@@ -35,6 +35,20 @@ android {
         versionName = flutter.versionName
     }
 
+    // Two apps from one project. Each has its own id, so both can be on one phone.
+    flavorDimensions += "app"
+    productFlavors {
+        create("staff") {
+            dimension = "app"
+            manifestPlaceholders["appLabel"] = "MMS"
+        }
+        create("accounts") {
+            dimension = "app"
+            applicationId = "com.techmire.mms_accounts"
+            manifestPlaceholders["appLabel"] = "MMS Accounts"
+        }
+    }
+
     signingConfigs {
         if (!keyProperties.isEmpty) {
             create("store") {
