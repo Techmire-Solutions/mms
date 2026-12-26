@@ -18,12 +18,12 @@
     "@eslint/js": "^10.0.1",
     "@mms/contracts": "workspace:*",
     "@mms/eslint-config": "workspace:*",
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
     "axe-core": "^4.14.1",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "typescript": "~7.0.2",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.76.0"
   }
 }
