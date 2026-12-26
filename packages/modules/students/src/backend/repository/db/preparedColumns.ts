@@ -27,6 +27,7 @@ export const preparedContactColumns = {
   workspaceSubdomain: contacts.workspaceSubdomain,
   firstName: contacts.firstName,
   lastName: contacts.lastName,
+  fatherName: contacts.fatherName,
   name: contacts.name,
   gender: contacts.gender,
   dob: contacts.dob,

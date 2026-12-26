@@ -10,6 +10,7 @@ import { loadContactWriteContext } from "./contactWriteContext.js";
 import { findExistingContactsForImport } from "./contactImportExisting.js";
 import { findContactImportConflicts } from "./contactImportConflicts.js";
 import { previewContactImportChanges } from "./contactImportChangePreview.js";
+import { findContactImportFieldIssues } from "./contactImportRequiredFields.js";
 import {
   applyImportClearedFields,
   labelEmptiedChanges,
@@ -24,7 +25,12 @@ import {
 export async function preflightContactsImport(
   tenant: string,
   records: Array<Record<string, unknown>>,
-  options: { rowNumbers?: number[]; sourceRowOffset?: number; viewerRole?: string },
+  options: {
+    rowNumbers?: number[];
+    sourceRowOffset?: number;
+    viewerRole?: string;
+    language?: string;
+  },
   repo: ContactsRepository = contactsRepository,
 ): Promise<ModuleImportPreflightResponse> {
   const partition = partitionContactsImportRecords(records, options);
@@ -65,8 +71,16 @@ export async function preflightContactsImport(
     writeContext,
     repo,
   );
+  const fieldIssues = await findContactImportFieldIssues(
+    tenant,
+    rows,
+    existing.map((match) => (match ? saved.get(match.existingId) : undefined)),
+    writeContext,
+    options,
+  );
   const errors = [...partition.errors];
-  conflicts.forEach((reason, index) => {
+  conflicts.forEach((conflict, index) => {
+    const reason = fieldIssues[index] ?? conflict;
     const row = partition.rowNumbers[index];
     if (reason && row !== undefined) errors.push({ row, reason });
   });

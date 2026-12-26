@@ -11,7 +11,7 @@ export interface ContactExportLabels {
 /**
  * Complete registry of exportable columns in the Contacts module.
  * Covers all fields and text attributes across all tables in the Contacts domain:
- * - Core: id, name, firstName, lastName, gender, dob, cnic, isSyed, avatar, tag, notes, whatsappStatus, lastCheckedAt, aiSummary
+ * - Core: id, name, firstName, lastName, fatherName, gender, dob, cnic, isSyed, avatar, tag, notes, whatsappStatus, lastCheckedAt, aiSummary
  * - Phones: label, number, countryCode, isPrimary, whatsappStatus
  * - Emails: label, address, isPrimary, isVerified
  * - Addresses: label, line1, city, state, country, isPrimary
@@ -31,6 +31,7 @@ export const ALL_CONTACT_FORM_EXPORT_COLUMNS: readonly ContactExportColumn[] = [
   { id: "name", label: "Full Name" },
   { id: "firstName", label: "First Name" },
   { id: "lastName", label: "Last Name" },
+  { id: "fatherName", label: "Father Name" },
   { id: "gender", label: "Gender" },
   { id: "dob", label: "Date of Birth" },
   { id: "solarDob", label: "Solar Date of Birth" },

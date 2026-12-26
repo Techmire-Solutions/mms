@@ -5,6 +5,8 @@ import {
   collectContactWriteExtraFieldKeys,
   formatZodIssues,
   overlayLookupOptionsOnFields,
+  withSavedContactOptions,
+  type Contact,
   type FieldConfig,
   type ValidationError,
 } from "@mms/contracts";
@@ -23,9 +25,11 @@ function issueKey(issue: ValidationError): string {
  * server's Fastify schema) and the tenant's field blueprint (enabled/required
  * tabs and per-field required/type rules). The server enforces the blueprint on
  * every write, so validating it here too keeps required-field errors inline and
- * avoids a guaranteed 400 round-trip.
+ * avoids a guaranteed 400 round-trip. List values the `saved` contact already holds stay valid.
  */
-export function useContactValidation(): (contactDraft: unknown) => ValidationError[] {
+export function useContactValidation(
+  saved?: Contact,
+): (contactDraft: unknown) => ValidationError[] {
   const settings = useGlobalSettings();
   const {
     fields: rawFields,
@@ -51,7 +55,7 @@ export function useContactValidation(): (contactDraft: unknown) => ValidationErr
   const language = settings.language;
 
   return useMemo(() => {
-    const fields = overlayLookupOptionsOnFields(rawFields, {
+    const listedFields = overlayLookupOptionsOnFields(rawFields, {
       genders,
       socialPlatforms,
       relationships,
@@ -65,6 +69,7 @@ export function useContactValidation(): (contactDraft: unknown) => ValidationErr
       tags,
       bankNames,
     });
+    const fields = withSavedContactOptions(listedFields, [saved]);
     const enabledTabs = [...enabledTabIds];
     const requiredTabs = [...requiredTabIds];
     const fieldConfig: FieldConfig = {
@@ -107,6 +112,7 @@ export function useContactValidation(): (contactDraft: unknown) => ValidationErr
       return errors;
     };
   }, [
+    saved,
     rawFields,
     genders,
     socialPlatforms,

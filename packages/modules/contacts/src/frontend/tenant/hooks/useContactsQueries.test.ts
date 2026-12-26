@@ -139,9 +139,26 @@ describe("useContactsQueries", () => {
     restoreMutation?.config?.onSuccess?.();
     bulkDeleteMutation?.config?.onSuccess?.();
     bulkRestoreMutation?.config?.onSuccess?.();
-    updateFieldConfigMutation?.config?.onSuccess?.();
-
     expect(invalidateSpy).toHaveBeenCalled();
+
+    let refreshed: (() => void) | undefined;
+    invalidateSpy.mockImplementation((_filters: unknown, options?: { cancelRefetch?: boolean }) =>
+      options?.cancelRefetch === false
+        ? new Promise<void>((resolve) => {
+            refreshed = resolve;
+          })
+        : Promise.resolve(),
+    );
+    let saveSettled = false;
+    const save = Promise.resolve(updateFieldConfigMutation?.config?.onSuccess?.()).then(() => {
+      saveSettled = true;
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(saveSettled).toBe(false);
+    refreshed?.();
+    await save;
+    expect(saveSettled).toBe(true);
 
     await act(async () => {
       root.unmount();

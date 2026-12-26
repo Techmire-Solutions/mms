@@ -53,12 +53,13 @@ describe("applyStudentImportUpdate", () => {
   it("adds a new phone beside the saved one and overwrites filled scalars", async () => {
     await applyStudentImportUpdate(
       "s-1",
-      { phone: "0300-7654321", city: "Lahore", email: "Ali@Example.com" },
+      { phone: "0300-7654321", city: "Lahore", fatherName: "Yusuf", email: "Ali@Example.com" },
       "u-1",
     );
 
     const merged = mockUpsertContact.mock.calls[0]?.[0];
     expect(merged.city).toBe("Lahore");
+    expect(merged.fatherName).toBe("Yusuf");
     expect(merged.phones).toHaveLength(2);
     expect(merged.phones[0].number).toBe("+923001234567");
     expect(merged.emails).toEqual([

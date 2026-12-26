@@ -45,7 +45,6 @@ export const contactsTransferSchema: ModuleTransferSchema<Contact> =
           "Student Name",
           "Guardian Name",
           "Parent Name",
-          "Father Name",
           "Person Name",
           "Contact",
         ],
@@ -68,6 +67,13 @@ export const contactsTransferSchema: ModuleTransferSchema<Contact> =
         aliases: ["last_name", "Last", "surname"],
         sample: "ibn Ali",
         extract: (c) => c.lastName || "",
+      },
+      {
+        key: "fatherName",
+        label: "Father Name",
+        aliases: ["father_name", "Father", "Father's Name", "Fathers Name"],
+        sample: "Ali ibn Husayn",
+        extract: (c) => c.fatherName || "",
       },
       {
         key: "gender",

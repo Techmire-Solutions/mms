@@ -48,6 +48,11 @@ describe("createGuardianContact", () => {
     expect(contact.lastName).toBeUndefined();
   });
 
+  it("does not hold a name-only guardian to the workspace's required contact fields", async () => {
+    await createGuardianContact("Abdul Rahman Khan", undefined);
+    expect(mocks.upsertContact.mock.calls[0]?.[1]).toEqual({ allowMissingRequired: true });
+  });
+
   it("returns null for a blank name and creates nothing", async () => {
     expect(await createGuardianContact("   ", undefined)).toBeNull();
     expect(mocks.upsertContact).not.toHaveBeenCalled();

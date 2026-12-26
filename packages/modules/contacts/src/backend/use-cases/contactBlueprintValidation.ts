@@ -3,17 +3,23 @@ import type { z } from "zod";
 import {
   buildDynamicContactSchema,
   collectContactWriteExtraFieldKeys,
+  CLIENT_SOFT_DELETE_KEYS,
   CONTACT_WRITE_SYSTEM_KEYS,
   formatZodIssues,
   overlayLookupOptionsOnFields,
   resolveContactEnabledTabIds,
   verifyBlueprintVersion,
+  withoutContactRequiredFields,
+  withSavedContactOptions,
+  type Contact,
   type FieldConfig,
   type ValidationError as ContactValidationIssue,
 } from "@mms/contracts";
 import { ValidationError as HttpValidationError } from "@mms/be-core/http/errors";
 import { loadContactFieldConfig } from "./contactConfigService.js";
 import { loadContactLookupsMap } from "./contactLookupsService.js";
+import { foldContactScalarItems } from "./contactScalarItems.js";
+import { ensureContactValidationMessages } from "./contactValidationMessages.js";
 
 // Cache compiled schemas by tenant, language, and active blueprint fingerprint (bounded to 100 entries).
 const SCHEMA_CACHE_MAX_ENTRIES = 100;
@@ -44,6 +50,22 @@ export interface ValidateContactDynamicOptions {
    * context, so passing it here keeps a save at one config read instead of two.
    */
   fieldConfig?: FieldConfig | null;
+  /** Check formats but not the workspace's required fields (first name stays mandatory). */
+  allowMissingRequired?: boolean;
+  /** Stored contact(s) this write is based on; list values they already hold stay acceptable. */
+  savedContacts?: readonly (Contact | null | undefined)[];
+}
+
+/**
+ * Flat `phone` / `email` / address values (student import, admissions) are stored as list rows by
+ * `prepareContactRecord`; count them as rows here so "at least one phone" is not a false alarm.
+ */
+function withScalarItems(record: unknown): unknown {
+  if (!record || typeof record !== "object" || Array.isArray(record)) return record;
+  const folded = foldContactScalarItems(record as Contact);
+  const phone = typeof folded.phone === "string" ? folded.phone.trim() : "";
+  if (Array.isArray(folded.phones) || !phone) return folded;
+  return { ...folded, phones: [{ number: phone }] };
 }
 
 function getBlueprintCacheKey(
@@ -117,9 +139,16 @@ export async function validateContactDynamic(
     throw blueprintMismatchError(submittedBlueprintId, fieldConfig.version ?? 1);
   }
 
+  await ensureContactValidationMessages(language);
   const lookups = await loadContactLookupsMap().catch(() => null);
-  const overlaidFields = overlayLookupOptionsOnFields(fieldConfig.fields, lookups);
-  const effectiveConfig: FieldConfig = { ...fieldConfig, fields: overlaidFields };
+  const overlaidFields = withSavedContactOptions(
+    overlayLookupOptionsOnFields(fieldConfig.fields, lookups),
+    options.savedContacts ?? [],
+  );
+  const overlaidConfig: FieldConfig = { ...fieldConfig, fields: overlaidFields };
+  const effectiveConfig = options.allowMissingRequired
+    ? withoutContactRequiredFields(overlaidConfig)
+    : overlaidConfig;
 
   const cacheKey = getBlueprintCacheKey(tenant, effectiveConfig, language, viewerRole);
   let schema = schemaCache.get(cacheKey);
@@ -151,12 +180,15 @@ export async function validateContactDynamic(
   // re-impose the write schema's own required fields.
   const allowedKeys = new Set<string>([
     ...CONTACT_WRITE_SYSTEM_KEYS,
+    // An edit is validated merged onto the stored record, which carries these server-owned
+    // stamps. Callers strip them from client input before the merge.
+    ...CLIENT_SOFT_DELETE_KEYS,
     ...collectContactWriteExtraFieldKeys(fieldConfig),
   ]);
 
   const records = Array.isArray(contact) ? contact : [contact];
   for (const record of records) {
-    const parsed = schema.safeParse(record);
+    const parsed = schema.safeParse(withScalarItems(record));
     if (!parsed.success) {
       throw toBlueprintValidationError(parsed.error, record, fieldConfig.fields || {}, language);
     }

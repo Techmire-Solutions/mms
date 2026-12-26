@@ -50,7 +50,7 @@ export function useContactFormSave({
   const { t } = useTranslation();
   const { fields, isTabFieldRequired, fieldConfigVersion } = useContactConfig();
   const { language } = useGlobalSettings();
-  const validate = useContactValidation();
+  const validate = useContactValidation(contact);
   const [saving, setSaving] = useState(false);
   // Errors from the last save attempt; `validationErrors` below is the live view of them.
   const [submitErrors, setSubmitErrors] = useState<ValidationError[]>([]);

@@ -152,6 +152,7 @@ export const contactAuditExportRoutes: FastifyPluginAsync = async (fastify) => {
             ...(rowNumbers ? { rowNumbers } : {}),
             sourceRowOffset: parsed.data.sourceRowOffset ?? 0,
             viewerRole: user.role,
+            language: (request.headers?.["accept-language"] as string | undefined) || "en",
           }),
         );
       } catch (error) {

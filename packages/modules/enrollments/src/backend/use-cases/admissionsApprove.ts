@@ -52,7 +52,12 @@ async function createStudentFromApplication(
     notes: app.previousMadrasa ? `Previous madrasa: ${app.previousMadrasa}` : undefined,
     relationshipContacts: guardianRelationships(guardianContactId, app.guardianName),
   };
-  const saved = await upsertContact(contact, user ? { user } : undefined);
+  // The public form cannot ask for every field a workspace requires on contacts; the reviewer's
+  // approval stands and Contacts lists the missing values as an incomplete profile.
+  const saved = await upsertContact(contact, {
+    ...(user ? { user } : {}),
+    allowMissingRequired: true,
+  });
   const created = await createStudent(
     {
       contactId: String(saved.contact.id),

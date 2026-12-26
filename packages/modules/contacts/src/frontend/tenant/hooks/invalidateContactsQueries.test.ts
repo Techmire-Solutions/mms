@@ -11,6 +11,7 @@ configureContactsCrossModuleQueryKeys({
   studentsMetrics: STUDENTS_METRICS_QUERY_KEY,
   students: STUDENTS_QUERY_KEY,
 });
+import { CONTACTS_FIELD_CONFIG_QUERY_KEY } from "./contactsQueryKeys.js";
 import { invalidateContactsQueries } from "./invalidateContactsQueries.js";
 
 describe("invalidateContactsQueries", () => {
@@ -25,6 +26,18 @@ describe("invalidateContactsQueries", () => {
     );
     expect(keys).toContain(JSON.stringify(STUDENTS_QUERY_KEY));
     expect(keys).toContain(JSON.stringify(STUDENTS_METRICS_QUERY_KEY));
+  });
+
+  it("refreshes the field rules so a save shows up in Setup and the contact form", () => {
+    const invalidateQueries = vi.fn();
+    const queryClient = { invalidateQueries } as unknown as QueryClient;
+
+    invalidateContactsQueries(queryClient);
+
+    const keys = invalidateQueries.mock.calls.map(([arg]) =>
+      JSON.stringify((arg as { queryKey?: unknown }).queryKey),
+    );
+    expect(keys).toContain(JSON.stringify(CONTACTS_FIELD_CONFIG_QUERY_KEY));
   });
 
   it("can skip the student echo when the caller already invalidated them", () => {

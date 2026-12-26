@@ -5,7 +5,7 @@ import {
   deriveRelationshipOptionsFromPairs,
   resolveRelationshipPairs,
   normalizeContactPreferences,
-  INITIAL_FIELD_SEED,
+  withLaterContactFields,
   resolveContactEnabledTabIds,
   type FieldDefinition,
 } from "@mms/contracts";
@@ -78,12 +78,7 @@ export function useContactConfigProviderValue(
     version = 1,
   } = config || {};
 
-  const resolvedFields = React.useMemo(() => {
-    if (!fields || Object.keys(fields).length === 0) {
-      return INITIAL_FIELD_SEED;
-    }
-    return fields;
-  }, [fields]);
+  const resolvedFields = React.useMemo(() => withLaterContactFields(fields), [fields]);
 
   const prefs = React.useMemo(() => normalizeContactPreferences(rawPrefs), [rawPrefs]);
 

@@ -13,6 +13,7 @@ export const ERD_DOMAIN_CONTACTS: ErdDomain = {
         { name: "first_name", type: "varchar(150)", kind: "column" },
         { name: "name", type: "varchar(300)", kind: "column" },
         { name: "cnic", type: "varchar(30)", kind: "unique" },
+        { name: "father_name", type: "varchar(150)", kind: "column" },
       ],
     },
     {

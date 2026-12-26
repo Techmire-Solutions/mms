@@ -198,6 +198,8 @@ export interface Contact<TCustom = Record<string, unknown>> extends SerializedEn
   name: string;
   firstName: string;
   lastName?: string;
+  /** Plain text; linking the father's own contact stays a relationship. */
+  fatherName?: string;
   gender?: StandardGender | string;
   dob?: string;
   cnic?: string;

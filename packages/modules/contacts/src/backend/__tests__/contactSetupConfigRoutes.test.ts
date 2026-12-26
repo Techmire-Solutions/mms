@@ -12,16 +12,43 @@ vi.mock("../use-cases/contactDuplicateScanUseCases.js", () => ({
   invalidateDuplicateScanCache: (...args: unknown[]) => mockInvalidateDuplicateScanCache(...args),
 }));
 
+const mockLoadContactFieldConfig = vi.fn();
+const mockSaveContactFieldConfig = vi.fn();
 vi.mock("../use-cases/contactConfigService.js", () => ({
-  loadContactFieldConfig: vi.fn(),
-  saveContactFieldConfig: vi.fn(),
+  loadContactFieldConfig: (...args: unknown[]) => mockLoadContactFieldConfig(...args),
+  saveContactFieldConfig: (...args: unknown[]) => mockSaveContactFieldConfig(...args),
 }));
 
 vi.mock("../routes/tenant/contactRouteHelpers.js", () => ({
   auditContact: vi.fn(),
 }));
 
-import { saveContactPreferencesAndInvalidateDuplicates } from "../routes/index.js";
+import {
+  saveContactFieldConfigPatch,
+  saveContactPreferencesAndInvalidateDuplicates,
+} from "../routes/index.js";
+
+describe("contact field-config save", () => {
+  it("keeps stored keys the request does not mention", async () => {
+    const pageTabs = [{ key: "work", label: "Work" }];
+    mockLoadContactFieldConfig.mockResolvedValue({ version: 2, requiredTabs: [], pageTabs });
+    mockSaveContactFieldConfig.mockImplementation(async (config: unknown) => config);
+
+    await saveContactFieldConfigPatch({ version: 2, requiredTabs: ["phones"] });
+
+    expect(mockSaveContactFieldConfig).toHaveBeenCalledWith({
+      version: 2,
+      requiredTabs: ["phones"],
+      pageTabs,
+    });
+  });
+
+  it("saves the request as is when nothing was stored yet", async () => {
+    mockLoadContactFieldConfig.mockResolvedValue(null);
+    mockSaveContactFieldConfig.mockImplementation(async (config: unknown) => config);
+    await expect(saveContactFieldConfigPatch({ version: 1 })).resolves.toEqual({ version: 1 });
+  });
+});
 
 describe("contact preferences cache invalidation (C-01)", () => {
   beforeEach(() => {

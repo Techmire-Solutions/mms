@@ -97,6 +97,8 @@ export async function upsertContact(
       language,
       viewerRole,
       fieldConfig: context.fieldConfig,
+      savedContacts: [existing],
+      allowMissingRequired: opts?.allowMissingRequired,
     });
     const contactWithId = await prepareContactRecord(
       mergedInput,
@@ -229,6 +231,7 @@ export async function updateContactById(
       language,
       viewerRole: options.viewerRole,
       fieldConfig: context.fieldConfig,
+      savedContacts: [existing],
     });
     const contactWithId = await prepareContactRecord(mergedInput, id, context);
     assertContactAttachmentUrls(

@@ -78,13 +78,18 @@ describe("students CSV import", () => {
 
   it("creates a contact for the row and links the student to it", async () => {
     const result = await importStudentRows(
-      [{ name: "Ali Khan", grNumber: "GR-1", phone: "0300-1234567" }],
+      [{ name: "Ali Khan", fatherName: "Yusuf Khan", grNumber: "GR-1", phone: "0300-1234567" }],
       context(),
     );
 
     expect(result).toEqual({ imported: 1, added: 1, updated: 0, errors: undefined });
     expect(mockUpsertContact).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Ali Khan", firstName: "Ali", phone: "0300-1234567" }),
+      expect.objectContaining({
+        name: "Ali Khan",
+        firstName: "Ali",
+        fatherName: "Yusuf Khan",
+        phone: "0300-1234567",
+      }),
     );
     expect(mockCreateStudent).toHaveBeenCalledWith(
       expect.objectContaining({ contactId: "c-1", grNumber: "GR-1" }),

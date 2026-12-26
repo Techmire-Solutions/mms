@@ -26,6 +26,7 @@ export const contacts = pgTable(
     lastName: varchar("last_name", { length: 150 }),
     name: varchar("name", { length: 300 }).notNull(),
     gender: varchar("gender", { length: 20 }),
+    fatherName: varchar("father_name", { length: 150 }),
     dob: date("dob", { mode: "string" }),
     cnic: varchar("cnic", { length: 30 }),
     isSyed: boolean("is_syed").notNull().default(false),

@@ -29,6 +29,8 @@ export function hasContactCardColumnData(contact: Contact, colId: string): boole
       );
     case "cnic":
       return Boolean(contact.cnic && contact.cnic.trim().length > 0);
+    case "fatherName":
+      return Boolean(contact.fatherName?.trim());
     case "tag":
     case "tags":
       return Boolean(

@@ -14,6 +14,22 @@ vi.mock("../hooks/useContactsSetupPanelState", () => ({
   }),
 }));
 
+vi.mock("../hooks/useContactsRequiredFieldsSetup", () => ({
+  useContactsRequiredFieldsSetup: () => ({
+    rows: [
+      { id: "basic:firstName", label: "First Name", required: true, locked: true, isList: false },
+      { id: "basic:cnic", label: "CNIC", required: false, locked: false, isList: false },
+      { id: "phones", label: "Phones", required: true, locked: false, isList: true },
+    ],
+    ready: true,
+    loadFailed: false,
+    isDirty: true,
+    saving: false,
+    setRequired: vi.fn(),
+    save: vi.fn(),
+  }),
+}));
+
 vi.mock("@mms/fe-core/i18n", async (importOriginal) => ({
   ...((await importOriginal()) as Record<string, unknown>),
   useTranslation: () => ({
@@ -31,5 +47,15 @@ describe("ContactsSetupPanel Component", () => {
 
     expect(html).toContain("Preferences Section");
     expect(html).toContain("contacts.setup.saveAndApply");
+  });
+
+  it("lists the required-field switches and warns about unsaved changes to them", () => {
+    const html = renderToStaticMarkup(<ContactsSetupPanel />);
+
+    expect(html).toContain("contacts.setup.requiredFields");
+    expect(html).toContain("CNIC");
+    expect(html).toContain("contacts.setup.requiredFieldsAlways");
+    expect(html).toContain("contacts.setup.requiredFieldsAtLeastOne");
+    expect(html).toContain("contacts.setup.unsavedWarning");
   });
 });

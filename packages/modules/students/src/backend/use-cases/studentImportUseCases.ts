@@ -54,6 +54,7 @@ async function resolveImportContact(
     name,
     firstName: firstName ?? name,
     lastName: rest.join(" ") || undefined,
+    fatherName: row.fatherName?.trim() || undefined,
     gender: row.gender || undefined,
     dob: row.dob || undefined,
     cnic: row.cnic || undefined,

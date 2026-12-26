@@ -3,6 +3,7 @@ import { createModuleQueryInvalidator } from "@mms/fe-core/query/createModuleQue
 import {
   CONTACTS_QUERY_KEY,
   CONTACTS_DUPLICATES_QUERY_KEY,
+  CONTACTS_FIELD_CONFIG_QUERY_KEY,
   CONTACTS_GOOGLE_SYNC_QUERY_KEY,
   CONTACTS_METRICS_QUERY_KEY,
   CONTACTS_REPORT_ANALYTICS_QUERY_KEY,
@@ -18,6 +19,7 @@ const invalidateModuleQueries = createModuleQueryInvalidator({
   widgetAggregates: CONTACTS_WIDGET_AGGREGATES_QUERY_KEY,
   preferences: CONTACTS_PREFERENCES_QUERY_KEY,
   lookups: CONTACTS_LOOKUPS_QUERY_KEY,
+  related: [CONTACTS_FIELD_CONFIG_QUERY_KEY],
 });
 
 /**

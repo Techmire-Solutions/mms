@@ -14,6 +14,7 @@ export function contactWriteValues(subdomain: string, contact: Contact): Contact
     workspaceSubdomain: subdomain,
     firstName: contact.firstName || fullName,
     lastName: contact.lastName ?? null,
+    fatherName: contact.fatherName ?? null,
     name: fullName,
     gender: contact.gender ?? null,
     dob: contact.dob ? String(contact.dob).trim() || null : null,

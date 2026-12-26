@@ -138,9 +138,9 @@ export async function mergeContactsById(
     // The survivor is a full-row write: enforce Setup's required fields/tabs and
     // the optional blueprint version lock before it replaces the stored record.
     await validateContactDynamic(tenant, mergedSource, {
-      language: "en",
       viewerRole: options.viewerRole,
       fieldConfig: context.fieldConfig,
+      savedContacts: [keep, other],
     });
     const prepared = await prepareContactRecord(mergedSource, keepId, context, {
       allowLegacyPhones: true,

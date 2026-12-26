@@ -46,6 +46,7 @@ export async function bulkSaveContacts(tenant: string, records: Contact[]): Prom
         set: {
           firstName: sql`excluded.first_name`,
           lastName: sql`excluded.last_name`,
+          fatherName: sql`excluded.father_name`,
           name: sql`excluded.name`,
           gender: sql`excluded.gender`,
           dob: sql`excluded.dob`,

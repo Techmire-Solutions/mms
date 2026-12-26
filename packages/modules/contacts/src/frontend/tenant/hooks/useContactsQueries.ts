@@ -163,6 +163,13 @@ export function useContactsContractFieldConfig(enabled = true) {
 export function useContactsContractUpdateFieldConfig() {
   const queryClient = useQueryClient();
   return tsrClient.contacts.updateFieldConfig.useMutation({
-    onSuccess: () => invalidateContactsQueries(queryClient),
+    onSuccess: async () => {
+      invalidateContactsQueries(queryClient);
+      // Resolve only once the new rules are cached, so the saved draft is never replaced by old ones.
+      await queryClient.invalidateQueries(
+        { queryKey: CONTACTS_FIELD_CONFIG_QUERY_KEY },
+        { cancelRefetch: false },
+      );
+    },
   });
 }

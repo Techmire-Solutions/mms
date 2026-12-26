@@ -134,7 +134,7 @@ export function useContactFormDraftHelpers({
 
   const isFieldRequired = useCallback(
     (tabId: string, fieldId: string) => {
-      if (tabId === "basic" && (fieldId === "firstName" || fieldId === "gender")) return true;
+      if (tabId === "basic" && fieldId === "firstName") return true;
       if (isTabFieldRequired) return isTabFieldRequired(tabId, fieldId);
       return false;
     },

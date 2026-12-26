@@ -8,6 +8,7 @@ export const COLUMN_FIELD_MAPPING: Record<string, { tabId: string; fieldId: stri
   name: { tabId: "basic", fieldId: "firstName" },
   firstName: { tabId: "basic", fieldId: "firstName" },
   lastName: { tabId: "basic", fieldId: "lastName" },
+  fatherName: { tabId: "basic", fieldId: "fatherName" },
   gender: { tabId: "basic", fieldId: "gender" },
   dob: { tabId: "basic", fieldId: "dob" },
   solarDob: { tabId: "basic", fieldId: "dob" },
