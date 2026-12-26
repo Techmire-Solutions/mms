@@ -22,6 +22,11 @@ export interface UpsertContactOptions {
   batchMode?: boolean;
   /** Keep phone numbers that fail the per-country length rule (imports of stored data). */
   allowLegacyPhones?: boolean;
+  /**
+   * Accept a contact without the workspace's required fields (first name stays mandatory). Only
+   * for contacts created from another record, e.g. an approved application and its guardian.
+   */
+  allowMissingRequired?: boolean;
 }
 
 export interface UpdateContactByIdOptions {

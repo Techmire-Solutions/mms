@@ -22,6 +22,7 @@ const ACCEPTED_NOT_COPIED = new Set<string>([
   "name",
   "firstName",
   "lastName",
+  "fatherName",
   "gender",
   "dob",
   "solarDob",

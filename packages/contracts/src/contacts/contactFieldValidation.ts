@@ -245,9 +245,11 @@ export function buildCustomFieldSchema(
         if (typeof value === "string") return value.trim();
         return value;
       },
-      baseSchema.refine((value) => typeof value === "string" && value.trim() !== "", {
-        message: requiredMessage,
-      }),
+      // Blank stops here: a missing date must say "required", not also "invalid date".
+      z
+        .unknown()
+        .refine((value) => value !== "", { message: requiredMessage })
+        .pipe(baseSchema),
     );
   }
   if (fieldDefinition.type === "multiselect" || fieldDefinition.type === "multi_select") {

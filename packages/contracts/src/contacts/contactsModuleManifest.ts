@@ -44,6 +44,7 @@ export const contactRecordSchema = z
     id: z.union([z.string(), z.number()]).optional(),
     firstName: z.string().min(1),
     lastName: z.string().optional(),
+    fatherName: z.string().optional(),
     name: z.string().optional(),
     gender: z.string().optional(),
     dob: z.string().optional(),

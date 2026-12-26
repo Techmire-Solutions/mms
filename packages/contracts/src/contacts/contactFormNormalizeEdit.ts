@@ -57,6 +57,7 @@ export function normalizeContactForEdit(
     firstName: "",
     lastName: "",
     name: "",
+    fatherName: "",
     gender: "",
     dob: "",
     cnic: "",

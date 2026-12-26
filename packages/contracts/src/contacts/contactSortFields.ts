@@ -9,6 +9,7 @@ export const CONTACT_SORT_FIELDS: ReadonlySet<string> = new Set([
   "name",
   "firstName",
   "lastName",
+  "fatherName",
   "gender",
   "phone",
   "whatsapp",

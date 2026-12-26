@@ -187,7 +187,7 @@ export function ContactConfigProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const fieldConfigBody = fieldConfigResponse?.body;
+  const fieldConfigBody = fieldConfigResponse?.body?.config;
 
   const config = useMemo(
     () => ({

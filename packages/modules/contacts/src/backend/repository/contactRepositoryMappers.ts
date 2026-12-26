@@ -89,6 +89,7 @@ export function contactRowToRecord(
   };
 
   if (row.lastName) contact.lastName = row.lastName;
+  if (row.fatherName) contact.fatherName = row.fatherName;
   if (row.gender) contact.gender = row.gender as Contact["gender"];
   if (row.dob) contact.dob = row.dob;
   if (row.cnic) contact.cnic = row.cnic;

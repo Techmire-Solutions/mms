@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FieldDefinition, ValidationError } from "@mms/contracts";
+import type { Contact, FieldDefinition, ValidationError } from "@mms/contracts";
 import { useContactValidation } from "./useContactValidation";
 import { getDefaultContactConfigContextValue } from "./defaultContactConfigValue";
 import type { ContactConfigContextType } from "./contactConfigContextTypes";
@@ -42,12 +42,13 @@ function configWith(overrides: Partial<ContactConfigContextType>): ContactConfig
 function validateWith(
   config: ContactConfigContextType,
   draft: Record<string, unknown>,
+  saved?: Contact,
 ): ValidationError[] {
   mockUseContactConfig.mockReturnValue(config);
   let validator: ((value: unknown) => ValidationError[]) | null = null;
 
   function Probe() {
-    validator = useContactValidation();
+    validator = useContactValidation(saved);
     return null;
   }
 
@@ -81,6 +82,19 @@ describe("useContactValidation", () => {
     });
 
     expect(errors).toEqual([]);
+  });
+
+  it("lets a saved contact keep a list value Setup does not offer, but not a new one", () => {
+    const draft = {
+      firstName: "Aisha",
+      name: "Aisha",
+      gender: "female",
+      addresses: [{ label: "Office", city: "Lahore" }],
+    };
+    const config = getDefaultContactConfigContextValue();
+
+    expect(validateWith(config, draft)).not.toEqual([]);
+    expect(validateWith(config, draft, draft as unknown as Contact)).toEqual([]);
   });
 
   it("enforces the tenant-required list tab (required tab missing)", () => {

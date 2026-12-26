@@ -86,6 +86,28 @@ export function ContactBasicIdentityFields({
         </Field>
       )}
 
+      {isFieldEnabled("basic", "fatherName") && (
+        <Field
+          label={t("contacts.fields.fatherName")}
+          required={isFieldRequired("basic", "fatherName")}
+          error={getFieldError("fatherName")}
+          id={`cf-${formInstanceId}-fatherName`}
+        >
+          <LeadingIconInput
+            icon={User}
+            id={`cf-${formInstanceId}-fatherName`}
+            name="fatherName"
+            autoComplete="off"
+            autoCapitalize="words"
+            enterKeyHint="next"
+            maxLength={150}
+            value={contactDraft.fatherName || ""}
+            onChange={(e) => updateDraft({ fatherName: e.target.value })}
+            placeholder={t("contacts.fields.fatherName")}
+          />
+        </Field>
+      )}
+
       {isFieldEnabled("basic", "gender") && (
         <Field
           label={t("contacts.fields.gender")}

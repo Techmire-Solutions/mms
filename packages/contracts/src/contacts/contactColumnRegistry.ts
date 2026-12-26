@@ -28,6 +28,7 @@ const CONTACT_COLUMN_KINDS: Readonly<Record<string, ModuleColumnKind>> = {
   notes: "longText",
   bank_account: "reference",
   bank_iban: "reference",
+  fatherName: "shortText",
 };
 
 /** Content kind for a Contacts column key, or `undefined` for custom/unsized columns. */

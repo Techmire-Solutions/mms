@@ -5,6 +5,7 @@ const SCALAR_FIELDS: ReadonlyArray<readonly [keyof Contact, string]> = [
   ["name", "Full Name"],
   ["firstName", "First Name"],
   ["lastName", "Last Name"],
+  ["fatherName", "Father Name"],
   ["gender", "Gender"],
   ["dob", "Date of Birth"],
   ["cnic", "CNIC / National ID"],

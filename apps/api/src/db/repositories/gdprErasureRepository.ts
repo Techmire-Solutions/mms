@@ -29,6 +29,7 @@ export async function pseudonymizeContactRow(
       firstName: "Anonymized",
       lastName: "Subject",
       name: "Anonymized Subject",
+      fatherName: null,
       gender: null,
       dob: null,
       whatsappStatus: "unknown",

@@ -2,11 +2,13 @@ import React, { useEffect } from "react";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { ModuleSetupSaveFooter } from "@mms/fe-core/components/ModuleSetupSaveFooter";
 import { ContactsPreferencesSection } from "./ContactsPreferencesSection.js";
+import { ContactsRequiredFieldsSection } from "./ContactsRequiredFieldsSection.js";
 import { useContactsSetupPanelState } from "../hooks/useContactsSetupPanelState";
+import { useContactsRequiredFieldsSetup } from "../hooks/useContactsRequiredFieldsSetup";
 import { ModuleSetupContent } from "@mms/ui/app/ModuleSetupContent";
 
 export interface ContactsSetupPanelProps {
-  /** Reports Preferences draft dirtiness to the Setup shell (leave-guard). */
+  /** Reports Preferences / Required fields draft dirtiness to the Setup shell (leave-guard). */
   onPrefsDirtyChange?: (isDirty: boolean) => void;
 }
 
@@ -14,14 +16,29 @@ export function ContactsSetupPanel({
   onPrefsDirtyChange,
 }: ContactsSetupPanelProps): React.JSX.Element {
   const { t } = useTranslation();
-  const { saved, prefs, isSaving, isPrefsDirty, updatePreference, handleSave } =
-    useContactsSetupPanelState();
+  const {
+    saved,
+    prefs,
+    isSaving: isSavingPrefs,
+    isPrefsDirty,
+    updatePreference,
+    handleSave,
+  } = useContactsSetupPanelState();
+  const requiredFields = useContactsRequiredFieldsSetup();
+
+  const isDirty = isPrefsDirty || requiredFields.isDirty;
+  const isSaving = isSavingPrefs || requiredFields.saving;
 
   useEffect(() => {
-    onPrefsDirtyChange?.(isPrefsDirty);
-  }, [isPrefsDirty, onPrefsDirtyChange]);
+    onPrefsDirtyChange?.(isDirty);
+  }, [isDirty, onPrefsDirtyChange]);
 
-  const isDirty = isPrefsDirty;
+  // Preferences and field rules are separate endpoints behind one Save button.
+  const handleSaveAll = async (): Promise<void> => {
+    if (isPrefsDirty) await handleSave();
+    if (requiredFields.isDirty) await requiredFields.save();
+  };
+
   const unsavedWarning = isDirty ? t("contacts.setup.unsavedWarning") : undefined;
 
   return (
@@ -34,14 +51,16 @@ export function ContactsSetupPanel({
         saved={saved}
       />
 
+      <ContactsRequiredFieldsSection state={requiredFields} />
+
       <ModuleSetupSaveFooter
         dirty={isDirty}
         saving={isSaving}
-        saved={saved}
+        saved={saved && !isDirty}
         unsavedWarning={unsavedWarning}
         saveLabel={isSaving ? t("global.saving") : t("contacts.setup.saveAndApply")}
         savedLabel={t("contacts.form.saved")}
-        onSave={handleSave}
+        onSave={handleSaveAll}
         footerClassName="sticky bottom-0 bg-background mt-0 pt-2 pb-2 justify-start border-border flex-wrap gap-3"
         buttonClassName="flex items-center gap-2 px-5 min-h-11 ms-0"
       />

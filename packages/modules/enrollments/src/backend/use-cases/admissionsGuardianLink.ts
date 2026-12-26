@@ -26,7 +26,11 @@ export async function createGuardianContact(
     firstName: firstName ?? name,
     lastName: rest.join(" ") || undefined,
   };
-  const saved = await upsertContact(contact, user ? { user } : undefined);
+  // Only a name is known here, so the workspace's required contact fields cannot be met yet.
+  const saved = await upsertContact(contact, {
+    ...(user ? { user } : {}),
+    allowMissingRequired: true,
+  });
   return String(saved.contact.id);
 }
 

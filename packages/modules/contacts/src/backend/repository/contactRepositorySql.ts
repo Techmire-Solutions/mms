@@ -70,6 +70,8 @@ export function contactFieldNonEmptySql(fieldKey: string): SQL {
       return sql`NULLIF(trim(${contacts.firstName}), '') IS NOT NULL`;
     case "lastName":
       return sql`NULLIF(trim(${contacts.lastName}), '') IS NOT NULL`;
+    case "fatherName":
+      return sql`NULLIF(trim(${contacts.fatherName}), '') IS NOT NULL`;
     case "name":
       return sql`NULLIF(trim(${contacts.name}), '') IS NOT NULL`;
     case "gender":

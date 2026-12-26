@@ -172,4 +172,13 @@ export const CONTACT_EXTENDED_COLUMNS: ColumnRegistryEntry[] = [
     sortable: false,
     width: 160,
   },
+  {
+    key: "fatherName",
+    label: "Father's Name",
+    labelKey: "contacts.columns.fatherName",
+    enabled: false,
+    order: 38,
+    sortable: true,
+    width: 150,
+  },
 ];

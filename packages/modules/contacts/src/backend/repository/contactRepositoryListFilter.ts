@@ -67,6 +67,8 @@ function sortExpression(field: string): { expression: SQL; nullable: boolean } |
       return { expression: sql`${contacts.firstName}`, nullable: false };
     case "lastName":
       return { expression: sql`${contacts.lastName}`, nullable: true };
+    case "fatherName":
+      return { expression: sql`NULLIF(btrim(${contacts.fatherName}), '')`, nullable: true };
     case "createdAt":
       return { expression: sql`${contacts.createdAt}`, nullable: false };
     case "updatedAt":

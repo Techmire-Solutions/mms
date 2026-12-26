@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ContactForm } from "./ContactForm.js";
 
+const requiredFields = new Set<string>();
+
 vi.mock("@mms/fe-core/i18n", async (importOriginal) => ({
   ...((await importOriginal()) as Record<string, unknown>),
   useTranslation: () => ({
@@ -28,7 +30,7 @@ vi.mock(
     useContactConfig: () => ({
       enabledTabIds: new Set(["basic", "phones", "emails", "addresses"]),
       isTabFieldEnabled: () => true,
-      isTabFieldRequired: () => false,
+      isTabFieldRequired: (_tab: string, field: string) => requiredFields.has(field),
     }),
   }),
 );
@@ -56,13 +58,19 @@ vi.mock("@mms/fe-core/components/FormModal", async (importOriginal) => ({
     children,
     footerStart,
     formId,
+    saveDisabled,
   }: {
     title: string;
     children: React.ReactNode;
     footerStart?: React.ReactNode;
     formId?: string;
+    saveDisabled?: boolean;
   }) => (
-    <div data-testid="form-modal" data-form-id={formId}>
+    <div
+      data-testid="form-modal"
+      data-form-id={formId}
+      data-save-disabled={String(Boolean(saveDisabled))}
+    >
       <h2>{title}</h2>
       <div>{footerStart}</div>
       <div>{children}</div>
@@ -92,6 +100,18 @@ describe("ContactForm Component", () => {
     expect(html).toContain("contacts.form.addTitle");
     expect(html).toContain("Tab Content");
     expect(html).toContain("Footer Start");
+  });
+
+  it("blocks Save for a missing gender only when the madrasa requires gender", () => {
+    const render = (): string =>
+      renderToStaticMarkup(<ContactForm open onClose={vi.fn()} onSave={vi.fn()} />);
+
+    requiredFields.clear();
+    expect(render()).toContain('data-save-disabled="false"');
+
+    requiredFields.add("gender");
+    expect(render()).toContain('data-save-disabled="true"');
+    requiredFields.clear();
   });
 
   it("given two open contact forms, should give each its own form id when one is a nested create", () => {

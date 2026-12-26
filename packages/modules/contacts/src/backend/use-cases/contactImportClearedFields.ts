@@ -24,6 +24,7 @@ interface ClearRule {
  */
 const CLEAR_RULES: readonly ClearRule[] = [
   { columns: ["lastName"], label: "Last Name", cleared: { lastName: "" } },
+  { columns: ["fatherName"], label: "Father Name", cleared: { fatherName: "" } },
   { columns: ["dob"], label: "Date of Birth", cleared: { dob: "" } },
   { columns: ["cnic"], label: "CNIC / National ID", cleared: { cnic: "" } },
   { columns: ["isSyed"], label: "Is Syed", cleared: { isSyed: false } },

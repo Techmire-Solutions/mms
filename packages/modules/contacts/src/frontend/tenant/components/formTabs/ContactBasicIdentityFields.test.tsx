@@ -71,6 +71,23 @@ describe("ContactBasicIdentityFields Component", () => {
     expect(html).toContain("Meta Fields");
   });
 
+  it("shows the father's name, marked required when the madrasa requires it", () => {
+    const html = renderToStaticMarkup(
+      <ContactBasicIdentityFields
+        contactDraft={{ firstName: "Zayd", fatherName: "Harith" }}
+        formInstanceId="inst-1"
+        isFieldEnabled={() => true}
+        isFieldRequired={(_tab, field) => field === "fatherName"}
+        getFieldError={() => undefined}
+        updateDraft={vi.fn()}
+        lockGender={false}
+      />,
+    );
+
+    expect(html).toContain("contacts.fields.fatherName *");
+    expect(html).toContain('value="Harith"');
+  });
+
   it("renders custom genders when provided", () => {
     const html = renderToStaticMarkup(
       <ContactBasicIdentityFields

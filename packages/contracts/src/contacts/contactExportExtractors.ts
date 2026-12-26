@@ -28,6 +28,7 @@ export function compileContactColumnExtractor(
   if (columnId === "name") return (c) => c.name || "";
   if (columnId === "firstName") return (c) => c.firstName || "";
   if (columnId === "lastName") return (c) => c.lastName || "";
+  if (columnId === "fatherName") return (c) => c.fatherName || "";
   if (columnId === "gender") return (c) => c.gender || "";
   if (columnId === "dob") return (c) => c.dob || "";
   if (columnId === "solarDob") return (c) => c.dob || "";

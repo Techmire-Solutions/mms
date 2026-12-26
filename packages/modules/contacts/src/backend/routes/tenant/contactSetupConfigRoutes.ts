@@ -30,6 +30,16 @@ export async function saveContactPreferencesAndInvalidateDuplicates(
   return saved;
 }
 
+/**
+ * The PUT body carries only some of the stored keys, so anything it does not mention (saved
+ * column layout, page tabs, …) is kept instead of being wiped by the full-document write.
+ */
+export async function saveContactFieldConfigPatch(
+  patch: Record<string, unknown>,
+): Promise<Awaited<ReturnType<typeof saveContactFieldConfig>>> {
+  return saveContactFieldConfig({ ...(await loadContactFieldConfig()), ...patch });
+}
+
 /** Contacts Setup field-config + preferences (typed FORCE-RLS tables). */
 export const contactSetupConfigRoutes: FastifyPluginAsync = async (fastify) => {
   registerModuleSetupConfigRoutes(fastify, {
@@ -38,7 +48,7 @@ export const contactSetupConfigRoutes: FastifyPluginAsync = async (fastify) => {
     fieldConfigSchema: contactFieldConfigPutBodySchema,
     preferencesSchema: contactPreferencesPutBodySchema,
     loadFieldConfig: loadContactFieldConfig,
-    saveFieldConfig: (body) => saveContactFieldConfig(body),
+    saveFieldConfig: (body) => saveContactFieldConfigPatch(body),
     loadPreferences: loadContactPreferences,
     normalizePreferences: normalizeContactPreferences,
     savePreferences: (normalized) =>

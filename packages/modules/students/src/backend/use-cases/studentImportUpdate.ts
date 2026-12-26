@@ -11,6 +11,7 @@ export interface StudentImportUpdateRow extends StudentImportIdentity {
   gender?: string;
   dob?: string;
   city?: string;
+  fatherName?: string;
   status?: string;
   registeredDate?: string;
   notes?: string;
@@ -42,7 +43,10 @@ function buildStudentPatch(row: StudentImportUpdateRow): Record<string, unknown>
 function mergeContact(existing: Contact, row: StudentImportUpdateRow): Contact | null {
   const next: Contact = { ...existing };
   let changed = false;
-  const assign = (key: "gender" | "dob" | "city" | "cnic", value: string | undefined) => {
+  const assign = (
+    key: "gender" | "dob" | "city" | "cnic" | "fatherName",
+    value: string | undefined,
+  ) => {
     if (value && value !== existing[key]) {
       next[key] = value;
       changed = true;
@@ -60,6 +64,7 @@ function mergeContact(existing: Contact, row: StudentImportUpdateRow): Contact |
   assign("dob", text(row.dob));
   assign("city", text(row.city));
   assign("cnic", text(row.cnic));
+  assign("fatherName", text(row.fatherName));
   const phone = text(row.phone);
   if (
     phone &&

@@ -14,6 +14,7 @@ describe("contactRepositoryList projection", () => {
     "id",
     "firstName",
     "lastName",
+    "fatherName",
     "name",
     "gender",
     "dob",

@@ -50,9 +50,10 @@ export function ContactForm({
 }: ContactFormProps): React.JSX.Element {
   const { t, dir } = useTranslation();
   const formDomId = `contact-form-${useId().replace(/:/g, "")}`;
-  const { enabledTabIds, isTabFieldEnabled, formTabs } = useContactConfig();
+  const { enabledTabIds, isTabFieldEnabled, isTabFieldRequired, formTabs } = useContactConfig();
   const firstNameRequired = isTabFieldEnabled("basic", "firstName");
-  const genderRequired = isTabFieldEnabled("basic", "gender");
+  const genderRequired =
+    isTabFieldEnabled("basic", "gender") && isTabFieldRequired("basic", "gender");
   const [tab, setTab] = useState("basic");
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {

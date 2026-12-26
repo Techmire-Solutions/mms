@@ -107,6 +107,7 @@ export function parseContactsCsv(
 
     const explicitId = getVal("id");
     const avatar = getVal("avatar");
+    const fatherName = getVal("fatherName");
     const whatsappStatus = normalizeWhatsAppStatus(getVal("whatsappStatus"));
     const lastCheckedAt = getVal("lastCheckedAt");
     const aiSummary = getVal("aiSummary");
@@ -125,6 +126,7 @@ export function parseContactsCsv(
       gender: getVal("gender"),
       dob: getVal("dob"),
       cnic: getVal("cnic"),
+      ...(fatherName ? { fatherName } : {}),
       isSyed: parseBool(getVal("isSyed")),
       tag: getVal("tag"),
       notes: getVal("notes"),

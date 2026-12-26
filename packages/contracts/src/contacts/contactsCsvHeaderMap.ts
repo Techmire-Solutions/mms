@@ -13,6 +13,7 @@ const BASE_HEADER_ALIASES: Record<string, string[]> = {
   name: ["name", "fullname", "full_name", "contact", "contactname", "displayname"],
   firstName: ["firstname", "first", "first_name", "givenname", "forename"],
   lastName: ["lastname", "last", "last_name", "surname", "familyname"],
+  fatherName: ["fathername", "father", "father_name", "fathersname"],
   gender: ["gender", "sex"],
   dob: ["dob", "dateofbirth", "birthdate", "birthday"],
   solarDob: ["solardob", "solar_dob", "solardateofbirth"],

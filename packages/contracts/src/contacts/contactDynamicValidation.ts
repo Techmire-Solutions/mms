@@ -17,7 +17,8 @@ const REQUIRED_TAB_I18N: Partial<Record<string, AppTranslationKey>> = {
   relationship: "contacts.form.atLeastOneRelationshipRequired",
 };
 
-const LIST_TABS_PROP_MAP: Record<string, string> = {
+/** List-shaped form tab id → the contact property holding its rows. */
+export const CONTACT_LIST_TAB_PROPERTIES: Record<string, string> = {
   phones: "phones",
   emails: "emails",
   addresses: "addresses",
@@ -46,7 +47,7 @@ export function buildDynamicContactSchema(
   };
 
   for (const [tabId, configuredFields] of Object.entries(fields)) {
-    if (LIST_TABS_PROP_MAP[tabId] || isContactCustomCollectionTab(tabId)) continue;
+    if (CONTACT_LIST_TAB_PROPERTIES[tabId] || isContactCustomCollectionTab(tabId)) continue;
     if (!enabledTabIds.has(tabId) && tabId !== "basic") continue;
 
     const tabDefinition = config.formTabs?.find((tab) => tab.key === tabId);
@@ -63,7 +64,7 @@ export function buildDynamicContactSchema(
   }
 
   const listTabEntries: Array<[string, string]> = [
-    ...Object.entries(LIST_TABS_PROP_MAP),
+    ...Object.entries(CONTACT_LIST_TAB_PROPERTIES),
     ...Object.keys(fields)
       .filter((tabId) => isContactCustomCollectionTab(tabId))
       .map((tabId): [string, string] => [tabId, tabId]),
