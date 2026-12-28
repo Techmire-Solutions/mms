@@ -888,7 +888,7 @@ export const APP_TRANSLATIONS_EN_CONTACTS_MODULES = {
   "contacts.shownCount": "{count} contacts shown",
   "contacts.sms": "SMS",
   "contacts.smsBulk": "SMS ({count})",
-  "contacts.smsManualSendNote": "Your device Messages app will open with this text. You choose when to tap Send — MMS never sends SMS automatically.",
+  "contacts.smsManualSendNote": "Your device Messages app will open with this text. You choose when to tap Send — IMS never sends SMS automatically.",
   "contacts.smsMessagePlaceholder": "Type your SMS…",
   "contacts.smsMessageRequired": "Enter a message first",
   "contacts.smsNoEligibleContacts": "No selected contacts have a phone number.",

@@ -74,7 +74,7 @@ export function MessagingPageView(p: MessagingPageViewProps): React.JSX.Element 
 
   return (
     <ModuleScaffold
-      seoTitle={`MMS - ${t("nav.messaging")}`}
+      seoTitle={`IMS - ${t("nav.messaging")}`}
       seoDescription={t("messaging.subtitle")}
       headerIcon={MessageSquare}
       headerTitle={t("messaging.title")}

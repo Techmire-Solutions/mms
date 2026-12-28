@@ -27,7 +27,7 @@ export default function Sessions(): React.JSX.Element {
   return (
     <ModuleTierPage
       spec={{
-        seoTitle: `MMS - ${terms.session.plural}`,
+        seoTitle: `IMS - ${terms.session.plural}`,
         subtitleKey: "page.sessions.subtitle",
         headerTitle: terms.session.plural,
         headerIcon: Calendar,

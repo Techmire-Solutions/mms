@@ -193,7 +193,7 @@ async function sendMessage(
     scheduledAt: input.scheduledAt ?? null,
   });
 
-  const platformName = "MMS Platform";
+  const platformName = "IMS Platform";
   const results: PlatformMessageRecipient[] = [];
   for (const target of targets) {
     results.push(

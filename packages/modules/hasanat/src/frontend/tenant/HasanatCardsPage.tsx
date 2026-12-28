@@ -44,7 +44,7 @@ export default function HasanatCards() {
   return (
     <>
       <ModulePageShell
-        seoTitle={`MMS - ${c.t("nav.hasanatCards")}`}
+        seoTitle={`IMS - ${c.t("nav.hasanatCards")}`}
         seoDescription={c.t("page.hasanat.subtitle")}
         headerIcon={Star}
         headerTitle={c.t("nav.hasanatCards")}

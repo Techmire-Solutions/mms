@@ -29,7 +29,7 @@ export const EXAMINATION_AVAILABLE_FIELDS: TemplateFieldDefinition<TypstReportCa
   { field: "rank", label: "Class Position", sampleValue: "3" },
   { field: "classSize", label: "Class Size", sampleValue: 40 },
   { field: "remarks", label: "Remarks", sampleValue: "Outstanding achievement" },
-  { field: "institution", label: "Institution Name", sampleValue: "Madrasa Management System" },
+  { field: "institution", label: "Institution Name", sampleValue: "Institute Management System" },
 ];
 
 // Print tokens imported from lib/printTemplateStyles.ts SSOT.
@@ -48,7 +48,7 @@ export const DEFAULT_EXAMINATION_TEMPLATE: DocumentTemplate<TypstReportCardPaylo
       id: "e_inst",
       type: "field",
       field: "institution",
-      label: "Madrasa Management System",
+      label: "Institute Management System",
       x: 40,
       y: 40,
       w: 714,
@@ -186,7 +186,7 @@ export const EXAMINATION_PRESETS: DocumentTemplatePreset<TypstReportCardPayload>
           id: "c_inst",
           type: "field",
           field: "institution",
-          label: "Madrasa Management System",
+          label: "Institute Management System",
           x: 60,
           y: 50,
           w: 1003,

@@ -96,7 +96,7 @@ vi.mock("@mms/fe-core/i18n", () => ({
         "platform.setupPasswordMismatch": "Passwords do not match",
         "platform.forgotPasswordMismatch": "Passwords do not match",
         "auth.passwordRequired": "Password is required",
-        "entry.productName": "MMS",
+        "entry.productName": "IMS",
         "common.loading": "Loading...",
         "platform.signOut": "Sign Out",
       };

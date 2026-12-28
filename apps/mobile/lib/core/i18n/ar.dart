@@ -207,7 +207,7 @@ const Map<String, String> arStrings = {
   'home.empty': 'لا شيء لعرضه بعد',
   'home.emptyHint': 'تظهر هنا فصولك والرسوم.',
   'more.title': 'المزيد',
-  'more.openWeb': 'فتح نظام MMS الكامل على الويب',
+  'more.openWeb': 'فتح نظام IMS الكامل على الويب',
   'more.signOut': 'تسجيل الخروج',
   'more.signOutTitle': 'تسجيل الخروج من هذا الهاتف؟',
   'more.signOutText': 'ستحتاج إلى كلمة المرور للعودة.',

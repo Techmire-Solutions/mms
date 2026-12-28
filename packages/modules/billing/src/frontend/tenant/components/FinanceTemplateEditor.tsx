@@ -41,7 +41,7 @@ export function FinanceTemplateEditor({
   fullscreen = false,
 }: FinanceTemplateEditorProps): React.JSX.Element {
   const sampleData: TypstFeeReceiptPayload = {
-    institution: "Madrasa Management System",
+    institution: "Institute Management System",
     receiptNo: "REC-2026-0089",
     date: todayISO(),
     studentName: "Muhammad Ibrahim",

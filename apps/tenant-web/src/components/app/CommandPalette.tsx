@@ -93,7 +93,7 @@ export function CommandPalette({
       searchPlaceholder={translate("nav.globalSearchPlaceholder")}
       query={query}
       onQueryChange={setQuery}
-      footerTitle="MMS"
+      footerTitle="IMS"
     >
       <CommandResultsList<CommandItem>
         listboxId="tenant-command-listbox"

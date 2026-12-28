@@ -129,7 +129,7 @@ export interface EmailIntegrationSecrets {
 export const DEFAULT_EMAIL_INTEGRATION: EmailIntegrationConfig = {
   providerId: "gmail",
   fromAddress: "",
-  fromName: "Madrasa Management System",
+  fromName: "Institute Management System",
   smtpUsername: "",
   connected: false,
   hasCredentials: false,

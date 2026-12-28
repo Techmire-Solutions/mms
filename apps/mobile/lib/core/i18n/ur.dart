@@ -211,7 +211,7 @@ const Map<String, String> urStrings = {
   'home.empty': 'ابھی دکھانے کو کچھ نہیں',
   'home.emptyHint': 'آپ کی کلاسیں اور فیس یہاں نظر آئیں گی۔',
   'more.title': 'مزید',
-  'more.openWeb': 'مکمل MMS ویب پر کھولیں',
+  'more.openWeb': 'مکمل IMS ویب پر کھولیں',
   'more.signOut': 'سائن آؤٹ',
   'more.signOutTitle': 'اس فون سے سائن آؤٹ کریں؟',
   'more.signOutText': 'واپس آنے کے لیے پاس ورڈ درکار ہوگا۔',

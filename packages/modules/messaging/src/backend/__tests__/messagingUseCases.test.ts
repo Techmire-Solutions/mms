@@ -141,7 +141,7 @@ describe("messaging use-cases (DI with fake repository)", () => {
     const fakeTemplate: MessageTemplate = {
       id: "tmpl-1",
       label: "Welcome",
-      body: "Welcome to MMS",
+      body: "Welcome to IMS",
       category: "general",
       channel: "sms",
     };
@@ -165,7 +165,7 @@ describe("messaging use-cases (DI with fake repository)", () => {
     const fakeTemplate: MessageTemplate = {
       id: "tmpl-1",
       label: "Welcome",
-      body: "Welcome to MMS",
+      body: "Welcome to IMS",
       category: "general",
       channel: "sms",
     };

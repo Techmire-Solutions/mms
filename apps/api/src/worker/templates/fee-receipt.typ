@@ -15,7 +15,7 @@
 )
 
 
-#let institution = doc_data.at("institution", default: "Madrasa Management System")
+#let institution = doc_data.at("institution", default: "Institute Management System")
 #let receipt_no = doc_data.at("receiptNo", default: "REC-0000")
 #let date = doc_data.at("date", default: datetime.today().display("[year]-[month]-[day]"))
 #let student_name = doc_data.at("studentName", default: "-")

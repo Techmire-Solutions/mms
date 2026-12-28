@@ -25,7 +25,7 @@
   dir: if is_rtl { rtl } else { ltr }
 )
 
-#let institution = doc_data.at("institution", default: "Madrasa Management System")
+#let institution = doc_data.at("institution", default: "Institute Management System")
 #let period = doc_data.at("period", default: "")
 #let currency = doc_data.at("currency", default: "PKR")
 #let sections = doc_data.at("sections", default: ())

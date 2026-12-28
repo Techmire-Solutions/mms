@@ -7,7 +7,7 @@ import type { StudentCardTemplate } from "./studentCardTemplateTypes";
 export function getDefaultStudentCardBackElements(
   branding?: BrandingInfo,
 ): StudentCardTemplate["elements"] {
-  const madrasaName = branding?.madrasaName || "Madrasa Management System";
+  const madrasaName = branding?.madrasaName || "Institute Management System";
 
   return [
     {

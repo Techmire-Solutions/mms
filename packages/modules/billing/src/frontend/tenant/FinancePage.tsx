@@ -46,7 +46,7 @@ export default function Finance(): React.JSX.Element {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${c.t("nav.finance")}`}
+      seoTitle={`IMS - ${c.t("nav.finance")}`}
       seoDescription={c.t("page.finance.subtitle")}
       headerIcon={DollarSign}
       headerTitle={c.t("nav.finance")}

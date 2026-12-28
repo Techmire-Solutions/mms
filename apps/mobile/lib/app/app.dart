@@ -13,7 +13,7 @@ class MmsApp extends StatelessWidget {
   const MmsApp({super.key});
 
   @override
-  Widget build(BuildContext context) => const AppRoot(title: 'MMS', catchUp: _catchUp);
+  Widget build(BuildContext context) => const AppRoot(title: 'IMS', catchUp: _catchUp);
 
   static Future<void> _catchUp() async {
     unawaited(refreshNotifications());

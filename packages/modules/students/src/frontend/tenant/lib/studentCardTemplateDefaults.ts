@@ -8,7 +8,7 @@ export { getDefaultStudentCardBackElements };
  * Returns the default system template for Student ID cards (CR80 landscape).
  */
 export function getDefaultStudentCardTemplate(branding?: BrandingInfo): StudentCardTemplate {
-  const madrasaName = branding?.madrasaName || "Madrasa Management System";
+  const madrasaName = branding?.madrasaName || "Institute Management System";
 
   return {
     pageSize: "CR80",

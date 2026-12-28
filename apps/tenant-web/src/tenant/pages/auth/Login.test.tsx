@@ -107,7 +107,7 @@ vi.mock("@mms/fe-core/i18n", () => ({
         "auth.signingIn": "Signing in…",
         "auth.invalidCredentials": "Invalid credentials",
         "auth.emailNotVerified": "Please verify your email before signing in",
-        "entry.productName": "MMS",
+        "entry.productName": "IMS",
         "entry.meta.tenantSignIn": "Sign in to your madrasa",
         "account.passwordChanged": "Password changed successfully",
       };

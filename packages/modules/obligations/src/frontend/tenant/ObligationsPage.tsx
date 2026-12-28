@@ -39,7 +39,7 @@ export default function Obligations() {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${c.t("nav.obligations")}`}
+      seoTitle={`IMS - ${c.t("nav.obligations")}`}
       seoDescription={c.t("page.obligations.subtitle")}
       headerIcon={Scale}
       headerTitle={c.t("nav.obligations")}

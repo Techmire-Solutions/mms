@@ -58,7 +58,7 @@ vi.mock("@mms/fe-core/i18n", () => ({
         "auth.otpIncomplete": "Please enter the 6-digit code",
         "auth.resendCode": "Resend Code",
         "auth.backToSignIn": "Back to Sign In",
-        "entry.productName": "MMS",
+        "entry.productName": "IMS",
         "entry.meta.platformSignIn": "Apex platform console sign-in",
       };
       if (key === "auth.resendCountdown" && params?.seconds) {

@@ -170,7 +170,7 @@ export interface OnboardingBrandingInput {
 
 /** Hardcoded MMS platform theme (apex domain). Tenant workspaces customise via the `branding` object. */
 export const DEFAULT_BRANDING_SETTINGS: BrandingSettings = {
-  madrasaName: "MMS",
+  madrasaName: "IMS",
   tagline: "Nurturing Knowledge & Character",
   primaryColor: "#d99b00",
   secondaryColor: "#5c3412",

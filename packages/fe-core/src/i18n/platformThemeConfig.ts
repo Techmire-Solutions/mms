@@ -14,7 +14,7 @@ import {
  */
 export const MMS_PLATFORM_BRANDING: BrandingSettings = platformBrandingToBrandingSettings({
   ...DEFAULT_PLATFORM_BRANDING,
-  productName: "MMS",
+  productName: "IMS",
   logoUrl: "/platform-logo.webp",
 });
 

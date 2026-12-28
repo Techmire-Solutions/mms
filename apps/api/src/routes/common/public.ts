@@ -49,7 +49,7 @@ export default async function publicRoutes(
     const name = branding.productName.trim() || PLATFORM_BRANDING_NAME_FALLBACK;
     const manifest = {
       name,
-      short_name: (branding.productName.trim() || "MMS").slice(0, 12),
+      short_name: (branding.productName.trim() || "IMS").slice(0, 12),
       icons: manifestIcons(branding.logoUrl, branding.faviconUrl),
       theme_color: branding.primaryColor,
       background_color: branding.primaryColor,

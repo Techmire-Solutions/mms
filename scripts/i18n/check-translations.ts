@@ -68,7 +68,6 @@ function isInvariantValue(key: string, value: string): boolean {
       "PostgreSQL 16 (RLS)",
       "Node.js RSS",
       "RLS 100%",
-      "Madrasa MS",
       "Apple Contacts",
       "Google Contacts",
       "Gmail / Google Workspace",

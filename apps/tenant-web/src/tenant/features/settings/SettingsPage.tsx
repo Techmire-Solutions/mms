@@ -96,7 +96,7 @@ export default function Settings(): React.JSX.Element {
           saveSuccessDescription={t("branding.savedToastDesc")}
         >
           <ModulePageShell
-            seoTitle={`MMS - ${t("settings.title")}`}
+            seoTitle={`IMS - ${t("settings.title")}`}
             seoDescription={t("settings.subtitle")}
             headerIcon={SettingsIcon}
             headerTitle={t("settings.title")}

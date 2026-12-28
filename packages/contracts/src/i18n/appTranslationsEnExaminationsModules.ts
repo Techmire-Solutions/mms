@@ -11,7 +11,7 @@ export const APP_TRANSLATIONS_EN_EXAMINATIONS_MODULES = {
   "examinations.certificatePreview.classTeacher": "Class Teacher",
   "examinations.certificatePreview.examDate": "Date of Examination",
   "examinations.certificatePreview.gradeLabel": "Grade",
-  "examinations.certificatePreview.institutionName": "Madrasa Management System",
+  "examinations.certificatePreview.institutionName": "Institute Management System",
   "examinations.certificatePreview.outOf": "out of",
   "examinations.certificatePreview.position": "position",
   "examinations.certificatePreview.principalDirector": "Principal / Director",

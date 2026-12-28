@@ -21,7 +21,7 @@
 )
 
 
-#let institution = doc_data.at("institution", default: "Madrasa Management System")
+#let institution = doc_data.at("institution", default: "Institute Management System")
 #let period = doc_data.at("period", default: "الفترة المالية الحالية")
 #let currency = doc_data.at("currency", default: "USD")
 #let entries = doc_data.at("entries", default: ())

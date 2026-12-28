@@ -210,7 +210,7 @@ const Map<String, String> faStrings = {
   'home.empty': 'هنوز چیزی برای نمایش نیست',
   'home.emptyHint': 'کلاس‌ها و شهریه شما اینجا دیده می‌شود.',
   'more.title': 'بیشتر',
-  'more.openWeb': 'باز کردن MMS کامل در وب',
+  'more.openWeb': 'باز کردن IMS کامل در وب',
   'more.signOut': 'خروج',
   'more.signOutTitle': 'خروج از این گوشی؟',
   'more.signOutText': 'برای بازگشت به گذرواژه نیاز دارید.',

@@ -44,11 +44,11 @@ async function dispatchPlatformTwoFactorCode(
     code,
     ttlMinutes: CHALLENGE_TTL_MS / 60_000,
     logLabel: "Platform 2FA code",
-    smsBody: `Your MMS platform verification code is ${code}. It expires in ${CHALLENGE_TTL_MS / 60_000} minutes.`,
+    smsBody: `Your IMS platform verification code is ${code}. It expires in ${CHALLENGE_TTL_MS / 60_000} minutes.`,
     smsFailWarnMessage: "platform 2FA SMS dispatch failed",
     smsFailLogLabel: "Platform 2FA code",
-    emailSubject: "Your MMS platform verification code",
-    emailBodyLines: ["Use this verification code to finish signing in to the MMS platform:"],
+    emailSubject: "Your IMS platform verification code",
+    emailBodyLines: ["Use this verification code to finish signing in to the IMS platform:"],
   });
 }
 

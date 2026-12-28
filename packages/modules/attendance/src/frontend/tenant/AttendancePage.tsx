@@ -121,7 +121,7 @@ export default function Attendance() {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${c.t("nav.attendance")}`}
+      seoTitle={`IMS - ${c.t("nav.attendance")}`}
       seoDescription={c.t("page.attendance.subtitle")}
       headerIcon={UserCheck}
       headerTitle={c.t("nav.attendance")}

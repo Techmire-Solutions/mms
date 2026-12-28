@@ -17,8 +17,8 @@ describe("Translation System Enhancements", () => {
       "test.simple": "Hello {name}, welcome to {place}!",
     } as any);
 
-    const result = translateAppParams("test.simple" as any, "en", { name: "Aalin", place: "MMS" });
-    expect(result).toBe("Hello Aalin, welcome to MMS!");
+    const result = translateAppParams("test.simple" as any, "en", { name: "Aalin", place: "IMS" });
+    expect(result).toBe("Hello Aalin, welcome to IMS!");
   });
 
   it("formats ICU select plural forms correctly", () => {

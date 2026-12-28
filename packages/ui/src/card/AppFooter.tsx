@@ -4,7 +4,7 @@ import { cn } from "../utils";
 export interface AppFooterProps {
   /** Optional custom footer text (e.g. workspace branding footer). */
   text?: string;
-  /** Optional brand/product name used in the default footer. Defaults to "MMS". */
+  /** Optional brand/product name used in the default footer. Defaults to "IMS". */
   name?: string;
   /** Optional copyright year. Defaults to current year. */
   year?: number | string;
@@ -16,7 +16,7 @@ export interface AppFooterProps {
  */
 export function AppFooter({
   text,
-  name = "MMS",
+  name = "IMS",
   year = new Date().getFullYear(),
   className,
 }: AppFooterProps): React.JSX.Element {

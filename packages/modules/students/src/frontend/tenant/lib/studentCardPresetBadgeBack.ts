@@ -4,7 +4,7 @@ import type { StudentCardTemplate } from "./studentCardTemplateTypes";
  * Returns back-side elements for the vertical badge ID card preset.
  */
 export function getVerticalBadgeBackElements(
-  madrasaName = "Madrasa Management System",
+  madrasaName = "Institute Management System",
 ): NonNullable<StudentCardTemplate["backElements"]> {
   return [
     {

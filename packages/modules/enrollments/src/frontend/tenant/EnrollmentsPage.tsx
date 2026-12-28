@@ -94,7 +94,7 @@ export default function EnrollmentsPage() {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${t("nav.enrollments")}`}
+      seoTitle={`IMS - ${t("nav.enrollments")}`}
       seoDescription={t("page.enrollments.subtitle")}
       headerIcon={ClipboardList}
       headerTitle={t("nav.enrollments")}

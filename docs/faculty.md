@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary & Domain Overview
 
-The **Faculty Module** in the Madrasa Management System (MMS) manages academic personnel, organizational structures, multi-role temporal appointments, and operational workflows across tenant institutions.
+The **Faculty Module** in the Institute Management System (IMS) manages academic personnel, organizational structures, multi-role temporal appointments, and operational workflows across tenant institutions.
 
 Historically transformed from a simplistic "teachers" table, the current Faculty domain represents an enterprise-grade personnel subsystem with:
 1. **Separation of Personal Identity vs. Employment:** Personal data (names, identity numbers, phones, avatars, addresses) is strictly owned by the **Contacts** module ([`contacts.ts`](../packages/db/src/schema/contacts.ts)). The Faculty profile owns institutional employment attributes (employee IDs, ranks, specializations, qualifications, join dates, and temporal appointments).

@@ -40,5 +40,5 @@ export async function sendPlatformWhatsApp(
 export async function verifyPlatformWhatsappTransport(
   testPhone: string,
 ): Promise<SendPlatformWhatsappResult> {
-  return dispatchViaActiveProvider(testPhone, "Your MMS platform WhatsApp integration is working.");
+  return dispatchViaActiveProvider(testPhone, "Your IMS platform WhatsApp integration is working.");
 }

@@ -34,7 +34,7 @@ describe("MessagingListDesktopTable", () => {
       category: "general",
       contactId: "contact-1",
       channel: "sms",
-      body: "Welcome to MMS parent orientation",
+      body: "Welcome to IMS parent orientation",
       status: "sent",
       sentAt: "2026-09-01T12:00:00Z",
     },
@@ -103,14 +103,14 @@ describe("MessagingListDesktopTable", () => {
 
     expect(container.textContent).toContain("Ahmad Khan");
     expect(container.textContent).toContain("Fatima Noor");
-    expect(container.textContent).toContain("Welcome to MMS parent orientation");
+    expect(container.textContent).toContain("Welcome to IMS parent orientation");
     expect(container.textContent).toContain("Holiday Notice");
     expect(container.querySelector('button[aria-haspopup="menu"]')).not.toBeNull();
     expect(container.textContent).toContain("1 selected");
 
     // Mixed-script bodies resolve their own direction inside the table cell.
     const body = Array.from(container.querySelectorAll('[dir="auto"]')).find((node) =>
-      node.textContent?.includes("Welcome to MMS parent orientation"),
+      node.textContent?.includes("Welcome to IMS parent orientation"),
     );
     expect(body).not.toBeUndefined();
   });

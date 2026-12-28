@@ -1236,7 +1236,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "apex.landingLinkHint": "ہر مدرسہ کا اپنا لنک ہوتا ہے — مثال {example}",
   "apex.landingSubtitle":
     "اپنی ادارے کی ورک اسپیس اپنے پتے پر بنائیں — {example} — پھر اس سب ڈومین پر سائن ان کریں۔",
-  "apex.landingTitle": "مدرسہ مینجمنٹ سسٹم",
+  "apex.landingTitle": "انسٹی ٹیوٹ مینجمنٹ سسٹم",
   "apex.loadError": "مدارس لوڈ نہیں ہو سکے۔",
   "apex.loadFailedHint": "بیک اینڈ چل رہا ہے یقینی بنائیں، پھر دوبارہ کوشش کریں۔",
   "apex.loadingMadrasas": "مدارس لوڈ ہو رہی ہیں",
@@ -1249,7 +1249,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "apex.registeredMadrasas": "رجسٹرڈ مدارس",
   "apex.resetPasswordAt": "{name} پر پاس ورڈ ری سیٹ کریں",
   "apex.signInToYourMadrasa": "اپنے مدرسہ میں سائن ان کریں",
-  "apex.workspaceNotFoundContactAdmin": "رسائی کے لیے MMS پلیٹ فارم منتظم سے رابطہ کریں۔",
+  "apex.workspaceNotFoundContactAdmin": "رسائی کے لیے IMS پلیٹ فارم منتظم سے رابطہ کریں۔",
   "apex.workspaceNotFoundMessage": "{subdomain}.{domain} پر کوئی مدرسہ ورک اسپیس رجسٹر نہیں۔",
   "apex.workspaceNotFoundTitle": "ٹیننٹ موجود نہیں",
   "attendance.analytics.attendanceLabel": "حاضری",
@@ -1781,7 +1781,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "backup.historyTitle": "بیک اپ کی تاریخ",
   "backup.integrityVerified": "سالمیت کی تصدیق شدہ (SHA-256)",
   "backup.invalidAdminPassword": "درج کردہ ای میل یا پاس ورڈ درست نہیں ہے۔",
-  "backup.invalidFormat": "منتخب کردہ فائل درست MMS بیک اپ نہیں ہے۔",
+  "backup.invalidFormat": "منتخب کردہ فائل درست IMS بیک اپ نہیں ہے۔",
   "backup.metadataOnly": "صرف میٹا ڈیٹا — بحالی کے لیے اصل .mmsbak فائل استعمال کریں۔",
   "backup.missingAdminUser":
     "بیک اپ میں کوئی فعال ایڈمنسٹریٹر موجود نہیں۔ اسے بحال کرنے سے رسائی رک سکتی ہے۔",
@@ -1843,7 +1843,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "backup.tipVerify":
     "بحالی کے بعد اہم ریکارڈز چیک کریں اور کام جاری کرنے سے پہلے سنک مکمل ہونے دیں۔",
   "backup.unsupportedFutureVersion":
-    "یہ بیک اپ MMS کے نئے ورژن میں بنا ہے اور اس سسٹم میں بحال نہیں ہو سکتا۔",
+    "یہ بیک اپ IMS کے نئے ورژن میں بنا ہے اور اس سسٹم میں بحال نہیں ہو سکتا۔",
   "backup.uploadLimitHint": "زیادہ سے زیادہ فائل سائز: {limit}",
   "backup.workspaceMismatch":
     "یہ بیک اپ کسی دوسری ورک سپیس کے لیے بنایا گیا تھا اور یہاں بحال نہیں ہو سکتا۔",
@@ -3026,7 +3026,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "contacts.sms": "SMS",
   "contacts.smsBulk": "SMS ({count})",
   "contacts.smsManualSendNote":
-    "آپ کے آلے پر پیغامات ایپ اس متن کے ساتھ کھلے گی۔ بھیجنے کا وقت آپ منتخب کریں — MMS خودکار SMS نہیں بھیجتا۔",
+    "آپ کے آلے پر پیغامات ایپ اس متن کے ساتھ کھلے گی۔ بھیجنے کا وقت آپ منتخب کریں — IMS خودکار SMS نہیں بھیجتا۔",
   "contacts.smsMessagePlaceholder": "اپنا SMS لکھیں…",
   "contacts.smsMessageRequired": "پہلے پیغام درج کریں",
   "contacts.smsNoEligibleContacts": "منتخب رابطوں میں سے کسی کے پاس فون نمبر نہیں۔",
@@ -3863,7 +3863,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "entry.meta.apexNotFound": "مطلوبہ پلیٹ فارم صفحہ نہیں ملا۔",
   "entry.meta.platformForgot": "ای میل تصدیق سے اپنے پلیٹ فارم منتظم پاس ورڈ کو دوبارہ سیٹ کریں۔",
   "entry.meta.platformSetup":
-    "اس Madrasa Management System سرور کے لیے پہلا پلیٹ فارم منتظم اکاؤنٹ بنائیں۔",
+    "اس انسٹی ٹیوٹ مینجمنٹ سسٹم سرور کے لیے پہلا پلیٹ فارم منتظم اکاؤنٹ بنائیں۔",
   "entry.meta.platformSignIn":
     "مدرسہ ورک اسپیسز بنانے اور منظم کرنے کے لیے پلیٹ فارم منتظم کے طور پر سائن ان کریں۔",
   "entry.meta.tenantForgot": "اپنے مدرسہ ورک اسپیس اکاؤنٹ کے لیے پاس ورڈ ری سیٹ لنک طلب کریں۔",
@@ -3873,8 +3873,8 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
     "اپنے مدرسہ ورک اسپیس میں سائن ان مکمل کرنے کے لیے تصدیقی کوڈ درج کریں۔",
   "entry.meta.userNotRegistered": "آپ سائن ان ہیں لیکن اس ورک اسپیس کے لیے رجسٹرڈ نہیں۔",
   "entry.meta.workspaceDisabled": "اس مدرسہ ورک اسپیس کو پلیٹ فارم منتظم نے غیر فعال کر دیا ہے۔",
-  "entry.meta.workspaceNotFound": "یہ ٹیننٹ موجود نہیں۔ MMS پلیٹ فارم منتظم سے رابطہ کریں۔",
-  "entry.productName": "Madrasa MS",
+  "entry.meta.workspaceNotFound": "یہ ٹیننٹ موجود نہیں۔ IMS پلیٹ فارم منتظم سے رابطہ کریں۔",
+  "entry.productName": "انسٹی ٹیوٹ مینجمنٹ سسٹم",
   "errors.boundary.description": "کچھ غلط ہو گیا۔ صفحہ دوبارہ لوڈ کریں یا بعد میں کوشش کریں۔",
   "errors.boundary.title": "ایپلیکیشن میں خرابی",
   "errors.module.description":
@@ -3909,7 +3909,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "examinations.certificatePreview.classTeacher": "کلاس ٹیچر",
   "examinations.certificatePreview.examDate": "امتحان کی تاریخ",
   "examinations.certificatePreview.gradeLabel": "گریڈ",
-  "examinations.certificatePreview.institutionName": "مدرسہ مینجمنٹ سسٹم",
+  "examinations.certificatePreview.institutionName": "انسٹی ٹیوٹ مینجمنٹ سسٹم",
   "examinations.certificatePreview.outOf": "میں سے",
   "examinations.certificatePreview.position": "پوزیشن",
   "examinations.certificatePreview.principalDirector": "پرنسپل / ڈائریکٹر",
@@ -5741,7 +5741,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "messaging.skippedStatus": "مسترد",
   "messaging.sms": "SMS",
   "messaging.smsManualSendNote":
-    "آپ کے ڈیوائس کا میسجز ایپ اس متن کے ساتھ کھلے گا۔ آپ خود بھیجیں — MMS خودکار SMS نہیں بھیجتا۔",
+    "آپ کے ڈیوائس کا میسجز ایپ اس متن کے ساتھ کھلے گا۔ آپ خود بھیجیں — IMS خودکار SMS نہیں بھیجتا۔",
   "messaging.smsMessagePlaceholder": "اپنا SMS لکھیں…",
   "messaging.smsNoEligibleContacts": "منتخب رابطوں کے پاس فون نمبر نہیں ہے۔",
   "messaging.smsSegmentBadge": "ایس ایم ایس • {count} حصے",
@@ -6557,7 +6557,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "obligations.wakala.mujtahidRequired": "براہ کرم مجتہد منتخب کریں یا بنائیں",
   "obligations.wakala.typeRequired": "الزام کی قسم ضروری ہے",
   "obligations.wakala.via": "بذریعہ",
-  "page.tasks.seoTitle": "MMS - ٹاسکس",
+  "page.tasks.seoTitle": "IMS - ٹاسکس",
   "page.tasks.subtitle": "کاموں کی تفویض، ذمہ داریوں کا سراغ اور ٹیم کی کارکردگی کی نگرانی",
   "tasks.detail.updatedLabel": "اپ ڈیٹ",
   "tasks.create": "نیا ٹاسک بنائیں",
@@ -6794,7 +6794,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "page.accounting.activeBadge": "{label} — فعال",
   "page.accounting.subtitle": "ڈبل انٹری بک کیپنگ اور مالی رپورٹس",
   "page.attendance.subtitle": "طلبہ کی حاضری کو ٹریک، منظم اور تجزیہ کریں",
-  "page.contacts.seoTitle": "MMS - رابطے",
+  "page.contacts.seoTitle": "IMS - رابطے",
   "page.contacts.subtitle": "رابطوں کی فہرست تلاش کریں، منظم کریں اور رابطہ کریں",
   "page.enrollments.subtitle": "طلبہ کو کلاسوں میں داخلہ دیں",
   "page.examinations.subtitle": "امتحانات بنائیں، نمبرات درج کریں، نتائج دیکھیں",
@@ -6807,7 +6807,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "page.notFound.goHome": "مرکزی سائٹ پر جائیں",
   "page.notFound.goSignIn": "اپنا مدرسہ منتخب کریں",
   "page.notFound.message": "ہمیں {path} نہیں ملا۔ پتہ دیکھیں یا نیچے دیا گیا لنک استعمال کریں۔",
-  "page.faculty.seoTitle": "ایم ایم ایس - فیکلٹی",
+  "page.faculty.seoTitle": "IMS - فیکلٹی",
   "page.faculty.subtitle": "فیکلٹی ڈائریکٹری، شعبہ جات اور تدریسی اسائنمنٹس کا انتظام",
   "page.notFound.openSettings": "ترتیبات کھولیں",
   "page.notFound.title": "صفحہ نہیں ملا",
@@ -6821,7 +6821,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "page.sessions.help.step2": "اس کی کلاسیں، سیکشنز اور شیڈول شامل کرنے کے لیے {term} کھولیں۔",
   "page.sessions.help.step3": "ڈیٹا کو بڑی تعداد میں CSV کے طور پر منتقل کرنے کے لیے امپورٹ یا ایکسپورٹ استعمال کریں۔",
   "page.sessions.help.step4": "تجزیات کے لیے رپورٹس پر جائیں، یا فیلڈز اور ترجیحات تبدیل کرنے کے لیے سیٹ اپ پر۔",
-  "page.students.seoTitle": "MMS - طلبہ",
+  "page.students.seoTitle": "IMS - طلبہ",
   "page.students.subtitle": "طلبہ کی فہرست اور ریکارڈز کا انتظام",
   "page.users.subtitle": "صارفین، کردار، اجازتیں اور رسائی کا انتظام",
   "page.users.title": "صارفین کا انتظام",

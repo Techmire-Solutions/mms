@@ -1,8 +1,8 @@
-# Madrasa Management System (MMS) — LLM Information File
+# Institute Management System (IMS) — LLM Information File
 > https://llmstxt.org/ specification compliance
 
 ## Overview
-Madrasa Management System (MMS) is a dedicated multi-tenant enterprise resource planning (ERP) platform designed for Islamic educational institutions, madrasas, and schools.
+Institute Management System (IMS) is a dedicated multi-tenant enterprise resource planning (ERP) platform designed for Islamic educational institutions, madrasas, and schools.
 
 ## Public Interface & Access Model
 - **Product Classification:** Multi-Tenant Administrative ERP & Management Portal.

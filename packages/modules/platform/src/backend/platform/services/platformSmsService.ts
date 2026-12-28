@@ -32,5 +32,5 @@ export async function sendPlatformSms(input: SendPlatformSmsInput): Promise<Send
 export async function verifyPlatformSmsTransport(
   testPhone: string,
 ): Promise<SendPlatformSmsResult> {
-  return dispatchViaActiveProvider(testPhone, "Your MMS platform SMS integration is working.");
+  return dispatchViaActiveProvider(testPhone, "Your IMS platform SMS integration is working.");
 }

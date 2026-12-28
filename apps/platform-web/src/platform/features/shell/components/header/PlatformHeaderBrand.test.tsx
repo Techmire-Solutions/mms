@@ -6,7 +6,8 @@ import { PlatformHeaderBrand } from "./PlatformHeaderBrand";
 
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({
-    t: (key: string) => (key === "entry.productName" ? "Madrasa MS" : "Platform Console"),
+    t: (key: string) =>
+      key === "entry.productName" ? "Institute Management System" : "Platform Console",
   }),
 }));
 
@@ -24,8 +25,8 @@ describe("PlatformHeaderBrand", () => {
 
     // A separate aria-label did not include the CSS-uppercased visible text, which
     // axe reports as `label-content-name-mismatch` (WCAG 2.5.3).
-    expect(html).not.toContain('aria-label="Madrasa MS Platform Console"');
-    expect(html).toContain("Madrasa MS");
+    expect(html).not.toContain('aria-label="Institute Management System Platform Console"');
+    expect(html).toContain("Institute Management System");
     expect(html).toContain("Platform Console");
     // The visible copy is `hidden sm:flex`; below sm the sr-only text keeps the link named.
     expect(html).toContain("sr-only");

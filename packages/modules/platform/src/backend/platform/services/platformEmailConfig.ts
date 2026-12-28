@@ -32,7 +32,7 @@ export function platformFromHeader(): string {
       brandName = "";
     }
   }
-  const fromName = configuredName || brandName || "MMS Platform";
+  const fromName = configuredName || brandName || "IMS Platform";
   return `"${fromName}" <${fromAddress}>`;
 }
 

@@ -21,7 +21,7 @@ describe("ModuleScaffold", () => {
     const html = renderToStaticMarkup(
       <TestWrapper>
         <ModuleScaffold
-          seoTitle="Students Directory | MMS"
+          seoTitle="Students Directory | IMS"
           seoDescription="Manage student records and admissions"
           headerTitle="Students"
           headerSubtitle="Active enrolled directory"
@@ -32,7 +32,7 @@ describe("ModuleScaffold", () => {
       </TestWrapper>,
     );
 
-    expect(html).toContain("<title>Students Directory | MMS</title>");
+    expect(html).toContain("<title>Students Directory | IMS</title>");
     expect(html).toContain('name="description" content="Manage student records and admissions"');
     expect(html).toContain("Students");
     expect(html).toContain("Active enrolled directory");
@@ -50,7 +50,7 @@ describe("ModuleScaffold", () => {
     const html = renderToStaticMarkup(
       <TestWrapper>
         <ModuleScaffold
-          seoTitle="Finance | MMS"
+          seoTitle="Finance | IMS"
           seoDescription="Finance management"
           tabs={tabs}
           activeTab="work"
@@ -101,7 +101,7 @@ describe("ModuleScaffold", () => {
     const busyHtml = renderToStaticMarkup(
       <TestWrapper>
         <ModuleScaffold
-          seoTitle="Busy Test | MMS"
+          seoTitle="Busy Test | IMS"
           seoDescription="Testing busy state"
           isBusy={true}
         >
@@ -114,7 +114,7 @@ describe("ModuleScaffold", () => {
     const idleHtml = renderToStaticMarkup(
       <TestWrapper>
         <ModuleScaffold
-          seoTitle="Idle Test | MMS"
+          seoTitle="Idle Test | IMS"
           seoDescription="Testing idle state"
           isBusy={false}
         >
@@ -129,7 +129,7 @@ describe("ModuleScaffold", () => {
     const html = renderToStaticMarkup(
       <TestWrapper>
         <ModuleScaffold
-          seoTitle="Drawer Outlet Test | MMS"
+          seoTitle="Drawer Outlet Test | IMS"
           seoDescription="Testing drawer outlet placement"
           drawerOutlet={<div id="test-drawer-portal">Slide-over Portal Content</div>}
         >

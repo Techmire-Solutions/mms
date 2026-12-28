@@ -6,7 +6,7 @@ import PlatformThemeSettingsPanel from "./PlatformThemeSettingsPanel";
 
 const mocks = vi.hoisted(() => {
   const branding = {
-    productName: "Madrasa MS",
+    productName: "Institute Management System",
     consoleTitle: "Platform Console",
     tagline: "",
     primaryColor: "#0f766e",
@@ -326,7 +326,7 @@ describe("PlatformThemeSettingsPanel", () => {
         primaryColor: "#111111",
         secondaryColor: "#f59e0b",
         cornerStyle: "soft",
-        footerText: formatPlatformFooterDefault("Madrasa MS", "en"),
+        footerText: formatPlatformFooterDefault("Institute Management System", "en"),
       },
       themeMode: "light",
       expectedUpdatedAt: "2026-12-01T00:00:00.000Z",

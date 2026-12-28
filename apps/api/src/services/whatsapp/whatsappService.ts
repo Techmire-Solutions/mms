@@ -41,6 +41,6 @@ export async function sendTenantWhatsApp(
 export async function verifyWhatsAppTransport(testPhone: string): Promise<SendWhatsappResult> {
   return dispatchViaActiveProvider(
     testPhone,
-    "Your MMS workspace WhatsApp integration is active and connected.",
+    "Your IMS workspace WhatsApp integration is active and connected.",
   );
 }

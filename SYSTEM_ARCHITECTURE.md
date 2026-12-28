@@ -1,6 +1,6 @@
 # System Architecture — MMS Monorepo
 
-The Madrasa Management System (MMS) is a multi-tenant enterprise platform architected for educational administration, double-entry financial accounting, student management, academic performance tracking, and communications.
+The Institute Management System (IMS) is a multi-tenant enterprise platform architected for educational administration, double-entry financial accounting, student management, academic performance tracking, and communications.
 
 ---
 

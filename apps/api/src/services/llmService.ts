@@ -147,7 +147,7 @@ export async function generateCompletion(
     if (provider === "openrouter") {
       const domain = process.env.MMS_APP_DOMAIN?.trim();
       headers["HTTP-Referer"] = domain ? `https://${domain}` : "http://localhost:3000";
-      headers["X-Title"] = "MMS";
+      headers["X-Title"] = "IMS";
     }
 
     const messages =

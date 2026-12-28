@@ -87,8 +87,8 @@ export default async function platformEmailIntegrationRoutes(
 
         const result = await sendPlatformEmail({
           to: platformUser.email,
-          subject: "MMS platform email test",
-          text: "Your MMS platform email integration is working.",
+          subject: "IMS platform email test",
+          text: "Your IMS platform email integration is working.",
         });
         if (!result.sent) {
           return {

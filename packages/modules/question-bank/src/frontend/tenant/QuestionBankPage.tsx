@@ -40,7 +40,7 @@ export default function QuestionBankPage(): JSX.Element {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${c.t("page.questionBank.title")}`}
+      seoTitle={`IMS - ${c.t("page.questionBank.title")}`}
       seoDescription={c.t("page.questionBank.subtitle")}
       headerIcon={Library}
       headerTitle={c.t("nav.questionBank")}

@@ -83,7 +83,7 @@ export default function Accounting() {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${t("nav.accounting")}`}
+      seoTitle={`IMS - ${t("nav.accounting")}`}
       seoDescription={t("page.accounting.subtitle")}
       headerIcon={ACCOUNTING_PAGE_ICON}
       headerTitle={t("nav.accounting")}

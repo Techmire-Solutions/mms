@@ -13,7 +13,7 @@ export default async function openapiRoutes(app: FastifyInstance) {
     }
     return generateOpenApi(rootContract, {
       info: {
-        title: "MMS API",
+        title: "IMS API",
         version: "1.0.0",
       },
     });

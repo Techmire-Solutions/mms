@@ -21,7 +21,7 @@ export default function NotificationsPage(): React.JSX.Element {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${t("notifications.title")}`}
+      seoTitle={`IMS - ${t("notifications.title")}`}
       seoDescription={t("notifications.pageSubtitle")}
       headerIcon={Bell}
       headerTitle={t("notifications.title")}

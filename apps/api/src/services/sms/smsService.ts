@@ -38,5 +38,5 @@ export async function sendTenantSms(
 
 /** Quick connectivity check for the active provider — sends a real SMS to `testPhone`. */
 export async function verifySmsTransport(testPhone: string): Promise<SendSmsResult> {
-  return dispatchViaActiveProvider(testPhone, "Your MMS workspace SMS integration is working.");
+  return dispatchViaActiveProvider(testPhone, "Your IMS workspace SMS integration is working.");
 }

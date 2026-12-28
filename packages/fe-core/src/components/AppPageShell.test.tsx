@@ -8,7 +8,7 @@ describe("AppPageShell", () => {
   it("renders SEO metadata, header slot, metrics, and children", () => {
     const html = renderToStaticMarkup(
       <AppPageShell
-        seoTitle="Platform Settings | MMS"
+        seoTitle="Platform Settings | IMS"
         seoDescription="Platform administrative control"
         headerSlot={<header id="custom-header">Header</header>}
         metricsSlot={<div id="metrics-strip">Metrics</div>}
@@ -17,7 +17,7 @@ describe("AppPageShell", () => {
       </AppPageShell>,
     );
 
-    expect(html).toContain("<title>Platform Settings | MMS</title>");
+    expect(html).toContain("<title>Platform Settings | IMS</title>");
     expect(html).toContain('name="description" content="Platform administrative control"');
     expect(html).toContain("custom-header");
     expect(html).toContain("metrics-strip");

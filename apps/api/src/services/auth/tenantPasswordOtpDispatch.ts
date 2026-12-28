@@ -76,7 +76,7 @@ export async function sendTenantWelcomeEmail(input: {
   const htmlBody = `<p>Hi ${safeName},</p><p>You've been added as a user. Activate your account and set your password:</p><p><a href="${safeLink}">${safeLink}</a></p>`;
   const settings = await loadGlobalSettings();
   const channel = resolveNotificationChannel(settings);
-  const text = `Hi ${input.name},\n\nYou've been added as a user on MMS. Activate your account and set your password:\n${link}`;
+  const text = `Hi ${input.name},\n\nYou've been added as a user on IMS. Activate your account and set your password:\n${link}`;
 
   let emailSent = false;
   let smsSent = false;
@@ -86,7 +86,7 @@ export async function sendTenantWelcomeEmail(input: {
   if (canSendEmailNotifications(settings) || channel === "none") {
     let result = await sendTenantEmail({
       to: input.email,
-      subject: `You're invited to join ${input.workspaceSubdomain} on MMS`,
+      subject: `You're invited to join ${input.workspaceSubdomain} on IMS`,
       text,
       html: htmlBody,
     });
@@ -97,7 +97,7 @@ export async function sendTenantWelcomeEmail(input: {
     ) {
       const platformResult = await sendPlatformEmail({
         to: input.email,
-        subject: `You're invited to join ${input.workspaceSubdomain} on MMS`,
+        subject: `You're invited to join ${input.workspaceSubdomain} on IMS`,
         text,
         html: htmlBody,
       });
@@ -172,7 +172,7 @@ export async function dispatchTenantPasswordOtp(
   if (canSendEmailNotifications(settings) || channel === "none") {
     let res = await sendTenantEmail({
       to: email,
-      subject: "Your MMS verification code",
+      subject: "Your IMS verification code",
       text,
       html: codeHtml,
     });
@@ -180,7 +180,7 @@ export async function dispatchTenantPasswordOtp(
     if (!res.sent && (res.reason === "not_configured" || res.reason === "notifications_disabled")) {
       const platformResult = await sendPlatformEmail({
         to: email,
-        subject: "Your MMS verification code",
+        subject: "Your IMS verification code",
         text,
         html: codeHtml,
       });
