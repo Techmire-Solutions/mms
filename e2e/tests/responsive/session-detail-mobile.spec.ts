@@ -68,4 +68,13 @@ test("session details are readable and scrollable on a phone", async ({ page }) 
   await expect(
     drawer.getByRole("tabpanel").getByRole("button", { name: "Class" }).last(),
   ).toBeInViewport({ ratio: 1 });
+
+  // An arrow marks the hidden tabs and brings the last one into view.
+  const cue = drawer.locator('[data-slot="tab-scroll-cue"][data-edge="end"]');
+  await expect(cue).toBeVisible();
+  await expect(async () => {
+    if (await cue.isVisible()) await cue.click();
+    await expect(cue).toBeHidden({ timeout: 500 });
+  }).toPass();
+  await expect(tablist.getByRole("tab").last()).toBeInViewport({ ratio: 0.95 });
 });

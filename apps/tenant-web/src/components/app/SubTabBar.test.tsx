@@ -63,6 +63,34 @@ describe("SubTabBar", () => {
     expect(selectedTab?.textContent).toContain("Billing");
   });
 
+  it("shows a scroll arrow only at the edge that hides tabs", async () => {
+    const size = (name: "scrollWidth" | "clientWidth", value: number) =>
+      vi.spyOn(HTMLElement.prototype, name, "get").mockReturnValue(value);
+    size("scrollWidth", 600);
+    size("clientWidth", 300);
+    try {
+      await act(async () => {
+        root.render(
+          <SubTabBar tabs={mockTabs} value="general" onChange={vi.fn()} variant="underline" />,
+        );
+      });
+      const edges = () =>
+        Array.from(container.querySelectorAll('[data-slot="tab-scroll-cue"]')).map((cue) =>
+          cue.getAttribute("data-edge"),
+        );
+      expect(edges()).toEqual(["end"]);
+
+      const tablist = container.querySelector<HTMLElement>('[role="tablist"]');
+      await act(async () => {
+        if (tablist) tablist.scrollLeft = 300;
+        tablist?.dispatchEvent(new Event("scroll"));
+      });
+      expect(edges()).toEqual(["start"]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it("associates underline tabs with panels and supports arrow navigation", async () => {
     const handleChange = vi.fn();
     await act(async () => {

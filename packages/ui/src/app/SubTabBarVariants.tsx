@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useCallback, useRef } from "react";
 import { m } from "framer-motion";
 import { cn } from "../utils";
 import { SubTabBarBadge } from "./SubTabBarBadge";
+import { SubTabBarScrollCue } from "./SubTabBarScrollCue";
 import { useDragScroll } from "./useDragScroll";
+import { useInlineOverflow } from "./useInlineOverflow";
 import {
   SubTabBarAccordionVariant,
   type SubTabBarAccordionVariantProps,
@@ -22,76 +24,100 @@ export function SubTabBarUnderlineVariant<K extends string>({
   children,
 }: SubTabBarVariantProps<K> & { children?: React.ReactNode }): React.JSX.Element {
   const dragScrollRef = useDragScroll<HTMLDivElement>();
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const setStrip = useCallback(
+    (node: HTMLDivElement | null) => {
+      stripRef.current = node;
+      return dragScrollRef(node);
+    },
+    [dragScrollRef],
+  );
+  const overflow = useInlineOverflow(stripRef, tabs.map((tab) => tab.label).join("|"));
+  const scrollStrip = (edge: "start" | "end") => {
+    const strip = stripRef.current;
+    if (!strip) return;
+    const towardsRight = (getComputedStyle(strip).direction === "rtl") === (edge === "start");
+    strip.scrollBy({ left: strip.clientWidth * 0.75 * (towardsRight ? 1 : -1) });
+  };
   return (
     <div className={cn("w-full space-y-3", className)}>
-      <div
-        ref={dragScrollRef}
-        role="tablist"
-        aria-orientation="horizontal"
-        className="flex w-full items-center gap-1 border-b border-border/40 overflow-x-auto overscroll-x-contain scroll-strip-x mask-fade-inline-end"
-        onKeyDown={(event) => {
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-          event.preventDefault();
-          const currentIndex = Math.max(
-            0,
-            tabs.findIndex((tab) => tab.key === value),
-          );
-          const isRtl = getComputedStyle(event.currentTarget).direction === "rtl";
-          const step = event.key === "ArrowRight" ? (isRtl ? -1 : 1) : isRtl ? 1 : -1;
-          const nextIndex =
-            event.key === "Home"
-              ? 0
-              : event.key === "End"
-                ? tabs.length - 1
-                : (currentIndex + step + tabs.length) % tabs.length;
-          const nextTab = tabs[nextIndex];
-          if (!nextTab) return;
-          onChange(nextTab.key);
-          event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[nextIndex]?.focus();
-        }}
-      >
-        {tabs.map((tab) => {
-          const active = value === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              id={linkPanels ? `${panelIdPrefix}-tab-${tab.key}` : undefined}
-              aria-controls={linkPanels ? `${panelIdPrefix}-panel-${tab.key}` : undefined}
-              aria-selected={active}
-              tabIndex={active ? 0 : -1}
-              onClick={() => onChange(tab.key)}
-              className={cn(
-                "group relative flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-t-lg px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-                active
-                  ? "text-primary font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
-              )}
-            >
-              {tab.icon && (
-                <tab.icon
-                  className={cn(
-                    "h-4 w-4 shrink-0 transition-colors",
-                    active ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
-                  )}
-                  aria-hidden="true"
-                />
-              )}
-              <span>{tab.label}</span>
-              {tab.badge !== undefined && (
-                <SubTabBarBadge badge={tab.badge} active={active} interactive />
-              )}
-              {active && (
-                <m.div
-                  layoutId={`${panelIdPrefix}-underline`}
-                  className="absolute -bottom-px inset-x-0 h-0.5 bg-primary rounded-xs"
-                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                />
-              )}
-            </button>
-          );
-        })}
+      <div className="relative">
+        <div
+          ref={setStrip}
+          role="tablist"
+          aria-orientation="horizontal"
+          className={cn(
+            "flex w-full items-center gap-1 border-b border-border/40 overflow-x-auto overscroll-x-contain scroll-strip-x",
+            overflow.end && "mask-fade-inline-end",
+          )}
+          onKeyDown={(event) => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+            event.preventDefault();
+            const currentIndex = Math.max(
+              0,
+              tabs.findIndex((tab) => tab.key === value),
+            );
+            const isRtl = getComputedStyle(event.currentTarget).direction === "rtl";
+            const step = event.key === "ArrowRight" ? (isRtl ? -1 : 1) : isRtl ? 1 : -1;
+            const nextIndex =
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? tabs.length - 1
+                  : (currentIndex + step + tabs.length) % tabs.length;
+            const nextTab = tabs[nextIndex];
+            if (!nextTab) return;
+            onChange(nextTab.key);
+            event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[nextIndex]?.focus();
+          }}
+        >
+          {tabs.map((tab) => {
+            const active = value === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                id={linkPanels ? `${panelIdPrefix}-tab-${tab.key}` : undefined}
+                aria-controls={linkPanels ? `${panelIdPrefix}-panel-${tab.key}` : undefined}
+                aria-selected={active}
+                tabIndex={active ? 0 : -1}
+                onClick={() => onChange(tab.key)}
+                className={cn(
+                  "group relative flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-t-lg px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                  active
+                    ? "text-primary font-semibold"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
+                )}
+              >
+                {tab.icon && (
+                  <tab.icon
+                    className={cn(
+                      "h-4 w-4 shrink-0 transition-colors",
+                      active ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
+                    )}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{tab.label}</span>
+                {tab.badge !== undefined && (
+                  <SubTabBarBadge badge={tab.badge} active={active} interactive />
+                )}
+                {active && (
+                  <m.div
+                    layoutId={`${panelIdPrefix}-underline`}
+                    className="absolute -bottom-px inset-x-0 h-0.5 bg-primary rounded-xs"
+                    transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {overflow.start ? (
+          <SubTabBarScrollCue edge="start" onClick={() => scrollStrip("start")} />
+        ) : null}
+        {overflow.end ? <SubTabBarScrollCue edge="end" onClick={() => scrollStrip("end")} /> : null}
       </div>
       {children}
     </div>
