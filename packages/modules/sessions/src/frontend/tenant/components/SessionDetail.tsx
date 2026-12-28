@@ -19,7 +19,7 @@ import {
   type AppTranslationKey,
 } from "@mms/contracts";
 import { useModulePermissions } from "../host/usePermissions";
-import { useReducedMotion } from "@mms/fe-core/tenant";
+import { useMediaQuery, useReducedMotion } from "@mms/fe-core/tenant";
 import { SubTabBar, type SubTab } from "@mms/ui/app/SubTabBar";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useAcademicTerms } from "../host/useAcademicTerms";
@@ -81,6 +81,9 @@ export const SessionDetail = function SessionDetail({
 }: SessionDetailProps): React.JSX.Element {
   const { t, isRtl } = useTranslation();
   const reducedMotion = useReducedMotion();
+  // Same breakpoint as the shell: below it the drawer is a bottom sheet, where pinned chrome
+  // would leave no room for the tabs, so everything but the title scrolls with the content.
+  const isWide = useMediaQuery("(min-width: 640px)");
   const terms = useAcademicTerms();
   const sessionTerm = useSessionTerm();
   const { canWrite, canOverrideLock } = useModulePermissions(SESSIONS_MODULE_MANIFEST);
@@ -108,11 +111,13 @@ export const SessionDetail = function SessionDetail({
 
   const formatSessionDate = (date?: string | null) => formatDate(date, true);
 
+  // Audience messaging is a read of the session roster; it hides itself without
+  // `messaging.write`, and never on an archived session.
+  const messageActions = <SessionMessageActions session={session} />;
+
   const headerActions = (
     <div className="flex items-center gap-2">
-      {/* Audience messaging is a read of the session roster; it hides itself without
-          `messaging.write`, and never on an archived session. */}
-      <SessionMessageActions session={session} />
+      {isWide ? messageActions : null}
       <DetailDrawerShell.RestoreOrEditAction
         isArchived={isArchived}
         canRestore={canDelete}
@@ -125,58 +130,61 @@ export const SessionDetail = function SessionDetail({
     </div>
   );
 
+  const dateRange = (
+    <span className="inline-flex items-center gap-1">
+      {formatSessionDate(session.startDate)}
+      <ArrowRight className="size-3 rtl:rotate-180" aria-hidden="true" />
+      {formatSessionDate(session.endDate)}
+    </span>
+  );
+
+  const summary = isArchived ? (
+    t("sessions.detail.archivedSubtitle")
+  ) : (
+    <div className="mt-1 space-y-1">
+      <div className="flex items-center gap-x-3 gap-y-1 text-xs text-muted-foreground flex-wrap">
+        {dateRange}
+        <span className="font-semibold text-foreground">
+          {t("sessions.form.perMonth", {
+            amount: formatMoney(session.baseFee, session.currency),
+          })}
+        </span>
+      </div>
+      {session.description ? (
+        <p className="line-clamp-2 text-pretty text-xs text-muted-foreground">
+          {session.description}
+        </p>
+      ) : null}
+    </div>
+  );
+
+  const statusAndActions = (
+    <>
+      <div className="flex items-center gap-2 flex-wrap">
+        {isArchived ? <span className="text-xs text-muted-foreground">{dateRange}</span> : null}
+        <StatusBadge status={session.status} config={statusConfig} />
+        {sessionTypeLabel ? (
+          <span className="text-xs text-muted-foreground">{sessionTypeLabel}</span>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap gap-2 empty:hidden">
+        {isWide ? null : messageActions}
+        {canWrite && !isArchived ? <SessionLifecycleBar session={session} /> : null}
+      </div>
+    </>
+  );
+
   return (
     <DetailDrawerShell
       onClose={onClose}
       title={session.name}
-      subtitle={
-        isArchived ? (
-          t("sessions.detail.archivedSubtitle")
-        ) : (
-          <div className="mt-1 space-y-1">
-            <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
-              <span className="inline-flex items-center gap-1">
-                {formatSessionDate(session.startDate)}
-                <ArrowRight className="size-3 rtl:rotate-180" aria-hidden="true" />
-                {formatSessionDate(session.endDate)}
-              </span>
-              <span className="font-semibold text-foreground">
-                {t("sessions.form.perMonth", {
-                  amount: formatMoney(session.baseFee, session.currency),
-                })}
-              </span>
-            </div>
-            {session.description ? (
-              <p className="line-clamp-2 text-pretty text-xs text-muted-foreground">
-                {session.description}
-              </p>
-            ) : null}
-          </div>
-        )
-      }
+      subtitle={isWide || isArchived ? summary : undefined}
       icon={GraduationCap}
       ariaLabel={t("sessions.detail.ariaLabel", { term: sessionTerm })}
       size="2xl"
       headerActions={headerActions}
       archiveBanner={isArchived ? <SessionArchivedBanner session={session} /> : undefined}
-      headerExtra={
-        <>
-          <div className="flex items-center gap-2 flex-wrap">
-            {isArchived ? (
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                {formatSessionDate(session.startDate)}
-                <ArrowRight className="size-3 rtl:rotate-180" aria-hidden="true" />
-                {formatSessionDate(session.endDate)}
-              </span>
-            ) : null}
-            <StatusBadge status={session.status} config={statusConfig} />
-            {sessionTypeLabel ? (
-              <span className="text-xs text-muted-foreground">{sessionTypeLabel}</span>
-            ) : null}
-          </div>
-          {canWrite && !isArchived ? <SessionLifecycleBar session={session} /> : null}
-        </>
-      }
+      headerExtra={isWide ? statusAndActions : undefined}
       footer={
         <DrawerSyncStatusFooter
           isArchived={isArchived}
@@ -185,7 +193,15 @@ export const SessionDetail = function SessionDetail({
         />
       }
     >
-      <div className="sticky top-0 z-10 -mx-1 flex flex-shrink-0 overflow-x-auto bg-card px-1 pt-1">
+      {isWide ? null : (
+        <div className="space-y-3">
+          {isArchived ? null : summary}
+          {statusAndActions}
+        </div>
+      )}
+
+      {/* The offset cancels the shell's `py-5`, so rows never show above the pinned tabs. */}
+      <div className="sticky -top-5 z-10 -mx-5 bg-card px-5 pt-1">
         <SubTabBar
           tabs={tabs}
           value={tab}

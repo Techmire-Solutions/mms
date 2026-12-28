@@ -14,7 +14,7 @@ const BLANK_DOCUMENT = "/site.webmanifest";
  * same-origin cookies plus the double-submit `X-CSRF-Token`. Running in the
  * browser (not page.request) keeps `*.localhost` tenant hosts resolvable.
  */
-async function postJsonFrom(
+export async function postJsonFrom(
   page: Page,
   origin: string,
   path: string,

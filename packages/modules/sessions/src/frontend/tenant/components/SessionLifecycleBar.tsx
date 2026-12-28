@@ -77,7 +77,8 @@ export function SessionLifecycleBar({ session }: { session: Session }): React.JS
   };
 
   return (
-    <div className="flex flex-wrap gap-2">
+    // `contents`: the buttons join the drawer's action row and wrap together with its siblings.
+    <div className="contents">
       {canPostpone ? (
         <Button
           type="button"
