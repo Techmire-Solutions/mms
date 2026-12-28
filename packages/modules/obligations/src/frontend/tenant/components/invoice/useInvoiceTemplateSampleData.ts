@@ -41,7 +41,7 @@ export function useInvoiceTemplateSampleData({
 }: UseInvoiceTemplateSampleDataOptions): InvoiceReceiptPayload {
   const defaultSampleData = useMemo<InvoiceReceiptPayload>(() => {
     const institutionAddress = formatBrandingAddress(branding) || "123 Seminary Road, Karachi";
-    const madrasaName = branding.madrasaName || "Madrasa Management System";
+    const madrasaName = branding.madrasaName || "Institute Management System";
 
     return {
       institution: madrasaName,

@@ -183,8 +183,8 @@ export function mergePlatformBrandingOverBaseline(
 
 /** Locale-aware default footer for the platform product name. */
 export function formatPlatformFooterDefault(productName: string, language = "en"): string {
-  return formatBrandingFooterDefault(productName || "MMS", language);
+  return formatBrandingFooterDefault(productName || "IMS", language);
 }
 
 /** Fallback product name shown when an install has not set a platform brand name. */
-export const PLATFORM_BRANDING_NAME_FALLBACK = "Madrasa MS";
+export const PLATFORM_BRANDING_NAME_FALLBACK = "Institute Management System";

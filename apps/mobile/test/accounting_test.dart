@@ -119,7 +119,7 @@ void main() {
     expect(voucher.isBalanced, isTrue);
   });
 
-  test('vouchers made by other parts of MMS are not reversed here', () {
+  test('vouchers made by other parts of IMS are not reversed here', () {
     Voucher made(String source) => Voucher({'status': 'posted', 'source_type': source});
     expect(made('').canBeReversed, isTrue);
     expect(made('payment').canBeReversed, isFalse);

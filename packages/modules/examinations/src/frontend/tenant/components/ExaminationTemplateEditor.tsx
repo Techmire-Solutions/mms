@@ -38,7 +38,7 @@ export function ExaminationTemplateEditor({
   fullscreen = false,
 }: ExaminationTemplateEditorProps): React.JSX.Element {
   const sampleData: TypstReportCardPayload = {
-    institution: "Madrasa Management System",
+    institution: "Institute Management System",
     studentName: "Fatima Al-Zahra",
     rollNumber: "EX-1092",
     className: "Advanced Tajweed",

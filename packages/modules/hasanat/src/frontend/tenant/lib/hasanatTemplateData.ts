@@ -49,7 +49,7 @@ export const HASANAT_AVAILABLE_FIELDS: TemplateFieldDefinition<HasanatPayload>[]
   { field: "expiryDate", label: "Valid Through", sampleValue: "2027-09-12" },
   { field: "purpose", label: "Charity Purpose", sampleValue: "Quranic Excellence Reward" },
   { field: "issuedBy", label: "Authorized Officer", sampleValue: "Admin Office" },
-  { field: "institution", label: "Institution Name", sampleValue: "Madrasa Management System" },
+  { field: "institution", label: "Institution Name", sampleValue: "Institute Management System" },
 ];
 
 // Print tokens imported from lib/printTemplateStyles.ts SSOT.
@@ -67,7 +67,7 @@ export const DEFAULT_HASANAT_TEMPLATE: DocumentTemplate<HasanatPayload> = {
       id: "h_inst",
       type: "field",
       field: "institution",
-      label: "Madrasa Management System",
+      label: "Institute Management System",
       x: 20,
       y: 16,
       w: 340,

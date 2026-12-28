@@ -85,7 +85,7 @@ vi.mock("@mms/fe-core/i18n", () => ({
         "auth.codeSentTo": "Code sent to",
         "auth.resendCode": "Resend code",
         "auth.resendCountdown": `Resend code in ${params?.seconds ?? ""}s`,
-        "entry.productName": "MMS",
+        "entry.productName": "IMS",
         "entry.meta.tenantForgot": "Reset your madrasa password",
         "global.passwordPolicyErrorMin12": "Password must be at least 12 characters.",
       };

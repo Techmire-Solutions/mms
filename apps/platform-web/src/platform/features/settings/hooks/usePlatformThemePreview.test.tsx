@@ -34,7 +34,7 @@ describe("platform appearance preview", () => {
     setPlatformBrandingState({
       branding: {
         ...DEFAULT_PLATFORM_BRANDING,
-        productName: "MMS",
+        productName: "IMS",
         logoUrl: "/platform-logo.webp",
       },
       themeMode: "system",

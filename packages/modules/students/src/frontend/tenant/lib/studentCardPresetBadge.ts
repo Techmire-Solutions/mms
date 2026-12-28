@@ -9,7 +9,7 @@ export { getVerticalBadgeBackElements };
  */
 export function getVerticalBadgeTemplate(
   _branding?: BrandingInfo,
-  madrasaName = "Madrasa Management System",
+  madrasaName = "Institute Management System",
 ): StudentCardTemplate {
   return {
     pageSize: "CR80",

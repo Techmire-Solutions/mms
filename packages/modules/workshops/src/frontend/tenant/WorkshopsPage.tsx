@@ -149,7 +149,7 @@ export default function WorkshopsPage(): React.JSX.Element {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${t("nav.workshops")}`}
+      seoTitle={`IMS - ${t("nav.workshops")}`}
       seoDescription={t("page.workshops.subtitle")}
       headerIcon={Presentation}
       headerTitle={t("nav.workshops")}

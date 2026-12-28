@@ -4,7 +4,7 @@ import { createStaticAssetMimeGuardPlugin } from "./staticAssetCacheGuard";
 describe("createStaticAssetMimeGuardPlugin", () => {
   it("rejects caching HTML responses for module scripts and stylesheets", async () => {
     const plugin = createStaticAssetMimeGuardPlugin();
-    const htmlResponse = new Response("<!doctype html><title>MMS</title>", {
+    const htmlResponse = new Response("<!doctype html><title>IMS</title>", {
       status: 200,
       headers: { "content-type": "text/html; charset=utf-8" },
     });

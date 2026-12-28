@@ -21,7 +21,7 @@ export async function synthesizePlatformAiDiagnostics(
     try {
       const analysis = await generateCompletion(request.prompt, {
         systemInstruction:
-          "You are the MMS platform operations assistant. Answer using only the supplied telemetry. Be concise and name the exact next action.",
+          "You are the IMS platform operations assistant. Answer using only the supplied telemetry. Be concise and name the exact next action.",
         customConfig: llmConfig,
       });
       return {

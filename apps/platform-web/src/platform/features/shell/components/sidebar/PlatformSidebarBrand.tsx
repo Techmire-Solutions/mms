@@ -58,7 +58,7 @@ export function PlatformSidebarBrand({
               exit={reducedMotion ? undefined : { opacity: 0, width: 0 }}
               className="overflow-hidden whitespace-nowrap flex flex-col text-start"
             >
-              <span className="text-sidebar-foreground font-semibold text-sm tracking-wide leading-tight">
+              <span className="whitespace-normal text-balance text-sidebar-foreground font-semibold text-sm leading-tight">
                 {t("entry.productName")}
               </span>
               <span className="text-2xs font-mono text-sidebar-muted-foreground uppercase tracking-wider leading-tight mt-0.5">

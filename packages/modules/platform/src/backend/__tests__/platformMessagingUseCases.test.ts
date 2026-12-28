@@ -104,7 +104,7 @@ describe("platformMessagingUseCases", () => {
     expect(mockSendEmail).toHaveBeenNthCalledWith(1, {
       to: "amina@example.com",
       subject: "Welcome Amina",
-      text: "Hello Amina Khan from MMS Platform",
+      text: "Hello Amina Khan from IMS Platform",
     });
     expect(result.status).toBe("sent");
     expect(result.sentAt).not.toBeNull();

@@ -12,7 +12,7 @@ export interface StudentCardTemplatePreset extends DocumentTemplatePreset<Studen
 export function getAvailableStudentCardPresets(
   branding?: BrandingInfo,
 ): StudentCardTemplatePreset[] {
-  const madrasaName = branding?.madrasaName || "Madrasa Management System";
+  const madrasaName = branding?.madrasaName || "Institute Management System";
   const standardTemplate = getDefaultStudentCardTemplate(branding);
   const verticalBadgeTemplate = getVerticalBadgeTemplate(branding, madrasaName);
   const minimalTemplate = getMinimalTemplate(branding, madrasaName);

@@ -40,12 +40,12 @@ android {
     productFlavors {
         create("staff") {
             dimension = "app"
-            manifestPlaceholders["appLabel"] = "MMS"
+            manifestPlaceholders["appLabel"] = "IMS"
         }
         create("accounts") {
             dimension = "app"
             applicationId = "com.techmire.mms_accounts"
-            manifestPlaceholders["appLabel"] = "MMS Accounts"
+            manifestPlaceholders["appLabel"] = "IMS Accounts"
         }
     }
 

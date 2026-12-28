@@ -67,7 +67,7 @@ export default function UsersPage(): React.JSX.Element {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${controller.t("page.users.title")}`}
+      seoTitle={`IMS - ${controller.t("page.users.title")}`}
       seoDescription={controller.t("page.users.subtitle")}
       headerIcon={UserCog}
       headerTitle={controller.t("page.users.title")}

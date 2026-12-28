@@ -146,7 +146,7 @@ async function dispatchTwoFactorCode(
 ): Promise<OtpDispatchResult> {
   const settings = await loadGlobalSettings();
   const channel = resolveNotificationChannel(settings);
-  const text = `Your MMS verification code is ${code}. It expires in 10 minutes.`;
+  const text = `Your IMS verification code is ${code}. It expires in 10 minutes.`;
 
   let emailSent = false;
   let smsSent = false;
@@ -155,7 +155,7 @@ async function dispatchTwoFactorCode(
   if (canSendEmailNotifications(settings)) {
     const emailResult = await sendTenantEmail({
       to: email,
-      subject: "MMS verification code",
+      subject: "IMS verification code",
       text,
     });
     emailSent = Boolean(emailResult.sent);

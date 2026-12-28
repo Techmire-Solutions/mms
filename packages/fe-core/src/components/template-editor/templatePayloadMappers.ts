@@ -35,7 +35,7 @@ export function mapToTypstFeeReceipt(
   });
 
   const rawPayload = {
-    institution: String(data.institution ?? data.madrasaName ?? "Madrasa Management System"),
+    institution: String(data.institution ?? data.madrasaName ?? "Institute Management System"),
     receiptNo: String(
       data.receiptNo ?? data.receipt_no ?? data.invoiceNumber ?? data.id ?? "REC-0000",
     ),
@@ -128,7 +128,7 @@ export function mapToTypstFinancialLedger(
   });
 
   const rawPayload = {
-    institution: String(data.institution ?? data.madrasaName ?? "Madrasa Management System"),
+    institution: String(data.institution ?? data.madrasaName ?? "Institute Management System"),
     period: String(data.period ?? "الفترة المالية الحالية"),
     currency: String(data.currency ?? DEFAULT_CURRENCY_CODE),
     entries,

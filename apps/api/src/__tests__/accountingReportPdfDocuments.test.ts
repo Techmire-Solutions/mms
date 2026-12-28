@@ -105,6 +105,14 @@ beforeEach(() => {
 });
 
 describe("accounting report PDF documents", () => {
+  it("prints the product name when the workspace has no institution name", async () => {
+    mockWorkspace.mockResolvedValue(null);
+
+    const document = await buildTrialBalanceDocument({ kind: "trial-balance" }, aggregates());
+
+    expect(document.data).toMatchObject({ institution: "Institute Management System" });
+  });
+
   it("builds a BiDi trial-balance payload with one section per account type", async () => {
     const document = await buildTrialBalanceDocument(
       { kind: "trial-balance", dateFrom: "2026-01-01", dateTo: "2026-12-31", lang: "ar" },

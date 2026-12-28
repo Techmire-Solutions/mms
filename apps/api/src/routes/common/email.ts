@@ -97,7 +97,7 @@ export default async function emailRoutes(
         const result = await sendTenantEmail(
           {
             to: testEmail,
-            subject: "MMS email test",
+            subject: "IMS email test",
             text: "Your madrasa workspace email integration is working.",
           },
           settings,
@@ -140,7 +140,7 @@ export default async function emailRoutes(
     const result = await sendTenantEmail(
       {
         to: user.email,
-        subject: "MMS verification code",
+        subject: "IMS verification code",
         text: `Your verification code is ${code}. It expires in 10 minutes.`,
       },
       settings,

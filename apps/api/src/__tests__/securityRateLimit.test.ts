@@ -93,7 +93,7 @@ describe("security rate limiter", () => {
 
     app.get("/assets/index-BTufUDnn.js", async () => 'console.log("ok");');
     app.get("/assets/index-B5aRUblQ.css", async () => "body { color: red; }");
-    app.get("/site.webmanifest", async () => ({ name: "MMS" }));
+    app.get("/site.webmanifest", async () => ({ name: "IMS" }));
     app.get("/favicon.svg", async () => "<svg></svg>");
     app.get("/login", async () => "<html></html>");
     app.get("/ws", async () => ({ ok: true }));

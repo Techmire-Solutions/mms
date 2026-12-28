@@ -12,6 +12,6 @@ test.describe("Tasks Module E2E Flow", { tag: "@smoke" }, () => {
     // Apex or login gate — must not render authenticated tasks Work panel.
     await expect(page.locator("#tasks-tab-panel-work")).toHaveCount(0);
     const title = await page.title();
-    expect(title).toMatch(/MMS|Madrasa|Platform|Login|Sign/i);
+    expect(title).toMatch(/IMS|Institute|Platform|Login|Sign/i);
   });
 });

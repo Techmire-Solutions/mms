@@ -211,7 +211,7 @@ const Map<String, String> enStrings = {
   'home.empty': 'Nothing to show yet',
   'home.emptyHint': 'Your classes and fees appear here.',
   'more.title': 'More',
-  'more.openWeb': 'Open the full MMS on the web',
+  'more.openWeb': 'Open the full IMS on the web',
   'more.signOut': 'Sign out',
   'more.signOutTitle': 'Sign out of this phone?',
   'more.signOutText': 'You will need your password to come back.',

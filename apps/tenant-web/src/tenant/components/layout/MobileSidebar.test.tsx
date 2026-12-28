@@ -7,7 +7,7 @@ import MobileSidebar from "./MobileSidebar";
 import type { NavItem } from "@/lib/config/navConfig";
 
 vi.mock("@/tenant/hooks/useBranding", () => ({
-  useBranding: () => ({ logoUrl: "", appName: "MMS" }),
+  useBranding: () => ({ logoUrl: "", appName: "IMS" }),
 }));
 
 vi.mock("@mms/fe-core/auth/AuthContext", () => ({

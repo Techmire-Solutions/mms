@@ -1,6 +1,6 @@
 # MMS — Agent Guide
 
-Madrasa Management System monorepo. This file is the cross-tool standard: **Cursor**, **Codex**, **Copilot agents**, **Windsurf**, **Antigravity**, and **DeepSeek Harness** read it directly; **Claude Code** reads it through the `@AGENTS.md` import at the top of `CLAUDE.md`.
+Institute Management System monorepo. This file is the cross-tool standard: **Cursor**, **Codex**, **Copilot agents**, **Windsurf**, **Antigravity**, and **DeepSeek Harness** read it directly; **Claude Code** reads it through the `@AGENTS.md` import at the top of `CLAUDE.md`.
 
 ## Quick commands
 

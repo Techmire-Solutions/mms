@@ -129,7 +129,7 @@ export function DashboardPage() {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${t("dashboard.title")}`}
+      seoTitle={`IMS - ${t("dashboard.title")}`}
       seoDescription={t("dashboard.metaDescription")}
     >
       <WelcomeBanner

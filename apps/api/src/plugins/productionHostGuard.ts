@@ -18,7 +18,7 @@ export function registerProductionHostGuard(app: FastifyInstance, config: Server
     }
     reply.status(404).send({
       type: "not_found",
-      message: "This host is not configured for MMS",
+      message: "This host is not configured for IMS",
     });
   });
 }

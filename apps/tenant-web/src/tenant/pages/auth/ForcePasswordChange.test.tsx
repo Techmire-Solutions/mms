@@ -57,7 +57,7 @@ vi.mock("@mms/fe-core/i18n", () => ({
         "account.wrongPassword": "Wrong current password",
         "auth.passwordRequired": "Password is required",
         "global.passwordPolicyErrorMin12": "Password must be at least 12 characters.",
-        "entry.productName": "MMS",
+        "entry.productName": "IMS",
         "common.loading": "Loading...",
       };
       return translations[key] ?? key;

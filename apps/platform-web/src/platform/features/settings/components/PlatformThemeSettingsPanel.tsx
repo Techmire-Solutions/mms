@@ -134,7 +134,7 @@ export default function PlatformThemeSettingsPanel(): React.JSX.Element {
     );
   }
 
-  const defaultFooterPreview = formatPlatformFooterDefault(branding.productName || "MMS", "en");
+  const defaultFooterPreview = formatPlatformFooterDefault(branding.productName || "IMS", "en");
   const cornerStyle = normalizeBrandingCornerStyle(draft.cornerStyle);
 
   const handleDiscard = (): void => {
@@ -280,7 +280,7 @@ export default function PlatformThemeSettingsPanel(): React.JSX.Element {
         footerPreview={draft.footerText.trim() || defaultFooterPreview}
         defaultFooterPreview={defaultFooterPreview}
         logoUrl={branding.logoUrl}
-        madrasaName={branding.productName || "MMS"}
+        madrasaName={branding.productName || "IMS"}
         onFooterChange={(value) =>
           setDraft((current) => (current ? { ...current, footerText: value } : current))
         }

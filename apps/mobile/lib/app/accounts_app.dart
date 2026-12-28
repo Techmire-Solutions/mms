@@ -14,7 +14,7 @@ class MmsAccountsApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const AppRoot(title: 'MMS Accounts', catchUp: refreshNotifications);
+      const AppRoot(title: 'IMS Accounts', catchUp: refreshNotifications);
 }
 
 Future<void> bootstrapAccounts({

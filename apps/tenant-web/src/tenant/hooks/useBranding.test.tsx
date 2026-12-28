@@ -182,9 +182,9 @@ describe("useBranding", () => {
     unmount();
 
     mocks.pathname = "/unmatched";
-    mocks.branding = { ...baseBranding, madrasaName: "MMS Cloud" };
+    mocks.branding = { ...baseBranding, madrasaName: "IMS Cloud" };
     mount();
-    expect(document.title).toBe("MMS Cloud");
+    expect(document.title).toBe("IMS Cloud");
     unmount();
   });
 });

@@ -16,7 +16,7 @@ export default function AccountProfile(): JSX.Element {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${c.t("account.title")}`}
+      seoTitle={`IMS - ${c.t("account.title")}`}
       seoDescription={c.t("account.subtitle")}
       headerIcon={UserCog}
       headerTitle={c.t("account.title")}

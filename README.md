@@ -1,6 +1,6 @@
-# Madrasa Management System (MMS)
+# Institute Management System (IMS)
 
-A full-stack, multi-tenant **Madrasa Management System** built for Islamic educational institutions. MMS manages students, teachers, sessions, enrollments, attendance, finance, examinations, messaging, and more — with robust multi-tenancy, encrypted backups, tamper-evident audit trails, and RTL/BiDi internationalisation (English, Arabic, Urdu, Persian).
+A full-stack, multi-tenant **Institute Management System** built for Islamic educational institutions. IMS manages students, teachers, sessions, enrollments, attendance, finance, examinations, messaging, and more — with robust multi-tenancy, encrypted backups, tamper-evident audit trails, and RTL/BiDi internationalisation (English, Arabic, Urdu, Persian).
 
 ---
 

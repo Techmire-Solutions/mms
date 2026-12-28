@@ -214,7 +214,7 @@ export const APP_TRANSLATIONS_EN_MESSAGING_MODULES = {
   "messaging.skippedNotice": "{count} contact(s) skipped due to missing or invalid {type}.",
   "messaging.skippedStatus": "Skipped",
   "messaging.sms": "SMS",
-  "messaging.smsManualSendNote": "Your device Messages app will open with this text. You choose when to tap Send — MMS never sends SMS automatically.",
+  "messaging.smsManualSendNote": "Your device Messages app will open with this text. You choose when to tap Send — IMS never sends SMS automatically.",
   "messaging.smsMessagePlaceholder": "Type your SMS…",
   "messaging.smsNoEligibleContacts": "No selected contacts have a phone number.",
   "messaging.smsSegmentBadge": "SMS • {count} seg",

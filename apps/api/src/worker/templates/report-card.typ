@@ -68,7 +68,7 @@
 
 #let content_align = if is_rtl { right } else { left }
 
-#let institution = doc_data.at("institution", default: "Madrasa Management System")
+#let institution = doc_data.at("institution", default: "Institute Management System")
 #let student_name = doc_data.at("studentName", default: "")
 #let roll_number = doc_data.at("rollNumber", default: "")
 #let class_name = doc_data.at("className", default: "")

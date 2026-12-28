@@ -52,7 +52,7 @@ function resolveDirection(body: AccountingReportPdfBody): {
 }
 
 async function loadInstitution(tenant: string): Promise<string> {
-  return (await loadWorkspaceName(tenant)) || "Madrasa Management System";
+  return (await loadWorkspaceName(tenant)) || "Institute Management System";
 }
 
 function periodLabel(dateFrom: string | undefined, dateTo: string | undefined): string {

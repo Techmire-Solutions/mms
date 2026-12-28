@@ -75,7 +75,7 @@ function syncManifestLink(branding: PlatformBrandingSettings): void {
   const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
   if (!link) return;
   const isCustom =
-    (branding.productName.trim() && branding.productName.trim() !== "MMS") ||
+    (branding.productName.trim() && branding.productName.trim() !== "IMS") ||
     branding.consoleTitle.trim() !== "" ||
     branding.logoUrl.trim() !== "" ||
     branding.faviconUrl.trim() !== "" ||

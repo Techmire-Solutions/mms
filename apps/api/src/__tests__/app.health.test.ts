@@ -159,7 +159,7 @@ describe("health routes", () => {
     const json = res.json();
     expect(typeof json.openapi).toBe("string");
     expect(json.openapi).toMatch(/^3\./);
-    expect(json.info.title).toBe("MMS API");
+    expect(json.info.title).toBe("IMS API");
     expect(typeof json.paths).toBe("object");
     expect(Object.keys(json.paths).length).toBeGreaterThan(0);
     // Paths carry operations and named parameters (types are the known gap above).

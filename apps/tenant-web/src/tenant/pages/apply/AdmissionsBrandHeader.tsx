@@ -13,7 +13,7 @@ export interface AdmissionsBrandHeaderProps {
 }
 
 function getMonogramInitials(name?: string | null): string {
-  if (!name || !name.trim()) return "MMS";
+  if (!name || !name.trim()) return "IMS";
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length >= 2) {
     return (words[0][0] + words[1][0]).toUpperCase();

@@ -129,7 +129,7 @@ describe("emailRoutes", () => {
     expect(mockSendTenantEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "custom-recipient@example.com",
-        subject: "MMS email test",
+        subject: "IMS email test",
       }),
       expect.anything(),
     );

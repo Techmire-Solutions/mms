@@ -32,7 +32,7 @@ export function useStudentCardSampleData({
 }: UseStudentCardSampleDataOptions): StudentCardPayload {
   return useMemo<StudentCardPayload>(() => {
     const institutionAddress = formatBrandingAddress(branding) || "123 Seminary Road, Karachi";
-    const madrasaName = branding.madrasaName || "Madrasa Management System";
+    const madrasaName = branding.madrasaName || "Institute Management System";
     const safeSessionNames = sessionNames ?? [];
     const studentWithExtras = sampleStudent as
       | {

@@ -47,9 +47,9 @@ async function dispatchResetCode(
     code,
     ttlMinutes: PLATFORM_PASSWORD_RESET_TTL_MINUTES,
     logLabel: "Platform password reset code",
-    smsBody: `Your MMS platform password reset code is ${code}. It expires in ${PLATFORM_PASSWORD_RESET_TTL_MINUTES} minutes.`,
+    smsBody: `Your IMS platform password reset code is ${code}. It expires in ${PLATFORM_PASSWORD_RESET_TTL_MINUTES} minutes.`,
     smsFailWarnMessage: "Platform password reset SMS dispatch failed",
-    emailSubject: "Reset your MMS platform password",
+    emailSubject: "Reset your IMS platform password",
     emailBodyLines: [
       "Use this verification code to reset your platform administrator password:",
       "",

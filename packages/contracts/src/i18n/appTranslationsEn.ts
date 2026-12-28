@@ -1231,7 +1231,7 @@ export const APP_TRANSLATIONS_EN = {
   "apex.landingLinkHint": "Each madrasa has its own link — e.g. {example}",
   "apex.landingSubtitle":
     "Create a new institution workspace on its own address — {example} — then sign in on that subdomain.",
-  "apex.landingTitle": "Madrasa Management System",
+  "apex.landingTitle": "Institute Management System",
   "apex.loadError": "Unable to load madrasas.",
   "apex.loadFailedHint": "Check that the backend is running, then retry.",
   "apex.loadingMadrasas": "Loading madrasas",
@@ -1243,7 +1243,7 @@ export const APP_TRANSLATIONS_EN = {
   "apex.registeredMadrasas": "Madrasas",
   "apex.resetPasswordAt": "Reset password at {name}",
   "apex.signInToYourMadrasa": "Sign in to your madrasa",
-  "apex.workspaceNotFoundContactAdmin": "Contact the MMS platform administrator for access.",
+  "apex.workspaceNotFoundContactAdmin": "Contact the IMS platform administrator for access.",
   "apex.workspaceNotFoundMessage": "No madrasa workspace is registered at {subdomain}.{domain}.",
   "apex.workspaceNotFoundTitle": "Tenant does not exist",
   "attendance.analytics.attendanceLabel": "Attendance",
@@ -1783,7 +1783,7 @@ export const APP_TRANSLATIONS_EN = {
   "backup.historyTitle": "Backup history",
   "backup.integrityVerified": "Integrity verified (SHA-256)",
   "backup.invalidAdminPassword": "The email or password entered is incorrect.",
-  "backup.invalidFormat": "The selected file is not a valid MMS backup envelope.",
+  "backup.invalidFormat": "The selected file is not a valid IMS backup envelope.",
   "backup.metadataOnly": "Metadata only — use the original .mmsbak file to restore.",
   "backup.missingAdminUser":
     "The backup does not contain any active administrator. Restoring it would prevent access to the workspace.",
@@ -1847,7 +1847,7 @@ export const APP_TRANSLATIONS_EN = {
   "backup.tipVerify":
     "After restore, verify key records and allow sync to complete before continuing work.",
   "backup.unsupportedFutureVersion":
-    "This backup was created by a newer version of MMS and cannot be restored by this system.",
+    "This backup was created by a newer version of IMS and cannot be restored by this system.",
   "backup.uploadLimitHint": "Maximum file size: {limit}",
   "backup.workspaceMismatch":
     "This backup was created for a different workspace and cannot be restored here.",
@@ -3051,7 +3051,7 @@ export const APP_TRANSLATIONS_EN = {
   "contacts.sms": "SMS",
   "contacts.smsBulk": "SMS ({count})",
   "contacts.smsManualSendNote":
-    "Your device Messages app will open with this text. You choose when to tap Send — MMS never sends SMS automatically.",
+    "Your device Messages app will open with this text. You choose when to tap Send — IMS never sends SMS automatically.",
   "contacts.smsMessagePlaceholder": "Type your SMS…",
   "contacts.smsMessageRequired": "Enter a message first",
   "contacts.smsNoEligibleContacts": "No selected contacts have a phone number.",
@@ -3889,7 +3889,7 @@ export const APP_TRANSLATIONS_EN = {
   "entry.meta.platformForgot":
     "Reset your platform administrator password using email verification.",
   "entry.meta.platformSetup":
-    "Create the first platform administrator account for this Madrasa Management System server.",
+    "Create the first platform administrator account for this Institute Management System server.",
   "entry.meta.platformSignIn":
     "Sign in as platform administrator to create and manage madrasa workspaces.",
   "entry.meta.tenantForgot": "Request a password reset link for your madrasa workspace account.",
@@ -3902,8 +3902,8 @@ export const APP_TRANSLATIONS_EN = {
   "entry.meta.workspaceDisabled":
     "This madrasa workspace has been disabled by the platform administrator.",
   "entry.meta.workspaceNotFound":
-    "This tenant does not exist. Contact the MMS platform administrator.",
-  "entry.productName": "Madrasa MS",
+    "This tenant does not exist. Contact the IMS platform administrator.",
+  "entry.productName": "Institute Management System",
   "errors.boundary.description": "Something went wrong. Reload the page or try again later.",
   "errors.boundary.title": "Application error",
   "errors.module.description":
@@ -3938,7 +3938,7 @@ export const APP_TRANSLATIONS_EN = {
   "examinations.certificatePreview.classTeacher": "Class Teacher",
   "examinations.certificatePreview.examDate": "Date of Examination",
   "examinations.certificatePreview.gradeLabel": "Grade",
-  "examinations.certificatePreview.institutionName": "Madrasa Management System",
+  "examinations.certificatePreview.institutionName": "Institute Management System",
   "examinations.certificatePreview.outOf": "out of",
   "examinations.certificatePreview.position": "position",
   "examinations.certificatePreview.principalDirector": "Principal / Director",
@@ -5790,7 +5790,7 @@ export const APP_TRANSLATIONS_EN = {
   "messaging.skippedStatus": "Skipped",
   "messaging.sms": "SMS",
   "messaging.smsManualSendNote":
-    "Your device Messages app will open with this text. You choose when to tap Send — MMS never sends SMS automatically.",
+    "Your device Messages app will open with this text. You choose when to tap Send — IMS never sends SMS automatically.",
   "messaging.smsMessagePlaceholder": "Type your SMS…",
   "messaging.smsNoEligibleContacts": "No selected contacts have a phone number.",
   "messaging.smsSegmentBadge": "SMS • {count} seg",
@@ -6620,7 +6620,7 @@ export const APP_TRANSLATIONS_EN = {
   "obligations.wakala.mujtahidRequired": "Please select or create a Mujtahid",
   "obligations.wakala.typeRequired": "Obligation type is required",
   "obligations.wakala.via": "via",
-  "page.tasks.seoTitle": "MMS - Tasks",
+  "page.tasks.seoTitle": "IMS - Tasks",
   "page.tasks.subtitle": "Coordinate delegations, track assignments, and monitor team execution",
   "tasks.detail.updatedLabel": "Updated",
   "tasks.create": "Create Task",
@@ -6863,7 +6863,7 @@ export const APP_TRANSLATIONS_EN = {
   "page.accounting.activeBadge": "{label} — Active",
   "page.accounting.subtitle": "Double-entry bookkeeping and financial reports",
   "page.attendance.subtitle": "Track, manage and analyse student attendance",
-  "page.contacts.seoTitle": "MMS - Contacts",
+  "page.contacts.seoTitle": "IMS - Contacts",
   "page.contacts.subtitle": "Search, manage, and communicate with your contact directory",
   "page.enrollments.subtitle": "Manage student enrollment into sessions and classes",
   "page.examinations.subtitle": "Create exams, enter marks, and view results",
@@ -6876,7 +6876,7 @@ export const APP_TRANSLATIONS_EN = {
   "page.notFound.goHome": "Go to main site",
   "page.notFound.goSignIn": "Choose your madrasa",
   "page.notFound.message": "We couldn't find {path}. Check the address or use the link below.",
-  "page.faculty.seoTitle": "MMS - Faculty",
+  "page.faculty.seoTitle": "IMS - Faculty",
   "page.faculty.subtitle": "Manage faculty directory, departments, and teaching assignments",
   "page.notFound.openSettings": "Open settings",
   "page.notFound.title": "Page not found",
@@ -6890,7 +6890,7 @@ export const APP_TRANSLATIONS_EN = {
   "page.sessions.help.step2": "Open a {term} to add its classes, sections and schedules.",
   "page.sessions.help.step3": "Use Import or Export to move data in bulk as CSV.",
   "page.sessions.help.step4": "Switch to Reports for analytics, or Setup to adjust fields and preferences.",
-  "page.students.seoTitle": "MMS - Students",
+  "page.students.seoTitle": "IMS - Students",
   "page.students.subtitle": "Manage student directory and records",
   "page.users.subtitle": "Manage users, roles, permissions, and access control",
   "page.users.title": "User Management",

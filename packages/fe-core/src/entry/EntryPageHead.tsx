@@ -23,7 +23,7 @@ export default function EntryPageHead({
   );
 }
 
-/** `{page} | Madrasa MS` title format for entry pages. */
+/** `{page} | Institute Management System` title format for entry pages. */
 export function formatEntryTitle(pageTitle: string, productName: string): string {
   return `${pageTitle} | ${productName}`;
 }

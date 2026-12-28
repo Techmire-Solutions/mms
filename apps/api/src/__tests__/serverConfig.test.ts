@@ -286,7 +286,7 @@ describe("Static asset edge caching and Content-Encoding strategy", () => {
     const jsBr = brotliCompressSync(jsContent);
     const jsGz = gzipSync(jsContent);
 
-    const htmlContent = Buffer.from("<!doctype html><html><body>MMS</body></html>");
+    const htmlContent = Buffer.from("<!doctype html><html><body>IMS</body></html>");
     const htmlBr = brotliCompressSync(htmlContent);
 
     await writeFile(join(assetsDir, "vendor-react-BGBRuDhH.js"), jsContent);

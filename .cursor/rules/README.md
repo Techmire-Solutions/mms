@@ -1,6 +1,6 @@
 # MMS Cursor Rules
 
-Project rules for the Madrasa Management System. Cursor loads `.mdc` files from this directory automatically.
+Project rules for the Institute Management System. Cursor loads `.mdc` files from this directory automatically.
 
 **Architecture rules:** `mms-module-architecture.mdc`, `mms-ops-infrastructure.mdc`, `mms-ui-ux-design.mdc`, `mms-data-layer.mdc`.
 

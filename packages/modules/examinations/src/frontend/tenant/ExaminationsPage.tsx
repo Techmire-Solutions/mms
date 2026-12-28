@@ -49,7 +49,7 @@ export default function Examinations(): React.JSX.Element {
 
   return (
     <ModulePageShell
-      seoTitle={`MMS - ${c.t("nav.examinations")}`}
+      seoTitle={`IMS - ${c.t("nav.examinations")}`}
       seoDescription={c.t("page.examinations.subtitle")}
       headerIcon={Layers}
       headerTitle={c.t("nav.examinations")}

@@ -24,7 +24,7 @@ describe("MessagingTemplateActionButtons", () => {
     label: "Welcome",
     category: "general",
     channel: "all",
-    body: "Welcome to MMS!",
+    body: "Welcome to IMS!",
   };
 
   const customTemplate: MessageTemplate = {
@@ -83,7 +83,7 @@ describe("MessagingTemplateActionButtons", () => {
       copyItem!.click();
     });
 
-    expect(onCopy).toHaveBeenCalledWith("Welcome to MMS!");
+    expect(onCopy).toHaveBeenCalledWith("Welcome to IMS!");
   });
 
   it("offers duplicate when canWrite is true", async () => {
