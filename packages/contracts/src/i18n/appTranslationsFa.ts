@@ -2595,7 +2595,6 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "contacts.form.experienceNumber": "تجربه #{index}",
   "contacts.form.father": "پدر",
   "contacts.form.fieldOfStudyPlaceholder": "مثال: علوم اسلامی، مهندسی کامپیوتر",
-  "contacts.form.firstNameRequired": "وارد کردن نام کوچک جهت ذخیره الزامی است",
   "contacts.form.gradePlaceholder": "مثال: ممتاز، ۱۸.۵، ۳.۸",
   "contacts.form.institutionPlaceholder": "نام مدرسه، دانشگاه یا حوزه علمیه",
   "contacts.form.invalidRelationshipPair":
@@ -2706,7 +2705,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "contacts.form.countSkillOne": "مهارت",
   "contacts.form.countRelationshipOne": "رابطه",
   "contacts.form.countBankDetailOne": "اطلاعات بانکی",
-  "contacts.form.requiredFieldsHint": "نام و جنسیت الزامی هستند",
+  "contacts.form.requiredProgress": "فیلدهای الزامی: {filled} از {total}",
   "contacts.whatsapp.verified": "تأییدشده",
   "contacts.whatsapp.notRegistered": "ثبت‌نشده",
   "contacts.whatsapp.unknown": "نامشخص",

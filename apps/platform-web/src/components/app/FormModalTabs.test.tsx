@@ -33,6 +33,21 @@ describe("FormModalTabs", () => {
     expect(html).toContain("Tab content");
   });
 
+  it("keeps the phone tab bar to one scrollable row however many tabs there are", () => {
+    // A wrapping grid grew with the tab count and left the fields no height on phones.
+    const html = renderToStaticMarkup(
+      <FormModalTabs tabs={tabs} activeTab="basic" onTabChange={vi.fn()}>
+        <div>Tab content</div>
+      </FormModalTabs>,
+    );
+    const list = new DOMParser()
+      .parseFromString(html, "text/html")
+      .querySelector('[role="tablist"]');
+
+    expect(list?.className).toContain("overflow-x-auto");
+    expect(list?.className).not.toContain("grid-cols");
+  });
+
   it("renders error badge with destructive styling", () => {
     const html = renderToStaticMarkup(
       <FormModalTabs tabs={tabs} activeTab="basic" onTabChange={vi.fn()}>

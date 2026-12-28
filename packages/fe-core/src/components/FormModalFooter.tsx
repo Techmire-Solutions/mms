@@ -37,14 +37,18 @@ export const FormModalFooter = function FormModalFooter({
         footerStart ? "justify-between" : "justify-end",
       )}
     >
-      {footerStart ? <div className="min-w-0 sm:flex-1">{footerStart}</div> : null}
-      <div className="w-full sm:w-auto sm:ms-auto flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5">
+      {/* `contents` on phones: a summary hidden there must not leave an empty gap. */}
+      {footerStart ? (
+        <div className="contents sm:block sm:min-w-0 sm:flex-1">{footerStart}</div>
+      ) : null}
+      {/* Side by side on phones; long translations wrap with the save button on top. */}
+      <div className="flex w-full flex-wrap-reverse items-stretch gap-2.5 sm:ms-auto sm:w-auto sm:flex-nowrap sm:items-center">
         <Button
           type="button"
           variant="outline"
           onClick={onClose}
           disabled={saving}
-          className="w-full sm:w-auto"
+          className="flex-1 sm:flex-none"
         >
           {cancelLabel}
         </Button>
@@ -62,7 +66,7 @@ export const FormModalFooter = function FormModalFooter({
           disabled={saving || saveDisabled || saved}
           loading={saving}
           loadingText={saveLabel}
-          className="w-full sm:w-auto min-w-filter-sm"
+          className="min-w-filter-sm flex-1 sm:flex-none"
         >
           {saved ? (
             <>

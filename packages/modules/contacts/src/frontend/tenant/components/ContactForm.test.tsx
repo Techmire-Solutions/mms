@@ -29,6 +29,8 @@ vi.mock(
     ...((await importOriginal()) as Record<string, unknown>),
     useContactConfig: () => ({
       enabledTabIds: new Set(["basic", "phones", "emails", "addresses"]),
+      requiredTabIds: new Set(["basic"]),
+      fields: { basic: [{ key: "firstName" }, { key: "gender" }] },
       isTabFieldEnabled: () => true,
       isTabFieldRequired: (_tab: string, field: string) => requiredFields.has(field),
     }),
@@ -59,17 +61,23 @@ vi.mock("@mms/fe-core/components/FormModal", async (importOriginal) => ({
     footerStart,
     formId,
     saveDisabled,
+    progress,
+    showTabProgress,
   }: {
     title: string;
     children: React.ReactNode;
     footerStart?: React.ReactNode;
     formId?: string;
     saveDisabled?: boolean;
+    progress?: number;
+    showTabProgress?: boolean;
   }) => (
     <div
       data-testid="form-modal"
       data-form-id={formId}
       data-save-disabled={String(Boolean(saveDisabled))}
+      data-progress={progress}
+      data-tab-progress={String(showTabProgress ?? true)}
     >
       <h2>{title}</h2>
       <div>{footerStart}</div>
@@ -102,15 +110,24 @@ describe("ContactForm Component", () => {
     expect(html).toContain("Footer Start");
   });
 
-  it("blocks Save for a missing gender only when the madrasa requires gender", () => {
+  it("keeps Save usable with a required field missing, so saving can point to it", () => {
+    requiredFields.add("gender");
+    const html = renderToStaticMarkup(<ContactForm open onClose={vi.fn()} onSave={vi.fn()} />);
+    requiredFields.clear();
+
+    expect(html).toContain('data-save-disabled="false"');
+  });
+
+  it("measures progress by filled required fields, not by the open tab", () => {
     const render = (): string =>
       renderToStaticMarkup(<ContactForm open onClose={vi.fn()} onSave={vi.fn()} />);
 
     requiredFields.clear();
-    expect(render()).toContain('data-save-disabled="false"');
+    expect(render()).toContain('data-progress="100"');
+    expect(render()).toContain('data-tab-progress="false"');
 
     requiredFields.add("gender");
-    expect(render()).toContain('data-save-disabled="true"');
+    expect(render()).toContain('data-progress="50"');
     requiredFields.clear();
   });
 

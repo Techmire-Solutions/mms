@@ -1,8 +1,8 @@
 import type React from "react";
 import { getDisplayName, type AppTranslationKey, type Contact } from "@mms/contracts";
 import type { useContactFormDraft } from "../hooks/useContactFormDraft";
-import { FormFooterEntityChip, FormFooterHintChip } from "@mms/ui/app/FormFooterChip";
-import { Badge } from "@mms/ui";
+import { FormFooterEntityChip } from "@mms/ui/app/FormFooterChip";
+import { Badge, cn } from "@mms/ui";
 
 type FormDraft = ReturnType<typeof useContactFormDraft>;
 
@@ -11,10 +11,6 @@ export interface ContactFormFooterStartProps {
   collectionCounts: FormDraft["collectionCounts"];
   /** Editing an unchanged contact: explain why Save is disabled. */
   noChanges?: boolean;
-  /** Setup Fields may disable the first-name control; then it must not explain a disabled Save. */
-  requireFirstName?: boolean;
-  /** Setup Fields may disable the gender control; then it must not explain a disabled Save. */
-  requireGender?: boolean;
   t: (key: AppTranslationKey, params?: Record<string, string | number>) => string;
 }
 
@@ -22,21 +18,10 @@ export function ContactFormFooterStart({
   contactDraft,
   collectionCounts,
   noChanges = false,
-  requireFirstName = true,
-  requireGender = true,
   t,
-}: ContactFormFooterStartProps): React.JSX.Element {
-  const missingFirstName = requireFirstName && !contactDraft.firstName?.trim();
-  const missingGender = requireGender && !contactDraft.gender?.trim();
-  if (missingFirstName && missingGender) {
-    return <FormFooterHintChip>{t("contacts.form.requiredFieldsHint")}</FormFooterHintChip>;
-  }
-  if (missingFirstName) {
-    return <FormFooterHintChip>{t("contacts.form.firstNameRequired")}</FormFooterHintChip>;
-  }
-  if (missingGender) {
-    return <FormFooterHintChip>{t("contacts.form.requiredFieldsHint")}</FormFooterHintChip>;
-  }
+}: ContactFormFooterStartProps): React.JSX.Element | null {
+  // Nothing to summarise until the contact has a name.
+  if (!noChanges && !contactDraft.firstName?.trim()) return null;
 
   const pluralize = (
     count: number,
@@ -45,12 +30,21 @@ export function ContactFormFooterStart({
   ): string => `${count} ${t(count === 1 ? oneKey : manyKey)}`;
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5 text-xs">
-      <FormFooterEntityChip>{getDisplayName(contactDraft)}</FormFooterEntityChip>
+    // On phones the summary gives its height to the fields: the tabs carry the same counts.
+    // Only "no changes" stays, because it explains the disabled Save button.
+    <div
+      className={cn(
+        "flex-wrap items-center gap-2.5 text-xs",
+        noChanges ? "flex" : "hidden sm:flex",
+      )}
+    >
+      <FormFooterEntityChip className="hidden sm:inline">
+        {getDisplayName(contactDraft)}
+      </FormFooterEntityChip>
       {noChanges ? (
         <span className="text-muted-foreground">{t("contacts.form.noChanges")}</span>
       ) : null}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="hidden flex-wrap items-center gap-1.5 sm:flex">
         {collectionCounts.filledPhones > 0 && (
           <Badge as="span" size="sm" tone="primary">
             {pluralize(

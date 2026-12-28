@@ -2561,7 +2561,6 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "contacts.form.experienceNumber": "الخبرة #{index}",
   "contacts.form.father": "الأب",
   "contacts.form.fieldOfStudyPlaceholder": "مثال: علوم الحاسوب، علم الأحياء، الحديث",
-  "contacts.form.firstNameRequired": "الاسم الأول مطلوب للحفظ",
   "contacts.form.gradePlaceholder": "مثال: ممتاز، جيد جداً، 3.8",
   "contacts.form.institutionPlaceholder": "مثال: جامعة كراتشي، دار العلوم",
   "contacts.form.invalidRelationshipPair":
@@ -2691,7 +2690,7 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "contacts.form.countSkillOne": "مهارة",
   "contacts.form.countRelationshipOne": "علاقة",
   "contacts.form.countBankDetailOne": "تفصيل بنكي",
-  "contacts.form.requiredFieldsHint": "الاسم الأول والجنس مطلوبان",
+  "contacts.form.requiredProgress": "الحقول الإلزامية: {filled} من {total}",
   "contacts.whatsapp.verified": "موثّق",
   "contacts.whatsapp.notRegistered": "غير مسجّل",
   "contacts.whatsapp.unknown": "غير معروف",

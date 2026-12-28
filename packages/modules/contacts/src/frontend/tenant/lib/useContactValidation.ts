@@ -14,8 +14,10 @@ import { useContactConfig } from "../components/ContactConfigContext.js";
 import { useGlobalSettings } from "@mms/fe-core/lib/useGlobalSettings";
 import { usePermissions } from "../hooks/usePermissions.js";
 
-function issueKey(issue: ValidationError): string {
-  return `${issue.tabId}|${issue.fieldId}|${issue.index ?? ""}|${issue.message}`;
+/** The control an issue belongs to. `name` is composed from first name, so it shares its control. */
+function controlKey(issue: ValidationError): string {
+  const fieldId = issue.fieldId === "name" ? "firstName" : issue.fieldId;
+  return `${issue.tabId}|${fieldId}|${issue.index ?? ""}`;
 }
 
 /**
@@ -90,26 +92,21 @@ export function useContactValidation(
     );
 
     return (contactDraft: unknown): ValidationError[] => {
-      const errors: ValidationError[] = [];
-      const parsedBase = writeSchema.safeParse(contactDraft);
-      if (!parsedBase.success) {
-        errors.push(...formatZodIssues(parsedBase.error, contactDraft, fields, language));
-      }
-
       const parsedDynamic = dynamicSchema.safeParse(contactDraft);
-      if (parsedDynamic.success) {
-        return errors;
-      }
+      const blueprintErrors = parsedDynamic.success
+        ? []
+        : formatZodIssues(parsedDynamic.error, contactDraft, fields, language);
 
-      const seen = new Set(errors.map(issueKey));
-      for (const issue of formatZodIssues(parsedDynamic.error, contactDraft, fields, language)) {
-        const key = issueKey(issue);
-        if (!seen.has(key)) {
-          seen.add(key);
-          errors.push(issue);
-        }
-      }
-      return errors;
+      const parsedBase = writeSchema.safeParse(contactDraft);
+      if (parsedBase.success) return blueprintErrors;
+
+      // The blueprint words its errors for people ("First Name is required"); the wire DTO
+      // only has Zod's defaults, so it speaks up only for controls the blueprint passed.
+      const covered = new Set(blueprintErrors.map(controlKey));
+      const wireErrors = formatZodIssues(parsedBase.error, contactDraft, fields, language).filter(
+        (issue) => !covered.has(controlKey(issue)),
+      );
+      return [...blueprintErrors, ...wireErrors];
     };
   }, [
     saved,

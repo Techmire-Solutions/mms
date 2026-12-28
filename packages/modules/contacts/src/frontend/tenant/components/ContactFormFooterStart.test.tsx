@@ -3,44 +3,44 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ContactFormFooterStart } from "./ContactFormFooterStart.js";
 
 describe("ContactFormFooterStart Component", () => {
-  it("renders firstName required warning when firstName is missing or whitespace-only", () => {
-    const htmlEmpty = renderToStaticMarkup(
-      <ContactFormFooterStart
-        contactDraft={{}}
-        collectionCounts={{
-          filledPhones: 0,
-          filledEmails: 0,
-          filledAddresses: 0,
-          filledSocials: 0,
-          filledEducation: 0,
-          filledExperience: 0,
-          filledSkills: 0,
-          filledRelationships: 0,
-          filledBankDetails: 0,
-        }}
-        t={(k) => k}
-      />,
-    );
-    expect(htmlEmpty).toContain("contacts.form.requiredFieldsHint");
+  const emptyCounts = {
+    filledPhones: 0,
+    filledEmails: 0,
+    filledAddresses: 0,
+    filledSocials: 0,
+    filledEducation: 0,
+    filledExperience: 0,
+    filledSkills: 0,
+    filledRelationships: 0,
+    filledBankDetails: 0,
+  };
 
-    const htmlWhitespace = renderToStaticMarkup(
+  it("says nothing on an untouched form instead of warning before the user typed", () => {
+    const render = (firstName?: string): string =>
+      renderToStaticMarkup(
+        <ContactFormFooterStart
+          contactDraft={{ firstName }}
+          collectionCounts={emptyCounts}
+          t={(k) => k}
+        />,
+      );
+
+    expect(render()).toBe("");
+    expect(render("   ")).toBe("");
+  });
+
+  it("explains the disabled Save on an unchanged contact, on phones too", () => {
+    const html = renderToStaticMarkup(
       <ContactFormFooterStart
-        contactDraft={{ firstName: "   ", gender: "Male" }}
-        collectionCounts={{
-          filledPhones: 0,
-          filledEmails: 0,
-          filledAddresses: 0,
-          filledSocials: 0,
-          filledEducation: 0,
-          filledExperience: 0,
-          filledSkills: 0,
-          filledRelationships: 0,
-          filledBankDetails: 0,
-        }}
+        contactDraft={{ firstName: "Zayd" }}
+        collectionCounts={emptyCounts}
+        noChanges
         t={(k) => k}
       />,
     );
-    expect(htmlWhitespace).toContain("contacts.form.firstNameRequired");
+
+    expect(html).toContain("contacts.form.noChanges");
+    expect(html).toMatch(/^<div class="[^"]*\bflex\b(?![^"]*\bhidden\b)/);
   });
 
   it("renders chips and properly pluralized badges when draft is populated", () => {
