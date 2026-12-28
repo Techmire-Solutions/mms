@@ -43,8 +43,8 @@ vi.mock("@mms/fe-core/components/DetailDrawerShell", () => {
   }) => (
     <div data-testid="drawer" data-size={size}>
       {subtitle}
-      {headerActions}
-      {headerExtra}
+      <div data-testid="drawer-actions">{headerActions}</div>
+      <div data-testid="drawer-extra">{headerExtra}</div>
       {children}
     </div>
   );
@@ -84,7 +84,10 @@ vi.mock("./SessionArchivedBanner", () => ({
   SessionArchivedBanner: () => null,
 }));
 vi.mock("./SessionLifecycleBar", () => ({
-  SessionLifecycleBar: () => null,
+  SessionLifecycleBar: () => <div data-testid="lifecycle" />,
+}));
+vi.mock("./SessionMessageActions", () => ({
+  SessionMessageActions: () => <div data-testid="message" />,
 }));
 vi.mock("./tabs/ClassesTab", () => ({
   ClassesTab: ({ canWrite }: { canWrite: boolean }) => {
@@ -174,6 +177,42 @@ describe("SessionDetail terminal-session permissions", () => {
       );
     });
     expect(container.textContent).toContain("Evening Hifz program for working students.");
+  });
+
+  it.each([
+    { width: "phone", wide: false },
+    { width: "desktop", wide: true },
+  ])("pins session actions in the header only on desktop ($width)", async ({ wide }) => {
+    h.permissions = { canWrite: true, canOverrideLock: false };
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: wide,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      await act(async () => {
+        root.render(
+          <SessionDetail
+            session={described}
+            onClose={vi.fn()}
+            onUpdate={vi.fn()}
+            onEdit={vi.fn()}
+          />,
+        );
+      });
+      expect(container.querySelectorAll('[data-testid="message"]')).toHaveLength(1);
+      expect(container.querySelectorAll('[data-testid="lifecycle"]')).toHaveLength(1);
+      expect(
+        Boolean(container.querySelector('[data-testid="drawer-actions"] [data-testid="message"]')),
+      ).toBe(wide);
+      expect(
+        Boolean(container.querySelector('[data-testid="drawer-extra"] [data-testid="lifecycle"]')),
+      ).toBe(wide);
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it("uses the 2xl drawer width", async () => {
