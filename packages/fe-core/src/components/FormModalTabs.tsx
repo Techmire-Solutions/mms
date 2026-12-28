@@ -17,7 +17,8 @@ interface FormModalTabsProps<K extends string = string> {
 /**
  * Form tabs layout tracks the FormModal container width (`@container`), not the
  * viewport — so half-desktop and full-desktop keep the same chrome while the
- * dialog stays max-w-2xl.
+ * dialog stays max-w-2xl. Narrow dialogs use one scrollable row: a wrapping grid grew
+ * with the tab count and left the fields no height on phones.
  */
 export const FormModalTabs = function FormModalTabs<K extends string = string>({
   tabs,
@@ -28,7 +29,27 @@ export const FormModalTabs = function FormModalTabs<K extends string = string>({
 }: FormModalTabsProps<K>): React.JSX.Element {
   const reducedMotion = useReducedMotion();
   const tabContentRef = React.useRef<HTMLDivElement>(null);
-  const tabListDragRef = useDragScroll<HTMLDivElement>();
+  const attachDragScroll = useDragScroll<HTMLDivElement>();
+  const tabListRef = React.useRef<HTMLDivElement | null>(null);
+  const setTabListRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      tabListRef.current = node;
+      return attachDragScroll(node);
+    },
+    [attachDragScroll],
+  );
+
+  // On phones the tabs are one scrollable row: keep the active one in view, also when a
+  // failed save (not a tap) switched to it. Scrolls the row only, never the page.
+  React.useEffect(() => {
+    const list = tabListRef.current;
+    const active = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!list || !active || list.scrollWidth <= list.clientWidth) return;
+    const listBox = list.getBoundingClientRect();
+    const tabBox = active.getBoundingClientRect();
+    const offset = tabBox.left + tabBox.width / 2 - (listBox.left + listBox.width / 2);
+    list.scrollBy?.({ left: offset });
+  }, [activeTab]);
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
@@ -56,11 +77,12 @@ export const FormModalTabs = function FormModalTabs<K extends string = string>({
       className="flex h-full min-h-0 flex-1 flex-col items-stretch gap-4 md:flex-row md:gap-6 @md:flex-row @md:gap-6"
     >
       <TabsList
-        ref={tabListDragRef}
+        ref={setTabListRef}
         className={cn(
-          "flex h-auto w-full shrink-0 flex-row items-stretch justify-start gap-1 text-foreground rounded-xl border border-border bg-muted/20 p-1.5 max-md:grid max-md:grid-cols-2",
-          "md:w-56 md:min-w-56 md:flex-col md:overflow-x-visible md:overflow-y-auto md:rounded-none md:border-0 md:border-e md:border-border/60 md:bg-transparent md:p-0 md:pe-4 md:space-y-1",
-          "@md:w-56 @md:min-w-56 @md:flex-col @md:overflow-x-visible @md:overflow-y-auto @md:rounded-none @md:border-0 @md:border-e @md:border-border/60 @md:bg-transparent @md:p-0 @md:pe-4 @md:space-y-1",
+          "flex h-auto w-full shrink-0 flex-row items-stretch justify-start gap-1 rounded-none border-b border-border/60 bg-transparent p-0 pe-10 text-foreground",
+          "overflow-x-auto overscroll-x-contain @max-md:scroll-strip-x @max-md:mask-fade-inline-end",
+          "md:w-56 md:min-w-56 md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-e md:pe-4 md:space-y-1",
+          "@md:w-56 @md:min-w-56 @md:flex-col @md:overflow-x-visible @md:overflow-y-auto @md:border-b-0 @md:border-e @md:pe-4 @md:space-y-1",
         )}
       >
         {tabs.map((tab) => {
@@ -76,7 +98,7 @@ export const FormModalTabs = function FormModalTabs<K extends string = string>({
               title={tab.label}
               className={cn(
                 "relative flex min-h-11 cursor-pointer items-center transition-all focus-visible:ring-2 focus-visible:ring-primary/40",
-                "flex-1 justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold whitespace-nowrap",
+                "flex-none justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap",
                 "md:w-full md:flex-initial md:justify-start md:gap-2.5 md:rounded-xl md:px-3.5 md:py-2.5 md:text-sm",
                 "@md:w-full @md:flex-initial @md:justify-start @md:gap-2.5 @md:rounded-xl @md:px-3.5 @md:py-2.5 @md:text-sm",
                 active
@@ -93,7 +115,7 @@ export const FormModalTabs = function FormModalTabs<K extends string = string>({
                   aria-hidden="true"
                 />
               )}
-              <span className="min-w-0 max-md:whitespace-normal md:truncate">{tab.label}</span>
+              <span className="min-w-0 truncate">{tab.label}</span>
               {tab.badge !== undefined && (
                 <span
                   aria-hidden="true"
@@ -119,7 +141,7 @@ export const FormModalTabs = function FormModalTabs<K extends string = string>({
       <TabsContent
         value={activeTab}
         ref={tabContentRef}
-        className="min-w-0 flex-1 overflow-y-auto pe-1"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto pe-1"
       >
         <AnimatePresence mode="wait">
           <m.div

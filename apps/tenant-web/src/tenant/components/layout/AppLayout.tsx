@@ -92,7 +92,7 @@ export default function AppLayout(): React.JSX.Element {
             mobileSidebar={<MobileSidebar open={mobileOpen} onClose={closeMobileSidebar} />}
             topBar={<TopBar onOpenCommandPalette={openCommandPalette} />}
             mobileHeader={
-              <div className="flex h-14 w-full items-center gap-3 border-b border-border bg-card/80 px-4 backdrop-blur-md">
+              <div className="flex h-14 w-full items-center gap-1 border-b border-border bg-card/80 px-2 backdrop-blur-md sm:gap-3 sm:px-4">
                 <Button
                   type="button"
                   variant="ghost"

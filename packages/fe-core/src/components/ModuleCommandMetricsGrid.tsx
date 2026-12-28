@@ -31,14 +31,14 @@ const GRID_COLS_BY_COUNT: Record<number, string> = {
   2: "grid-cols-2",
   3: "grid-cols-2 sm:grid-cols-3",
   4: "grid-cols-2 lg:grid-cols-4",
-  5: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5",
+  5: "grid-cols-6 sm:grid-cols-3 xl:grid-cols-5",
   6: "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6",
   7: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7",
   8: "grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 2xl:grid-cols-8",
 };
 
 /**
- * Odd strips (3/5/7 items) leave one orphan card on the 2-column mobile grid. The
+ * Odd strips (3/7 items) leave one orphan card on the 2-column mobile grid. The
  * last card spans both columns at the base breakpoint and snaps back at `sm`, where
  * the odd count no longer orphans a whole row (2026-11-04 review, UX-12).
  *
@@ -47,24 +47,32 @@ const GRID_COLS_BY_COUNT: Record<number, string> = {
  */
 const ODD_COUNT_LAST_CARD_SPAN = "col-span-2 sm:col-span-1";
 
+/**
+ * Five cards took three phone rows and pushed the directory off the first screen. On a
+ * six-column base grid they fill exactly two rows: three cards, then two wider ones.
+ */
+const FIVE_CARD_COUNT = 5;
+const FIVE_CARD_FIRST_ROW = 3;
+
+function mobileSpanClass(index: number, count: number): string | undefined {
+  if (count === FIVE_CARD_COUNT) {
+    return index < FIVE_CARD_FIRST_ROW ? "col-span-2 sm:col-span-1" : "col-span-3 sm:col-span-1";
+  }
+  const isMobileOrphan = count > 1 && count % 2 === 1 && index === count - 1;
+  return isMobileOrphan ? ODD_COUNT_LAST_CARD_SPAN : undefined;
+}
+
 export const ModuleCommandMetricsGrid = function ModuleCommandMetricsGrid({
   items,
   className,
 }: ModuleCommandMetricsGridProps): React.JSX.Element {
   const count = items.length;
   const gridColsClass = GRID_COLS_BY_COUNT[count] ?? GRID_COLS_BY_COUNT[4];
-  const hasMobileOrphan = count > 1 && count % 2 === 1;
 
   return (
     <div className={cn("grid gap-2", gridColsClass, className)}>
       {items.map((item, index) => (
-        <div
-          key={item.key ?? item.label}
-          className={cn(
-            "min-w-0",
-            hasMobileOrphan && index === count - 1 && ODD_COUNT_LAST_CARD_SPAN,
-          )}
-        >
+        <div key={item.key ?? item.label} className={cn("min-w-0", mobileSpanClass(index, count))}>
           <StatCard
             icon={item.icon}
             label={item.label}
@@ -77,6 +85,7 @@ export const ModuleCommandMetricsGrid = function ModuleCommandMetricsGrid({
             onClick={item.onClick}
             isActive={item.isActive}
             variant="compact"
+            dense={count === FIVE_CARD_COUNT}
           />
         </div>
       ))}

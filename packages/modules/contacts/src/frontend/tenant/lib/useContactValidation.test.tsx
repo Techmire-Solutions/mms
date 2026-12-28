@@ -151,6 +151,19 @@ describe("useContactValidation", () => {
     expect(errors).toEqual([]);
   });
 
+  it("reports an empty required field once, in words a user understands", () => {
+    const errors = validateWith(getDefaultContactConfigContextValue(), {
+      firstName: "",
+      lastName: "",
+      name: "",
+    });
+
+    const firstName = errors.filter((err) => ["firstName", "name"].includes(err.fieldId));
+    expect(firstName).toHaveLength(1);
+    expect(firstName[0]?.message).toMatch(/required/i);
+    expect(errors.map((err) => err.message).join()).not.toMatch(/too small|expected/i);
+  });
+
   it("keeps the static wire-shape guard (e.g. non-string scalar)", () => {
     const errors = validateWith(getDefaultContactConfigContextValue(), {
       firstName: "Aisha",

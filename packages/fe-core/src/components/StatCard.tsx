@@ -46,6 +46,8 @@ export interface StatCardProps {
   onClick?: () => void;
   className?: string;
   variant?: "default" | "compact";
+  /** Compact cards three-up on phones: tighter padding and sentence-case label below `sm`. */
+  dense?: boolean;
   isActive?: boolean;
 }
 
@@ -63,6 +65,7 @@ export const StatCard = function StatCard({
   onClick,
   className,
   variant = "default",
+  dense = false,
   isActive = false,
 }: StatCardProps): React.JSX.Element {
   const theme = resolveAccent(accent);
@@ -100,6 +103,7 @@ export const StatCard = function StatCard({
             // long label wraps to two lines, instead of leaving a ragged strip.
             "flex h-full items-center justify-between gap-3 px-4 py-3 min-h-11 w-full",
             CARD_STRIPE_INSET,
+            dense && "max-sm:px-2.5 max-sm:py-2 max-sm:ps-3.5",
             onClick && "hover:border-primary/40 hover:bg-card/75",
             isActive && "ring-2 ring-primary/60 border-primary/60 bg-primary/5",
             className,
@@ -127,7 +131,10 @@ export const StatCard = function StatCard({
                 weight="semibold"
                 tracking="wide"
                 title={label}
-                className="line-clamp-2 break-words text-balance"
+                className={cn(
+                  "line-clamp-2 break-words text-balance",
+                  dense && "max-sm:normal-case max-sm:tracking-normal",
+                )}
               >
                 {label}
               </SectionLabel>

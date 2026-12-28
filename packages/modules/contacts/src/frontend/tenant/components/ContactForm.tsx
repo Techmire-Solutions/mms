@@ -18,6 +18,7 @@ import {
   buildContactFormVisibleTabs,
   buildContactValidationErrorItems,
 } from "../lib/contactFormTabUtils";
+import { computeContactRequiredProgress } from "../lib/contactRequiredProgress";
 import { focusContactField } from "@mms/mod-contacts/frontend/tenant/lib/contactFormFocus";
 
 export interface ContactFormProps {
@@ -50,10 +51,8 @@ export function ContactForm({
 }: ContactFormProps): React.JSX.Element {
   const { t, dir } = useTranslation();
   const formDomId = `contact-form-${useId().replace(/:/g, "")}`;
-  const { enabledTabIds, isTabFieldEnabled, isTabFieldRequired, formTabs } = useContactConfig();
-  const firstNameRequired = isTabFieldEnabled("basic", "firstName");
-  const genderRequired =
-    isTabFieldEnabled("basic", "gender") && isTabFieldRequired("basic", "gender");
+  const { enabledTabIds, requiredTabIds, fields, isTabFieldEnabled, isTabFieldRequired, formTabs } =
+    useContactConfig();
   const [tab, setTab] = useState("basic");
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
@@ -160,13 +159,35 @@ export function ContactForm({
     activeContactId && !hydratedContact && (fullContactLoading || fullContactFetching),
   );
   const hydrationFailed = Boolean(activeContactId && !hydratedContact && fullContactError);
+  // Missing required fields do not disable Save: saving opens the first missing field and
+  // names it, while a dead button only told the user that something, somewhere, was missing.
   const saveDisabled =
     draft.lookupsLoading ||
     awaitingFullContact ||
     hydrationFailed ||
-    (firstNameRequired && !draft.contactDraft.firstName?.trim()) ||
-    (genderRequired && !draft.contactDraft.gender?.trim()) ||
     (Boolean(resolvedContact) && !draft.isDirty);
+
+  const requiredProgress = useMemo(
+    () =>
+      computeContactRequiredProgress({
+        contactDraft: draft.contactDraft,
+        basicFields: fields?.basic,
+        enabledTabIds,
+        requiredTabIds,
+        isTabFieldEnabled,
+        isTabFieldRequired,
+      }),
+    [
+      draft.contactDraft,
+      fields,
+      enabledTabIds,
+      requiredTabIds,
+      isTabFieldEnabled,
+      isTabFieldRequired,
+    ],
+  );
+  const showRequiredProgress =
+    requiredProgress.total > 0 && !awaitingFullContact && !hydrationFailed;
 
   return (
     <FormModal
@@ -187,6 +208,16 @@ export function ContactForm({
       tabs={visibleTabs}
       activeTab={activeTab}
       onTabChange={setTab}
+      showTabProgress={false}
+      progress={showRequiredProgress ? requiredProgress.percent : undefined}
+      progressLabel={
+        showRequiredProgress
+          ? t("contacts.form.requiredProgress", {
+              filled: requiredProgress.filled,
+              total: requiredProgress.total,
+            })
+          : undefined
+      }
       tabPanelIdPrefix={`${formDomId}-tab`}
       dir={dir}
       cancelLabel={t("common.cancel")}
@@ -204,8 +235,6 @@ export function ContactForm({
           contactDraft={draft.contactDraft}
           collectionCounts={draft.collectionCounts}
           noChanges={Boolean(contact) && !draft.isDirty}
-          requireFirstName={firstNameRequired}
-          requireGender={genderRequired}
           t={t}
         />
       }

@@ -31,7 +31,8 @@ export function validateContactDraftErrors({
 }: ValidateContactDraftOptions): ValidationError[] {
   const formErrors = validateBase(cleanedDraft);
 
-  if (isFieldRequired("basic", "gender") && (!cleanedDraft.gender || !cleanedDraft.gender.trim())) {
+  const genderFlagged = formErrors.some((err) => err.tabId === "basic" && err.fieldId === "gender");
+  if (!genderFlagged && isFieldRequired("basic", "gender") && !cleanedDraft.gender?.trim()) {
     formErrors.push({
       fieldId: "gender",
       tabId: "basic",
