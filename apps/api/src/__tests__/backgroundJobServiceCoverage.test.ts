@@ -107,6 +107,8 @@ describe("backgroundJobService unit & coverage suite", () => {
     const jobs = await listUserBackgroundJobs("u-1");
     expect(jobs).toHaveLength(1);
     expect(jobs[0]!.id).toBe("j-1");
+    // Its file expired long ago, so the list must not advertise it as downloadable.
+    expect(jobs[0]!.hasDownload).toBe(false);
   });
 
   it("getUserBackgroundJob returns null without tenant", async () => {

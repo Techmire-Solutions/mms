@@ -33,6 +33,19 @@ export const BACKGROUND_JOBS_API_PATH = "/api/background-jobs" as const;
 /** Maximum allowed active or retained background jobs per tenant user. */
 export const BACKGROUND_JOBS_MAX_PER_USER = 50;
 
+/** How long a generated file stays downloadable after its job completes. */
+export const BACKGROUND_JOB_ARTIFACT_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** The job as it stands at `now`: `hasDownload` is withdrawn once its file has expired. */
+export function withLiveDownload(
+  job: BackgroundJobRecord,
+  now: number = Date.now(),
+): BackgroundJobRecord {
+  if (!job.hasDownload || !job.completedAt) return job;
+  const expired = Date.parse(job.completedAt) + BACKGROUND_JOB_ARTIFACT_TTL_MS <= now;
+  return expired ? { ...job, hasDownload: false } : job;
+}
+
 /** WebSocket PubSub payload for background job events. */
 export interface BackgroundJobEventMessage {
   event: "job-progress" | "job-completed" | "job-failed" | "job-cancelled";

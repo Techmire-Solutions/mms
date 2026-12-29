@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { USER_EXPORT_ARTIFACTS_OBJECT_KEY } from "@mms/contracts";
 
-const { store, deleteStorageObject, mutex } = vi.hoisted(() => ({
+const { store, deleteStorageObject, clearJobDownloads, mutex } = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
   deleteStorageObject: vi.fn().mockResolvedValue(undefined),
+  clearJobDownloads: vi.fn().mockResolvedValue(undefined),
   mutex: { tail: Promise.resolve() as Promise<unknown> },
 }));
 
@@ -25,6 +26,9 @@ vi.mock("@mms/db/context", async (importOriginal) => ({
     );
     return run;
   },
+}));
+vi.mock("../db/ports/backgroundJobsPort.js", () => ({
+  clearBackgroundJobDownloads: clearJobDownloads,
 }));
 vi.mock("../lib/tenantContext.js", () => ({
   getRequestTenant: () => "tenant-1",
@@ -49,6 +53,7 @@ describe("export artifact registry concurrency", () => {
   beforeEach(() => {
     store.clear();
     deleteStorageObject.mockClear();
+    clearJobDownloads.mockReset().mockResolvedValue(undefined);
     mutex.tail = Promise.resolve();
   });
 
@@ -129,5 +134,53 @@ describe("export artifact registry concurrency", () => {
     expect(storedMap()["user-1"]).toEqual({
       "job-live": expect.objectContaining({ key: "tenants/tenant-1/exports/live.csv" }),
     });
+  });
+
+  const expiredArtifact = {
+    filename: "old.csv",
+    expiresAt: new Date(Date.now() - 60_000).toISOString(),
+    content: "id\n1",
+  };
+
+  it("withdraws the download from jobs whose file was purged", async () => {
+    store.set(USER_EXPORT_ARTIFACTS_OBJECT_KEY, { "user-1": { "job-expired": expiredArtifact } });
+
+    await purgeExpiredExportArtifacts();
+
+    expect(clearJobDownloads).toHaveBeenCalledExactlyOnceWith("tenant-1", ["job-expired"]);
+  });
+
+  it("withdraws downloads dropped by the per-user cap, oldest first", async () => {
+    const artifacts = Object.fromEntries(
+      Array.from({ length: 11 }, (_, i) => [
+        `job-${i}`,
+        { ...expiredArtifact, expiresAt: new Date(Date.now() + (i + 1) * 60_000).toISOString() },
+      ]),
+    );
+    store.set(USER_EXPORT_ARTIFACTS_OBJECT_KEY, { "user-1": artifacts });
+
+    await purgeExpiredExportArtifacts();
+
+    expect(clearJobDownloads).toHaveBeenCalledExactlyOnceWith("tenant-1", ["job-0"]);
+  });
+
+  it("keeps the download of an expired job that was just exported again", async () => {
+    store.set(USER_EXPORT_ARTIFACTS_OBJECT_KEY, { "user-1": { "job-a": expiredArtifact } });
+
+    await saveStreamedExportArtifact("user-1", "job-a", {
+      key: "tenants/tenant-1/exports/a.csv",
+      storageType: "local",
+      filename: "a.csv",
+    });
+
+    expect(clearJobDownloads).not.toHaveBeenCalled();
+  });
+
+  it("still completes the purge when the job rows cannot be updated", async () => {
+    clearJobDownloads.mockRejectedValue(new Error("db down"));
+    store.set(USER_EXPORT_ARTIFACTS_OBJECT_KEY, { "user-1": { "job-expired": expiredArtifact } });
+
+    await expect(purgeExpiredExportArtifacts()).resolves.toBe(1);
+    expect(storedMap()["user-1"]).toBeUndefined();
   });
 });

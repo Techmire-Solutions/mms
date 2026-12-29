@@ -25,6 +25,7 @@ export {
   upsertBackgroundJobRow,
 } from "../repositories/backgroundJobStoreRepository.js";
 export {
+  clearBackgroundJobDownloads,
   markBackgroundJobCancelledRow,
   patchBackgroundJobRow,
   patchBackgroundJobRowIfNotCancelled,
