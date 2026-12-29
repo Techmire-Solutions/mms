@@ -25,6 +25,26 @@ export async function patchBackgroundJobRow(
   });
 }
 
+/** Marks jobs as having no file to download (their export artifact was removed). */
+export async function clearBackgroundJobDownloads(
+  tenantId: string,
+  jobIds: string[],
+): Promise<void> {
+  if (jobIds.length === 0) return;
+  await withTenant(tenantId, async (tx) => {
+    await tx
+      .update(backgroundJobs)
+      .set({ hasDownload: false })
+      .where(
+        and(
+          eq(backgroundJobs.tenantId, tenantId),
+          inArray(backgroundJobs.id, jobIds),
+          eq(backgroundJobs.hasDownload, true),
+        ),
+      );
+  });
+}
+
 /**
  * Terminal write that loses to a cancellation request: the job may only complete/fail while
  * no cancellation is pending. Returning null lets the worker acknowledge cancellation instead.

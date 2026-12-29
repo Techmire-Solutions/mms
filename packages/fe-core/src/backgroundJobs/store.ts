@@ -1,4 +1,4 @@
-import type { BackgroundJobRecord } from "@mms/contracts";
+import { withLiveDownload, type BackgroundJobRecord } from "@mms/contracts";
 import {
   clearFinishedBackgroundJobsRemote,
   dismissBackgroundJobRemote,
@@ -70,7 +70,9 @@ export function mergeServerBackgroundJobs(serverJobs: BackgroundJob[]): Backgrou
       byId.set(job.id, job);
     }
   }
-  return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return [...byId.values()]
+    .map((job) => withLiveDownload(job))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export function upsertLocalBackgroundJob(job: BackgroundJob): void {

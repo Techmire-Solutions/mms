@@ -1,4 +1,4 @@
-import { type BackgroundJobRecord } from "@mms/contracts";
+import { withLiveDownload, type BackgroundJobRecord } from "@mms/contracts";
 import { getRequestTenant } from "../lib/tenantContext.js";
 import { withTenant } from "@mms/db/context";
 import { BackgroundJobLimitError } from "@mms/be-core/jobs";
@@ -63,7 +63,7 @@ export async function listUserBackgroundJobs(userId: string): Promise<Background
     const validJobs: BackgroundJobRecord[] = [];
     for (const row of rows) {
       try {
-        validJobs.push(rowToJobRecord(row));
+        validJobs.push(withLiveDownload(rowToJobRecord(row)));
       } catch {
         /* skip corrupted row */
       }
