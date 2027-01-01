@@ -61,8 +61,8 @@
     "test:db": "vitest run --config vitest.db.config.ts"
   },
   "dependencies": {
-    "@fastify/cookie": "^11.1.5",
-    "@fastify/jwt": "^10.2.9",
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/jwt": "^10.2.10",
     "@mms/be-core": "workspace:*",
     "@mms/contracts": "workspace:*",
     "@mms/db": "workspace:*",
@@ -82,12 +82,12 @@
   },
   "devDependencies": {
     "@mms/eslint-config": "workspace:*",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "fastify": "catalog:",
     "happy-dom": "^21.0.4",
     "pg": "^8.23.1",
