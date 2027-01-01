@@ -13,6 +13,8 @@ const ContactForm = lazy(() => import("./ContactForm.js"));
 export interface ContactEditModalProps {
   open: boolean;
   contact: Contact | null | undefined;
+  /** Form tab shown first (e.g. `relationship`); defaults to Basic. */
+  initialTab?: string;
   onClose: () => void;
   onSaved?: (contact: Contact) => void;
 }
@@ -24,6 +26,7 @@ export interface ContactEditModalProps {
 export default function ContactEditModal({
   open,
   contact,
+  initialTab,
   onClose,
   onSaved,
 }: ContactEditModalProps): React.JSX.Element | null {
@@ -63,6 +66,7 @@ export default function ContactEditModal({
         open
         priority
         contact={contact}
+        initialTab={initialTab}
         defaultCountry={prefs.defaultCountry || branding.country || ""}
         defaultCity={prefs.defaultCity || branding.city || ""}
         defaultProvince={prefs.defaultProvince || branding.region || ""}

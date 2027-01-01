@@ -6,16 +6,8 @@ vi.mock("../host/contactsCollection", () => ({
   useContactsByIds: () => ({ data: [] }),
 }));
 
-vi.mock("../host/usePermissions", () => ({
-  useModulePermissions: () => ({ canWrite: true }),
-}));
-
 vi.mock("../host/ContactPicker", () => ({
   default: () => <div data-testid="contact-picker">contact-picker</div>,
-}));
-
-vi.mock("../host/ContactEditModal", () => ({
-  default: () => null,
 }));
 
 vi.mock("@mms/fe-core/i18n", () => ({

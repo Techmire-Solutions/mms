@@ -33,6 +33,8 @@ export interface StudentFormTabContentProps {
   isFieldEnabled: (fieldId: string) => boolean;
   isFieldRequired: (fieldId: string) => boolean;
   getFieldError: StudentFieldErrorGetter;
+  /** Opens the linked contact popup; omitted when the user cannot edit contacts. */
+  onEditContact?: () => void;
   onContactSelect: (id: string | number | null) => void;
   onStudentAvatarChange: (avatarUrl: string) => void | Promise<void>;
   onStudentDobChange?: (dob: string) => void | Promise<void>;
@@ -61,6 +63,7 @@ export const StudentFormTabContent = function StudentFormTabContent({
   isFieldEnabled,
   isFieldRequired,
   getFieldError,
+  onEditContact,
   onContactSelect,
   onStudentAvatarChange,
   onStudentDobChange,
@@ -96,6 +99,7 @@ export const StudentFormTabContent = function StudentFormTabContent({
         studentDraft={studentDraft}
         linkedContact={linkedContact}
         isFieldEnabled={isFieldEnabled}
+        onEditContact={onEditContact}
       />
 
       {/* Bottom Section: Entity Details */}

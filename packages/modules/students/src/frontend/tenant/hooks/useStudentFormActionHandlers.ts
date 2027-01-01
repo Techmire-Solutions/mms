@@ -14,6 +14,7 @@ import { getApiValidationMessage } from "@mms/fe-core/api/validationMessage";
 import { reportClientError } from "@mms/fe-core/reporting/clientErrorReporting";
 import { DUPLICATE_ERROR_KEYS } from "./studentFormValidation";
 import { buildContactSelectPatch, resolveStudentGrForSave } from "./studentFormHandlers";
+import { reconcileStudentContactErrors } from "../lib/studentContactErrors";
 import { confirmPendingStudentSave, runStudentSaveFlow } from "./studentFormSaveFlow";
 
 interface UseStudentFormActionHandlersOptions {
@@ -172,6 +173,19 @@ export function useStudentFormActionHandlers({
     if (patch) updateDraft(patch);
   };
 
+  /** The linked contact was edited in the popup: its DOB wins and closed gaps leave the banner. */
+  const handleLinkedContactSaved = (contact: Contact): void => {
+    setContactDobOverride?.(null);
+    setValidationErrors(
+      reconcileStudentContactErrors(
+        validationErrors,
+        studentDraft,
+        contact,
+        (settings.fields ?? {}) as Record<string, FieldDefinition[]>,
+      ),
+    );
+  };
+
   const handleStudentAvatarChange = async (avatarUrl: string): Promise<void> => {
     if (!studentDraft.contactId || !linkedContact) return;
     try {
@@ -223,6 +237,7 @@ export function useStudentFormActionHandlers({
     handleSave,
     confirmDuplicateSave,
     handleContactSelect,
+    handleLinkedContactSaved,
     handleStudentAvatarChange,
     handleStudentDobChange,
     errorSummary,

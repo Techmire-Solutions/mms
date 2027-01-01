@@ -87,7 +87,11 @@ vi.mock("@mms/fe-core/components/FormModal", async (importOriginal) => ({
 }));
 
 vi.mock("./ContactFormTabContent.js", () => ({
-  ContactFormTabContent: () => <div data-testid="tab-content">Tab Content</div>,
+  ContactFormTabContent: ({ tab }: { tab: string }) => (
+    <div data-testid="tab-content" data-tab={tab}>
+      Tab Content
+    </div>
+  ),
 }));
 
 vi.mock("./ContactFormFooterStart.js", () => ({
@@ -108,6 +112,17 @@ describe("ContactForm Component", () => {
     expect(html).toContain("contacts.form.addTitle");
     expect(html).toContain("Tab Content");
     expect(html).toContain("Footer Start");
+  });
+
+  it("opens on the requested tab, or the first visible one when that tab is disabled", () => {
+    const render = (initialTab?: string): string =>
+      renderToStaticMarkup(
+        <ContactForm open initialTab={initialTab} onClose={vi.fn()} onSave={vi.fn()} />,
+      );
+
+    expect(render()).toContain('data-tab="basic"');
+    expect(render("addresses")).toContain('data-tab="addresses"');
+    expect(render("relationship")).toContain('data-tab="basic"');
   });
 
   it("keeps Save usable with a required field missing, so saving can point to it", () => {

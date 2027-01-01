@@ -30,6 +30,8 @@ export interface ContactFormProps {
   defaultCity?: string;
   defaultProvince?: string;
   initialDraft?: Partial<Contact>;
+  /** Tab shown when the form opens; a hidden tab falls back to the first visible one. */
+  initialTab?: string;
   lockGender?: boolean;
   /** Raise above other modals (e.g. create from ContactPicker inside a form). */
   nested?: boolean;
@@ -45,6 +47,7 @@ export function ContactForm({
   defaultCity = "",
   defaultProvince = "",
   initialDraft,
+  initialTab = "basic",
   lockGender = false,
   nested = false,
   priority = false,
@@ -53,12 +56,12 @@ export function ContactForm({
   const formDomId = `contact-form-${useId().replace(/:/g, "")}`;
   const { enabledTabIds, requiredTabIds, fields, isTabFieldEnabled, isTabFieldRequired, formTabs } =
     useContactConfig();
-  const [tab, setTab] = useState("basic");
+  const [tab, setTab] = useState(initialTab);
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
-      setTab("basic");
+      setTab(initialTab);
     }
   }
 
@@ -264,7 +267,7 @@ export function ContactForm({
           />
         ) : (
           <ContactFormTabContent
-            tab={tab}
+            tab={activeTab}
             draft={draft}
             lockGender={lockGender}
             defaultCountry={effectiveCountry}

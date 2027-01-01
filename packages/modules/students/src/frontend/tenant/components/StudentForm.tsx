@@ -1,14 +1,17 @@
 import React, { useState } from "react";
-import { GraduationCap } from "lucide-react";
+import { GraduationCap, UserPen } from "lucide-react";
 import { FormModal } from "@mms/fe-core/components/FormModal";
 import { ConfirmAlertDialog } from "@mms/fe-core/components/ConfirmAlertDialog";
-import { Alert } from "@mms/ui";
+import { Alert, Button } from "@mms/ui";
 import { StatusBadge } from "@mms/fe-core/components/StatusBadge";
 import { FormFooterEntityChip } from "@mms/ui/app/FormFooterChip";
 import { Badge } from "@mms/ui";
+import ContactEditModal from "../host/ContactEditModal";
+import { useModulePermissions } from "../host/usePermissions";
+import { findStudentContactErrorTab } from "../lib/studentContactErrors";
 import { StudentFormTabContent } from "./StudentFormTabContent";
 import { useStudentFormState } from "../hooks/useStudentFormState";
-import type { Student } from "@mms/contracts";
+import { CONTACTS_MODULE_MANIFEST, type Student } from "@mms/contracts";
 
 export interface StudentFormProps {
   student?: Partial<Student> | null;
@@ -29,6 +32,14 @@ export const StudentForm = function StudentForm({
   // The avatar lives on the linked contact, so changing it is a second write
   // this form does not own. Hold the picked URL and commit it only on confirm.
   const [pendingAvatarUrl, setPendingAvatarUrl] = useState<string | null>(null);
+
+  // Contact form tab to open in the popup; `null` keeps it closed.
+  const [contactEditTab, setContactEditTab] = useState<string | null>(null);
+  const { canWrite: canWriteContacts } = useModulePermissions(CONTACTS_MODULE_MANIFEST);
+  const canEditContact = Boolean(form.linkedContact?.id) && canWriteContacts;
+  const contactErrorTab = canEditContact
+    ? findStudentContactErrorTab(form.validationErrors ?? [])
+    : null;
 
   const confirmAvatarChange = async (): Promise<void> => {
     if (!pendingAvatarUrl) return;
@@ -104,6 +115,20 @@ export const StudentForm = function StudentForm({
           (Boolean(student?.id) && !form.isDirty)
         }
         error={form.validationErrorSummary ?? form.formError ?? (form.errorSummary || undefined)}
+        errorAction={
+          contactErrorTab ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 w-full sm:w-auto"
+              data-testid="student-fix-contact"
+              onClick={() => setContactEditTab(contactErrorTab)}
+            >
+              <UserPen className="h-4 w-4" aria-hidden />
+              {form.t("contacts.form.editTitle")}
+            </Button>
+          ) : undefined
+        }
         footerStart={footerStart}
         formId={form.formInstanceId}
       >
@@ -112,6 +137,8 @@ export const StudentForm = function StudentForm({
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
+            // React bubbles submits of forms portalled from in here (contact popups).
+            if (e.target !== e.currentTarget) return;
             if (!(
               (form.isFieldEnabled("contactId") && !form.studentDraft.contactId) ||
               (Boolean(student?.id) && !form.isDirty)
@@ -141,6 +168,7 @@ export const StudentForm = function StudentForm({
             isFieldEnabled={form.isFieldEnabled}
             isFieldRequired={form.isFieldRequired}
             getFieldError={form.getFieldError}
+            onEditContact={canEditContact ? () => setContactEditTab("relationship") : undefined}
             onContactSelect={form.handleContactSelect}
             onStudentAvatarChange={(avatarUrl) => setPendingAvatarUrl(avatarUrl)}
             onStudentDobChange={form.handleStudentDobChange}
@@ -149,6 +177,13 @@ export const StudentForm = function StudentForm({
           />
         </form>
       </FormModal>
+      <ContactEditModal
+        open={contactEditTab !== null}
+        contact={form.linkedContact}
+        initialTab={contactEditTab ?? undefined}
+        onClose={() => setContactEditTab(null)}
+        onSaved={form.handleLinkedContactSaved}
+      />
       <ConfirmAlertDialog
         open={form.duplicateConfirmOpen}
         onOpenChange={form.handleDuplicateDialogOpenChange}

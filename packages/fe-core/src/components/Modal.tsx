@@ -30,6 +30,8 @@ export interface ModalProps<K extends string = string> {
   progress?: number;
   progressLabel?: React.ReactNode;
   error?: string | readonly FormError[];
+  /** Action that resolves the errors; shown directly below the error banner. */
+  errorAction?: React.ReactNode;
   /** Legacy index-based jump for plain string errors. */
   onSelectError?: (index: number) => void;
   tabs?: readonly SubTab<K>[];
@@ -83,6 +85,7 @@ export function Modal<K extends string = string>({
   progress,
   progressLabel,
   error,
+  errorAction,
   onSelectError,
   tabs,
   activeTab,
@@ -208,6 +211,7 @@ export function Modal<K extends string = string>({
         {errors.length > 0 && (
           <div data-print-hide className="shrink-0 print:hidden">
             <FormErrorBanner errors={errors} onSelectError={onSelectError} />
+            {errorAction ? <div className="px-4 pb-3 sm:px-6">{errorAction}</div> : null}
           </div>
         )}
 
