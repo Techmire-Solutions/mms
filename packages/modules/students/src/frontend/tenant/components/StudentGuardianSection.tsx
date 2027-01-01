@@ -1,13 +1,10 @@
 import type React from "react";
-import { useState } from "react";
 import { Users } from "lucide-react";
-import ContactEditModal from "../host/ContactEditModal";
 import { Button } from "@mms/ui";
 import { EmptyState } from "@mms/ui";
 import { SectionCard } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import {
-  CONTACTS_MODULE_MANIFEST,
   getPrimaryPhone,
   listStudentContactRelationships,
   type Contact,
@@ -18,13 +15,14 @@ import { SEMANTIC_BADGE } from "@mms/fe-core/ui/semanticTone";
 import { GuardianContactCard } from "./GuardianContactCard";
 import { relationshipBadgeCode } from "../lib/guardianRelationshipBadge";
 import { useContactsByIds } from "../host/contactsCollection";
-import { useModulePermissions } from "../host/usePermissions";
 
 export interface StudentGuardianSectionProps {
   formInstanceId: string;
   studentDraft: Partial<Student>;
   linkedContact?: Contact | null;
   isFieldEnabled: (fieldId: string) => boolean;
+  /** Opens the linked contact popup; omitted when the user cannot edit contacts. */
+  onEditContact?: () => void;
 }
 
 export function StudentGuardianSection({
@@ -32,12 +30,9 @@ export function StudentGuardianSection({
   studentDraft,
   linkedContact,
   isFieldEnabled,
+  onEditContact,
 }: StudentGuardianSectionProps): React.JSX.Element | null {
   const { t } = useTranslation();
-  const { canWrite: canWriteContacts } = useModulePermissions(CONTACTS_MODULE_MANIFEST);
-  const [editContactOpen, setEditContactOpen] = useState(false);
-
-  const canOpenContactEditor = Boolean(linkedContact?.id) && canWriteContacts;
 
   const showRelationships = isFieldEnabled("contactRelationships");
   const links = listStudentContactRelationships(linkedContact ?? null);
@@ -68,19 +63,19 @@ export function StudentGuardianSection({
               icon={Users}
               title={t("students.form.guardiansFromContactsEmpty")}
               action={
-                canOpenContactEditor ? (
+                onEditContact ? (
                   <Button
                     type="button"
                     variant="outline"
                     className="min-h-11"
-                    onClick={() => setEditContactOpen(true)}
+                    onClick={onEditContact}
                   >
                     {t("students.form.guardiansEditContactCta")}
                   </Button>
                 ) : undefined
               }
             />
-            {!canOpenContactEditor ? (
+            {!onEditContact ? (
               <p className="text-xs text-muted-foreground text-center">
                 {t("students.form.guardiansEditOnContact")}
               </p>
@@ -120,12 +115,12 @@ export function StudentGuardianSection({
         )}
         {studentDraft.contactId && hasAnyLink ? (
           <div className="mt-3">
-            {canOpenContactEditor ? (
+            {onEditContact ? (
               <Button
                 type="button"
                 variant="ghost"
                 className="min-h-11 px-0 text-xs text-muted-foreground hover:text-foreground"
-                onClick={() => setEditContactOpen(true)}
+                onClick={onEditContact}
               >
                 {t("students.form.guardiansEditContactCta")}
               </Button>
@@ -137,12 +132,6 @@ export function StudentGuardianSection({
           </div>
         ) : null}
       </SectionCard>
-
-      <ContactEditModal
-        open={editContactOpen}
-        contact={linkedContact}
-        onClose={() => setEditContactOpen(false)}
-      />
     </div>
   );
 }

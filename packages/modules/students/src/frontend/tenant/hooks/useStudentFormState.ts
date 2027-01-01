@@ -204,6 +204,7 @@ export function useStudentFormState({
     onUpdateStatuses: handleUpdateStatuses,
     fields,
     formInstanceId,
+    validationErrors,
     getFieldError,
     linkedContact,
     linkedGenderRaw,

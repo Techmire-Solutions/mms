@@ -43,6 +43,7 @@ export function FormModal<K extends string = string>({
   progressLabel,
   headerExtra,
   error,
+  errorAction,
   onSelectError,
   tabs,
   activeTab,
@@ -139,6 +140,7 @@ export function FormModal<K extends string = string>({
         dismissible={dismissible && !saving}
         busy={saving}
         error={error}
+        errorAction={errorAction}
         onSelectError={onSelectError}
         tabs={tabs}
         activeTab={activeTab}

@@ -16,18 +16,10 @@ vi.mock("../host/contactsCollection", () => ({
   }),
 }));
 
-vi.mock("../host/usePermissions", () => ({
-  useModulePermissions: () => ({ canWrite: true }),
-}));
-
 vi.mock("@mms/fe-core/i18n", () => ({
   useTranslation: () => ({
     t: (key: string) => key,
   }),
-}));
-
-vi.mock("../host/ContactEditModal", () => ({
-  default: () => null,
 }));
 
 describe("StudentGuardianSection Component", () => {

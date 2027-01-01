@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpDomainError } from "@mms/be-core/http/errors";
 import {
   resolveTemporaryGrantPatch,
@@ -63,6 +63,14 @@ describe("resolveTemporaryRoleAssignment", () => {
 });
 
 describe("resolveTemporaryGrantPatch", () => {
+  // The patch reads the real clock; pin it so the fixed expiry dates never go stale.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("records the current role as the fallback for a temporary grant", () => {
     expect(
       resolveTemporaryGrantPatch({
