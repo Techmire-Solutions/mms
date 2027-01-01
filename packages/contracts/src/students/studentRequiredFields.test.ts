@@ -7,6 +7,7 @@ import {
   listStudentRequirableFields,
   resolveStudentContactProfileGaps,
   resolveStudentContactProfileRequirements,
+  studentRelationshipRequirementMet,
   setStudentFieldRequired,
 } from "./studentRequiredFields.js";
 
@@ -326,15 +327,35 @@ describe("contact-profile requirements", () => {
     ).toMatchObject({ phone: false, email: false });
   });
 
-  it("treats a missing father or mother as an unmet relationship requirement", () => {
+  it("treats a single linked relative as an unmet relationship requirement", () => {
     // Act
     const gaps = resolveStudentContactProfileGaps(
       { id: "c-1", name: "Street", firstName: "Street", line1: "Street" },
       { relationships: true, address: false, education: false, phone: false, email: false },
-      { fatherContactId: "f-1", guardianContactId: "g-1" },
+      { fatherContactId: "f-1" },
     );
 
     // Assert
     expect(gaps.relationships).toBe(true);
+  });
+});
+
+describe("studentRelationshipRequirementMet", () => {
+  it.each([
+    ["father and mother", { fatherContactId: "f", motherContactId: "m" }],
+    ["mother and guardian", { motherContactId: "m", guardianContactId: "g" }],
+    ["father and guardian", { fatherContactId: "f", guardianContactId: "g" }],
+    ["all three", { fatherContactId: "f", motherContactId: "m", guardianContactId: "g" }],
+  ])("accepts %s", (_label, triad) => {
+    expect(studentRelationshipRequirementMet(triad)).toBe(true);
+  });
+
+  it.each([
+    ["nobody", {}],
+    ["only a guardian", { guardianContactId: "g" }],
+    ["a blank second link", { fatherContactId: "f", motherContactId: "  " }],
+    ["one person in two roles", { fatherContactId: "f", guardianContactId: "f" }],
+  ])("rejects %s", (_label, triad) => {
+    expect(studentRelationshipRequirementMet(triad)).toBe(false);
   });
 });

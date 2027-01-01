@@ -226,6 +226,22 @@ describe("validateStudentWrite", () => {
       ).resolves.toMatchObject({ contactId: "c-1" });
     });
 
+    it("registers a student whose contact links only father and mother", async () => {
+      mockLoadSettings.mockResolvedValue(settingsWithRequiredBasicFields(["contactRelationships"]));
+      const father = { contactId: "f-1", relationship: "Parent", gender: "male" };
+      const mother = { contactId: "m-1", relationship: "Parent", gender: "female" };
+      const contact = { id: "c-1", name: "Ali", firstName: "Ali" };
+      const body = { contactId: "c-1", grNumber: "GR-1" };
+
+      mockLoadContacts.mockResolvedValue([{ ...contact, relationships: [mother, father] }]);
+      await expect(validateStudentWrite(fakeRequest(), body)).resolves.toMatchObject(body);
+
+      mockLoadContacts.mockResolvedValue([{ ...contact, relationships: [father] }]);
+      await expect(validateStudentWrite(fakeRequest(), body)).rejects.toMatchObject({
+        validationErrors: [{ field: "contactRelationships" }],
+      });
+    });
+
     it("skips the contact read when no contact-profile check is required", async () => {
       mockLoadSettings.mockResolvedValue(settingsWithFields(["grNumber"]));
 

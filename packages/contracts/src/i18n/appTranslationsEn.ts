@@ -9417,7 +9417,7 @@ export const APP_TRANSLATIONS_EN = {
     "Contact picker — links the canonical person record for this student.",
   "students.fields.contactRelationships": "Relationships",
   "students.fields.contactRelationshipsDesc":
-    "At least 2 relationships: Parent (father & mother) and Guardian — read from the linked contact’s Relationships.",
+    "Any 2 of father, mother and guardian — read from the linked contact’s Relationships.",
   "students.fields.dobDesc": "Must be provided (not empty) on the linked contact profile.",
   "students.fields.education": "Education",
   "students.fields.educationDesc": "Read from the linked contact profile; the contact must have at least one education entry.",
@@ -9523,7 +9523,7 @@ export const APP_TRANSLATIONS_EN = {
   "students.form.phoneRequired": "The linked contact has no phone number. Add a phone number on the contact before saving.",
   "students.form.emailRequired": "The linked contact has no email address. Add an email address on the contact before saving.",
   "students.form.educationRequired": "The linked contact has no education entry. Add education on the contact before saving.",
-  "students.form.relationshipsRequired": "At least 2 relationships are required: Parent (father & mother) and Guardian. Add them on the linked contact first.",
+  "students.form.relationshipsRequired": "Link at least 2 of these relationships: father, mother, guardian. Add them on the linked contact first.",
   "students.form.stepContact": "Contact",
   "students.form.stepGuardians": "Guardians",
   "students.form.stepNotes": "Notes",

@@ -9325,7 +9325,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
     "رابطہ منتخب کنندہ — اس طالب کے لیے مرکزی شخص کا ریکارڈ جوڑتا ہے۔",
   "students.fields.contactRelationships": "رشتے",
   "students.fields.contactRelationshipsDesc":
-    "کم از کم 2 رشتے: والدین (والد اور والدہ) اور سرپرست — منسلک رابطے کے رشتوں سے پڑھے جاتے ہیں۔",
+    "والد، والدہ اور سرپرست میں سے کوئی بھی 2 — منسلک رابطے کے رشتوں سے پڑھے جاتے ہیں۔",
   "students.fields.dobDesc": "منسلک رابطہ پروفائل پر فراہم (خالی نہیں) ہونا چاہیے۔",
   "students.fields.education": "تعلیم",
   "students.fields.educationDesc": "منسلک رابطہ پروفائل سے پڑھی جاتی ہے؛ رابطے کا کم از کم ایک تعلیمی ریکارڈ ہونا ضروری ہے۔",
@@ -9428,7 +9428,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "students.form.phoneRequired": "منسلک رابطے کا فون نمبر موجود نہیں۔ محفوظ کرنے سے پہلے رابطے میں فون نمبر شامل کریں۔",
   "students.form.emailRequired": "منسلک رابطے کی ای میل موجود نہیں۔ محفوظ کرنے سے پہلے رابطے میں ای میل شامل کریں۔",
   "students.form.educationRequired": "منسلک رابطے کا تعلیمی ریکارڈ نہیں ہے۔ محفوظ کرنے سے پہلے رابطے میں تعلیم شامل کریں۔",
-  "students.form.relationshipsRequired": "کم از کم 2 رشتے درکار ہیں: والدین (والد اور والدہ) اور سرپرست۔ پہلے منسلک رابطے میں شامل کریں۔",
+  "students.form.relationshipsRequired": "کم از کم 2 رشتے درکار ہیں: والد، والدہ اور سرپرست میں سے کوئی بھی دو۔ پہلے منسلک رابطے میں شامل کریں۔",
   "students.form.stepContact": "رابطہ",
   "students.form.stepGuardians": "سرپرست",
   "students.form.stepNotes": "نوٹس",
