@@ -170,21 +170,22 @@ export function resolveStudentContactProfileRequirements(
   };
 }
 
-/** Parent-pair + Guardian triad that satisfies the relationships requirement. */
+/** How many different linked relatives satisfy the relationships requirement. */
+const STUDENT_MIN_LINKED_RELATIVES = 2;
+
+/** Father, mother and guardian links counted by the relationships requirement. */
 export interface StudentRelationshipTriad {
   fatherContactId?: string | null;
   motherContactId?: string | null;
   guardianContactId?: string | null;
 }
 
-/** True when father, mother and a guardian are all linked (Parent pair + Guardian). */
+/** True when any two different people are linked as father, mother or guardian. */
 export function studentRelationshipRequirementMet(triad: StudentRelationshipTriad): boolean {
-  const present = (id: string | null | undefined) => Boolean(id && String(id).trim());
-  return (
-    present(triad.fatherContactId) &&
-    present(triad.motherContactId) &&
-    present(triad.guardianContactId)
-  );
+  const linked = [triad.fatherContactId, triad.motherContactId, triad.guardianContactId]
+    .map((id) => String(id ?? "").trim())
+    .filter(Boolean);
+  return new Set(linked).size >= STUDENT_MIN_LINKED_RELATIVES;
 }
 
 /** Enabled checks whose linked-contact value is still missing (used by form + API validation). */

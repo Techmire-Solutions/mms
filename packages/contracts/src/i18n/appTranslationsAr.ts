@@ -9237,7 +9237,7 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "students.fields.contactIdDesc": "منتقي جهة الاتصال — يربط سجل الشخص الأساسي لهذا الطالب.",
   "students.fields.contactRelationships": "العلاقات",
   "students.fields.contactRelationshipsDesc":
-    "علاقتان على الأقل: أحد الوالدين (أب وأم) ووصي — تُقرأ من علاقات جهة الاتصال المرتبطة.",
+    "أي اثنين من الأب والأم والوصي — تُقرأ من علاقات جهة الاتصال المرتبطة.",
   "students.fields.dobDesc": "يجب توفيره (غير فارغ) في ملف جهة الاتصال المرتبطة.",
   "students.fields.education": "التعليم",
   "students.fields.educationDesc": "يُقرأ من ملف جهة الاتصال المرتبطة؛ يجب أن تحتوي جهة الاتصال على سجل تعليمي واحد على الأقل.",
@@ -9341,7 +9341,7 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "students.form.phoneRequired": "لا يوجد رقم هاتف لجهة الاتصال المرتبطة. أضف رقم هاتف في جهة الاتصال قبل الحفظ.",
   "students.form.emailRequired": "لا يوجد بريد إلكتروني لجهة الاتصال المرتبطة. أضف بريدًا إلكترونيًا في جهة الاتصال قبل الحفظ.",
   "students.form.educationRequired": "لا تحتوي جهة الاتصال المرتبطة على سجل تعليمي. أضف التعليم لجهة الاتصال قبل الحفظ.",
-  "students.form.relationshipsRequired": "مطلوب علاقتان على الأقل: أحد الوالدين (أب وأم) ووصي. أضفها في جهة الاتصال المرتبطة أولاً.",
+  "students.form.relationshipsRequired": "مطلوب علاقتان على الأقل: أي اثنين من الأب والأم والوصي. أضفهما في جهة الاتصال المرتبطة أولاً.",
   "students.form.stepContact": "جهة الاتصال",
   "students.form.stepGuardians": "أولياء الأمور",
   "students.form.stepNotes": "ملاحظات",

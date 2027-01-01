@@ -9358,7 +9358,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "students.fields.contactIdDesc": "انتخاب مخاطب — پروندهٔ شخص اصلی این دانش‌آموز را پیوند می‌دهد.",
   "students.fields.contactRelationships": "روابط",
   "students.fields.contactRelationshipsDesc":
-    "حداقل ۲ رابطه: والدین (پدر و مادر) و سرپرست — از روابط مخاطب مرتبط خوانده می‌شود.",
+    "هر دو نفر از پدر، مادر و سرپرست — از روابط مخاطب مرتبط خوانده می‌شود.",
   "students.fields.dobDesc": "باید در نمایهٔ مخاطب پیوندشده ارائه شود (خالی نباشد).",
   "students.fields.education": "تحصیلات",
   "students.fields.educationDesc": "از پروفایل مخاطب مرتبط خوانده می‌شود؛ مخاطب باید حداقل یک سابقه تحصیلی داشته باشد.",
@@ -9464,7 +9464,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "students.form.phoneRequired": "مخاطب مرتبط شماره تلفن ندارد. پیش از ذخیره، شماره تلفن را در مخاطب اضافه کنید.",
   "students.form.emailRequired": "مخاطب مرتبط ایمیل ندارد. پیش از ذخیره، ایمیل را در مخاطب اضافه کنید.",
   "students.form.educationRequired": "مخاطب مرتبط سابقه تحصیلی ندارد. پیش از ذخیره، تحصیلات را در مخاطب اضافه کنید.",
-  "students.form.relationshipsRequired": "حداقل ۲ رابطه لازم است: والدین (پدر و مادر) و سرپرست. ابتدا آن‌ها را در مخاطب مرتبط اضافه کنید.",
+  "students.form.relationshipsRequired": "حداقل ۲ رابطه لازم است: هر دو نفر از پدر، مادر و سرپرست. ابتدا آن‌ها را در مخاطب مرتبط اضافه کنید.",
   "students.form.stepContact": "مخاطب",
   "students.form.stepGuardians": "سرپرستان",
   "students.form.stepNotes": "یادداشت‌ها",
