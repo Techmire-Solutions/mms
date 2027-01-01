@@ -12,6 +12,8 @@ import { requireDatabaseConnection } from "./dbTestSupport.js";
 import { allocateInvoiceNumbers } from "../../repository/db/financeBillingNumbering.js";
 
 const tenant = "finance-invoice-counters";
+/** Numbers print the record year, so assertions need a fixed date instead of "today". */
+const RECORD_DATE = "2026-06-15";
 
 async function seedInvoice(invoiceNumber: string): Promise<void> {
   await withTenant(tenant, (tx) =>
@@ -145,22 +147,26 @@ describe("finance invoice counters (Postgres)", () => {
   it("returns the number when the write transaction rolls back", async () => {
     await expect(
       withTenant(tenant, async () => {
-        await allocateInvoiceNumbers(tenant, {});
+        await allocateInvoiceNumbers(tenant, { date: RECORD_DATE });
         throw new Error("rollback");
       }),
     ).rejects.toThrow("rollback");
-    expect(await allocateInvoiceNumbers(tenant, {})).toEqual(["INV-2026-0001"]);
+    expect(await allocateInvoiceNumbers(tenant, { date: RECORD_DATE })).toEqual(["INV-2026-0001"]);
   });
 
   it("rejects an annual restart with no year segment", async () => {
     await savePreferences({ invoiceYearFormat: "NONE", invoiceRolloverPolicy: "annual_calendar" });
-    await expect(allocateInvoiceNumbers(tenant, {})).rejects.toThrow(/must include the year/);
+    await expect(allocateInvoiceNumbers(tenant, { date: RECORD_DATE })).rejects.toThrow(
+      /must include the year/,
+    );
   });
 
   it("allocates disjoint ranges to concurrent transactions that share a format", async () => {
     const issued = await Promise.all(
       Array.from({ length: 4 }, () =>
-        withTenant(tenant, async () => allocateInvoiceNumbers(tenant, { count: 2 })),
+        withTenant(tenant, async () =>
+          allocateInvoiceNumbers(tenant, { count: 2, date: RECORD_DATE }),
+        ),
       ),
     );
     const flat = issued.flat();

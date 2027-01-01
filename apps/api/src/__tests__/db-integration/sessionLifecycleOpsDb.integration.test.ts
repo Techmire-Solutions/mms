@@ -77,7 +77,7 @@ beforeAll(async () => {
         name: id,
         status,
         startDate,
-        endDate: id === "ses-new" ? inDays(40) : "2026-12-31",
+        endDate: id === "ses-new" ? inDays(40) : inDays(60),
         baseFee: 1000,
         // This fixture deliberately runs two live sessions in parallel (postpone/close targets),
         // which is exactly what the `allowOverlap` exemption exists for (migration 0206).

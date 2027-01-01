@@ -16,6 +16,8 @@ import { requireDatabaseConnection } from "./dbTestSupport.js";
 import { allocateObligationReceiptNumbers } from "@mms/mod-obligations/backend/repository";
 
 const tenant = "obligation-receipt-counters";
+/** Numbers print the record year, so assertions need a fixed date instead of "today". */
+const RECORD_DATE = "2026-06-15";
 
 async function seedCatalogue(): Promise<void> {
   await withTenant(tenant, async (tx) => {
@@ -150,11 +152,13 @@ describe("obligation receipt counters (Postgres)", () => {
   it("returns the number when the write transaction rolls back", async () => {
     await expect(
       withTenant(tenant, async () => {
-        await allocateObligationReceiptNumbers(tenant, {});
+        await allocateObligationReceiptNumbers(tenant, { date: RECORD_DATE });
         throw new Error("rollback");
       }),
     ).rejects.toThrow("rollback");
-    expect(await allocateObligationReceiptNumbers(tenant, {})).toEqual(["OBL-2026-00001"]);
+    expect(await allocateObligationReceiptNumbers(tenant, { date: RECORD_DATE })).toEqual([
+      "OBL-2026-00001",
+    ]);
   });
 
   it("restarts per calendar year and prints that year", async () => {
@@ -212,7 +216,7 @@ describe("obligation receipt counters (Postgres)", () => {
 
   it("issues nothing when automatic receipt numbering is off", async () => {
     await savePreferences({ autoGenerateReceipt: false });
-    expect(await allocateObligationReceiptNumbers(tenant, {})).toBeNull();
+    expect(await allocateObligationReceiptNumbers(tenant, { date: RECORD_DATE })).toBeNull();
   });
 
   it("rejects an annual restart with no year segment", async () => {
@@ -220,26 +224,35 @@ describe("obligation receipt counters (Postgres)", () => {
       receiptYearFormat: "NONE",
       receiptRolloverPolicy: "annual_calendar",
     });
-    await expect(allocateObligationReceiptNumbers(tenant, {})).rejects.toThrow(
+    await expect(allocateObligationReceiptNumbers(tenant, { date: RECORD_DATE })).rejects.toThrow(
       /must include the year/,
     );
   });
 
   it("keeps one counter per format so a prefix change cannot reissue old receipts", async () => {
-    expect(await allocateObligationReceiptNumbers(tenant, {})).toEqual(["OBL-2026-00001"]);
+    expect(await allocateObligationReceiptNumbers(tenant, { date: RECORD_DATE })).toEqual([
+      "OBL-2026-00001",
+    ]);
     await savePreferences({ receiptPrefix: "REC" });
     // Format key includes the prefix: the REC counter starts fresh…
-    expect(await allocateObligationReceiptNumbers(tenant, {})).toEqual(["REC-2026-00001"]);
+    expect(await allocateObligationReceiptNumbers(tenant, { date: RECORD_DATE })).toEqual([
+      "REC-2026-00001",
+    ]);
     // …and switching back resumes the OBL counter rather than restarting it.
     await savePreferences({ receiptPrefix: "OBL" });
-    expect(await allocateObligationReceiptNumbers(tenant, {})).toEqual(["OBL-2026-00002"]);
+    expect(await allocateObligationReceiptNumbers(tenant, { date: RECORD_DATE })).toEqual([
+      "OBL-2026-00002",
+    ]);
   });
 
   it("allocates disjoint ranges to concurrent transactions that share a format", async () => {
     const issued = await Promise.all(
       Array.from({ length: 4 }, () =>
         withTenant(tenant, async () => {
-          const numbers = await allocateObligationReceiptNumbers(tenant, { count: 2 });
+          const numbers = await allocateObligationReceiptNumbers(tenant, {
+            count: 2,
+            date: RECORD_DATE,
+          });
           return numbers ?? [];
         }),
       ),
@@ -260,6 +273,8 @@ describe("obligation receipt counters (Postgres)", () => {
 
   it("never reissues a number held only by a trashed receipt", async () => {
     await seedReceipt("OBL-2026-00001", { deletedAt: "2026-02-01T00:00:00.000Z" });
-    expect(await allocateObligationReceiptNumbers(tenant, {})).toEqual(["OBL-2026-00002"]);
+    expect(await allocateObligationReceiptNumbers(tenant, { date: RECORD_DATE })).toEqual([
+      "OBL-2026-00002",
+    ]);
   });
 });
