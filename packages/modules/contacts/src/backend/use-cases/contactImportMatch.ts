@@ -14,6 +14,13 @@ export function importNameKey(contact: Partial<Contact>): string {
   return words.filter((word, index) => index === 0 || word !== words[index - 1]).join(" ");
 }
 
+/** Lower-cased full name as typed (spaces collapsed, repeated words kept). */
+function exactNameKey(contact: Partial<Contact>): string {
+  const full =
+    contact.name?.trim() || [contact.firstName, contact.lastName].filter(Boolean).join(" ");
+  return full.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+}
+
 /** `YYYY-MM-DD` birth date, or "" when the value is absent or not an ISO date. */
 function dobKey(contact: Partial<Contact>): string {
   const raw = String(contact.dob ?? "")
@@ -137,9 +144,11 @@ export async function matchImportRowsToExistingContacts(
         .map((row, index) => {
           const key = keys[index];
           if (!key) return "";
-          if (key.phones.length > 0 || key.emails.length > 0 || key.dob || key.cnic) return "";
-          return importNameKey(row);
+          if (key.phones.length > 0 || key.emails.length > 0 || key.dob || key.cnic) return [];
+          // Both spellings: the saved record may keep the doubled surname the file also has.
+          return [importNameKey(row), exactNameKey(row)];
         })
+        .flat()
         .filter(Boolean),
     ),
   ];
@@ -178,22 +187,27 @@ export async function matchImportRowsToExistingContacts(
   const claimed = new Set<string>();
   // Pass 1: a row identical to a saved contact (same name, birth date, National ID, phones and
   // emails) is that contact, even when an earlier import left a second same-name record behind.
-  const entryPrints = indexed.map((entry) =>
-    identityPrint(entry.name, entry.dob, entry.cnic, entry.phones, entry.emails),
-  );
-  const exact = rows.map((row, index): string | undefined => {
-    const key = keys[index];
-    const name = importNameKey(row);
-    if (!key || !name) return undefined;
-    const print = identityPrint(name, key.dob, key.cnic, key.phones, key.emails);
-    const hit = indexed.find(
-      (entry, entryIndex) =>
-        entryPrints[entryIndex] === print && !claimed.has(String(entry.contact.id)),
+  // The name as typed is tried first, so "Azra Batool Batool" pairs with its own saved record
+  // before the looser key lets it claim a saved "Azra Batool" twin.
+  const exact: Array<string | undefined> = rows.map(() => undefined);
+  for (const nameOf of [exactNameKey, importNameKey]) {
+    const entryPrints = indexed.map((entry) =>
+      identityPrint(nameOf(entry.contact), entry.dob, entry.cnic, entry.phones, entry.emails),
     );
-    if (!hit) return undefined;
-    claimed.add(String(hit.contact.id));
-    return String(hit.contact.id);
-  });
+    rows.forEach((row, index) => {
+      const key = keys[index];
+      const name = nameOf(row);
+      if (!key || !name || exact[index]) return;
+      const print = identityPrint(name, key.dob, key.cnic, key.phones, key.emails);
+      const hit = indexed.find(
+        (entry, entryIndex) =>
+          entryPrints[entryIndex] === print && !claimed.has(String(entry.contact.id)),
+      );
+      if (!hit) return;
+      claimed.add(String(hit.contact.id));
+      exact[index] = String(hit.contact.id);
+    });
+  }
 
   return rows.map((row, index) => {
     const key = keys[index];
