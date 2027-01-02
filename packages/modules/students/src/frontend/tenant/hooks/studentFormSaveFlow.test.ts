@@ -231,6 +231,23 @@ describe("runStudentSaveFlow", () => {
     });
   });
 
+  it("removes the contact's DOB when an optional DOB was cleared", async () => {
+    const updateContact = { mutateAsync: vi.fn().mockResolvedValue({ success: true }) };
+
+    await runStudentSaveFlow(
+      baseInput({
+        effectiveDob: "",
+        linkedContact: { id: "cnt-1", name: "Zayd Harith", firstName: "Zayd", dob: "2015-08-20" },
+        updateContact,
+      }),
+    );
+
+    expect(updateContact.mutateAsync).toHaveBeenCalledWith({
+      id: "cnt-1",
+      contact: expect.objectContaining({ dob: "" }),
+    });
+  });
+
   it("checks duplicates with the DOB being saved", async () => {
     await runStudentSaveFlow(
       baseInput({

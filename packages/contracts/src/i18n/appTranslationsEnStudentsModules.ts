@@ -1731,6 +1731,7 @@ export const APP_TRANSLATIONS_EN_STUDENTS_MODULES = {
   "students.form.addTitle": "Register student",
   "students.form.contactAlreadyStudent": "This contact is already registered as a student.",
   "students.form.contactFieldHint": "Stored on the linked contact — update in Contacts to change.",
+  "students.form.dobFieldHint": "Saved on the linked contact when you save this form.",
   "students.form.contactHint": "Name, gender, and date of birth are managed in Contacts — not on this form.",
   "students.form.contactLabel": "Student contact",
   "students.form.contactRelationships": "Relationships",

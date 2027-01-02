@@ -96,6 +96,9 @@ export function useStudentFormActionHandlers({
 
   const savingRef = useRef(false);
 
+  /** Contact DOB the typed one replaces; tells a popup edit of the DOB from an unrelated one. */
+  const dobBaseRef = useRef("");
+
   const handleSave = async (options?: { keepOpen?: boolean }): Promise<boolean> => {
     if (savingRef.current) return false;
     savingRef.current = true;
@@ -173,14 +176,19 @@ export function useStudentFormActionHandlers({
     if (patch) updateDraft(patch);
   };
 
-  /** The linked contact was edited in the popup: its DOB wins and closed gaps leave the banner. */
+  /**
+   * The linked contact was edited in the popup: closed gaps leave the banner. A DOB changed
+   * there wins; otherwise the one typed on this form, not saved yet, is kept.
+   */
   const handleLinkedContactSaved = (contact: Contact): void => {
-    setContactDobOverride?.(null);
+    const keepTypedDob =
+      contactDobOverride != null && (contact.dob ?? "").trim() === dobBaseRef.current;
+    if (!keepTypedDob) setContactDobOverride?.(null);
     setValidationErrors(
       reconcileStudentContactErrors(
         validationErrors,
         studentDraft,
-        contact,
+        keepTypedDob ? { ...contact, dob: contactDobOverride } : contact,
         (settings.fields ?? {}) as Record<string, FieldDefinition[]>,
       ),
     );
@@ -203,23 +211,11 @@ export function useStudentFormActionHandlers({
     }
   };
 
-  const handleStudentDobChange = async (dob: string): Promise<void> => {
+  /** Draft only: the save flow writes the DOB to the linked contact once the save goes ahead. */
+  const handleStudentDobChange = (dob: string): void => {
+    if (contactDobOverride == null) dobBaseRef.current = (linkedContact?.dob ?? "").trim();
     setContactDobOverride?.(dob);
-    if (!studentDraft.contactId || !linkedContact) return;
-    try {
-      await updateContact.mutateAsync({
-        id: String(studentDraft.contactId),
-        contact: { ...linkedContact, dob },
-      });
-      setValidationErrors(validationErrors.filter((err) => err.fieldId !== "dob"));
-    } catch (err) {
-      const validationMessage = getApiValidationMessage(err);
-      notify.error(
-        t("students.saveFailed"),
-        validationMessage ? { description: validationMessage } : undefined,
-      );
-      reportClientError(err, { scope: "students.dob_update" });
-    }
+    if (dob) setValidationErrors(validationErrors.filter((err) => err.fieldId !== "dob"));
   };
 
   const errorSummary = (() => {

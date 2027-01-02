@@ -247,6 +247,36 @@ describe("DatePicker Component", () => {
     expect(container.querySelector('[role="alert"]')).not.toBeNull();
   });
 
+  it("keeps focus in a typeable input when a click opens the calendar", async () => {
+    const onChange = vi.fn();
+    const { input } = await renderDatePicker({ value: "", onChange, allowManualInput: true });
+
+    await act(async () => {
+      input.focus();
+      input.click();
+    });
+
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(document.activeElement).toBe(input);
+
+    await act(async () => {
+      input.click();
+    });
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+
+  it.each(["", "2026-07-21"])("reports no change when %j is left untouched", async (value) => {
+    const onChange = vi.fn();
+    const { input } = await renderDatePicker({ value, onChange, allowManualInput: true });
+
+    await act(async () => {
+      input.focus();
+      input.blur();
+    });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("enforces min and max bounds during typing", async () => {
     const onChange = vi.fn();
     const { input } = await renderDatePicker({

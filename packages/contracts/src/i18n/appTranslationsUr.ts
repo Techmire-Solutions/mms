@@ -9354,6 +9354,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "students.form.addTitle": "طالب رجسٹر کریں",
   "students.form.contactAlreadyStudent": "یہ رابطہ پہلے سے طالب کے طور پر رجسٹر ہے۔",
   "students.form.contactFieldHint": "منسلک رابطے پر محفوظ — تبدیلی کے لیے رابطوں میں اپ ڈیٹ کریں۔",
+  "students.form.dobFieldHint": "یہ فارم محفوظ کرنے پر منسلک رابطے پر محفوظ ہوگی۔",
   "students.form.contactHint":
     "نام، جنس اور تاریخ پیدائش رابطوں میں منظم ہوتے ہیں — اس فارم میں نہیں۔",
   "students.form.contactLabel": "طالب کا رابطہ",

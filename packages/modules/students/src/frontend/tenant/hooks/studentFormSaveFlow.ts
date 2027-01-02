@@ -219,9 +219,8 @@ type LinkedContactDobInput = Pick<
 /** Writes a DOB entered on the student form to its linked contact when it changed. */
 async function syncLinkedContactDob(input: LinkedContactDobInput): Promise<void> {
   const { effectiveDob, linkedContact, updateContact } = input;
-  if (!effectiveDob || !linkedContact || !updateContact || linkedContact.dob === effectiveDob) {
-    return;
-  }
+  if (effectiveDob === undefined || !linkedContact || !updateContact) return;
+  if ((linkedContact.dob ?? "") === effectiveDob) return;
   await updateContact.mutateAsync({
     id: String(linkedContact.id),
     contact: { ...linkedContact, dob: effectiveDob },

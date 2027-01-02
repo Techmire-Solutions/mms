@@ -35,7 +35,7 @@ export interface StudentContactSectionProps {
   getFieldError: StudentFieldErrorGetter;
   onContactSelect: (id: string | number | null) => void;
   onStudentAvatarChange: (avatarUrl: string) => void | Promise<void>;
-  onStudentDobChange?: (dob: string) => void | Promise<void>;
+  onStudentDobChange?: (dob: string) => void;
   formInstanceId?: string;
 }
 
@@ -149,7 +149,7 @@ export function StudentContactSection({
                 onStudentDobChange ? (
                   <Field
                     label={dobLabel}
-                    hint={t("students.form.contactFieldHint")}
+                    hint={t("students.form.dobFieldHint")}
                     error={dobError}
                     required={isFieldRequired("dob")}
                     id={`sf-${formInstanceId || "new"}-dob`}
@@ -159,9 +159,7 @@ export function StudentContactSection({
                       name="dob"
                       autoComplete="bday"
                       value={rawDob ?? linkedContact?.dob ?? undefined}
-                      onChange={(dateStr) => {
-                        void onStudentDobChange(dateStr);
-                      }}
+                      onChange={onStudentDobChange}
                       required={isFieldRequired("dob")}
                       min="1900-01-01"
                       max={todayISO()}

@@ -9268,6 +9268,7 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "students.form.contactAlreadyStudent": "هذه جهة الاتصال مسجّلة كطالب بالفعل.",
   "students.form.contactFieldHint":
     "محفوظ على جهة الاتصال المرتبطة — عدّل في جهات الاتصال للتغيير.",
+  "students.form.dobFieldHint": "يُحفظ في جهة الاتصال المرتبطة عند حفظ هذا النموذج.",
   "students.form.contactHint":
     "الاسم والجنس وتاريخ الميلاد يُدارون في جهات الاتصال — وليس في هذا النموذج.",
   "students.form.contactLabel": "جهة اتصال الطالب",

@@ -111,7 +111,6 @@ export function useStudentFormState({
     setStudentDraft((prev) => ({ ...prev, ...patch }));
   };
 
-  const isDirty = studentDraftSnapshot(studentDraft) !== baselineSnapshot;
   const enabledTabs = new Set(settings.enabledTabs || DEFAULT_STUDENT_ENABLED_TABS);
 
   const getFieldError = (fieldId: string) => {
@@ -159,6 +158,9 @@ export function useStudentFormState({
   }
 
   const rawDob = contactDobOverride !== null ? contactDobOverride : (linkedContact?.dob ?? "");
+  const isDobChanged =
+    contactDobOverride !== null && contactDobOverride !== (linkedContact?.dob ?? "");
+  const isDirty = isDobChanged || studentDraftSnapshot(studentDraft) !== baselineSnapshot;
   const effectiveLinkedDob = rawDob.trim() ? formatDate(rawDob.trim()) : linkedDob;
 
   const actions = useStudentFormActionHandlers({
