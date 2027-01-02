@@ -10,6 +10,7 @@ import {
   moneyToCents,
   roundMoneyAmount,
   splitObligationCommissionCents,
+  splitObligationWithCommissionCents,
   type AppTranslationKey,
 } from "@mms/contracts";
 import type { ObligationCollectionFormState } from "../components/ObligationCollectionFormFields";
@@ -71,6 +72,7 @@ export function validateObligationCollectionForm(
   form: ObligationCollectionFormState,
   requireReceiptNo = false,
   commissionAvailable = false,
+  commissionBlockedByNoIncome = false,
 ): Partial<Record<keyof ObligationCollectionFormState, AppTranslationKey>> {
   const nextErrors: Partial<Record<keyof ObligationCollectionFormState, AppTranslationKey>> = {};
   if (requireReceiptNo && !form.receipt_no.trim()) {
@@ -103,6 +105,12 @@ export function validateObligationCollectionForm(
   // The reference contact has a commission rate: the user must answer "Apply commission?".
   if (commissionAvailable && !form.commission_applied) {
     nextErrors.commission_applied = "obligations.form.errors.commissionChoiceRequired";
+  } else if (
+    commissionAvailable &&
+    form.commission_applied === "yes" &&
+    commissionBlockedByNoIncome
+  ) {
+    nextErrors.commission_applied = "obligations.form.errors.commissionNoIncome";
   }
   return nextErrors;
 }
@@ -128,16 +136,29 @@ export function toObligationCollectionPayload(
 
 /**
  * Live preview of the commission split for the entry form, using the same cent rule the ledger
- * posts with. `null` while the amount is not yet a valid positive money value.
+ * posts with. When `distributions` are supplied, liability shares are preserved and commission is
+ * deducted strictly from the income pool. Returns `null` when the amount is invalid or when
+ * `distributions` has no income portion available for commission.
  */
 export function previewObligationCommission(
   amountText: string,
   percentage: number,
-): { commission: number; remainder: number } | null {
+  distributions?: readonly ObligationDistribution[],
+): { liability?: number; commission: number; remainder: number } | null {
   const text = (amountText ?? "").trim();
   if (!AMOUNT_TEXT_RE.test(text) || isZeroAmountText(text)) return null;
+  const totalCents = moneyToCents(roundMoneyAmount(text));
+  if (distributions && distributions.length > 0) {
+    const split = splitObligationWithCommissionCents(totalCents, distributions, percentage);
+    if (!split) return null;
+    return {
+      liability: split.liabilityTotalCents / 100,
+      commission: split.commissionCents / 100,
+      remainder: split.remainingIncomeCents / 100,
+    };
+  }
   const { commissionCents, remainderCents } = splitObligationCommissionCents(
-    moneyToCents(roundMoneyAmount(text)),
+    totalCents,
     percentage,
   );
   return { commission: commissionCents / 100, remainder: remainderCents / 100 };

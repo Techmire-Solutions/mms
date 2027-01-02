@@ -9,7 +9,12 @@ import {
   type MujtahidRep,
   type Mujtahid,
 } from "../lib/obligationsData";
-import { findObligationContactCommission, todayISO, type AppTranslationKey } from "@mms/contracts";
+import {
+  findObligationContactCommission,
+  hasObligationIncomeDistribution,
+  todayISO,
+  type AppTranslationKey,
+} from "@mms/contracts";
 import { FormModal } from "@mms/fe-core/components/FormModal";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { mapApiFormError } from "@mms/fe-core/forms/serverFormErrors";
@@ -153,6 +158,19 @@ export function ObligationCollectionForm({
   const [referenceContact] = useMergedObligationContacts(
     referenceCommission ? [form.reference_id] : [],
   );
+  const selectedWakala = wakalaTypes.find(
+    (wakalaType) =>
+      wakalaType.obligation_type_id === form.obligation_type_id &&
+      wakalaType.mujtahid_representative_id === form.mujtahid_representative_id,
+  );
+  const selectedWakalaDistributions = selectedWakala
+    ? (distributions ?? []).filter((rule) => rule.wakala_type_id === selectedWakala.id)
+    : [];
+  const commissionBlockedByNoIncome = Boolean(
+    referenceCommission &&
+    selectedWakalaDistributions.length > 0 &&
+    !hasObligationIncomeDistribution(selectedWakalaDistributions),
+  );
 
   const eligibleReps = eligibleRepsForType(
     form.obligation_type_id,
@@ -174,6 +192,7 @@ export function ObligationCollectionForm({
       form,
       !autoGenerate,
       Boolean(referenceCommission),
+      commissionBlockedByNoIncome,
     );
     if (Object.keys(validationErrors).length) {
       setErrors(validationErrors);
@@ -253,6 +272,7 @@ export function ObligationCollectionForm({
                   setForm={setForm}
                   percentage={referenceCommission.percentage}
                   referenceName={referenceContact?.name ?? t("obligations.form.reference")}
+                  distributions={selectedWakalaDistributions}
                   error={errors.commission_applied}
                 />
               ) : null

@@ -6417,9 +6417,11 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "obligations.form.section.commission": "کمیشن",
   "obligations.form.applyCommission": "{name} کے لیے {percentage}% کمیشن لاگو کریں؟",
   "obligations.form.commissionPreview": "{commission} {name} کے اکاؤنٹ میں کریڈٹ ہوگا؛ باقی {remainder} وکالہ کے مطابق تقسیم ہوگا۔",
+  "obligations.form.commissionPreviewIncomeOnly": "ذمہ داری {liability} برقرار رہے گی؛ {commission} آمدنی میں سے {name} کے لیے کاٹا جائے گا؛ باقی آمدنی {remainder} وکالہ کے مطابق تقسیم ہوگی۔",
   "obligations.form.commissionNotApplied": "کوئی کمیشن نہیں: 100% وکالہ کے مطابق تقسیم ہوگا۔",
   "obligations.form.commissionHint": "حوالہ رابطے کو کمیشن کریڈٹ کرنے کے لیے ہاں منتخب کریں۔",
   "obligations.form.errors.commissionChoiceRequired": "منتخب کریں کہ کمیشن لاگو کرنا ہے یا نہیں",
+  "obligations.form.errors.commissionNoIncome": "کمیشن لاگو نہیں ہو سکتا: اس وکالہ تقسیم میں آمدنی کا حصہ دستیاب نہیں ہے",
   "obligations.setup.tabs.invoiceTemplate": "انوائس ٹیمپلیٹ",
   "obligations.setup.tabs.numbering": "رسید نمبرنگ",
   "obligations.setup.readOnly":

@@ -6446,9 +6446,11 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "obligations.form.section.commission": "کمیسیون",
   "obligations.form.applyCommission": "کمیسیون {percentage}% برای {name} اعمال شود؟",
   "obligations.form.commissionPreview": "{commission} به حساب {name} بستانکار می‌شود و مابقی {remainder} طبق وکالت توزیع می‌شود.",
+  "obligations.form.commissionPreviewIncomeOnly": "بدهی {liability} بدون تغییر می‌ماند؛ {commission} از سهم درآمد برای {name} کسر می‌شود و مابقی درآمد {remainder} طبق وکالت توزیع می‌شود.",
   "obligations.form.commissionNotApplied": "بدون کمیسیون: 100% طبق وکالت توزیع می‌شود.",
   "obligations.form.commissionHint": "برای بستانکار کردن کمیسیون به مخاطب ارجاع‌دهنده، بله را انتخاب کنید.",
   "obligations.form.errors.commissionChoiceRequired": "مشخص کنید که کمیسیون اعمال شود یا نه",
+  "obligations.form.errors.commissionNoIncome": "اعمال کمیسیون امکان‌پذیر نیست: در این توزیع وکالت بخش درآمدی موجود نیست",
   "obligations.setup.tabs.invoiceTemplate": "الگوی فاکتور",
   "obligations.setup.tabs.numbering": "شماره‌گذاری رسید",
   "obligations.setup.readOnly":

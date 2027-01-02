@@ -6,6 +6,7 @@
 import {
   buildObligationPostingLines,
   buildObligationRevisionKey,
+  hasObligationIncomeDistribution,
   type ObligationCollection,
   type ObligationDistributionRule,
 } from "@mms/contracts";
@@ -111,6 +112,26 @@ async function postObligationEntry(
   }
 
   const distributions = await resolveDistributionRules(tenant, collection);
+  const commission =
+    collection.commission_applied &&
+    collection.commission_percentage != null &&
+    collection.commission_account_id
+      ? {
+          percentage: collection.commission_percentage,
+          accountId: collection.commission_account_id,
+        }
+      : null;
+  if (
+    commission &&
+    commission.percentage > 0 &&
+    distributions.length > 0 &&
+    !hasObligationIncomeDistribution(distributions)
+  ) {
+    throw new ValidationError(
+      "Commission cannot be applied: this wakala distribution has no income portion available",
+      "obligation_commission_no_income",
+    );
+  }
   const date = await postingDateForTenant(tenant, collection.received_date);
   const description = `Obligation Receipt ${collection.receipt_no}`;
   const lines = buildObligationPostingLines({
@@ -124,15 +145,7 @@ async function postObligationEntry(
     debitAccountId: collection.debit_account_id,
     // The receipt's own snapshot, never the contact's current rate: a later Setup change must not
     // re-split a receipt that already posted.
-    commission:
-      collection.commission_applied &&
-      collection.commission_percentage != null &&
-      collection.commission_account_id
-        ? {
-            percentage: collection.commission_percentage,
-            accountId: collection.commission_account_id,
-          }
-        : null,
+    commission,
     knownAccountIds,
   });
 
