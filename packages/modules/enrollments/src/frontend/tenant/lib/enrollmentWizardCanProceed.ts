@@ -9,6 +9,8 @@ export interface EnrollmentWizardProceedInput {
   /** Precomputed eligibility for the selected student/session (step 2). */
   eligibilityPassed: boolean;
   classInfo: Class | null;
+  /** False when the server would refuse the student in the chosen class. */
+  classEligible?: boolean;
   placement: SectionPlacement;
   feeReady: boolean;
 }
@@ -20,6 +22,7 @@ export function canProceedEnrollmentStep({
   hasSession,
   eligibilityPassed,
   classInfo,
+  classEligible = true,
   placement,
   feeReady,
 }: EnrollmentWizardProceedInput): boolean {
@@ -27,7 +30,7 @@ export function canProceedEnrollmentStep({
   if (step === 1) return hasSession;
   if (step === 2) return eligibilityPassed;
   if (step === 3) {
-    if (!classInfo) return false;
+    if (!classInfo || !classEligible) return false;
     const sections = classInfo.sections ?? [];
     if (sections.length > 0) {
       const selectedSection = sections.find((section) => section.id === placement.sectionId);

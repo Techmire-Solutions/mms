@@ -14,7 +14,7 @@ import {
 import { getRequestTenant } from "@mms/be-core/http";
 import { loadStudentsSettingsCombined } from "../use-cases/index.js";
 import { loadContactsByIdsForTenant } from "../deps.js";
-import { collectStudentDynamicIssues } from "../services/index.js";
+import { collectStudentDynamicIssues, ensureStudentValidationMessages } from "../services/index.js";
 
 /** Languages the Setup blueprint can translate its validation messages into. */
 const SUPPORTED_LANGUAGES = new Set(["en", "ar", "ur", "fa"]);
@@ -124,9 +124,11 @@ export async function validateStudentWrite(
     throw new StudentWriteValidationError([{ field: "form", message: "Tenant context required" }]);
   }
   if (settings) {
+    const language = requestLanguage(request);
+    await ensureStudentValidationMessages(language);
     let issues: Array<{ field: string; message: string }>;
     try {
-      issues = await collectStudentDynamicIssues(tenant, data, requestLanguage(request), settings);
+      issues = await collectStudentDynamicIssues(tenant, data, language, settings);
     } catch (error: unknown) {
       // The blueprint changed between the two loads; treat it like any other stale-form conflict.
       throw new StudentBlueprintConflictError(error instanceof Error ? error.message : undefined);
@@ -150,7 +152,6 @@ export async function validateStudentWrite(
       const [contact] = contactId ? await loadContactsByIdsForTenant(tenant, [contactId]) : [];
       const triad = resolveStudentGuardianLinks(data, contact ?? null);
       const gaps = resolveStudentContactProfileGaps(contact ?? null, profileRequirements, triad);
-      const language = requestLanguage(request);
       const profileIssues: Array<{ field: string; message: string }> = [];
       if (gaps.relationships) {
         profileIssues.push({

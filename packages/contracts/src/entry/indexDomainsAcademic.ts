@@ -93,6 +93,7 @@ export * from "../students/studentRegistrationUtils.js";
 export * from "../students/studentSettingsUtils.js";
 export * from "../students/studentSetupConfigTypes.js";
 export * from "../students/studentTypes.js";
+export * from "../students/studentFamily.js";
 export * from "../students/studentUtils.js";
 export * from "../schemas/students.dto.js";
 export * from "../schemas/contacts.dto.js";

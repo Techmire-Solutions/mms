@@ -4,8 +4,17 @@ import { SessionSchema, type User } from "@mms/contracts";
 import { closeDatabase } from "@mms/db/client";
 import { applyDrizzleMigrations } from "@mms/db/migrations";
 import { withTenant } from "@mms/db/context";
-import { enrollments, students, workspaces } from "@mms/db/schema";
-import { saveSession } from "../../deps.js";
+import {
+  contactPhones,
+  contactRelationships,
+  contacts,
+  enrollments,
+  students,
+  workspaces,
+} from "@mms/db/schema";
+import { createStudent, saveSession, upsertContact } from "../../deps.js";
+import { validateNewEnrollmentRules } from "../../use-cases/enrollmentAdmissionRules.js";
+import { bulkEnrollStudentsIntoClass } from "../../use-cases/index.js";
 import { registrationLinkUseCases } from "../../deps.js";
 import { submitPublicRegistration, viewPublicRegistration } from "../../use-cases/index.js";
 import { admissionsUseCases } from "../../use-cases/index.js";
@@ -218,5 +227,128 @@ describe("public registration → admissions (real Postgres)", () => {
     expect(byReference.get(older.reference)?.waitlistPosition).toBe(1);
     expect(byReference.get(newer.reference)?.waitlistPosition).toBe(2);
     expect(items.every((item) => item.status === "waitlisted")).toBe(true);
+  });
+
+  it("approves two children of one family that applied with the same phone and email", async () => {
+    const shared = {
+      guardianName: "Waqar Ali",
+      phone: "+92 321 5550002",
+      email: "waqar@example.com",
+    };
+    for (const fullName of ["First Child", "Second Child"]) {
+      await submitPublicRegistration(TENANT, slug, applicant({ ...shared, fullName }), null);
+    }
+    const { items } = await admissionsUseCases.list(TENANT, { sessionId: "rg-ses", limit: 100 });
+    const ids = ["First Child", "Second Child"].map(
+      (name) => items.find((item) => item.fullName === name)!.id,
+    );
+
+    const approve = (id: string) =>
+      runWithTenant(TENANT, () =>
+        admissionsUseCases.review(TENANT, { ids: [id], decision: "approve" }, ADMIN as User),
+      );
+
+    expect(await approve(ids[0]!)).toEqual({ updated: 1, failures: [] });
+    // The first child must not be offered as "the existing student" for the second.
+    const second = await admissionsUseCases.list(TENANT, { sessionId: "rg-ses", limit: 100 });
+    expect(second.items.find((item) => item.id === ids[1])?.matchedStudentId).toBeNull();
+    expect(await approve(ids[1]!)).toEqual({ updated: 1, failures: [] });
+    const guardians = await withTenant(TENANT, (tx) =>
+      tx
+        .select({ id: contacts.id })
+        .from(contacts)
+        .where(and(eq(contacts.workspaceSubdomain, TENANT), eq(contacts.name, "Waqar Ali"))),
+    );
+    expect(guardians).toHaveLength(1);
+    const linked = await withTenant(TENANT, (tx) =>
+      tx
+        .select({ child: contactRelationships.contactId })
+        .from(contactRelationships)
+        .where(
+          and(
+            eq(contactRelationships.workspaceSubdomain, TENANT),
+            eq(contactRelationships.relatedContactId, guardians[0]!.id),
+          ),
+        ),
+    );
+    expect(new Set(linked.map((row) => row.child)).size).toBe(2);
+    const phoneOwners = await withTenant(TENANT, (tx) =>
+      tx
+        .select({ id: contactPhones.contactId })
+        .from(contactPhones)
+        .where(
+          and(
+            eq(contactPhones.workspaceSubdomain, TENANT),
+            sql`${contactPhones.number} LIKE '%3215550002'`,
+          ),
+        ),
+    );
+    expect(phoneOwners).toEqual([{ id: guardians[0]!.id }]);
+
+    // The same child applying again is offered as the existing student, and never saved twice.
+    await withTenant(TENANT, (tx) =>
+      tx.execute(sql`UPDATE registration_applications SET phone = '0000000000'
+        WHERE workspace_subdomain = ${TENANT} AND id = ${ids[0]!}`),
+    );
+    const again = await submitPublicRegistration(
+      TENANT,
+      slug,
+      applicant({ ...shared, fullName: "first  child", dateOfBirth: "2018-05-11" }),
+      null,
+    );
+    const { items: later } = await admissionsUseCases.list(TENANT, {
+      sessionId: "rg-ses",
+      limit: 100,
+    });
+    const repeat = later.find((item) => item.reference === again.reference)!;
+    expect(repeat.matchedStudentId).toEqual(expect.any(String));
+    expect(await approve(repeat.id)).toMatchObject({ updated: 0, failures: [{ id: repeat.id }] });
+  });
+});
+
+describe("staff enrollment rules read the student's own details (real Postgres)", () => {
+  /** Gender and birth date live on the contact, so the student row alone has neither. */
+  const savedStudent = (name: string, gender: string, dob: string) =>
+    runWithTenant(TENANT, async () => {
+      const contactId = crypto.randomUUID();
+      await upsertContact(
+        { id: contactId, name, gender, dob },
+        { user: ADMIN, allowMissingRequired: true },
+      );
+      const { record } = await createStudent(
+        { contactId, status: "active", registeredDate: daysFromToday(0) },
+        { user: ADMIN },
+      );
+      return String(record.id);
+    });
+  const enroll = (studentId: string) =>
+    validateNewEnrollmentRules(TENANT, { studentId, sessionId: "rg-ses", classId: "rg-cls" });
+
+  it("accepts a boy of the right age in a boys' class, one by one and in bulk", async () => {
+    const boy = await savedStudent("Rule Boy", "Male", "2018-05-10");
+    await expect(enroll(boy)).resolves.toBeUndefined();
+    await expect(
+      runWithTenant(TENANT, () =>
+        bulkEnrollStudentsIntoClass(TENANT, {
+          studentIds: [boy],
+          sessionId: "rg-ses",
+          classId: "rg-cls",
+          mode: "add",
+        } as Parameters<typeof bulkEnrollStudentsIntoClass>[1]),
+      ),
+    ).resolves.toMatchObject({ succeeded: 1, failed: 0 });
+  });
+
+  it("refuses the wrong gender or age and names the rule", async () => {
+    const girl = await savedStudent("Rule Girl", "Female", "2018-05-10");
+    const adult = await savedStudent("Rule Adult", "Male", "1990-05-10");
+    await expect(enroll(girl)).rejects.toMatchObject({
+      statusCode: 422,
+      details: { reasons: ["gender_mismatch"] },
+    });
+    await expect(enroll(adult)).rejects.toMatchObject({
+      statusCode: 422,
+      details: { reasons: ["age_above"] },
+    });
   });
 });

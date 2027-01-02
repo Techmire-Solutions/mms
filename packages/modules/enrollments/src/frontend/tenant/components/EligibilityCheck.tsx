@@ -11,6 +11,7 @@ import { RegistryPersonSelect } from "../host/RegistryPersonSelect";
 import { useSessionsCollection } from "../host/sessionsCollection";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { EligibilityCheckRows } from "./EligibilityCheckRows";
+import { useStudentFamily } from "../hooks/useStudentFamily";
 
 export function EligibilityCheck(): React.JSX.Element {
   const { t } = useTranslation();
@@ -23,9 +24,10 @@ export function EligibilityCheck(): React.JSX.Element {
   const session = sessions.find((sessionOption: any) => sessionOption.id === sessionId);
   const suggested = student && session ? suggestClass(student, session) : null;
 
+  const family = useStudentFamily(student);
   const checks = (() => {
     if (!student || !session) return [];
-    return runFullEligibility(student, session, suggested, []);
+    return runFullEligibility(student, session, suggested, family);
   })() as CheckResult[];
 
   const failCount = checks.filter((check: any) => check.status === "fail").length;

@@ -10,6 +10,7 @@ export * from "./studentModulePreferencesRepository.js";
 export * from "./studentRepository.js";
 export * from "./studentRepositoryColumns.js";
 export * from "./studentRepositoryGrOwners.js";
+export * from "./studentSessionNames.js";
 export * from "./studentRepositoryHydrate.js";
 export * from "./studentRepositoryList.js";
 export * from "./studentRepositoryListMetrics.js";

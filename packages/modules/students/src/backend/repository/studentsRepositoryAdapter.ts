@@ -34,6 +34,7 @@ import {
   generateNextGrNumberBatchSql,
   previewNextGrNumberSql,
 } from "../repository/db/studentRepositorySequence.js";
+import { findSessionNamesSql } from "../repository/db/studentSessionNames.js";
 import type { StudentsRepository } from "./studentsRepository.js";
 
 /**
@@ -74,6 +75,7 @@ function createStudentsRepository(): StudentsRepository {
     findActiveGrNumberOwners: (tenant, grNumbers) => findActiveGrNumberOwnersSql(tenant, grNumbers),
     findActiveStudentIdOwners: (tenant, studentIds) =>
       findActiveStudentIdOwnersSql(tenant, studentIds),
+    findSessionNames: (tenant) => findSessionNamesSql(tenant),
     findActiveContactOwners: (tenant, contactIds) => findActiveContactOwnersSql(tenant, contactIds),
     findSoftDeletedByContactId: (tenant, contactId) =>
       findSoftDeletedStudentByContactIdSql(tenant, contactId),

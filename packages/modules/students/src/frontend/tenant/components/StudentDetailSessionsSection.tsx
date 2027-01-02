@@ -91,10 +91,12 @@ export function StudentDetailSessionsSection({
                 {session.classes.map((sessionClass: any) => (
                   <div key={sessionClass.id} className="flex justify-between gap-1.5">
                     <span className="font-medium text-foreground">
-                      {t("students.detail.classByTeacher", {
-                        name: sessionClass.name ?? "",
-                        teacher: sessionClass.facultyName ?? "",
-                      })}
+                      {sessionClass.facultyName
+                        ? t("students.detail.classByTeacher", {
+                            name: sessionClass.name ?? "",
+                            teacher: sessionClass.facultyName,
+                          })
+                        : sessionClass.name}
                     </span>
                     <span>
                       {t("students.detail.classRoom", { room: sessionClass.room || emptyDash })}

@@ -222,7 +222,11 @@ export async function updateApplicationTx(
     .where(and(eq(a.workspaceSubdomain, subdomain), eq(a.id, id)));
 }
 
-/** Students that look like the applicant (same phone or same name + date of birth) for staff matching. */
+/**
+ * Students that look like the applicant, for staff matching: the same name, plus the same date of
+ * birth or a phone saved on the student or their family. A phone alone is not enough: brothers and
+ * sisters apply with one number, and approving would enroll the wrong child.
+ */
 export async function findMatchingStudentIdsTx(
   tx: TenantTransaction,
   subdomain: string,
@@ -234,10 +238,14 @@ export async function findMatchingStudentIdsTx(
     SELECT DISTINCT ON (ra.id) ra.id AS "applicationId", st.id AS "studentId"
       FROM registration_applications ra
       JOIN contacts c ON c.workspace_subdomain = ra.workspace_subdomain AND c.deleted_at IS NULL
-       AND (EXISTS (SELECT 1 FROM contact_phones cp
-                     WHERE cp.workspace_subdomain = c.workspace_subdomain AND cp.contact_id = c.id
-                       AND right(regexp_replace(cp.number, '[^0-9]', '', 'g'), 10) = right(regexp_replace(ra.phone, '[^0-9]', '', 'g'), 10))
-            OR (lower(btrim(c.name)) = lower(btrim(ra.full_name)) AND c.dob = ra.date_of_birth))
+       AND lower(regexp_replace(btrim(c.name), '\\s+', ' ', 'g')) = lower(regexp_replace(btrim(ra.full_name), '\\s+', ' ', 'g'))
+       AND (c.dob = ra.date_of_birth
+            OR EXISTS (SELECT 1 FROM contact_phones cp
+                        WHERE cp.workspace_subdomain = c.workspace_subdomain
+                          AND (cp.contact_id = c.id OR cp.contact_id IN (
+                            SELECT cr.related_contact_id FROM contact_relationships cr
+                             WHERE cr.workspace_subdomain = c.workspace_subdomain AND cr.contact_id = c.id))
+                          AND right(regexp_replace(cp.number, '[^0-9]', '', 'g'), 10) = right(regexp_replace(ra.phone, '[^0-9]', '', 'g'), 10)))
       JOIN students st ON st.workspace_subdomain = c.workspace_subdomain AND st.contact_id = c.id AND st.deleted_at IS NULL
      WHERE ra.workspace_subdomain = ${subdomain} AND ra.id IN (${sql.join(
        rows.map((row: any) => sql`${row.id}`),

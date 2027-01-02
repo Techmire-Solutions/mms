@@ -117,6 +117,8 @@ export interface StudentsRepository {
   findActiveStudentIdOwners(tenant: string, studentIds: string[]): Promise<Map<string, string>>;
   /** Active contact id → student id map for import duplicate detection. */
   findActiveContactOwners?(tenant: string, contactIds: string[]): Promise<Map<string, string>>;
+  /** Session id → name map for exports (students store session ids only). */
+  findSessionNames?(tenant: string): Promise<Map<string, string>>;
   /** Soft-deleted student sharing `contactId` (restore-on-create probe). */
   findSoftDeletedByContactId(tenant: string, contactId: string): Promise<Student | null>;
   listActiveMissingGrNumber(tenant: string, options?: { limit?: number }): Promise<Student[]>;

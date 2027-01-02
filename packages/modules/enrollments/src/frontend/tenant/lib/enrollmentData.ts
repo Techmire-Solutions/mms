@@ -12,6 +12,8 @@ export type { Enrollment, EnrollmentTimelineItem };
 
 export {
   calculateAgeFromDob,
+  classAgeBounds,
+  classIneligibleReasons,
   studentMatchesClassGender,
   suggestClass,
   runFullEligibility,

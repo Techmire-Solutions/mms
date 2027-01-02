@@ -1,5 +1,6 @@
 import { useTranslation } from "@mms/fe-core/i18n";
 import { notify } from "@mms/fe-core/notify";
+import { resolveEnrollmentApiError } from "@mms/fe-core/forms/resolveEnrollmentApiError";
 import type { Enrollment, EnrollmentInsert } from "@mms/contracts";
 import { useEnrollmentViewerRole } from "../host/useViewerRole";
 import { useEnrollmentMutations } from "./useEnrollmentsApi";
@@ -42,7 +43,7 @@ export function useEnrollmentsPageActions({
       onActiveSubTabChange("directory");
     } catch (error) {
       notify.error(t("enrollments.toast.saveFailed"), {
-        description: error instanceof Error ? error.message : String(error),
+        description: resolveEnrollmentApiError(error, t),
       });
       throw error;
     }
@@ -75,7 +76,7 @@ export function useEnrollmentsPageActions({
                 onSuccess: () => notify.success(t("enrollments.toast.restored")),
                 onError: (err: unknown) =>
                   notify.error(t("enrollments.toast.saveFailed"), {
-                    description: err instanceof Error ? err.message : String(err),
+                    description: resolveEnrollmentApiError(err, t),
                   }),
               });
             },
@@ -85,7 +86,7 @@ export function useEnrollmentsPageActions({
         },
         onError: (err: unknown) =>
           notify.error(t("enrollments.toast.saveFailed"), {
-            description: err instanceof Error ? err.message : String(err),
+            description: resolveEnrollmentApiError(err, t),
           }),
       },
     );
@@ -96,7 +97,7 @@ export function useEnrollmentsPageActions({
       onSuccess: () => notify.success(t("enrollments.toast.restored")),
       onError: (err: unknown) =>
         notify.error(t("enrollments.toast.saveFailed"), {
-          description: err instanceof Error ? err.message : String(err),
+          description: resolveEnrollmentApiError(err, t),
         }),
     });
   };
@@ -148,7 +149,7 @@ export function useEnrollmentsPageActions({
         },
         onError: (err: unknown) =>
           notify.error(t("enrollments.toast.saveFailed"), {
-            description: err instanceof Error ? err.message : String(err),
+            description: resolveEnrollmentApiError(err, t),
           }),
       },
     );

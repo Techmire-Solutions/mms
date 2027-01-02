@@ -9,7 +9,12 @@ import { Step4ClassAssignment } from "./wizard/Step4ClassAssignment";
 import { defaultSectionId, type SectionPlacement } from "./wizard/Step4SectionPlacement";
 import { Step5FeeCalculation } from "./wizard/Step5FeeCalculation";
 import { Step6Confirmation } from "./wizard/Step6Confirmation";
-import { suggestClass, runFullEligibility, type CalculatedFee } from "../lib/enrollmentData";
+import {
+  suggestClass,
+  classIneligibleReasons,
+  runFullEligibility,
+  type CalculatedFee,
+} from "../lib/enrollmentData";
 import { type EnrollmentInsert } from "@mms/contracts";
 import { resolveEnrollmentApiError } from "@mms/fe-core/forms/resolveEnrollmentApiError";
 import { parseEnrollmentInsertPayload } from "../lib/enrollmentWizardParse";
@@ -118,7 +123,7 @@ export const EnrollmentWizard = function EnrollmentWizard({
   const suggested = student && session ? suggestClass(student, session) : null;
   // Eligibility is deterministic per student/session; compute it once per change.
   const eligibilityChecks = useMemo(
-    () => (student && session ? runFullEligibility(student, session, suggested, []) : []),
+    () => (student && session ? runFullEligibility(student, session, suggested, null) : []),
     [student, session, suggested],
   );
   const canNext = (): boolean =>
@@ -128,6 +133,11 @@ export const EnrollmentWizard = function EnrollmentWizard({
       hasSession: Boolean(session),
       eligibilityPassed: eligibilityChecks.every((check: any) => check.status !== "fail"),
       classInfo,
+      classEligible:
+        !student ||
+        !session ||
+        !classInfo ||
+        classIneligibleReasons(student, session, classInfo).length === 0,
       placement,
       feeReady: Boolean(feeResult),
     });

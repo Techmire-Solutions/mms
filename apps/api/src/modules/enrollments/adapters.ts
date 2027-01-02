@@ -10,8 +10,17 @@ import * as sessions from "@mms/mod-sessions/backend/repository";
 import * as sessionsUseCases from "@mms/mod-sessions/backend/use-cases";
 import * as students from "@mms/mod-students/backend/repository";
 import * as billing from "@mms/mod-billing/backend/repository";
-import { createStudent } from "@mms/mod-students/backend/use-cases";
-import { upsertContact } from "@mms/mod-contacts/backend/use-cases";
+import {
+  createStudent,
+  findStudentWithContactDetails,
+  findStudentsWithFamilyLinks,
+} from "@mms/mod-students/backend/use-cases";
+import {
+  findContactsMatchingUniqueValues,
+  loadContactRuntimeDefaults,
+  loadContactsByIds,
+  upsertContact,
+} from "@mms/mod-contacts/backend/use-cases";
 import { notificationsUseCases } from "@mms/mod-notifications/backend/use-cases";
 import {
   settleEnrollmentWithdrawal,
@@ -68,10 +77,14 @@ export function configureEnrollmentsAdapters(): void {
     registrationLinkUseCases: sessionsUseCases.registrationLinkUseCases,
     bulkSaveInvoices: billing.bulkSaveInvoices,
     bulkSoftDeleteStudentsSql: students.bulkSoftDeleteStudentsSql,
-    findStudentById: students.findStudentById,
-    findStudentsByIds: students.findStudentsByIds,
+    // Class rules need gender and birth date, which live on the contact, not the student row.
+    findStudentById: findStudentWithContactDetails,
+    findStudentsByIds: findStudentsWithFamilyLinks,
     createStudent,
     upsertContact,
+    findContactsMatchingUniqueValues,
+    loadContactRuntimeDefaults,
+    loadContactsByIds,
     notificationsUseCases,
     settleEnrollmentWithdrawal,
     maybeGenerateInvoiceForEnrollment,

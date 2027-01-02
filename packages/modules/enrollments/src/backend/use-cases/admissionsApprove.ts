@@ -6,6 +6,7 @@ import type { ApplicationJoinedRow } from "../repository/admissionsRepository.js
 import { runWithTenant } from "@mms/be-core/http";
 import { todayInTimeZone } from "@mms/be-core/http";
 import { upsertContact } from "../deps.js";
+import { matchApplicationFamily } from "./admissionsFamilyMatch.js";
 import { createGuardianContact, guardianRelationships } from "./admissionsGuardianLink.js";
 import { createStudent } from "../deps.js";
 import { recordModernAuditEvent } from "@mms/be-core/audit";
@@ -31,6 +32,8 @@ export interface ApproveOutcome {
  * guardian contact the application names. The guardian is linked both as a relationship on the
  * student's contact and through `students.guardian_contact_id`; a guardian that could not be
  * given a contact falls back to the `guardian_name` text column, so the name is never dropped.
+ * The phone and email on the form are the guardian's. A value that is already saved stays with its
+ * owner (they are unique per workspace) and is only noted on the applicant.
  */
 async function createStudentFromApplication(
   app: ApplicationJoinedRow,
@@ -38,7 +41,13 @@ async function createStudentFromApplication(
   user: User | undefined,
 ): Promise<string> {
   const [firstName, ...rest] = app.fullName.trim().split(/\s+/);
-  const guardianContactId = await createGuardianContact(app.guardianName, user);
+  const family = await matchApplicationFamily(app);
+  const guardianContactId =
+    family.guardianContactId ?? (await createGuardianContact(app.guardianName, user, family));
+  const notes = [
+    ...(app.previousMadrasa ? [`Previous madrasa: ${app.previousMadrasa}`] : []),
+    ...family.notes,
+  ];
   const contact: Contact = {
     id: randomUUID(),
     name: app.fullName.trim(),
@@ -46,10 +55,11 @@ async function createStudentFromApplication(
     lastName: rest.join(" ") || undefined,
     gender: app.gender,
     dob: app.dateOfBirth,
-    phone: app.phone,
-    email: app.email ?? undefined,
+    // Without a guardian contact to hold them, the phone and email stay on the student.
+    phone: guardianContactId ? undefined : family.phone,
+    email: guardianContactId ? undefined : family.email,
     address: app.address ?? undefined,
-    notes: app.previousMadrasa ? `Previous madrasa: ${app.previousMadrasa}` : undefined,
+    notes: notes.join("\n") || undefined,
     relationshipContacts: guardianRelationships(guardianContactId, app.guardianName),
   };
   // The public form cannot ask for every field a workspace requires on contacts; the reviewer's
@@ -63,6 +73,7 @@ async function createStudentFromApplication(
       contactId: String(saved.contact.id),
       status: "active",
       enrollmentDate: today,
+      registeredDate: today,
       guardianContactId,
       guardianName: guardianContactId ? null : app.guardianName.trim() || null,
     },

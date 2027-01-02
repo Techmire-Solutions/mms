@@ -20,6 +20,7 @@ vi.mock("../host/studentsCollection", () => ({
   useStudentsByIds: () => ({
     data: [],
   }),
+  useStudentsContractList: () => ({ data: undefined }),
 }));
 
 vi.mock("../host/RegistryPersonSelect", () => ({

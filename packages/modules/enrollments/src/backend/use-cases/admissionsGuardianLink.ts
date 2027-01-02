@@ -8,14 +8,14 @@ export const GUARDIAN_RELATIONSHIP = "guardian";
 /**
  * Creates the guardian's own contact from an application.
  *
- * The public form collects a guardian name but no guardian phone or email, so the contact holds
- * the name alone — the phone on the application belongs to the applicant, not the guardian, and
- * guessing otherwise would put the wrong number on the wrong person. Returns null for a blank
- * name so the caller can fall back to `students.guardian_name`.
+ * The phone and email on the application are the parent's or guardian's, so they are saved here
+ * and not on the student. The caller passes only values no other contact has. Returns null for a
+ * blank name so the caller can fall back to `students.guardian_name`.
  */
 export async function createGuardianContact(
   guardianName: string,
   user: User | undefined,
+  details: { phone?: string; email?: string } = {},
 ): Promise<string | null> {
   const name = guardianName.trim();
   if (!name) return null;
@@ -25,8 +25,10 @@ export async function createGuardianContact(
     name,
     firstName: firstName ?? name,
     lastName: rest.join(" ") || undefined,
+    phone: details.phone,
+    email: details.email,
   };
-  // Only a name is known here, so the workspace's required contact fields cannot be met yet.
+  // Little is known here, so the workspace's required contact fields cannot be met yet.
   const saved = await upsertContact(contact, {
     ...(user ? { user } : {}),
     allowMissingRequired: true,

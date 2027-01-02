@@ -46,6 +46,10 @@ export interface EnrollmentsStudentsPort {
 
 export interface EnrollmentsContactsPort {
   upsertContact(...args: any[]): Promise<any>;
+  findContactsMatchingUniqueValues(...args: any[]): Promise<any>;
+  loadContactsByIds(...args: any[]): Promise<any>;
+  /** Tenant contact defaults (default phone country code) for matching typed phones. */
+  loadContactRuntimeDefaults(): Promise<{ defaultPhoneCountryCode?: string }>;
 }
 
 export interface EnrollmentsNotificationsPort {

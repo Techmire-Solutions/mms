@@ -6,6 +6,7 @@ import type { Session, Class } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { Alert } from "@mms/ui";
 import { EligibilityCheckRows } from "../EligibilityCheckRows";
+import { useStudentFamily } from "../../hooks/useStudentFamily";
 
 export interface Step3EligibilityProps {
   student: Student;
@@ -19,8 +20,8 @@ export function Step3Eligibility({
   suggestedClass,
 }: Step3EligibilityProps): React.JSX.Element {
   const { t } = useTranslation();
-  const checks = (() =>
-    runFullEligibility(student, session, suggestedClass, []))() as CheckResult[];
+  const family = useStudentFamily(student);
+  const checks: CheckResult[] = runFullEligibility(student, session, suggestedClass, family);
 
   const passCount = checks.filter((check: any) => check.status === "pass").length;
   const failCount = checks.filter((check: any) => check.status === "fail").length;

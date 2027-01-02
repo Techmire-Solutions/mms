@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   loadStudentFieldConfig: vi.fn(),
   loadStudentsByIds: vi.fn(),
   loadStudentsPage: vi.fn(),
+  loadStudentSessionNames: vi.fn(),
 }));
 
 vi.mock("../use-cases/studentConfigService.js", () => ({
@@ -13,6 +14,7 @@ vi.mock("../use-cases/studentConfigService.js", () => ({
 vi.mock("../use-cases/studentUseCases.js", () => ({
   loadStudentsByIds: (...args: unknown[]) => mocks.loadStudentsByIds(...args),
   loadStudentsPage: (...args: unknown[]) => mocks.loadStudentsPage(...args),
+  loadStudentSessionNames: () => mocks.loadStudentSessionNames(),
 }));
 
 import { buildStudentsCsvExport } from "../services/studentsExportService.js";
@@ -30,7 +32,35 @@ const student = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.loadStudentFieldConfig.mockResolvedValue(null);
+  mocks.loadStudentSessionNames.mockResolvedValue(new Map([["ses-1", "Hifz 2027"]]));
   mocks.loadStudentsPage.mockResolvedValue({ students: [student], hasMore: false });
+});
+
+describe("students export session names", () => {
+  it.each(["csv", "json"] as const)("writes session names instead of ids (%s)", async (format) => {
+    mocks.loadStudentsPage.mockResolvedValue({
+      students: [{ ...student, enrolledSessions: ["ses-1", "gone"] }],
+      hasMore: false,
+    });
+    const result = await buildStudentsCsvExport(
+      {},
+      {
+        viewerRole: "admin",
+        format,
+        columns: [{ id: "enrolledSessions", label: "Enrolled Sessions" }],
+      },
+    );
+    const text = format === "csv" ? result.csv : result.content;
+    expect(text).toContain("Hifz 2027; gone");
+  });
+
+  it("does not read sessions when the file has no session column", async () => {
+    await buildStudentsCsvExport(
+      {},
+      { viewerRole: "admin", columns: [{ id: "name", label: "Name" }] },
+    );
+    expect(mocks.loadStudentSessionNames).not.toHaveBeenCalled();
+  });
 });
 
 describe("students CSV export PII parity", () => {

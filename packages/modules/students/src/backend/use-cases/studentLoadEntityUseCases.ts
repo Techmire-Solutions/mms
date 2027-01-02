@@ -81,6 +81,21 @@ export async function findStudentsWithFamilyLinks(
   return hydrateStudentsFromContacts(tenant, await repo.findByIds(tenant, ids));
 }
 
+/**
+ * One student with the details kept on their contact (gender, birth date, family links). Rules that
+ * read those must use this: the student row alone has none of them.
+ */
+export async function findStudentWithContactDetails(
+  tenant: string,
+  id: string,
+  options?: { includeDeleted?: boolean },
+  repo: StudentsRepository = studentsRepository,
+): Promise<Student | null> {
+  const found = await repo.findById(tenant, id, options);
+  const [hydrated] = found ? await hydrateStudentsFromContacts(tenant, [found]) : [];
+  return hydrated ?? null;
+}
+
 export async function loadStudentLinkedContactIds(
   excludeStudentId?: string,
   repo: StudentsRepository = studentsRepository,
