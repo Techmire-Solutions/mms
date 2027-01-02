@@ -5961,6 +5961,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "module.import.existingPolicy": "ردیف‌هایی که با یک رکورد ذخیره‌شده مطابقت دارند",
   "module.import.duplicatesSkipped": "{count} ردیف تکراری رد شد (از قبل ذخیره شده)",
   "module.import.downloadErrorReport": "دانلود گزارش خطا",
+  "module.import.downloadRowsToCheck": "دانلود ردیف‌ها برای بررسی",
   "module.import.downloadCsvTemplate": "الگوی CSV",
   "module.import.downloadExcelTemplate": "الگوی Excel",
   "module.import.rowsRead": "{count} ردیف از فایل خوانده شد",

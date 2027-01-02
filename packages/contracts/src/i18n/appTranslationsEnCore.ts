@@ -533,6 +533,7 @@ export const APP_TRANSLATIONS_EN_CORE = {
   "module.import.existingPolicy": "Rows that match a saved record",
   "module.import.duplicatesSkipped": "{count} duplicate row(s) skipped (already saved)",
   "module.import.downloadErrorReport": "Download error report",
+  "module.import.downloadRowsToCheck": "Download rows to check",
   "module.import.downloadCsvTemplate": "CSV template",
   "module.import.downloadExcelTemplate": "Excel template",
   "module.import.rowsRead": "{count} row(s) read from the file",

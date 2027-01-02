@@ -233,6 +233,7 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
                 setExistingPolicy={setExistingPolicy}
                 disabled={isImporting}
                 onDownloadReport={handleDownloadFailedRows}
+                hasDuplicateRows={hasDuplicateRows === true}
                 clearBlankCells={actions.clearBlankCells}
               />
             ) : null}

@@ -25,6 +25,8 @@ export interface ModuleImportParsedFile<TRow> {
   unexpectedHeaders: string[];
   fileWarnings: string[];
   rowErrors: ModuleImportRowIssue[];
+  /** The sheet as read (header first), so a review download can give back the rows as typed. */
+  sourceGrid: string[][];
 }
 
 export type ModuleImportFileParseResult<TRow> =
@@ -100,6 +102,7 @@ export async function parseModuleCsvImportFile<TRow>(options: {
   const warnings: string[] = [];
   const isExcel = /\.(xlsx|xls)$/i.test(file.name);
   let result: CsvImportMapResult<TRow>;
+  let sourceGrid: string[][] = [];
 
   if (isExcel) {
     const buffer = await file.arrayBuffer();
@@ -173,6 +176,7 @@ export async function parseModuleCsvImportFile<TRow>(options: {
     const grid: string[][] = rawGrid.map((row) =>
       Array.isArray(row) ? row.map(normalizeXlsxCell) : [],
     );
+    sourceGrid = grid;
     result = schema ? schema.mapGrid(grid) : mapCsvGridToObjects<TRow>(grid, mappings);
   } else {
     const read = await readCsvFileText(file);
@@ -193,6 +197,7 @@ export async function parseModuleCsvImportFile<TRow>(options: {
         })),
       };
     }
+    sourceGrid = parsed.rows;
     result = schema
       ? schema.mapGrid(parsed.rows)
       : mapCsvGridToObjects<TRow>(parsed.rows, mappings);
@@ -213,6 +218,7 @@ export async function parseModuleCsvImportFile<TRow>(options: {
     data: {
       rows: result.rows,
       rowNumbers: result.rowNumbers,
+      sourceGrid,
       missingHeaders: result.missingHeaders,
       headerErrors: result.headerErrors,
       unexpectedHeaders: result.unexpectedHeaders,

@@ -5872,6 +5872,7 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "module.import.existingPolicy": "الصفوف المطابقة لسجل محفوظ",
   "module.import.duplicatesSkipped": "تم تخطي {count} صف مكرر (محفوظ مسبقًا)",
   "module.import.downloadErrorReport": "تنزيل تقرير الأخطاء",
+  "module.import.downloadRowsToCheck": "تنزيل الصفوف للمراجعة",
   "module.import.downloadCsvTemplate": "قالب CSV",
   "module.import.downloadExcelTemplate": "قالب Excel",
   "module.import.rowsRead": "تمت قراءة {count} صف من الملف",

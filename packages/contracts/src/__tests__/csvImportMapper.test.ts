@@ -26,6 +26,21 @@ describe("csvImportMapper", () => {
     expect(result.blankKeys).toEqual([["cnic"], ["skills_name"]]);
   });
 
+  it("given a review download's note and error columns, should re-import without unknown headers", () => {
+    // Arrange
+    const grid = [
+      ["Full Name", "Import Note", "Import Error"],
+      ["Ahmed Khan", "Row 2: matches Ahmed Khan (same Name)", ""],
+    ];
+
+    // Act
+    const result = mapCsvGridToObjects(grid, [{ key: "name", header: "Full Name" }]);
+
+    // Assert
+    expect(result.unexpectedHeaders).toEqual([]);
+    expect(result.rows).toEqual([{ name: "Ahmed Khan" }]);
+  });
+
   it("maps grid rows to object keys with case and punctuation insensitivity", () => {
     const grid = [
       ["Full Name", "Email Address", "Phone Number"],

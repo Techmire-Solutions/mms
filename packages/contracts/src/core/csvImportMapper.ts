@@ -34,6 +34,12 @@ export interface CsvImportMapResult<T> {
  */
 export const IMPORT_ERROR_COLUMN_HEADER = "Import Error";
 
+/**
+ * Header of the note column the import review download appends (why a row was not new: saved
+ * match, changes, duplicate or error). Accepted silently on re-import, like the error column.
+ */
+export const IMPORT_NOTE_COLUMN_HEADER = "Import Note";
+
 export interface CsvImportMapOptions {
   /**
    * Resolves a header no mapping claims. A string keeps the column: its non-empty cells are
@@ -107,7 +113,10 @@ export function mapCsvGridToObjects<T = Record<string, unknown>>(
     rawHeaderByKey.set(normalized, rawHeader.trim());
   }
 
-  const knownHeaders = new Set<string>([normalizeHeader(IMPORT_ERROR_COLUMN_HEADER)]);
+  const knownHeaders = new Set<string>([
+    normalizeHeader(IMPORT_ERROR_COLUMN_HEADER),
+    normalizeHeader(IMPORT_NOTE_COLUMN_HEADER),
+  ]);
   for (const mapping of mappings) {
     knownHeaders.add(normalizeHeader(mapping.header));
     for (const alias of mapping.aliases ?? []) knownHeaders.add(normalizeHeader(alias));
