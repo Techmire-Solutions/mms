@@ -137,6 +137,32 @@ describe("resolveCommissionSnapshot", () => {
     });
     expect(created).toBeNull();
   });
+
+  it("given a payload silent about commission that changes or clears the reference contact, should clear the old contact's snapshot", () => {
+    // Arrange
+    const previous = receipt({
+      reference_id: "ct-ref",
+      commission_applied: true,
+      commission_percentage: 5,
+      commission_account_id: "acc-old",
+    });
+
+    // Act
+    const changed = resolveCommissionSnapshot({ reference_id: "ct-other" }, previous, RATES);
+    const cleared = resolveCommissionSnapshot({ reference_id: null }, previous, RATES);
+
+    // Assert
+    expect(changed).toEqual({
+      commission_applied: false,
+      commission_percentage: null,
+      commission_account_id: null,
+    });
+    expect(cleared).toEqual({
+      commission_applied: false,
+      commission_percentage: null,
+      commission_account_id: null,
+    });
+  });
 });
 
 describe("applyCommissionSnapshots", () => {

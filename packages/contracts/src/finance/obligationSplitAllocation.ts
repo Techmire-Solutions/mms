@@ -55,3 +55,85 @@ export function allocateWakalaSplits(totalCents: number, percentages: readonly n
 
   return cents;
 }
+
+export interface ObligationCommissionSplitResult {
+  /** Base cent allocation for every Liability rule (indexed parallel to `rules`). */
+  liabilityCentsByIndex: number[];
+  /** Sum of all Liability allocations in cents. */
+  liabilityTotalCents: number;
+  /** Pre-commission Income pool in cents. */
+  incomeTotalCents: number;
+  /** Commission deducted strictly from the Income pool in cents. */
+  commissionCents: number;
+  /** Remaining Income pool after commission in cents. */
+  remainingIncomeCents: number;
+  /** Post-commission cent allocation for every Income rule (indexed parallel to `rules`). */
+  incomeCentsByIndex: number[];
+}
+
+/** True when at least one positive-percentage rule is classified as `Income`. */
+export function hasObligationIncomeDistribution(
+  rules: readonly { type: "Income" | "Liability"; percentage: number }[],
+): boolean {
+  return rules.some((rule) => rule.type === "Income" && (Number(rule.percentage) || 0) > 0);
+}
+
+/**
+ * 3-step obligation split when contact commission is applied:
+ * 1. Allocate the full receipt across all Wakala rules to lock in every Liability share.
+ * 2. Deduct commission strictly from the Income pool (`incomeTotalCents`).
+ * 3. Distribute the remaining Income proportionally across the Income rules.
+ *
+ * Returns `null` when there is no positive Income pool available for commission.
+ */
+export function splitObligationWithCommissionCents(
+  totalCents: number,
+  rules: readonly { type: "Income" | "Liability"; percentage: number }[],
+  commissionPercentage: number | null | undefined,
+): ObligationCommissionSplitResult | null {
+  const safeTotal = Number.isFinite(totalCents) ? Math.max(0, Math.trunc(totalCents)) : 0;
+  if (safeTotal <= 0 || rules.length === 0) return null;
+
+  const baseCents = allocateWakalaSplits(
+    safeTotal,
+    rules.map((rule) => rule.percentage),
+  );
+  const liabilityCentsByIndex = rules.map((rule, index) =>
+    rule.type === "Liability" ? (baseCents[index] ?? 0) : 0,
+  );
+  const liabilityTotalCents = liabilityCentsByIndex.reduce((sum, cents) => sum + cents, 0);
+  const incomeIndices: number[] = [];
+  let incomeTotalCents = 0;
+  for (let i = 0; i < rules.length; i += 1) {
+    if (rules[i]!.type === "Income") {
+      incomeIndices.push(i);
+      incomeTotalCents += baseCents[i] ?? 0;
+    }
+  }
+  if (incomeIndices.length === 0 || incomeTotalCents <= 0) return null;
+
+  const rate =
+    typeof commissionPercentage === "number" && Number.isFinite(commissionPercentage)
+      ? Math.max(0, commissionPercentage)
+      : 0;
+  const commissionCents = Math.min(incomeTotalCents, Math.round((incomeTotalCents * rate) / 100));
+  const remainingIncomeCents = incomeTotalCents - commissionCents;
+
+  const incomeCentsByIndex = rules.map(() => 0);
+  const distributedIncome = allocateWakalaSplits(
+    remainingIncomeCents,
+    incomeIndices.map((ruleIndex) => rules[ruleIndex]!.percentage),
+  );
+  for (let i = 0; i < incomeIndices.length; i += 1) {
+    incomeCentsByIndex[incomeIndices[i]!] = distributedIncome[i] ?? 0;
+  }
+
+  return {
+    liabilityCentsByIndex,
+    liabilityTotalCents,
+    incomeTotalCents,
+    commissionCents,
+    remainingIncomeCents,
+    incomeCentsByIndex,
+  };
+}

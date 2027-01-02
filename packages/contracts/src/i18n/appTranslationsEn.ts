@@ -6480,9 +6480,11 @@ export const APP_TRANSLATIONS_EN = {
   "obligations.form.section.commission": "Commission",
   "obligations.form.applyCommission": "Apply {percentage}% commission for {name}?",
   "obligations.form.commissionPreview": "{commission} will be credited to {name}; the remaining {remainder} is distributed per the Wakala.",
+  "obligations.form.commissionPreviewIncomeOnly": "Liability {liability} is unchanged; {commission} is deducted from income for {name}; the remaining {remainder} income is distributed per the Wakala.",
   "obligations.form.commissionNotApplied": "No commission: 100% is distributed per the Wakala.",
   "obligations.form.commissionHint": "Choose Yes to credit the commission to the reference contact.",
   "obligations.form.errors.commissionChoiceRequired": "Choose whether to apply commission",
+  "obligations.form.errors.commissionNoIncome": "Commission cannot be applied: this Wakala distribution has no income portion available",
   "obligations.setup.tabs.invoiceTemplate": "Invoice Template",
   "obligations.setup.tabs.numbering": "Receipt Numbering",
   "obligations.setup.readOnly":

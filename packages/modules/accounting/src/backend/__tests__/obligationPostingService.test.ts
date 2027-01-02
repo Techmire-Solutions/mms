@@ -178,7 +178,7 @@ describe("obligationPostingService", () => {
     expect(saved.lines[2].credit).toBe(500);
   });
 
-  it("given an applied commission snapshot, should credit the reference contact's account and split the rest per the wakala", async () => {
+  it("given an applied commission snapshot, should keep liability intact, deduct commission from income only, and credit the remainder to income", async () => {
     // Arrange
     const withCommission: ObligationCollection = {
       ...collection,
@@ -201,10 +201,37 @@ describe("obligationPostingService", () => {
       ]),
     ).toEqual([
       ["acc-cash", 1000, 0],
-      ["acc-liab", 0, 100],
+      ["acc-marja", 0, 500],
+      ["acc-liab", 0, 50],
       ["acc-income", 0, 450],
-      ["acc-marja", 0, 450],
     ]);
+  });
+
+  it("given an applied commission on a 100% liability wakala, should reject posting with obligation_commission_no_income", async () => {
+    // Arrange
+    mockDistributionsRepo.listObligationDistributionsByWorkspace.mockResolvedValue([
+      {
+        id: "d-only-liab",
+        name: "Marja Share",
+        percentage: 100,
+        type: "Liability",
+        wakala_type_id: "wt-1",
+        account_id: "acc-marja",
+      },
+    ]);
+    const withCommission: ObligationCollection = {
+      ...collection,
+      reference_id: "cnt-ref",
+      commission_applied: true,
+      commission_percentage: 20,
+      commission_account_id: "acc-liab",
+    };
+
+    // Act & Assert
+    await expect(tryPostObligationJournal("tenant-1", withCommission)).rejects.toMatchObject({
+      code: "obligation_commission_no_income",
+    });
+    expect(mockAccountingRepo.saveEntry).not.toHaveBeenCalled();
   });
 
   it("given commission not applied, should distribute 100% per the wakala even with a stale snapshot", async () => {

@@ -4,9 +4,11 @@
  */
 
 import { isJournalEntryBalanced, moneyToCents } from "./accountingLedgerInvariants.js";
-import { allocateWakalaSplits } from "./obligationSplitAllocation.js";
+import {
+  allocateWakalaSplits,
+  splitObligationWithCommissionCents,
+} from "./obligationSplitAllocation.js";
 import type { JournalLine } from "./accountingModuleManifest.js";
-import { splitObligationCommissionCents } from "../obligations/obligationsCommission.js";
 
 export interface ObligationDistributionRule {
   id: string;
@@ -184,25 +186,63 @@ export function buildObligationPostingLines(input: ObligationPostingInput): Jour
   }
 
   const commissionAccountId = (input.commission?.accountId ?? "").trim();
-  if (input.commission && (!commissionAccountId || !knownAccountIds.has(commissionAccountId))) {
+  const hasCommission = Boolean(input.commission && input.commission.percentage > 0);
+  if (hasCommission && (!commissionAccountId || !knownAccountIds.has(commissionAccountId))) {
     return null;
   }
-  const { commissionCents, remainderCents } = splitObligationCommissionCents(
-    totalCents,
-    input.commission?.percentage,
-  );
-  if (commissionCents > 0) {
-    lines.push({
-      id: `oc-cm-${collectionId}`,
-      account_id: commissionAccountId,
-      debit: 0,
-      credit: commissionCents / 100,
-      description: `Commission (${input.commission?.percentage}%)`,
-    });
+
+  if (hasCommission) {
+    // 1. Liability first (untouched) → 2. Commission from Income only → 3. Remaining Income.
+    const split = splitObligationWithCommissionCents(
+      totalCents,
+      distributions,
+      input.commission?.percentage,
+    );
+    if (!split) return null;
+
+    for (let i = 0; i < distCentsList.length; i += 1) {
+      const item = distCentsList[i]!;
+      if (item.rule.type !== "Liability") continue;
+      const lineAmount = (split.liabilityCentsByIndex[i] ?? 0) / 100;
+      if (lineAmount <= 0) continue;
+      lines.push({
+        id: `oc-cr-${collectionId}-${item.rule.id || i}`,
+        account_id: item.targetAccountId,
+        debit: 0,
+        credit: lineAmount,
+        description: `${item.rule.name} (${item.rule.percentage}%)`,
+      });
+    }
+
+    if (split.commissionCents > 0) {
+      lines.push({
+        id: `oc-cm-${collectionId}`,
+        account_id: commissionAccountId,
+        debit: 0,
+        credit: split.commissionCents / 100,
+        description: `Commission (${input.commission?.percentage}%)`,
+      });
+    }
+
+    for (let i = 0; i < distCentsList.length; i += 1) {
+      const item = distCentsList[i]!;
+      if (item.rule.type !== "Income") continue;
+      const lineAmount = (split.incomeCentsByIndex[i] ?? 0) / 100;
+      if (lineAmount <= 0) continue;
+      lines.push({
+        id: `oc-cr-${collectionId}-${item.rule.id || i}`,
+        account_id: item.targetAccountId,
+        debit: 0,
+        credit: lineAmount,
+        description: `${item.rule.name} (${item.rule.percentage}%)`,
+      });
+    }
+
+    return isJournalEntryBalanced(lines) ? lines : null;
   }
 
   const allocatedCents = allocateWakalaSplits(
-    remainderCents,
+    totalCents,
     distributions.map((dist) => dist.percentage),
   );
   for (let i = 0; i < distCentsList.length; i += 1) {

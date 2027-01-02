@@ -26,7 +26,7 @@ const credits = (lines: ReturnType<typeof buildObligationPostingLines>) =>
   (lines ?? []).filter((line) => line.credit > 0).map((line) => [line.account_id, line.credit]);
 
 describe("buildObligationPostingLines with contact commission", () => {
-  it("given an applied 10% commission, should credit the commission account and split the remaining 90% per the wakala", () => {
+  it("given an applied 10% commission, should keep liability intact, deduct commission from income only, and distribute remaining income", () => {
     // Arrange
     const input: ObligationPostingInput = {
       ...baseInput,
@@ -39,11 +39,92 @@ describe("buildObligationPostingLines with contact commission", () => {
     // Assert
     expect(lines?.[0]).toMatchObject({ account_id: "acc-cash", debit: 1000, credit: 0 });
     expect(credits(lines)).toEqual([
-      ["acc-commission", 100],
+      ["acc-sadat", 500],
+      ["acc-commission", 50],
       ["acc-imam", 450],
-      ["acc-sadat", 450],
     ]);
-    expect(lines?.[1]?.description).toBe("Commission (10%)");
+    expect(lines?.[2]?.description).toBe("Commission (10%)");
+  });
+
+  it("given OBL-2027-00001 (200000 total, 50% liability, 50% income, 20% commission), should post 100000 liability, 20000 commission, 80000 income", () => {
+    // Arrange
+    const input: ObligationPostingInput = {
+      ...baseInput,
+      amount: 200_000,
+      commission: { percentage: 20, accountId: "acc-commission" },
+    };
+
+    // Act
+    const lines = buildObligationPostingLines(input);
+
+    // Assert
+    expect(lines?.[0]).toMatchObject({ account_id: "acc-cash", debit: 200_000, credit: 0 });
+    expect(credits(lines)).toEqual([
+      ["acc-sadat", 100_000],
+      ["acc-commission", 20_000],
+      ["acc-imam", 80_000],
+    ]);
+  });
+
+  it("given multiple income heads, should distribute the remaining income proportionally across them after liability and commission", () => {
+    // Arrange
+    const input: ObligationPostingInput = {
+      ...baseInput,
+      amount: 200_000,
+      knownAccountIds: new Set([...KNOWN_ACCOUNTS, "acc-imam-2"]),
+      distributions: [
+        {
+          id: "d-liab",
+          name: "Liability Share",
+          percentage: 50,
+          type: "Liability",
+          accountId: "acc-sadat",
+        },
+        { id: "d-inc-1", name: "Income A", percentage: 30, type: "Income", accountId: "acc-imam" },
+        {
+          id: "d-inc-2",
+          name: "Income B",
+          percentage: 20,
+          type: "Income",
+          accountId: "acc-imam-2",
+        },
+      ],
+      commission: { percentage: 20, accountId: "acc-commission" },
+    };
+
+    // Act
+    const lines = buildObligationPostingLines(input);
+
+    // Assert
+    expect(credits(lines)).toEqual([
+      ["acc-sadat", 100_000],
+      ["acc-commission", 20_000],
+      ["acc-imam", 48_000],
+      ["acc-imam-2", 32_000],
+    ]);
+  });
+
+  it("given 100% liability distribution with commission applied, should refuse to post", () => {
+    // Arrange
+    const input: ObligationPostingInput = {
+      ...baseInput,
+      distributions: [
+        {
+          id: "d-liab",
+          name: "Sahm Sadat",
+          percentage: 100,
+          type: "Liability",
+          accountId: "acc-sadat",
+        },
+      ],
+      commission: { percentage: 20, accountId: "acc-commission" },
+    };
+
+    // Act
+    const lines = buildObligationPostingLines(input);
+
+    // Assert
+    expect(lines).toBeNull();
   });
 
   it("given no commission, should distribute 100% of the receipt per the wakala", () => {
@@ -74,7 +155,9 @@ describe("buildObligationPostingLines with contact commission", () => {
     // Assert
     const totalCredit = (lines ?? []).reduce((sum, line) => sum + Math.round(line.credit * 100), 0);
     expect(totalCredit).toBe(1001);
-    expect(credits(lines)[0]).toEqual(["acc-commission", 0.33]);
+    expect(credits(lines)[0]).toEqual(["acc-sadat", 5]);
+    expect(credits(lines)[1]).toEqual(["acc-commission", 0.17]);
+    expect(credits(lines)[2]).toEqual(["acc-imam", 4.84]);
   });
 
   it("given a commission account outside the chart, should refuse to post", () => {
@@ -91,7 +174,7 @@ describe("buildObligationPostingLines with contact commission", () => {
     expect(lines).toBeNull();
   });
 
-  it("given a 100% commission, should credit only the commission account", () => {
+  it("given a 100% commission, should keep liability intact and credit the entire income portion to commission", () => {
     // Arrange
     const input: ObligationPostingInput = {
       ...baseInput,
@@ -102,7 +185,10 @@ describe("buildObligationPostingLines with contact commission", () => {
     const lines = buildObligationPostingLines(input);
 
     // Assert
-    expect(credits(lines)).toEqual([["acc-commission", 1000]]);
+    expect(credits(lines)).toEqual([
+      ["acc-sadat", 500],
+      ["acc-commission", 500],
+    ]);
   });
 });
 

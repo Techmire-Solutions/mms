@@ -47,9 +47,13 @@ export function resolveCommissionSnapshot(
   commissions: readonly ObligationContactCommission[],
 ): CommissionSnapshot | null {
   // A payload that says nothing about commission (legacy client, CSV import) keeps what the
-  // stored row already has; `null` means "leave the record as sent" (new rows default to off).
+  // stored row already has unless the reference contact changed, in which case the old contact's
+  // snapshot must not leak onto the new contact's receipt.
   if (record.commission_applied === undefined) {
     if (!previous?.commission_applied) return null;
+    if ((previous.reference_id ?? "").trim() !== (record.reference_id ?? "").trim()) {
+      return NO_COMMISSION;
+    }
     return {
       commission_applied: true,
       commission_percentage: previous.commission_percentage ?? null,

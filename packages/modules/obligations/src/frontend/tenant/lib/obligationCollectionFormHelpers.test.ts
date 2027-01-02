@@ -131,4 +131,51 @@ describe("obligation collection commission answer", () => {
     expect(previewObligationCommission("", 10)).toBeNull();
     expect(previewObligationCommission("12.345", 10)).toBeNull();
   });
+
+  it("given OBL-2027-00001 distributions, should preview liability intact and commission deducted from income only", () => {
+    const distributions = [
+      {
+        id: "d-liab",
+        name: "Liability",
+        percentage: 50,
+        wakala_type_id: "wt-1",
+        type: "Liability" as const,
+      },
+      {
+        id: "d-inc",
+        name: "Income",
+        percentage: 50,
+        wakala_type_id: "wt-1",
+        type: "Income" as const,
+      },
+    ];
+
+    expect(previewObligationCommission("200000", 20, distributions)).toEqual({
+      liability: 100_000,
+      commission: 20_000,
+      remainder: 80_000,
+    });
+    expect(
+      previewObligationCommission("200000", 20, [
+        {
+          id: "d-only-liab",
+          name: "Liability",
+          percentage: 100,
+          wakala_type_id: "wt-1",
+          type: "Liability",
+        },
+      ]),
+    ).toBeNull();
+  });
+
+  it("given commission set to yes on a 100% liability wakala, should block submission with commissionNoIncome", () => {
+    const errors = validateObligationCollectionForm(
+      validForm({ reference_id: "c-ref", commission_applied: "yes" }),
+      false,
+      true,
+      true,
+    );
+
+    expect(errors.commission_applied).toBe("obligations.form.errors.commissionNoIncome");
+  });
 });
