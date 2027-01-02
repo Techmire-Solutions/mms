@@ -12,7 +12,9 @@ import {
   students,
   workspaces,
 } from "@mms/db/schema";
-import { saveSession } from "../../deps.js";
+import { createStudent, saveSession, upsertContact } from "../../deps.js";
+import { validateNewEnrollmentRules } from "../../use-cases/enrollmentAdmissionRules.js";
+import { bulkEnrollStudentsIntoClass } from "../../use-cases/index.js";
 import { registrationLinkUseCases } from "../../deps.js";
 import { submitPublicRegistration, viewPublicRegistration } from "../../use-cases/index.js";
 import { admissionsUseCases } from "../../use-cases/index.js";
@@ -301,5 +303,52 @@ describe("public registration → admissions (real Postgres)", () => {
     const repeat = later.find((item) => item.reference === again.reference)!;
     expect(repeat.matchedStudentId).toEqual(expect.any(String));
     expect(await approve(repeat.id)).toMatchObject({ updated: 0, failures: [{ id: repeat.id }] });
+  });
+});
+
+describe("staff enrollment rules read the student's own details (real Postgres)", () => {
+  /** Gender and birth date live on the contact, so the student row alone has neither. */
+  const savedStudent = (name: string, gender: string, dob: string) =>
+    runWithTenant(TENANT, async () => {
+      const contactId = crypto.randomUUID();
+      await upsertContact(
+        { id: contactId, name, gender, dob },
+        { user: ADMIN, allowMissingRequired: true },
+      );
+      const { record } = await createStudent(
+        { contactId, status: "active", registeredDate: daysFromToday(0) },
+        { user: ADMIN },
+      );
+      return String(record.id);
+    });
+  const enroll = (studentId: string) =>
+    validateNewEnrollmentRules(TENANT, { studentId, sessionId: "rg-ses", classId: "rg-cls" });
+
+  it("accepts a boy of the right age in a boys' class, one by one and in bulk", async () => {
+    const boy = await savedStudent("Rule Boy", "Male", "2018-05-10");
+    await expect(enroll(boy)).resolves.toBeUndefined();
+    await expect(
+      runWithTenant(TENANT, () =>
+        bulkEnrollStudentsIntoClass(TENANT, {
+          studentIds: [boy],
+          sessionId: "rg-ses",
+          classId: "rg-cls",
+          mode: "add",
+        } as Parameters<typeof bulkEnrollStudentsIntoClass>[1]),
+      ),
+    ).resolves.toMatchObject({ succeeded: 1, failed: 0 });
+  });
+
+  it("refuses the wrong gender or age and names the rule", async () => {
+    const girl = await savedStudent("Rule Girl", "Female", "2018-05-10");
+    const adult = await savedStudent("Rule Adult", "Male", "1990-05-10");
+    await expect(enroll(girl)).rejects.toMatchObject({
+      statusCode: 422,
+      details: { reasons: ["gender_mismatch"] },
+    });
+    await expect(enroll(adult)).rejects.toMatchObject({
+      statusCode: 422,
+      details: { reasons: ["age_above"] },
+    });
   });
 });
