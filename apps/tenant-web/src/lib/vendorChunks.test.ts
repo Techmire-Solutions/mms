@@ -52,6 +52,26 @@ describe("vendorChunks SSOT", () => {
     }
   });
 
+  it("keeps shared Radix internals out of the lazily loaded form widgets", () => {
+    for (const pkg of [
+      "utils",
+      "react-primitive",
+      "react-context",
+      "react-presence",
+      "react-id",
+      "react-collection",
+      "react-direction",
+      "react-use-controllable-state",
+      "react-use-size",
+    ]) {
+      const id = `/repo/node_modules/@radix-ui/${pkg}/dist/index.mjs`;
+      expect(manualVendorChunk(id), id).toBe("vendor-ui-base");
+    }
+    expect(manualVendorChunk("/repo/node_modules/@radix-ui/react-slider/dist/index.mjs")).toBe(
+      "vendor-ui-form",
+    );
+  });
+
   it("handles Windows path separators", () => {
     expect(manualVendorChunk("C:\\repo\\node_modules\\react\\index.js")).toBe("vendor-react");
     expect(

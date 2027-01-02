@@ -1022,3 +1022,12 @@ chunks** for the authenticated shell against the 500 KiB ceiling. Contact-wise o
 manifest and a query key, measuring **500.3 KiB / 231 chunks** (entry 189.2 KiB, Home 404.6 KiB).
 The commission Setup schemas were moved off the manifest's import path first (−0.2 KiB). The
 authenticated ceiling moves **500 → 502 KiB**; entry and Home budgets are unchanged.
+
+## Shared Radix internals split out of the form chunk (2027-01-02)
+
+The January minor/patch dependency group (Radix dialog 1.3.6, slider 1.7.1, framer-motion 15.0.3)
+raised the authenticated shell from **501.3 KiB** to **505.9 KiB / 231 chunks**, over the 502 KiB
+ceiling. `vendor-ui-form` (slider, checkbox, switch, label) was in the shell only because it also
+held the Radix internals every overlay imports. Those now live in `vendor-ui-base`, so the form
+widgets load with the first screen that uses them: authenticated **500.1 KiB / 231 chunks**, entry
+189.4 KiB, Home 406.0 KiB. All budgets are unchanged.
