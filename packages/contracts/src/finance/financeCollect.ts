@@ -115,17 +115,22 @@ export function canCreditInvoice(
   return amount > 0 && isOpenCollectStatus(invoice.status) && amount <= invoiceOpenBalance(invoice);
 }
 
-/** Guardian, then father, then the student contact — the family AR party. */
+/** Guardian, then father, then mother, then the student contact — the family AR party. */
 export function resolveFamilyContactId(
   student?: {
     guardianContactId?: string | number | null;
     fatherContactId?: string | number | null;
+    motherContactId?: string | number | null;
     contactId?: string | number | null;
   } | null,
 ): string | null {
-  const raw = student?.guardianContactId ?? student?.fatherContactId ?? student?.contactId ?? null;
-  if (raw == null || raw === "") return null;
-  return String(raw);
+  const party = [
+    student?.guardianContactId,
+    student?.fatherContactId,
+    student?.motherContactId,
+    student?.contactId,
+  ].find((id) => id != null && id !== "");
+  return party == null ? null : String(party);
 }
 
 export const collectInvoicesBodySchema = z
