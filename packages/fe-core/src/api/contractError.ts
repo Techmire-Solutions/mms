@@ -63,6 +63,16 @@ export function apiContractError(response: ContractResponse, fallbackMessage: st
   );
 }
 
+/**
+ * Gives a thrown value the `ApiError` shape. ts-rest mutations reject with the plain
+ * `{ status, body }` envelope, which is not an `Error` and prints as `[object Object]`.
+ */
+export function toApiError(error: unknown): unknown {
+  if (error instanceof Error || typeof error !== "object" || error === null) return error;
+  const { status } = error as { status?: unknown };
+  return typeof status === "number" ? apiContractError(error as ContractResponse, "") : error;
+}
+
 /** Throws a fully-populated `ApiError` unless the contract response is 2xx. */
 export function assertContractOk(response: ContractResponse, context: string): void {
   if (isContractOk(response.status)) return;

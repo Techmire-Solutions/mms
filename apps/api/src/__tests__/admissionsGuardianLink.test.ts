@@ -33,10 +33,13 @@ describe("createGuardianContact", () => {
     expect(contact.lastName).toBe("Rahman Khan");
   });
 
-  it("leaves the guardian without a phone, since the application's phone is the applicant's", async () => {
-    await createGuardianContact("Abdul Rahman Khan", undefined);
-    const [contact] = mocks.upsertContact.mock.calls[0] as [{ phone?: string }];
-    expect(contact.phone).toBeUndefined();
+  it("saves the application's phone and email on the guardian", async () => {
+    await createGuardianContact("Abdul Rahman Khan", undefined, {
+      phone: "0300",
+      email: "a@x.com",
+    });
+    const [contact] = mocks.upsertContact.mock.calls[0] as [{ phone?: string; email?: string }];
+    expect(contact).toMatchObject({ phone: "0300", email: "a@x.com" });
   });
 
   it("handles a single-word name without inventing a surname", async () => {

@@ -8,6 +8,8 @@ import type {
 } from "@mms/contracts";
 import { useAuth } from "@mms/fe-core/auth/AuthContext";
 import { isApiError } from "@mms/fe-core/api/errors";
+import type { TranslationFunction } from "@mms/fe-core/i18n/types";
+import { resolveEnrollmentApiError } from "@mms/fe-core/forms/resolveEnrollmentApiError";
 import { notify } from "@mms/fe-core/notify";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { useFinanceCurrency } from "../host/useCurrency";
@@ -31,8 +33,10 @@ export function useEnrollmentPlacements(enrollmentId: string) {
   return useQuery(enrollmentPlacementsQueryOptions(enrollmentId, isAuthenticated));
 }
 
-const detail = (error: unknown) =>
-  isApiError(error) && error.status >= 400 && error.status < 500 ? error.message : undefined;
+const reason = (error: unknown, t: TranslationFunction) =>
+  isApiError(error) && error.status >= 400 && error.status < 500
+    ? resolveEnrollmentApiError(error, t)
+    : undefined;
 
 /** Transfer / withdraw with call-site toasts; each resolves true when the change was saved. */
 export function useEnrollmentOperations() {
@@ -82,7 +86,7 @@ export function useEnrollmentOperations() {
       notify.success(t(keys.ok));
       return true;
     } catch (error) {
-      notify.error(t(keys.failed), { description: detail(error) });
+      notify.error(t(keys.failed), { description: reason(error, t) });
       return false;
     }
   };
@@ -107,7 +111,7 @@ export function useEnrollmentOperations() {
       });
       return true;
     } catch (error) {
-      notify.error(t("enrollments.ops.transferFailed"), { description: detail(error) });
+      notify.error(t("enrollments.ops.transferFailed"), { description: reason(error, t) });
       return false;
     }
   };
@@ -130,7 +134,7 @@ export function useEnrollmentOperations() {
       }
       return true;
     } catch (error) {
-      notify.error(t("enrollments.ops.withdrawFailed"), { description: detail(error) });
+      notify.error(t("enrollments.ops.withdrawFailed"), { description: reason(error, t) });
       return false;
     }
   };
@@ -155,7 +159,7 @@ export function useEnrollmentOperations() {
       }
       return result;
     } catch (error) {
-      notify.error(t("enrollments.ops.withdrawFailed"), { description: detail(error) });
+      notify.error(t("enrollments.ops.withdrawFailed"), { description: reason(error, t) });
       return null;
     }
   };

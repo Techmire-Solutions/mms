@@ -51,6 +51,9 @@ export function upsertContact(...args: any[]): Promise<any> {
 export function findContactsMatchingUniqueValues(...args: any[]): Promise<any> {
   return requirePorts().findContactsMatchingUniqueValues(...args);
 }
+export function loadContactsByIds(...args: any[]): Promise<any> {
+  return requirePorts().loadContactsByIds(...args);
+}
 export function loadContactRuntimeDefaults(): Promise<{ defaultPhoneCountryCode?: string }> {
   return requirePorts().loadContactRuntimeDefaults();
 }

@@ -1,5 +1,6 @@
 import { useTranslation } from "@mms/fe-core/i18n";
 import { notify } from "@mms/fe-core/notify";
+import { resolveEnrollmentApiError } from "@mms/fe-core/forms/resolveEnrollmentApiError";
 import type { useEnrollmentMutations } from "./useEnrollmentsApi";
 
 export interface UseEnrollmentsBulkActionsParams {
@@ -33,7 +34,7 @@ export function useEnrollmentsBulkActions({
         },
         onError: (err: unknown) =>
           notify.error(t("enrollments.toast.saveFailed"), {
-            description: err instanceof Error ? err.message : String(err),
+            description: resolveEnrollmentApiError(err, t),
           }),
       },
     );
@@ -54,7 +55,7 @@ export function useEnrollmentsBulkActions({
       },
       onError: (err: unknown) =>
         notify.error(t("enrollments.toast.saveFailed"), {
-          description: err instanceof Error ? err.message : String(err),
+          description: resolveEnrollmentApiError(err, t),
         }),
     });
   };

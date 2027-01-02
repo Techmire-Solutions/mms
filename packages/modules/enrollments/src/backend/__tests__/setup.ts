@@ -29,6 +29,7 @@ configureEnrollmentsPorts({
   createStudent: noop,
   upsertContact: noop,
   findContactsMatchingUniqueValues: vi.fn(async () => []) as any,
+  loadContactsByIds: vi.fn(async () => []) as any,
   loadContactRuntimeDefaults: vi.fn(async () => ({ defaultPhoneCountryCode: "+92" })),
   notificationsUseCases: {},
   settleEnrollmentWithdrawal: noop,

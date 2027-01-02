@@ -96,6 +96,32 @@ describe("useEnrollmentsPageActions", () => {
     vi.clearAllMocks();
   });
 
+  it("shows the server's reason when a new enrollment is refused", async () => {
+    // ts-rest rejects with the plain response envelope, not with an Error.
+    const refusal = {
+      status: 422,
+      body: {
+        type: "ineligible",
+        message: "enrollments.errors.ineligible",
+        details: { reasons: ["age_above"] },
+      },
+    };
+    mocks.createEnrollment.mutateAsync.mockRejectedValueOnce(refusal);
+    const { result, unmount } = renderTestHook(() =>
+      useEnrollmentsPageActions({
+        enrollments: [],
+        viewing: null,
+        onViewingChange: vi.fn(),
+        onActiveSubTabChange: vi.fn(),
+      }),
+    );
+    await expect(result.current?.handleComplete(enrollment as never)).rejects.toBe(refusal);
+    expect(notify.error).toHaveBeenCalledWith("enrollments.toast.saveFailed", {
+      description: "enrollments.errors.reason.age_above",
+    });
+    unmount();
+  });
+
   it("persists a payment status change and refreshes the open detail", () => {
     const onViewingChange = vi.fn();
     const { result, unmount } = renderTestHook(() =>

@@ -2,8 +2,10 @@ import {
   ageOnDate,
   evaluateEligibility,
   remainingSeats,
+  staffEligibilityReasons,
   studentsShareFamily,
-  type EligibilityClass,
+  type EligibilityInput,
+  type EligibilityReason,
 } from "@mms/contracts";
 import type { Student } from "@mms/contracts";
 
@@ -43,27 +45,56 @@ function todayIso(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-/** Resolved age bounds, keeping the historic wizard defaults (no lower bound, ceiling 25). */
-function ageBounds(bounds: LegacyClassBounds | null): { minAge: number; maxAge: number } {
-  const minAge =
-    bounds && bounds.minAge != null && bounds.minAge > 0 ? bounds.minAge : (bounds?.ageMin ?? 0);
-  const maxAge =
-    bounds && bounds.maxAge != null && bounds.maxAge > 0 ? bounds.maxAge : bounds?.ageMax || 25;
-  return { minAge, maxAge };
+/** Resolved age bounds; 0 means no limit on that side, as on the server. */
+export function classAgeBounds(targetClass: Class | null): { minAge: number; maxAge: number } {
+  const bounds = targetClass as LegacyClassBounds | null;
+  return {
+    minAge: bounds?.minAge || bounds?.ageMin || 0,
+    maxAge: bounds?.maxAge || bounds?.ageMax || 0,
+  };
 }
 
-/** Adapts a UI class row to the shared eligibility contract. */
-function toEligibilityClass(targetClass: Class | null): EligibilityClass {
+/**
+ * The same inputs the server uses when it saves an enrollment, so the wizard never lets a student
+ * through that the server then refuses. Age counts on the class's age day, then the session start.
+ */
+function eligibilityInput(
+  student: Partial<Student>,
+  session: Session,
+  targetClass: Class | null,
+): EligibilityInput {
   const legacy = targetClass as (Class & LegacyClassBounds) | null;
-  const { minAge, maxAge } = ageBounds(legacy);
   return {
-    gender: targetClass?.gender ?? null,
-    minAge,
-    maxAge,
-    maxStudents: targetClass?.maxStudents || legacy?.capacity || 30,
-    enrolled: targetClass?.enrolled ?? 0,
-    ageCalculationDate: todayIso(),
+    applicant: { dateOfBirth: student.dob ?? null, gender: student.gender ?? null },
+    cls: {
+      gender: targetClass?.gender ?? null,
+      ...classAgeBounds(targetClass),
+      maxStudents: targetClass?.maxStudents || legacy?.capacity || 0,
+      enrolled: targetClass?.enrolled ?? 0,
+      ageCalculationDate: targetClass?.ageCalculationDate || null,
+    },
+    // Session state is enforced by the server with the staff (draft-allowed) rules.
+    session: { status: "open", startDate: session.startDate || null },
+    asOf: todayIso(),
   };
+}
+
+/** Rules that stop a staff enrollment; a missing birth date or session state does not. */
+type BlockingReason = Exclude<EligibilityReason, "dob_missing" | "session_not_open">;
+
+/** Why the server would refuse this student in this class; empty when it would accept. */
+export function classIneligibleReasons(
+  student: Partial<Student>,
+  session: Session,
+  targetClass: Class,
+): BlockingReason[] {
+  const { applicant, ...rest } = eligibilityInput(student, session, targetClass);
+  return staffEligibilityReasons({
+    student: { dob: applicant.dateOfBirth, gender: applicant.gender },
+    ...rest,
+  }).filter(
+    (reason): reason is BlockingReason => reason !== "dob_missing" && reason !== "session_not_open",
+  );
 }
 
 export function calculateAgeFromDob(dob: string): number {
@@ -82,18 +113,19 @@ export function studentMatchesClassGender(
   );
 }
 
+/** First class that accepts the student, with a free seat if possible; else the first class. */
 export function suggestClass(student: Partial<Student>, session: Session): Class | null {
-  if (!student.dob) return null;
-  const age = calculateAgeFromDob(student.dob);
-  for (const sessionClass of session.classes) {
-    const { minAge, maxAge } = ageBounds(sessionClass as LegacyClassBounds);
-    if (age >= minAge && age <= maxAge) {
-      if (studentMatchesClassGender(student.gender, sessionClass.gender)) {
-        return sessionClass;
-      }
-    }
-  }
-  return session.classes[0] || null;
+  const accepting = session.classes.filter(
+    (candidate) => classIneligibleReasons(student, session, candidate).length === 0,
+  );
+  return (
+    accepting.find(
+      (candidate) => remainingSeats(eligibilityInput(student, session, candidate).cls) !== 0,
+    ) ??
+    accepting[0] ??
+    session.classes[0] ??
+    null
+  );
 }
 
 /** Age row, derived from the age the shared rule measured. */
@@ -110,20 +142,21 @@ function ageCheck(
       detail: "Date of birth not set — cannot verify age.",
     };
   }
-  const { minAge, maxAge } = ageBounds(targetClass as LegacyClassBounds | null);
+  const { minAge, maxAge } = classAgeBounds(targetClass);
   const resolved = age ?? calculateAgeFromDob(student.dob);
-  return resolved < minAge || resolved > maxAge
+  const range = maxAge > 0 ? `${minAge}–${maxAge}` : `${minAge}+`;
+  return resolved < minAge || (maxAge > 0 && resolved > maxAge)
     ? {
         id: "age",
         label: "Age Eligibility",
         status: "fail",
-        detail: `Student is ${resolved} yrs old. Class requires age ${minAge}–${maxAge}.`,
+        detail: `Student is ${resolved} yrs old. Class requires age ${range}.`,
       }
     : {
         id: "age",
         label: "Age Eligibility",
         status: "pass",
-        detail: `Age ${resolved} is within allowed range (${minAge}–${maxAge}).`,
+        detail: `Age ${resolved} is within allowed range (${range}).`,
       };
 }
 
@@ -138,8 +171,16 @@ function capacityCheck(targetClass: Class | null, seatsLeft: number | null): Che
     };
   }
   const legacy = targetClass as Class & LegacyClassBounds;
-  const maxCapacity = targetClass.maxStudents || legacy.capacity || 30;
-  const spotsLeft = seatsLeft ?? maxCapacity - (targetClass.enrolled ?? 0);
+  const maxCapacity = targetClass.maxStudents || legacy.capacity || 0;
+  if (seatsLeft === null) {
+    return {
+      id: "capacity",
+      label: "Class Capacity",
+      status: "pass",
+      detail: "This class has no seat limit.",
+    };
+  }
+  const spotsLeft = seatsLeft;
   if (spotsLeft <= 0) {
     return {
       id: "capacity",
@@ -173,15 +214,8 @@ export function runFullEligibility(
   targetClass: Class | null,
   family: Student[] | null,
 ): CheckResult[] {
-  const cls = toEligibilityClass(targetClass);
-  const verdict = evaluateEligibility({
-    applicant: { dateOfBirth: student.dob ?? null, gender: student.gender ?? null },
-    cls,
-    // The wizard checks placement only; session state and the registration window are
-    // enforced server-side, so the rule is asked with an enrollable state.
-    session: { status: "open", startDate: null },
-    asOf: todayIso(),
-  });
+  const input = eligibilityInput(student, session, targetClass);
+  const verdict = evaluateEligibility(input);
 
   const genderMismatch = verdict.reasons.includes("gender_mismatch");
   const checks: CheckResult[] = [
@@ -199,7 +233,7 @@ export function runFullEligibility(
           status: "pass",
           detail: `Gender matches class requirement.`,
         },
-    capacityCheck(targetClass, targetClass ? remainingSeats(cls) : null),
+    capacityCheck(targetClass, targetClass ? remainingSeats(input.cls) : null),
   ];
 
   const isEnrolled = student.enrolledSessions && student.enrolledSessions.includes(session.id);

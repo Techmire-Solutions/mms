@@ -48,4 +48,25 @@ describe("Step4ClassAssignment Component", () => {
     expect(html).toContain("10/20");
     expect(html).toContain("whitespace-normal");
   });
+
+  it("disables a class the server would refuse and says why", () => {
+    const session = {
+      ...mockSession,
+      startDate: "2025-01-01",
+    } as typeof mockSession;
+    const html = renderToStaticMarkup(
+      <Step4ClassAssignment
+        session={session}
+        student={{ id: "s", dob: "2016-06-01", gender: "Female" } as never}
+        suggestedClass={null}
+        value={null}
+        onChange={vi.fn()}
+        placement={{ sectionId: "", rollNo: "" }}
+        onPlacementChange={vi.fn()}
+      />,
+    );
+    expect(html).toContain("enrollments.errors.reason.gender_mismatch");
+    expect(html).not.toContain("enrollments.errors.reason.age_above");
+    expect(html).toMatch(/<button[^>]*disabled=""/);
+  });
 });

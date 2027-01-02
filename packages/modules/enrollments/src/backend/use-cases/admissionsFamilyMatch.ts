@@ -5,7 +5,12 @@ import {
   phoneLookupDigits,
   type Contact,
 } from "@mms/contracts";
-import { findContactsMatchingUniqueValues, loadContactRuntimeDefaults } from "../deps.js";
+import { ConflictError } from "@mms/be-core/http/errors";
+import {
+  findContactsMatchingUniqueValues,
+  loadContactRuntimeDefaults,
+  loadContactsByIds,
+} from "../deps.js";
 
 export interface ApplicationFamilyInput {
   fullName: string;
@@ -17,14 +22,16 @@ export interface ApplicationFamilyInput {
 export interface ApplicationFamilyMatch {
   /** Saved person the application's guardian already is, or null when they are new. */
   guardianContactId: string | null;
-  /** Phone and email the applicant's own contact may hold (blank when someone else has them). */
+  /** Phone and email nobody has yet, for the guardian's new contact. Blank when already saved. */
   phone: string | undefined;
   email: string | undefined;
-  /** Where the values that were left off went, for the applicant's contact notes. */
+  /** Values not saved on a person by this approval, for the applicant's contact notes. */
   notes: string[];
 }
 
 const RESPONSIBLE_ADULT_TERMS = new Set(["parent", "father", "mother", "guardian"]);
+
+const DEPENDENT_TERMS = new Set(["child", "son", "daughter", "dependent"]);
 
 function contactName(contact: Contact): string {
   return (
@@ -67,13 +74,36 @@ function findSavedGuardian(owners: Contact[], guardianName: string): string | nu
   return null;
 }
 
+/** Refuses an applicant who is already saved: as the owner of the value, or as the guardian's child. */
+async function assertApplicantIsNew(
+  app: ApplicationFamilyInput,
+  owners: Contact[],
+  guardianContactId: string | null,
+): Promise<void> {
+  const applicantKey = personNameKey(app.fullName);
+  let relatives = owners.filter((owner) => String(owner.id) !== guardianContactId);
+  if (guardianContactId) {
+    const [guardian]: Contact[] = await loadContactsByIds([guardianContactId]);
+    const childIds = collectContactRelationshipLinks(guardian)
+      .filter((link) => DEPENDENT_TERMS.has(normalizeRelationshipTerm(link.relationship)))
+      .flatMap((link) => (link.contactId ? [String(link.contactId)] : []));
+    const children: Contact[] = childIds.length > 0 ? await loadContactsByIds(childIds) : [];
+    relatives = [...relatives, ...children];
+  }
+  if (relatives.some((person) => personNameKey(contactName(person)) === applicantKey)) {
+    throw new ConflictError(
+      `${app.fullName.trim()} is already saved in Contacts with this family's phone or email. ` +
+        "Approve with the existing student, or reject this application as a duplicate",
+    );
+  }
+}
+
 /**
  * Finds the family an application belongs to by its phone and email.
  *
- * A phone or email belongs to one contact per workspace, while a parent naturally applies with
- * their own number, and for a second child with the same one. Such a value stays with its owner.
- * An owner with the applicant's own name is most likely the applicant, so the value is kept and
- * Contacts refuses the duplicate person as before.
+ * The phone and email on the form are the parent's or guardian's. Each belongs to one contact per
+ * workspace, so a value that is already saved stays with its owner, and a guardian who is already
+ * saved is linked as they are: a public form never changes a saved person's details.
  */
 export async function matchApplicationFamily(
   app: ApplicationFamilyInput,
@@ -84,27 +114,24 @@ export async function matchApplicationFamily(
   const emailOwners: Contact[] = email
     ? await findContactsMatchingUniqueValues({ emails: [email.toLowerCase()] })
     : [];
-  const guardianContactId = findSavedGuardian([...phoneOwners, ...emailOwners], app.guardianName);
-  const applicantKey = personNameKey(app.fullName);
-  const otherOwner = (owners: Contact[]): Contact | undefined =>
-    owners.some(
-      (owner) =>
-        personNameKey(contactName(owner)) === applicantKey &&
-        String(owner.id) !== guardianContactId,
-    )
-      ? undefined
-      : owners[0];
-  const phoneOwner = otherOwner(phoneOwners);
-  const emailOwner = otherOwner(emailOwners);
-  const note = (label: string, value: string, owner: Contact): string =>
-    `${label} on the application: ${value} (saved for ${contactName(owner) || "another contact"})`;
+  const owners = [...phoneOwners, ...emailOwners];
+  const guardianContactId = findSavedGuardian(owners, app.guardianName);
+  await assertApplicantIsNew(app, owners, guardianContactId);
+  const notes: string[] = [];
+  const place = (label: string, value: string, owner: Contact | undefined): string | undefined => {
+    if (!value) return undefined;
+    if (!owner && !guardianContactId) return value;
+    if (owner && String(owner.id) === guardianContactId) return undefined;
+    const where = owner
+      ? `saved for ${contactName(owner) || "another contact"}`
+      : `not yet saved for ${app.guardianName.trim()}`;
+    notes.push(`${label} on the application: ${value} (${where})`);
+    return undefined;
+  };
   return {
     guardianContactId,
-    phone: phone && !phoneOwner ? phone : undefined,
-    email: email && !emailOwner ? email : undefined,
-    notes: [
-      ...(phoneOwner ? [note("Phone", phone, phoneOwner)] : []),
-      ...(emailOwner ? [note("Email", email, emailOwner)] : []),
-    ],
+    phone: place("Phone", phone, phoneOwners[0]),
+    email: place("Email", email, emailOwners[0]),
+    notes,
   };
 }

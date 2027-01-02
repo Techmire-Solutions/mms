@@ -4,7 +4,14 @@ import { SessionSchema, type User } from "@mms/contracts";
 import { closeDatabase } from "@mms/db/client";
 import { applyDrizzleMigrations } from "@mms/db/migrations";
 import { withTenant } from "@mms/db/context";
-import { contactRelationships, contacts, enrollments, students, workspaces } from "@mms/db/schema";
+import {
+  contactPhones,
+  contactRelationships,
+  contacts,
+  enrollments,
+  students,
+  workspaces,
+} from "@mms/db/schema";
 import { saveSession } from "../../deps.js";
 import { registrationLinkUseCases } from "../../deps.js";
 import { submitPublicRegistration, viewPublicRegistration } from "../../use-cases/index.js";
@@ -234,11 +241,16 @@ describe("public registration → admissions (real Postgres)", () => {
       (name) => items.find((item) => item.fullName === name)!.id,
     );
 
-    const outcome = await runWithTenant(TENANT, () =>
-      admissionsUseCases.review(TENANT, { ids, decision: "approve" }, ADMIN as User),
-    );
+    const approve = (id: string) =>
+      runWithTenant(TENANT, () =>
+        admissionsUseCases.review(TENANT, { ids: [id], decision: "approve" }, ADMIN as User),
+      );
 
-    expect(outcome).toEqual({ updated: 2, failures: [] });
+    expect(await approve(ids[0]!)).toEqual({ updated: 1, failures: [] });
+    // The first child must not be offered as "the existing student" for the second.
+    const second = await admissionsUseCases.list(TENANT, { sessionId: "rg-ses", limit: 100 });
+    expect(second.items.find((item) => item.id === ids[1])?.matchedStudentId).toBeNull();
+    expect(await approve(ids[1]!)).toEqual({ updated: 1, failures: [] });
     const guardians = await withTenant(TENANT, (tx) =>
       tx
         .select({ id: contacts.id })
@@ -258,5 +270,36 @@ describe("public registration → admissions (real Postgres)", () => {
         ),
     );
     expect(new Set(linked.map((row) => row.child)).size).toBe(2);
+    const phoneOwners = await withTenant(TENANT, (tx) =>
+      tx
+        .select({ id: contactPhones.contactId })
+        .from(contactPhones)
+        .where(
+          and(
+            eq(contactPhones.workspaceSubdomain, TENANT),
+            sql`${contactPhones.number} LIKE '%3215550002'`,
+          ),
+        ),
+    );
+    expect(phoneOwners).toEqual([{ id: guardians[0]!.id }]);
+
+    // The same child applying again is offered as the existing student, and never saved twice.
+    await withTenant(TENANT, (tx) =>
+      tx.execute(sql`UPDATE registration_applications SET phone = '0000000000'
+        WHERE workspace_subdomain = ${TENANT} AND id = ${ids[0]!}`),
+    );
+    const again = await submitPublicRegistration(
+      TENANT,
+      slug,
+      applicant({ ...shared, fullName: "first  child", dateOfBirth: "2018-05-11" }),
+      null,
+    );
+    const { items: later } = await admissionsUseCases.list(TENANT, {
+      sessionId: "rg-ses",
+      limit: 100,
+    });
+    const repeat = later.find((item) => item.reference === again.reference)!;
+    expect(repeat.matchedStudentId).toEqual(expect.any(String));
+    expect(await approve(repeat.id)).toMatchObject({ updated: 0, failures: [{ id: repeat.id }] });
   });
 });

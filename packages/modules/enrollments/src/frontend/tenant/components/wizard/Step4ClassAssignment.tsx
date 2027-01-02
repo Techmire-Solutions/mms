@@ -9,6 +9,7 @@ import { EmptyState } from "@mms/ui";
 import { Alert } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { genderLabel } from "@mms/ui/app/genderUi";
+import { classAgeBounds, classIneligibleReasons } from "../../lib/enrollmentEligibility";
 import { handleRadioGroupKeyDown } from "../../host/radioGroupKeyboard";
 import {
   capacityLabel,
@@ -41,7 +42,7 @@ export interface Step4ClassAssignmentProps {
  */
 export function Step4ClassAssignment({
   session,
-  student: _student,
+  student,
   suggestedClass,
   value,
   onChange,
@@ -51,6 +52,8 @@ export function Step4ClassAssignment({
   const { t } = useTranslation();
   const [override, setOverride] = useState<boolean>(false);
   const classes = session?.classes || [];
+  const reasonsFor = (sessionClass: Class) =>
+    student && session ? classIneligibleReasons(student, session, sessionClass) : [];
 
   const handleSelect = (sessionClass: Class) => {
     const isOverride = suggestedClass && sessionClass.id !== suggestedClass.id;
@@ -116,6 +119,7 @@ export function Step4ClassAssignment({
             event,
             classes.filter(
               (candidate) =>
+                reasonsFor(candidate).length === 0 &&
                 !isCapacityFull(
                   candidate.enrolled,
                   candidate.maxStudents ?? (candidate as { capacity?: number }).capacity,
@@ -134,15 +138,14 @@ export function Step4ClassAssignment({
           const isSuggested = suggestedClass?.id === sessionClass.id;
           const legacyClass = sessionClass as Class & {
             capacity?: number;
-            ageMin?: number;
-            ageMax?: number;
           };
           const maxCapacity = effectiveCapacity(sessionClass.maxStudents ?? legacyClass.capacity);
           const enrolled = sessionClass.enrolled ?? 0;
           const spotsLeft = computeSpotsLeft(enrolled, maxCapacity);
           const full = isCapacityFull(enrolled, maxCapacity);
-          const minAge = sessionClass.minAge || legacyClass.ageMin || 5;
-          const maxAge = sessionClass.maxAge || legacyClass.ageMax || 18;
+          const { minAge, maxAge } = classAgeBounds(sessionClass);
+          const reasons = reasonsFor(sessionClass);
+          const unavailable = full || reasons.length > 0;
 
           return (
             <Button
@@ -151,8 +154,8 @@ export function Step4ClassAssignment({
               role="radio"
               aria-checked={selected}
               tabIndex={selected || (!value && classes[0]?.id === sessionClass.id) ? 0 : -1}
-              disabled={full}
-              onClick={() => !full && handleSelect(sessionClass)}
+              disabled={unavailable}
+              onClick={() => !unavailable && handleSelect(sessionClass)}
               variant="outline"
               className={`w-full text-start whitespace-normal p-4 rounded-xl border-2 transition-all h-auto disabled:opacity-50 disabled:cursor-not-allowed justify-start hover:bg-transparent ${
                 selected
@@ -184,13 +187,23 @@ export function Step4ClassAssignment({
                       )}
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5 flex-wrap">
-                      <span>
-                        {t("enrollments.wizard.step4AgeRange", { min: minAge, max: maxAge })}
-                      </span>
+                      {minAge > 0 || maxAge > 0 ? (
+                        <span>
+                          {t("enrollments.wizard.step4AgeRange", {
+                            min: minAge,
+                            max: maxAge || "∞",
+                          })}
+                        </span>
+                      ) : null}
                       <span className="capitalize">{genderLabel(sessionClass.gender, t)}</span>
                       <span>{sessionClass.facultyName}</span>
                       {sessionClass.room && <span>{sessionClass.room}</span>}
                     </div>
+                    {reasons.map((reason) => (
+                      <p key={reason} className="mt-1 text-xs font-medium text-destructive">
+                        {t(`enrollments.errors.reason.${reason}`)}
+                      </p>
+                    ))}
                   </div>
                 </div>
                 {/*

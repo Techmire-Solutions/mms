@@ -14,6 +14,7 @@ import { createStudent } from "@mms/mod-students/backend/use-cases";
 import {
   findContactsMatchingUniqueValues,
   loadContactRuntimeDefaults,
+  loadContactsByIds,
   upsertContact,
 } from "@mms/mod-contacts/backend/use-cases";
 import { notificationsUseCases } from "@mms/mod-notifications/backend/use-cases";
@@ -78,6 +79,7 @@ export function configureEnrollmentsAdapters(): void {
     upsertContact,
     findContactsMatchingUniqueValues,
     loadContactRuntimeDefaults,
+    loadContactsByIds,
     notificationsUseCases,
     settleEnrollmentWithdrawal,
     maybeGenerateInvoiceForEnrollment,
