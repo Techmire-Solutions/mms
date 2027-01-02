@@ -92,7 +92,7 @@ export const INITIAL_STUDENT_FIELD_SEED: Record<string, FieldDefinition[]> = {
       order: 3,
       required: true,
       description:
-        "Any 2 of father, mother and guardian — read from the linked contact’s Relationships.",
+        "At least one father, mother or guardian — read from the linked contact’s Relationships.",
       descriptionKey: "students.fields.contactRelationshipsDesc",
     },
     {

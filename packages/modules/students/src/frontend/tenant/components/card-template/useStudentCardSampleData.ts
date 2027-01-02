@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import {
   formatBrandingAddress,
   formatDate,
+  primaryResponsibleAdultDisplayName,
   type BrandingSettings,
   type Student,
 } from "@mms/contracts";
@@ -52,7 +53,8 @@ export function useStudentCardSampleData({
         roll_number: "14",
         session_name:
           safeSessionNames.length > 0 ? safeSessionNames.join(", ") : "Dars-e-Nizami Year 2",
-        guardian_name: guardianName || sampleStudent.fatherName || "Muhammad Kazim",
+        guardian_name:
+          guardianName || primaryResponsibleAdultDisplayName(sampleStudent) || "Muhammad Kazim",
         emergency_phone: emergencyPhone || sampleStudent.phone || "+92 300 1234567",
         phone: sampleStudent.phone || "+92 321 7654321",
         email: sampleStudent.email || "ali.student@example.com",

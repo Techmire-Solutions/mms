@@ -4,7 +4,13 @@
  */
 
 import React, { useMemo } from "react";
-import { formatBrandingAddress, formatDate, getPageDimensions, type Student } from "@mms/contracts";
+import {
+  formatBrandingAddress,
+  formatDate,
+  getPageDimensions,
+  primaryResponsibleAdultDisplayName,
+  type Student,
+} from "@mms/contracts";
 import { useBranding } from "../../host/useBranding";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { getPrintBrandingTokens } from "../../host/printBrandingTokens";
@@ -70,7 +76,7 @@ export function StudentCardPrintPreview({
       student_id: String(student.studentId || student.id || "—"),
       roll_number: "—",
       session_name: sessionNames.length > 0 ? sessionNames.join(", ") : "—",
-      guardian_name: guardianName || student.fatherName || "—",
+      guardian_name: guardianName || primaryResponsibleAdultDisplayName(student) || "—",
       emergency_phone: emergencyPhone || student.phone || "—",
       phone: student.phone || "—",
       email: student.email || "—",

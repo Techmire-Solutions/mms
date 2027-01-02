@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense, type JSX } from "react";
 import { Printer, IdCard, Paintbrush, Loader2 } from "lucide-react";
-import { STUDENTS_MODULE_MANIFEST, getPageDimensions, type Student } from "@mms/contracts";
+import {
+  STUDENTS_MODULE_MANIFEST,
+  getPageDimensions,
+  primaryResponsibleAdultDisplayName,
+  type Student,
+} from "@mms/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Modal } from "@mms/fe-core/components/Modal";
 import { Button } from "@mms/ui";
@@ -75,7 +80,7 @@ export function StudentIdCardModal({
       return {
         ...item,
         student: { ...item.student, ...fresh },
-        guardianName: item.guardianName || fresh.fatherName,
+        guardianName: item.guardianName || primaryResponsibleAdultDisplayName(fresh),
         emergencyPhone: item.emergencyPhone || fresh.phone,
       };
     });

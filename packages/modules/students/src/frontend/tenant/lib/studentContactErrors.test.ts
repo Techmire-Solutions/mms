@@ -50,23 +50,23 @@ describe("reconcileStudentContactErrors", () => {
     expect(next.map((e) => e.fieldId)).toEqual(["grNumber", "address"]);
   });
 
-  it("closes the relationships error with father and mother alone", () => {
-    const next = reconcileStudentContactErrors(
-      errors,
-      {},
-      contact({ relationships: triad?.slice(0, 2) }),
-      fields,
-    );
+  it.each([
+    ["one parent", triad?.slice(0, 1)],
+    ["one guardian", triad?.slice(2)],
+    [
+      "two guardians",
+      [
+        { contactId: "g", relationship: STUDENT_GUARDIAN_RELATIONSHIP_LABEL },
+        { contactId: "g2", relationship: STUDENT_GUARDIAN_RELATIONSHIP_LABEL },
+      ] as Contact["relationships"],
+    ],
+  ])("closes the relationships error with %s", (_label, relationships) => {
+    const next = reconcileStudentContactErrors(errors, {}, contact({ relationships }), fields);
     expect(next.map((e) => e.fieldId)).toEqual(["grNumber", "address"]);
   });
 
-  it("keeps the relationships error while only one person is linked", () => {
-    const next = reconcileStudentContactErrors(
-      errors,
-      {},
-      contact({ relationships: triad?.slice(0, 1) }),
-      fields,
-    );
+  it("keeps the relationships error while nobody is linked", () => {
+    const next = reconcileStudentContactErrors(errors, {}, contact({ relationships: [] }), fields);
     expect(next.map((e) => e.fieldId)).toContain("contactRelationships");
   });
 

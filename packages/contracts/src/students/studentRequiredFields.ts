@@ -55,8 +55,8 @@ export const STUDENT_CONTACT_PROFILE_NON_DRAFT_FIELD_KEYS: ReadonlySet<string> =
 
 /**
  * Recommended preset: the enrollment-critical profile checks. Date of birth drives
- * admission rules; the Parent pair (father & mother) plus a Guardian give the school
- * two reachable adults; address and education complete the contact profile. Gender is
+ * admission rules; a linked father, mother or guardian gives the school a responsible
+ * adult to reach; address and education complete the contact profile. Gender is
  * omitted because the Contacts module already requires it.
  */
 export const STUDENT_RECOMMENDED_REQUIRED_FIELD_KEYS = [
@@ -170,9 +170,6 @@ export function resolveStudentContactProfileRequirements(
   };
 }
 
-/** How many different linked relatives satisfy the relationships requirement. */
-const STUDENT_MIN_LINKED_RELATIVES = 2;
-
 /** Father, mother and guardian links counted by the relationships requirement. */
 export interface StudentRelationshipTriad {
   fatherContactId?: string | null;
@@ -180,12 +177,14 @@ export interface StudentRelationshipTriad {
   guardianContactId?: string | null;
 }
 
-/** True when any two different people are linked as father, mother or guardian. */
+/**
+ * True when at least one person is linked as father, mother or guardian. A parent is often
+ * the guardian too and a contact can be linked only once, so one person is enough.
+ */
 export function studentRelationshipRequirementMet(triad: StudentRelationshipTriad): boolean {
-  const linked = [triad.fatherContactId, triad.motherContactId, triad.guardianContactId]
-    .map((id) => String(id ?? "").trim())
-    .filter(Boolean);
-  return new Set(linked).size >= STUDENT_MIN_LINKED_RELATIVES;
+  return [triad.fatherContactId, triad.motherContactId, triad.guardianContactId].some(
+    (id) => String(id ?? "").trim() !== "",
+  );
 }
 
 /** Enabled checks whose linked-contact value is still missing (used by form + API validation). */

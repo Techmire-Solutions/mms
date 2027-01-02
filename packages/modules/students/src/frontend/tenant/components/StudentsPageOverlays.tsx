@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo } from "react";
 import { AnimatePresence } from "framer-motion";
+import { primaryResponsibleAdultDisplayName } from "@mms/contracts";
 import { ErrorBoundary } from "@mms/fe-core/components/ErrorBoundary";
 import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import { DetailDrawerOverlay } from "@mms/fe-core/components/DetailDrawerOverlay";
@@ -70,7 +71,7 @@ export const StudentsPageOverlays = function StudentsPageOverlays({
       return {
         student,
         sessionNames,
-        guardianName: student.fatherName,
+        guardianName: primaryResponsibleAdultDisplayName(student),
         emergencyPhone: student.phone,
       };
     });
