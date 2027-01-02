@@ -1052,6 +1052,7 @@ export const APP_TRANSLATIONS_EN_STUDENTS_MODULES = {
   "contacts.validation.mustBeNumber": "{label} must be a number",
   "contacts.validation.mustBeNumericString": "{label} must be a numeric value",
   "contacts.validation.mustBeUnique": "{label} must be unique",
+  "contacts.validation.alreadyUsed": "{label} {value} already belongs to another contact",
   "contacts.validation.precisionExceeded": "{label} allows at most {precision} decimal places",
   "contacts.validation.required": "{label} is required",
   "contacts.visibleAndOrder": "Visible & order",

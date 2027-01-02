@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Contact, FieldDefinition } from "./contactTypes.js";
+import { registerLanguagePack } from "../i18n/appTranslations.js";
+import { APP_TRANSLATIONS_EN } from "../i18n/appTranslationsEn.js";
 import {
   collectUniqueContactFieldValues,
   findContactUniqueFieldConflicts,
   listUniqueContactFieldRefs,
   normalizeUniqueContactFieldValue,
+  withAlwaysUniqueContactFields,
 } from "./contactUniqueFieldValidation.js";
+
+registerLanguagePack("en", APP_TRANSLATIONS_EN);
 
 function field(partial: Partial<FieldDefinition> & { key: string }): FieldDefinition {
   return {
@@ -33,6 +38,33 @@ const fields = {
   emails: [field({ key: "address", unique: true, type: "email", label: "Email Address" })],
   basic: [field({ key: "cnic", unique: true, label: "CNIC" }), field({ key: "firstName" })],
 };
+
+describe("withAlwaysUniqueContactFields", () => {
+  const ids = (config: Parameters<typeof withAlwaysUniqueContactFields>[0]) =>
+    listUniqueContactFieldRefs(withAlwaysUniqueContactFields(config))
+      .map((ref) => `${ref.tabId}.${ref.fieldKey}`)
+      .sort();
+
+  it("compares CNIC, phone and email when the workspace never saved a configuration", () => {
+    expect(ids(null)).toEqual(["basic.cnic", "emails.address", "phones.number"]);
+  });
+
+  it("keeps comparing them when a saved configuration hides them or drops the flag", () => {
+    expect(
+      ids({
+        basic: [field({ key: "cnic", enabled: false, unique: true })],
+        phones: [field({ key: "number", unique: false })],
+        skills: [field({ key: "name", unique: true })],
+      }),
+    ).toEqual(["basic.cnic", "emails.address", "phones.number", "skills.name"]);
+  });
+
+  it("does not change the saved configuration it is given", () => {
+    const saved = { phones: [field({ key: "number", unique: false })] };
+    withAlwaysUniqueContactFields(saved);
+    expect(saved).toEqual({ phones: [field({ key: "number", unique: false })] });
+  });
+});
 
 describe("listUniqueContactFieldRefs", () => {
   it("returns only enabled unique fields", () => {
@@ -103,7 +135,7 @@ describe("findContactUniqueFieldConflicts", () => {
       fieldId: "number",
       index: 0,
     });
-    expect(errors[0].message.toLowerCase()).toContain("unique");
+    expect(errors[0].message).toBe("Phone Number +923001234567 already belongs to another contact");
   });
 
   it("allows the same phone on the same contact being edited", () => {

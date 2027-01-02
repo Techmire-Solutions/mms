@@ -3189,6 +3189,7 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "contacts.validation.mustBeNumber": "يجب أن يكون {label} رقماً",
   "contacts.validation.mustBeNumericString": "يجب أن يكون {label} قيمة رقمية",
   "contacts.validation.mustBeUnique": "يجب أن يكون {label} فريدًا",
+  "contacts.validation.alreadyUsed": "{label} {value} مسجل بالفعل لجهة اتصال أخرى",
   "contacts.validation.precisionExceeded": "يسمح {label} بحد أقصى {precision} منازل عشرية",
   "contacts.validation.required": "{label} مطلوب",
   "contacts.visibleAndOrder": "الظاهر والترتيب",

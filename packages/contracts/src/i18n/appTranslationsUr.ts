@@ -3217,6 +3217,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "contacts.validation.mustBeNumber": "{label} عدد ہونا چاہیے",
   "contacts.validation.mustBeNumericString": "{label} عددی قدر ہونی چاہیے",
   "contacts.validation.mustBeUnique": "{label} منفرد ہونا چاہیے",
+  "contacts.validation.alreadyUsed": "{label} {value} پہلے سے کسی دوسرے رابطے کے پاس ہے",
   "contacts.validation.precisionExceeded":
     "{label} میں زیادہ سے زیادہ {precision} اعشاریہ جگہیں ہو سکتی ہیں",
   "contacts.validation.required": "{label} درکار ہے",

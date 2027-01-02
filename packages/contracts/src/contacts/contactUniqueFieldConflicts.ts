@@ -2,6 +2,7 @@
  * Cross-contact uniqueness conflict detection for Setup fields marked `unique: true`.
  */
 import { translateApp, translateAppParams } from "../i18n/appTranslations.js";
+import { formatCnic } from "../core/identityFormatUtils.js";
 import type { Contact } from "./contactEntityTypes.js";
 import type { FieldDefinition } from "./contactFieldSchemaTypes.js";
 import type { ValidationError } from "./contactValidationErrors.js";
@@ -21,6 +22,23 @@ function resolveFieldLabel(field: FieldDefinition, language: string): string {
 function conflictMessage(field: FieldDefinition, language: string): string {
   return translateAppParams("contacts.validation.mustBeUnique", language, {
     label: resolveFieldLabel(field, language),
+  });
+}
+
+function takenMessage(
+  field: FieldDefinition,
+  value: UniqueContactFieldValue,
+  language: string,
+): string {
+  const shown =
+    value.tabId === "phones" && value.fieldKey === "number"
+      ? `+${value.normalized}`
+      : value.fieldKey === "cnic"
+        ? formatCnic(value.normalized)
+        : value.normalized;
+  return translateAppParams("contacts.validation.alreadyUsed", language, {
+    label: resolveFieldLabel(field, language),
+    value: shown,
   });
 }
 
@@ -114,7 +132,7 @@ export function findContactUniqueFieldConflicts(
       fieldId: value.fieldKey,
       tabId: value.tabId,
       index: value.index,
-      message: conflictMessage(field, language),
+      message: takenMessage(field, value, language),
     });
   }
 
