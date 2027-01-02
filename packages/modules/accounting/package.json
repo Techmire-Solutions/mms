@@ -370,7 +370,7 @@
     "framer-motion": "^15.0.3",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
-    "lru-cache": "^11.6.6",
+    "lru-cache": "^11.6.8",
     "lucide-react": "^1.96.0",
     "react-hook-form": "^7.94.0",
     "react-router-dom": "catalog:",

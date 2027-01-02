@@ -54,13 +54,25 @@ export const VENDOR_CHUNK_GROUPS: readonly VendorChunkGroup[] = [
     // its modules' dependencies, so without this group they land in `vendor-ui-form`
     // and the authenticated shell downloads slider/checkbox/switch just to reach them.
     name: "vendor-ui-base",
-    test: /node_modules[\\/]@radix-ui[\\/](?:utils|number|react-(?:primitive|context|presence|id|direction|collection|use-[^\\/]+))[\\/]/,
+    test: /node_modules[\\/]@radix-ui[\\/](?:utils|primitive|number|react-(?:primitive|context|presence|id|direction|collection|use-[^\\/]+))[\\/]/,
     priority: 40.5,
   },
   {
-    name: "vendor-ui-form",
-    test: /node_modules[\\/]@radix-ui[\\/]react-(?:checkbox|label|switch|slider|radio-group)[\\/]/,
+    // Shell overlays (avatar, tooltip, popover, dropdown-menu) and shared overlay
+    // internals (popper, portal, dismissable-layer, focus-scope, roving-focus,
+    // floating-ui, react-remove-scroll). Placed above `vendor-ui-form` and
+    // `vendor-ui-dialog` so Rolldown's recursive dependency capture keeps those
+    // shared internals here rather than pulling lazy form/select/dialog chunks
+    // into the authenticated boot closure.
+    name: "vendor-ui",
+    test: /node_modules[\\/](?:@radix-ui[\\/](?!react-(?:checkbox|label|switch|slider|radio-group|select|dialog|alert-dialog)[\\/])[^\\/]+|@floating-ui|react-remove-scroll|aria-hidden)[\\/]/,
     priority: 40,
+  },
+  {
+    // Lazily loaded form widgets — not used by the authenticated shell or Home.
+    name: "vendor-ui-form",
+    test: /node_modules[\\/]@radix-ui[\\/]react-(?:checkbox|label|switch|slider|radio-group|select)[\\/]/,
+    priority: 39.5,
   },
   {
     // Dialog + alert-dialog are mounted only by interaction surfaces (session
@@ -69,11 +81,6 @@ export const VENDOR_CHUNK_GROUPS: readonly VendorChunkGroup[] = [
     // popover, dropdown) along with them — and vice versa.
     name: "vendor-ui-dialog",
     test: /node_modules[\\/]@radix-ui[\\/]react-(?:dialog|alert-dialog)[\\/]/,
-    priority: 39.5,
-  },
-  {
-    name: "vendor-ui",
-    test: /node_modules[\\/](?:@radix-ui|@floating-ui|react-remove-scroll|aria-hidden)[\\/]/,
     priority: 39,
   },
   {

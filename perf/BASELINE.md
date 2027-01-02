@@ -1031,3 +1031,20 @@ ceiling. `vendor-ui-form` (slider, checkbox, switch, label) was in the shell onl
 held the Radix internals every overlay imports. Those now live in `vendor-ui-base`, so the form
 widgets load with the first screen that uses them: authenticated **500.1 KiB / 231 chunks**, entry
 189.4 KiB, Home 406.0 KiB. All budgets are unchanged.
+
+## Select moved to lazy form chunk and drawer fallback deferred (2027-01-02, PR #672)
+
+The 17-package Radix/TanStack/BullMQ update (PR #672) raised the authenticated shell from
+**500.1 KiB** to **506.3 KiB** in CI (**506.4 KiB / 231 chunks** local), over the 502 KiB ceiling.
+Two changes moved unused code off the authenticated boot graph:
+
+- `vendor-ui` (priority 40, excluding `checkbox|label|switch|slider|radio-group|select|dialog|alert-dialog`)
+  now sits above `vendor-ui-form` (39.5, adding `@radix-ui/react-select`) and `vendor-ui-dialog` (39),
+  so Rolldown keeps shared overlay internals in `vendor-ui` instead of pulling lazy widget chunks into
+  startup; `@radix-ui/primitive` moved into `vendor-ui-base` (40.5) and `@radix-ui/react-tabs` stays
+  in `vendor-ui` because `Modal` (`FormModalTabs`) uses it.
+- `LazyTenantMessageComposer` now uses `ModuleOverlayBusyFallback` instead of
+  `ModuleOverlayLoadingFallback`, keeping `DetailDrawerShell` out of the authenticated shell.
+
+Result (local `check-boot-closure.mjs`, brotli): authenticated **487.5 KiB / 228 chunks** (−18.9 KiB),
+entry **189.5 KiB / 48 chunks**, Home **406.1 KiB / 198 chunks**. All budgets are unchanged.
