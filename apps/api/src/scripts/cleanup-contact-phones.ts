@@ -17,6 +17,8 @@ loadBackendEnv();
  *   pnpm --filter mms-api cleanup:contact-phones --apply            # delete the copies
  *   ... --tenant=<subdomain> --country-code=+92                     # optional filters
  *
+ * Every run also reports how many phones, emails and CNICs more than one contact holds.
+ *
  * Dry run by default; `DRY_RUN=1` forces a dry run even with `--apply`. With `--apply`
  * each contact is repaired in its own transaction: its phone rows are locked and
  * re-read, the plan is recomputed, and only then are copies deleted. A contact whose
@@ -75,6 +77,49 @@ function groupByContact(rows: readonly PhoneRow[]): Map<string, PhoneRow[]> {
     else groups.set(key, [row]);
   }
   return groups;
+}
+
+type SharedValueRow = {
+  workspace_subdomain: string;
+  shared_phones: number;
+  shared_emails: number;
+  shared_cnics: number;
+};
+
+/**
+ * Report only: values held by more than one active contact. Phones are compared on their last 10
+ * digits, so rows stored before numbers were normalized ("0300…", no country code), which the
+ * unique index cannot see as equal, are counted too. Never repaired: a person must decide.
+ */
+async function loadSharedValues(tenant: string): Promise<SharedValueRow[]> {
+  const tenantFilter = tenant ? sql`AND c.workspace_subdomain = ${tenant}` : sql``;
+  return withGlobalTenant(async (tx) => {
+    const result = await tx.execute<SharedValueRow>(sql`
+      WITH active AS (
+        SELECT c.workspace_subdomain, c.id, c.cnic FROM contacts c
+         WHERE c.deleted_at IS NULL ${tenantFilter}
+      ), held AS (
+        SELECT a.workspace_subdomain, a.id, 'phone' AS kind,
+               right(regexp_replace(p.number, '[^0-9]', '', 'g'), 10) AS value
+          FROM active a JOIN contact_phones p
+            ON p.workspace_subdomain = a.workspace_subdomain AND p.contact_id = a.id
+        UNION ALL
+        SELECT a.workspace_subdomain, a.id, 'email', lower(trim(e.address))
+          FROM active a JOIN contact_emails e
+            ON e.workspace_subdomain = a.workspace_subdomain AND e.contact_id = a.id
+        UNION ALL
+        SELECT workspace_subdomain, id, 'cnic', regexp_replace(cnic, '[^0-9]', '', 'g') FROM active
+      ), shared AS (
+        SELECT workspace_subdomain, kind, value FROM held
+         WHERE value <> ''
+         GROUP BY workspace_subdomain, kind, value HAVING count(DISTINCT id) > 1)
+      SELECT workspace_subdomain,
+             count(*) FILTER (WHERE kind = 'phone')::int AS shared_phones,
+             count(*) FILTER (WHERE kind = 'email')::int AS shared_emails,
+             count(*) FILTER (WHERE kind = 'cnic')::int AS shared_cnics
+        FROM shared GROUP BY workspace_subdomain ORDER BY workspace_subdomain`);
+    return result.rows;
+  });
 }
 
 /** Locks, re-reads and repairs one contact; returns the number of rows deleted. */
@@ -143,6 +188,16 @@ async function main(): Promise<void> {
       `[cleanup:contact-phones] ${label}: ${tally.contacts} contact(s), ${tally.rows} duplicate phone row(s)`,
     );
   }
+  const sharedValues = await loadSharedValues(options.tenant);
+  for (const [index, row] of sharedValues.entries()) {
+    const label = redact ? `shared-value workspace #${index + 1}` : row.workspace_subdomain;
+    console.log(
+      `[cleanup:contact-phones] ${label}: held by more than one contact: ${row.shared_phones} phone(s), ${row.shared_emails} email(s), ${row.shared_cnics} CNIC(s)`,
+    );
+  }
+  console.log(
+    `[cleanup:contact-phones] ${sharedValues.length} workspace(s) have a phone, email or CNIC held by more than one contact (report only).`,
+  );
   if (!options.apply) {
     console.log(
       `[cleanup:contact-phones] dry run: ${affected.length} contact(s) would be repaired. Re-run with --apply to delete the copies.`,
