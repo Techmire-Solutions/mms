@@ -3233,6 +3233,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "contacts.validation.mustBeNumber": "{label} باید یک عدد باشد",
   "contacts.validation.mustBeNumericString": "{label} باید یک مقدار عددی باشد",
   "contacts.validation.mustBeUnique": "{label} باید یکتا باشد",
+  "contacts.validation.alreadyUsed": "{label} {value} قبلاً برای مخاطب دیگری ثبت شده است",
   "contacts.validation.precisionExceeded": "{label} حداکثر تا {precision} رقم اعشار مجاز است",
   "contacts.validation.required": "{label} الزامی است",
   "contacts.visibleAndOrder": "نمایش و ترتیب",

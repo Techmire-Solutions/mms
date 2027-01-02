@@ -3,6 +3,7 @@ import { dedupeTrimmedIds, type Contact } from "@mms/contracts";
 import { contacts, contactPhones, contactEmails } from "@mms/db/schema";
 
 import { withTenantRead } from "@mms/db/context";
+import { phoneComparisonKeySql } from "./contactRepositoryDuplicateSql.js";
 import { hydrateContactsList } from "./contactRepositoryCore.js";
 
 export interface ContactUniqueLookupValues {
@@ -83,6 +84,8 @@ export async function findActiveContactsMatchingUniqueValues(
   }
 
   if (phoneDigits.length > 0) {
+    // The second clause finds rows saved before numbers were normalized ("0300…", no or repeated
+    // country code). It is only a pre-filter: callers compare the full E.164 number.
     matchClauses.push(sql`(
       EXISTS (
         SELECT 1
@@ -104,6 +107,16 @@ export async function findActiveContactsMatchingUniqueValues(
             'g'
           ) IN (${sql.join(
             phoneDigits.map((digit) => sql`${digit}`),
+            sql`, `,
+          )})
+      )
+      OR EXISTS (
+        SELECT 1
+        FROM ${contactPhones} p
+        WHERE p.workspace_subdomain = ${contacts.workspaceSubdomain}
+          AND p.contact_id = ${contacts.id}
+          AND ${phoneComparisonKeySql(sql`p.number`)} IN (${sql.join(
+            phoneDigits.map((digit) => sql`${digit.slice(-10)}`),
             sql`, `,
           )})
       )

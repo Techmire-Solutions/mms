@@ -3,6 +3,7 @@ import {
   mergeContacts,
   collectUniqueContactFieldValues,
   listUniqueContactFieldRefs,
+  withAlwaysUniqueContactFields,
 } from "@mms/contracts";
 import { getRequestTenant } from "@mms/be-core/http";
 import { runInTransaction } from "@mms/db/client";
@@ -81,7 +82,7 @@ export async function runGoogleContactsSync(userId: string): Promise<GoogleConta
   // Google directories) and not only the committed rows (which miss pending writes).
   const { defaultPhoneCountryCode } = defaults;
   const collectOptions = { defaultPhoneCountryCode };
-  // Lazily loaded on first accepted write (absent field config disables the in-run index).
+  // Lazily resolved on first accepted write.
   let syncUniqueFields: ReturnType<typeof listUniqueContactFieldRefs> | null = null;
   const acceptedComposites = new Map<string, string>(); // composite -> accepted contact id
   const acceptedById = new Map<string, Contact>(); // accepted contact id -> contact
@@ -91,10 +92,9 @@ export async function runGoogleContactsSync(userId: string): Promise<GoogleConta
 
   const ensureSyncUniqueFields = () => {
     if (syncUniqueFields === null) {
-      const syncFieldConfig = writeContext.fieldConfig;
-      syncUniqueFields = syncFieldConfig?.fields
-        ? listUniqueContactFieldRefs(syncFieldConfig.fields)
-        : [];
+      syncUniqueFields = listUniqueContactFieldRefs(
+        withAlwaysUniqueContactFields(writeContext.fieldConfig?.fields),
+      );
     }
     return syncUniqueFields;
   };

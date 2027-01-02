@@ -3,7 +3,9 @@
  * Pure helpers — FE/BE supply peer contacts (active only).
  */
 import { normalizeSearchString } from "./contactsSearchUtils.js";
+import { normalizeIntlDigits } from "../core/intlDigits.js";
 import { normalizeToE164 } from "../core/phoneUtils.js";
+import { INITIAL_FIELD_SEED } from "./contactFieldSeed.js";
 import type { Contact } from "./contactEntityTypes.js";
 import type { FieldDefinition } from "./contactFieldSchemaTypes.js";
 import { isContactCustomCollectionTab, isContactSeedFormTab } from "./contactEnabledTabs.js";
@@ -52,6 +54,39 @@ function isListTab(tabId: string): boolean {
   return Boolean(resolveListProp(tabId));
 }
 
+/**
+ * CNIC, phone number and email are unique per workspace in the database whatever Setup says
+ * (`contacts_workspace_cnic_active_uidx`, `contact_phones_workspace_number_active_uidx`,
+ * `contact_emails_workspace_address_active_uidx`).
+ */
+const ALWAYS_UNIQUE_FIELDS: ReadonlyArray<{ tabId: string; fieldKey: string }> = [
+  { tabId: "basic", fieldKey: "cnic" },
+  { tabId: "phones", fieldKey: "number" },
+  { tabId: "emails", fieldKey: "address" },
+];
+
+/**
+ * Field map for uniqueness checks: the saved configuration, if any, with CNIC, phone number and
+ * email always compared. Blank values never clash.
+ */
+export function withAlwaysUniqueContactFields(
+  fields: Record<string, FieldDefinition[]> | null | undefined,
+): Record<string, FieldDefinition[]> {
+  const result: Record<string, FieldDefinition[]> = { ...fields };
+  for (const { tabId, fieldKey } of ALWAYS_UNIQUE_FIELDS) {
+    const rows = result[tabId] ?? [];
+    const field =
+      rows.find((row) => row.key === fieldKey) ??
+      INITIAL_FIELD_SEED[tabId]?.find((row) => row.key === fieldKey);
+    if (!field) continue;
+    result[tabId] = [
+      ...rows.filter((row) => row.key !== fieldKey),
+      { ...field, enabled: true, unique: true },
+    ];
+  }
+  return result;
+}
+
 /** Normalize a raw unique-field value for equality comparison. */
 export function normalizeUniqueContactFieldValue(
   tabId: string,
@@ -85,7 +120,7 @@ export function normalizeUniqueContactFieldValue(
     (tabId === "basic" && fieldKey === "cnic") ||
     fieldKey.toLowerCase().includes("cnic")
   ) {
-    return String(raw).replace(/\D/g, "");
+    return normalizeIntlDigits(String(raw)).replace(/\D/g, "");
   }
 
   if (typeof raw === "boolean") {

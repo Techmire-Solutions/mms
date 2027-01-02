@@ -2,6 +2,7 @@ import {
   collectUniqueContactFieldValues,
   dedupeTrimmedIds,
   listUniqueContactFieldRefs,
+  withAlwaysUniqueContactFields,
   type Contact,
   type UniqueContactFieldValue,
 } from "@mms/contracts";
@@ -154,10 +155,11 @@ export async function bulkRestoreContacts(
       });
     }
 
-    const fields = context.fieldConfig?.fields;
-    const uniqueFields = fields ? listUniqueContactFieldRefs(fields) : [];
+    const uniqueFields = listUniqueContactFieldRefs(
+      withAlwaysUniqueContactFields(context.fieldConfig?.fields),
+    );
     const peers = await (async () => {
-      if (uniqueFields.length === 0 || restorable.length === 0) return [];
+      if (restorable.length === 0) return [];
       const allValues: UniqueContactFieldValue[] = [];
       for (const { restored } of restorable) {
         allValues.push(

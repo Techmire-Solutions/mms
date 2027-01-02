@@ -2,12 +2,14 @@ import {
   collectUniqueContactFieldValues,
   findContactUniqueFieldConflicts,
   listUniqueContactFieldRefs,
+  withAlwaysUniqueContactFields,
   type Contact,
   type ValidationError,
 } from "@mms/contracts";
 import { ConflictError } from "@mms/be-core/http/errors";
 import { loadContactFieldConfig } from "./contactConfigService.js";
 import { loadContactRuntimeDefaults } from "./contactLoadUseCases.js";
+import { ensureContactValidationMessages } from "./contactValidationMessages.js";
 import type { ContactWriteContext } from "./contactWriteContextTypes.js";
 import type { ContactsRepository } from "../repository/contactsRepository.js";
 import { contactsRepository } from "../repository/contactsRepositoryAdapter.js";
@@ -90,17 +92,15 @@ export async function assertContactUniqueFields(
   const fieldConfig = options.context
     ? options.context.fieldConfig
     : await loadContactFieldConfig();
-  const fields = fieldConfig?.fields;
-  if (!fields) return;
-
+  const fields = withAlwaysUniqueContactFields(fieldConfig?.fields);
   const uniqueFields = listUniqueContactFieldRefs(fields);
-  if (uniqueFields.length === 0) return;
 
   const runtimeDefaults = options.context
     ? options.context.runtimeDefaults
     : await loadContactRuntimeDefaults();
   const { defaultPhoneCountryCode } = runtimeDefaults;
   const collectOptions = { defaultPhoneCountryCode };
+  await ensureContactValidationMessages(language);
   const candidateValues = collectUniqueContactFieldValues(contact, uniqueFields, collectOptions);
 
   // Intra-candidate duplicates need no peer load.
