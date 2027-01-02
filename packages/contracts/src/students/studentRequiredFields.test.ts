@@ -9,6 +9,7 @@ import {
   resolveStudentContactProfileRequirements,
   studentRelationshipRequirementMet,
   setStudentFieldRequired,
+  type StudentRelationshipTriad,
 } from "./studentRequiredFields.js";
 
 function seedFields(): Record<string, FieldDefinition[]> {
@@ -327,21 +328,27 @@ describe("contact-profile requirements", () => {
     ).toMatchObject({ phone: false, email: false });
   });
 
-  it("treats a single linked relative as an unmet relationship requirement", () => {
+  it("accepts one linked relative and still reports a contact with none", () => {
     // Act
-    const gaps = resolveStudentContactProfileGaps(
-      { id: "c-1", name: "Street", firstName: "Street", line1: "Street" },
-      { relationships: true, address: false, education: false, phone: false, email: false },
-      { fatherContactId: "f-1" },
-    );
+    const gapFor = (triad: StudentRelationshipTriad) =>
+      resolveStudentContactProfileGaps(
+        { id: "c-1", name: "Street", firstName: "Street", line1: "Street" },
+        { relationships: true, address: false, education: false, phone: false, email: false },
+        triad,
+      ).relationships;
 
     // Assert
-    expect(gaps.relationships).toBe(true);
+    expect(gapFor({ fatherContactId: "f-1" })).toBe(false);
+    expect(gapFor({})).toBe(true);
   });
 });
 
 describe("studentRelationshipRequirementMet", () => {
   it.each([
+    ["only a father", { fatherContactId: "f" }],
+    ["only a mother", { motherContactId: "m" }],
+    ["only a guardian", { guardianContactId: "g" }],
+    ["one person in two roles", { fatherContactId: "f", guardianContactId: "f" }],
     ["father and mother", { fatherContactId: "f", motherContactId: "m" }],
     ["mother and guardian", { motherContactId: "m", guardianContactId: "g" }],
     ["father and guardian", { fatherContactId: "f", guardianContactId: "g" }],
@@ -352,9 +359,7 @@ describe("studentRelationshipRequirementMet", () => {
 
   it.each([
     ["nobody", {}],
-    ["only a guardian", { guardianContactId: "g" }],
-    ["a blank second link", { fatherContactId: "f", motherContactId: "  " }],
-    ["one person in two roles", { fatherContactId: "f", guardianContactId: "f" }],
+    ["only blank links", { fatherContactId: "", motherContactId: "  ", guardianContactId: null }],
   ])("rejects %s", (_label, triad) => {
     expect(studentRelationshipRequirementMet(triad)).toBe(false);
   });

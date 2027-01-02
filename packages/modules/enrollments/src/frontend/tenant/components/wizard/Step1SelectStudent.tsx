@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { User, Calendar } from "lucide-react";
 import { SearchBar } from "@mms/fe-core/components/SearchBar";
-import { STUDENTS_MODULE_MANIFEST } from "@mms/contracts";
+import { primaryResponsibleAdultDisplayName, STUDENTS_MODULE_MANIFEST } from "@mms/contracts";
 import { calcAge } from "../../host/studentsData";
 import type { Student } from "@mms/contracts";
 import type { Session } from "@mms/contracts";
@@ -159,7 +159,7 @@ export function Step1SelectStudent({
                     </span>
                     <span>
                       {t("students.columns.parents")}:{" "}
-                      {student.fatherName || student.guardianName || "—"}
+                      {primaryResponsibleAdultDisplayName(student) || "—"}
                     </span>
                     {student.city && <span>{student.city}</span>}
                   </div>

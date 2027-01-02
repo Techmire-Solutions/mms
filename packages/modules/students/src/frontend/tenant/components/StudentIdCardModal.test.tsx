@@ -137,6 +137,21 @@ describe("StudentIdCardModal Component", () => {
     expect(html).toContain("size: 324px 204px");
   });
 
+  it("prints the guardian of a student who has no father linked", () => {
+    const student = { ...mockStudent, fatherName: undefined, guardianName: "Umm Zayd" };
+    const html = renderToStaticMarkup(
+      withQueryClient(
+        <StudentIdCardModal
+          open={true}
+          onClose={vi.fn()}
+          items={[{ student, sessionNames: ["Quran Hifz 2025"] }]}
+        />,
+      ),
+    );
+
+    expect(html).toContain("Umm Zayd");
+  });
+
   it("returns null when closed or items empty", () => {
     const htmlClosed = renderToStaticMarkup(
       withQueryClient(<StudentIdCardModal open={false} onClose={vi.fn()} items={[]} />),

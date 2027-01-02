@@ -226,20 +226,33 @@ describe("validateStudentWrite", () => {
       ).resolves.toMatchObject({ contactId: "c-1" });
     });
 
-    it("registers a student whose contact links only father and mother", async () => {
+    it("registers a student once one parent or guardian is linked", async () => {
       mockLoadSettings.mockResolvedValue(settingsWithRequiredBasicFields(["contactRelationships"]));
       const father = { contactId: "f-1", relationship: "Parent", gender: "male" };
       const mother = { contactId: "m-1", relationship: "Parent", gender: "female" };
+      const guardian = { contactId: "g-1", relationship: "Guardian" };
+      const secondGuardian = { contactId: "g-2", relationship: "Guardian" };
+      const child = { contactId: "k-1", relationship: "Child" };
       const contact = { id: "c-1", name: "Ali", firstName: "Ali" };
       const body = { contactId: "c-1", grNumber: "GR-1" };
 
-      mockLoadContacts.mockResolvedValue([{ ...contact, relationships: [mother, father] }]);
-      await expect(validateStudentWrite(fakeRequest(), body)).resolves.toMatchObject(body);
+      for (const relationships of [
+        [father],
+        [mother],
+        [guardian],
+        [mother, father],
+        [guardian, secondGuardian],
+      ]) {
+        mockLoadContacts.mockResolvedValue([{ ...contact, relationships }]);
+        await expect(validateStudentWrite(fakeRequest(), body)).resolves.toMatchObject(body);
+      }
 
-      mockLoadContacts.mockResolvedValue([{ ...contact, relationships: [father] }]);
-      await expect(validateStudentWrite(fakeRequest(), body)).rejects.toMatchObject({
-        validationErrors: [{ field: "contactRelationships" }],
-      });
+      for (const relationships of [[], [child]]) {
+        mockLoadContacts.mockResolvedValue([{ ...contact, relationships }]);
+        await expect(validateStudentWrite(fakeRequest(), body)).rejects.toMatchObject({
+          validationErrors: [{ field: "contactRelationships" }],
+        });
+      }
     });
 
     it("skips the contact read when no contact-profile check is required", async () => {
