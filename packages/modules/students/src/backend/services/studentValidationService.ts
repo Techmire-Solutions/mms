@@ -12,6 +12,7 @@ import {
 } from "@mms/contracts";
 import { loadStudentsSettingsCombined } from "../use-cases/studentConfigService.js";
 import { loadContactsSummaryByIdsForTenant } from "../deps.js";
+import { ensureStudentValidationMessages } from "./studentValidationMessages.js";
 
 // Cache compiled schema by tenant, language and a digest of the blueprint inputs. The settings
 // `version` is the document migration version (constant after normalization), so it cannot tell
@@ -115,6 +116,7 @@ async function prepareValidation(
   let schema = schemaCache.get(cacheKey);
 
   if (!schema) {
+    await ensureStudentValidationMessages(language);
     const enabledTabIds = new Set(settings.enabledTabs || []);
     const requiredTabIds = new Set(settings.requiredTabs || []);
     const fields = (settings.fields || {}) as Record<string, FieldDefinition[]>;

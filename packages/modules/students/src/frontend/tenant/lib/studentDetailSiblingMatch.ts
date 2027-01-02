@@ -1,10 +1,14 @@
-import type { Session, Student } from "@mms/contracts";
-import type { DerivedStudentGuardianLinks } from "@mms/contracts";
+import {
+  studentsShareFamily,
+  type DerivedStudentGuardianLinks,
+  type Session,
+  type Student,
+} from "@mms/contracts";
 import type { SiblingStudentItem } from "../components/StudentDetailSiblingsSection";
 
 /**
- * Sibling candidates: other students sharing the same father contact, guardian contact,
- * or normalized father name, enriched with their enrolled session names.
+ * Sibling candidates: other students sharing a linked father, mother or guardian,
+ * or the father's name, enriched with their enrolled session names.
  */
 export function buildStudentSiblings(
   student: Student,
@@ -13,11 +17,7 @@ export function buildStudentSiblings(
   sessions: Session[],
 ): SiblingStudentItem[] {
   if (!student.id) return [];
-  const fatherId = guardians.fatherContactId ? String(guardians.fatherContactId) : null;
-  const guardianId = guardians.guardianContactId ? String(guardians.guardianContactId) : null;
-  const fatherName = (guardians.fatherName || student.fatherName || "").trim().toLowerCase();
-
-  if (!fatherId && !guardianId && !fatherName) return [];
+  const family = { ...guardians, fatherName: guardians.fatherName || student.fatherName };
 
   const sessionNameById = new Map<string, string>();
   for (let i = 0; i < sessions.length; i++) {
@@ -28,16 +28,7 @@ export function buildStudentSiblings(
 
   for (const other of allStudents) {
     if (String(other.id) === String(student.id)) continue;
-    const otherFatherId = other.fatherContactId ? String(other.fatherContactId) : null;
-    const otherGuardianId = other.guardianContactId ? String(other.guardianContactId) : null;
-    const otherFatherName = (other.fatherName || "").trim().toLowerCase();
-
-    const isMatch =
-      (fatherId && otherFatherId && fatherId === otherFatherId) ||
-      (guardianId && otherGuardianId && guardianId === otherGuardianId) ||
-      (fatherName && otherFatherName && fatherName === otherFatherName);
-
-    if (isMatch) {
+    if (studentsShareFamily(family, other)) {
       const sessionNames: string[] = [];
       const enrolled = other.enrolledSessions;
       if (enrolled && enrolled.length > 0) {

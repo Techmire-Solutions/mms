@@ -1,10 +1,12 @@
 import React from "react";
 import { ModuleOverlayLoadingFallback } from "@mms/fe-core/components/ModuleOverlayLoadingChrome";
 import { MessageSquare } from "lucide-react";
-import { toMessagingRecipient } from "@mms/contracts";
+import { studentFamilyContactIds } from "@mms/contracts";
 import { Button } from "@mms/ui";
 import { useMessageComposerState } from "@/hooks/useMessageComposerState";
+import { useContactsByIds } from "@/tenant/hooks/collections/contacts";
 import { useStudentsByIds } from "@/tenant/hooks/collections/students";
+import { buildGuardianRecipients } from "./guardianRecipients";
 
 const TenantMessageComposer = React.lazy(() => import("./TenantMessageComposer"));
 
@@ -23,7 +25,10 @@ export function NotifyGuardiansButton({
   label,
   disabled,
 }: NotifyGuardiansButtonProps): React.JSX.Element {
-  const { data: students = [] } = useStudentsByIds([...studentIds]);
+  const studentsQuery = useStudentsByIds([...studentIds]);
+  const students = studentsQuery.data ?? [];
+  const contactsQuery = useContactsByIds(students.flatMap(studentFamilyContactIds));
+  const loading = studentsQuery.isLoading || contactsQuery.isLoading;
   const { messagingTarget, openComposer, closeComposer } = useMessageComposerState();
 
   return (
@@ -33,13 +38,11 @@ export function NotifyGuardiansButton({
         variant="outline"
         size="sm"
         className="min-h-11 gap-1.5"
-        disabled={disabled || studentIds.length === 0}
+        disabled={disabled || loading || studentIds.length === 0}
         onClick={() =>
-          openComposer(
-            "sms",
-            students.map((student) => toMessagingRecipient(student)),
-            { initialMessage: message },
-          )
+          openComposer("sms", buildGuardianRecipients(students, contactsQuery.data ?? []), {
+            initialMessage: message,
+          })
         }
       >
         <MessageSquare className="size-4" aria-hidden />

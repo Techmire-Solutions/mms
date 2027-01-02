@@ -3851,6 +3851,8 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "enrollments.wizard.step6RowEnds": "پایان",
   "enrollments.wizard.step6RowFather": "پدر",
   "enrollments.wizard.step6RowGender": "جنسیت",
+  "enrollments.wizard.step6RowGuardian": "سرپرست",
+  "enrollments.wizard.step6RowMother": "مادر",
   "enrollments.wizard.step6RowRoom": "اتاق",
   "enrollments.wizard.step6RowStarts": "شروع",
   "enrollments.wizard.step6RowTeacher": "استاد / مدرس",

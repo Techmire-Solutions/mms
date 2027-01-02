@@ -2,6 +2,7 @@ import {
   ageOnDate,
   evaluateEligibility,
   remainingSeats,
+  studentsShareFamily,
   type EligibilityClass,
 } from "@mms/contracts";
 import type { Student } from "@mms/contracts";
@@ -162,11 +163,15 @@ function capacityCheck(targetClass: Class | null, seatsLeft: number | null): Che
       };
 }
 
+/**
+ * @param family Students linked to the same parent or guardian; null while they are unknown, which
+ *   leaves the sibling row out instead of claiming there is no sibling.
+ */
 export function runFullEligibility(
   student: Partial<Student>,
   session: Session,
   targetClass: Class | null,
-  students: Student[],
+  family: Student[] | null,
 ): CheckResult[] {
   const cls = toEligibilityClass(targetClass);
   const verdict = evaluateEligibility({
@@ -214,12 +219,12 @@ export function runFullEligibility(
         },
   );
 
-  const hasSibling = students.some(
+  if (!family) return checks;
+  const hasSibling = family.some(
     (candidate) =>
-      candidate.id !== student.id &&
-      (candidate.fatherName === student.fatherName ||
-        candidate.motherName === student.motherName) &&
-      candidate.status === "active",
+      String(candidate.id) !== String(student.id) &&
+      candidate.status === "active" &&
+      studentsShareFamily(student, candidate),
   );
   checks.push(
     hasSibling

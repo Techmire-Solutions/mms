@@ -1,4 +1,4 @@
-import { normalizeToE164 } from "@mms/contracts";
+import { personNameKey, phoneLookupDigits } from "@mms/contracts";
 import { findContactsMatchingUniqueValues, loadContactRuntimeDefaults } from "../deps.js";
 
 /** Identity fields of an import row used to find the person contact it describes. */
@@ -33,24 +33,17 @@ interface MatchedContact {
 
 const onlyDigits = (value: string): string => value.replace(/\D/g, "");
 
-/**
- * Digits a phone is stored under: "03001234567" with the workspace default "+92" is
- * "923001234567". The raw digits are kept too, for numbers typed with a country code.
- */
+/** Digits a phone is stored under, using the workspace default country code. */
 async function importPhoneDigits(phone: string): Promise<string[]> {
-  const raw = onlyDigits(phone);
-  if (!raw) return [];
-  if (phone.trim().startsWith("+")) return [raw];
+  if (!onlyDigits(phone)) return [];
+  if (phone.trim().startsWith("+")) return phoneLookupDigits(phone);
   const { defaultPhoneCountryCode = "" } = await loadContactRuntimeDefaults();
-  const e164 = defaultPhoneCountryCode
-    ? onlyDigits(normalizeToE164(defaultPhoneCountryCode, phone))
-    : "";
-  return [...new Set([e164, raw].filter(Boolean))];
+  return phoneLookupDigits(phone, defaultPhoneCountryCode);
 }
 
 /** Case- and spacing-insensitive person name, so "zayd  ibn ali" equals "Zayd Ibn Ali". */
 export function normalizeImportPersonName(value: string | undefined): string {
-  return (value ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+  return personNameKey(value);
 }
 
 function contactDisplayName(contact: MatchedContact): string {

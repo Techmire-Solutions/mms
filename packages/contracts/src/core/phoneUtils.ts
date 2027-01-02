@@ -172,3 +172,22 @@ export const getPhoneNumbers = (contact?: Contact | null): string[] => {
   }
   return Array.from(new Set(phoneNumbers.filter(Boolean)));
 };
+
+/**
+ * Digit forms a typed phone may be stored under: "03001234567" with the default code "+92" gives
+ * "923001234567". The raw digits are kept too, for numbers typed with a country code but no "+".
+ */
+export function phoneLookupDigits(phone: string, defaultCountryCode = ""): string[] {
+  const raw = phone.replace(/\D/g, "");
+  if (!raw) return [];
+  if (phone.trim().startsWith("+")) return [raw];
+  const e164 = defaultCountryCode
+    ? normalizeToE164(defaultCountryCode, phone).replace(/\D/g, "")
+    : "";
+  return [...new Set([e164, raw].filter(Boolean))];
+}
+
+/** Case- and spacing-insensitive person name, so "zayd  ibn ali" equals "Zayd Ibn Ali". */
+export function personNameKey(value: string | null | undefined): string {
+  return (value ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+}

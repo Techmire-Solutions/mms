@@ -3,6 +3,7 @@ import {
   STUDENT_DETAIL_HERO_FIELD_KEYS,
   OBSOLETE_STUDENT_GUARDIAN_FIELD_KEYS,
   STUDENTS_MODULE_MANIFEST,
+  studentFamilyContactIds,
   type Student,
   type StudentContactRelationshipLink,
   calcAge,
@@ -20,7 +21,10 @@ import { studentStatusBadgeConfig } from "../lib/studentStatusUi";
 import type { SiblingStudentItem } from "../components/StudentDetailSiblingsSection";
 import { buildStudentSortedEnabledFields } from "../lib/studentDetailSortedFields";
 import { buildStudentContactProfile } from "../lib/studentDetailContactProfile";
-import { buildStudentRelationships } from "../lib/studentDetailRelationships";
+import {
+  buildStudentRelationships,
+  collectUnloadedSiblingIds,
+} from "../lib/studentDetailRelationships";
 import { buildStudentSiblings } from "../lib/studentDetailSiblingMatch";
 
 /** Detail drawer model: contact hydration, profile blocks, relationships, field config, siblings. */
@@ -44,14 +48,9 @@ export function useStudentDetailModel(student: Student) {
     if (student.contactId != null && String(student.contactId).trim()) {
       ids.add(String(student.contactId).trim());
     }
-    if (student.fatherContactId != null && String(student.fatherContactId).trim()) {
-      ids.add(String(student.fatherContactId).trim());
+    for (const id of [...studentFamilyContactIds(student), ...studentFamilyContactIds(guardians)]) {
+      ids.add(id);
     }
-    if (student.guardianContactId != null && String(student.guardianContactId).trim()) {
-      ids.add(String(student.guardianContactId).trim());
-    }
-    if (guardians.fatherContactId) ids.add(String(guardians.fatherContactId).trim());
-    if (guardians.guardianContactId) ids.add(String(guardians.guardianContactId).trim());
 
     for (const rel of primaryContact?.relationshipContacts ?? []) {
       if (rel.contactId != null && String(rel.contactId).trim()) {
@@ -65,18 +64,22 @@ export function useStudentDetailModel(student: Student) {
     }
 
     return Array.from(ids);
-  }, [
-    student.contactId,
-    student.fatherContactId,
-    student.guardianContactId,
-    guardians.fatherContactId,
-    guardians.guardianContactId,
-    primaryContact?.relationshipContacts,
-    primaryContact?.relationships,
-  ]);
+  }, [student, guardians, primaryContact?.relationshipContacts, primaryContact?.relationships]);
 
   const contactsQuery = useContactsByIds(linkedIds);
-  const contactList = useMemo(() => contactsQuery.data ?? [], [contactsQuery.data]);
+  const linkedContacts = useMemo(() => contactsQuery.data ?? [], [contactsQuery.data]);
+  const siblingContactIds = useMemo(
+    () => collectUnloadedSiblingIds(primaryContact, linkedContacts),
+    [primaryContact, linkedContacts],
+  );
+  const siblingContactsQuery = useContactsByIds(siblingContactIds);
+  const contactList = useMemo(
+    () => [
+      ...linkedContacts,
+      ...(siblingContactIds.length > 0 ? (siblingContactsQuery.data ?? []) : []),
+    ],
+    [linkedContacts, siblingContactIds, siblingContactsQuery.data],
+  );
 
   const studentContact = useMemo(() => {
     return (
@@ -123,18 +126,7 @@ export function useStudentDetailModel(student: Student) {
     return true;
   });
 
-  const siblingRelatedContactIds = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          [
-            guardians.fatherContactId ? String(guardians.fatherContactId) : "",
-            guardians.guardianContactId ? String(guardians.guardianContactId) : "",
-          ].filter(Boolean),
-        ),
-      ),
-    [guardians.fatherContactId, guardians.guardianContactId],
-  );
+  const siblingRelatedContactIds = useMemo(() => studentFamilyContactIds(guardians), [guardians]);
   const siblingFatherName = (guardians.fatherName || student.fatherName || "").trim();
   const hasSiblingLookup = siblingRelatedContactIds.length > 0 || Boolean(siblingFatherName);
   const siblingQueryParams = useMemo(

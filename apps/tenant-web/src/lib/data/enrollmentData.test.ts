@@ -156,6 +156,27 @@ describe("enrollmentData dynamic calculations", () => {
       expect(check?.status).toBe("fail");
     });
 
+    const siblingCheck = (student: Student, family: Student[] | null) => {
+      const cls = classOf({});
+      return runFullEligibility(student, sessionOf(cls), cls, family).find(
+        (c) => c.id === "sibling",
+      );
+    };
+
+    it("finds a sibling through the only linked parent", () => {
+      const sibling = studentOf({ id: "student-2", status: "active", motherContactId: "m" });
+      expect(siblingCheck(studentOf({ motherContactId: "m" }), [sibling])?.status).toBe("pass");
+    });
+
+    it("does not call two students siblings because both lack a father", () => {
+      const other = studentOf({ id: "student-2", status: "active", motherContactId: "x" });
+      expect(siblingCheck(studentOf({ motherContactId: "m" }), [other])?.status).toBe("warn");
+    });
+
+    it("says nothing about siblings until the family is known", () => {
+      expect(siblingCheck(studentOf({ motherContactId: "m" }), null)).toBeUndefined();
+    });
+
     it("flags an out-of-range age against the class bounds", () => {
       const cls = classOf({});
       const check = runFullEligibility(

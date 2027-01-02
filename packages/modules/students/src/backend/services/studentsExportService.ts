@@ -31,7 +31,11 @@ import {
 } from "@mms/be-core/jobs/exports";
 import { normalizeIncludeDeletedFlag } from "@mms/be-core/jobs/exports";
 import { loadStudentFieldConfig } from "../use-cases/studentConfigService.js";
-import { loadStudentsByIds, loadStudentsPage } from "../use-cases/studentUseCases.js";
+import {
+  loadStudentSessionNames,
+  loadStudentsByIds,
+  loadStudentsPage,
+} from "../use-cases/studentUseCases.js";
 
 export type StudentsExportQueryInput = ModuleExportQueryInput<StudentsListQuery>;
 export type StudentsCsvExportOptions = ModuleExportOptions<StudentExportColumn>;
@@ -42,7 +46,20 @@ type StudentsExportContext = {
   roleCatalog?: readonly WorkspaceRole[];
   snapshot: StudentsFieldConfigSnapshot;
   clearance: StudentClearanceOptions;
+  sessionNames: ReadonlyMap<string, string>;
 };
+
+const SESSION_COLUMN_IDS = new Set(["enrolledSessions", "sessions"]);
+
+/** Students store session ids; the file shows the names a person recognises. */
+function withSessionNames(rows: Student[], names: ReadonlyMap<string, string>): Student[] {
+  if (names.size === 0) return rows;
+  return rows.map((row) =>
+    Array.isArray(row.enrolledSessions)
+      ? { ...row, enrolledSessions: row.enrolledSessions.map((id) => names.get(id) ?? id) }
+      : row,
+  );
+}
 
 async function prepareStudentsExport(
   options: StudentsCsvExportOptions,
@@ -76,6 +93,9 @@ async function prepareStudentsExport(
       roleCatalog: options.roleCatalog,
       snapshot: resolveStudentsFieldConfigSnapshot(settings),
       clearance,
+      sessionNames: columns.some((column) => SESSION_COLUMN_IDS.has(column.id))
+        ? await loadStudentSessionNames()
+        : new Map(),
     },
   };
 }
@@ -93,7 +113,10 @@ const studentsCsv = createModuleExportService<
   }),
   prepareExport: prepareStudentsExport,
   sanitizeRows: (rows, context) =>
-    sanitizeStudentsForViewer(rows, context.viewerRole, context.snapshot, context.clearance),
+    withSessionNames(
+      sanitizeStudentsForViewer(rows, context.viewerRole, context.snapshot, context.clearance),
+      context.sessionNames,
+    ),
   loadByIds: loadStudentsByIds,
   loadPage: async (query, page, limit, afterId) => {
     const pageResult = await loadStudentsPage({

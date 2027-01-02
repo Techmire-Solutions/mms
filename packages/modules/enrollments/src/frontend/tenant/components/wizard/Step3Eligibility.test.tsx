@@ -12,6 +12,12 @@ vi.mock("@mms/fe-core/i18n", () => ({
   }),
 }));
 
+vi.mock("../../host/studentsCollection", () => ({
+  useStudentsContractList: () => ({
+    data: { body: { students: [{ id: "std-2", status: "active", motherContactId: "mum" }] } },
+  }),
+}));
+
 const mockStudent = {
   id: "std-1",
   name: "Bilal Ahmad",
@@ -32,5 +38,16 @@ describe("Step3Eligibility Component", () => {
 
     expect(html).toContain("enrollments.wizard.step3Title");
     expect(html).toContain("enrollments.wizard.step3Passed");
+  });
+
+  it("looks up siblings through a mother-only link", () => {
+    const html = renderToStaticMarkup(
+      <Step3Eligibility
+        student={{ ...(mockStudent as object), motherContactId: "mum" } as never}
+        session={mockSession}
+        suggestedClass={null}
+      />,
+    );
+    expect(html).toContain("Active sibling detected");
   });
 });

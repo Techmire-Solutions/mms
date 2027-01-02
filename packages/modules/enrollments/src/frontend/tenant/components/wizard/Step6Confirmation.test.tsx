@@ -64,4 +64,22 @@ describe("Step6Confirmation Component", () => {
     expect(html).toContain("Hifz 1");
     expect(html).toContain("$300");
   });
+
+  it("names whoever is linked when there is no father", () => {
+    const html = renderToStaticMarkup(
+      <Step6Confirmation
+        student={
+          { id: "s", name: "Maryam", motherName: "Zahra Mum", guardianName: "Bilal Uncle" } as never
+        }
+        session={mockSession}
+        classInfo={mockClass}
+        feeResult={mockFeeResult}
+        notes=""
+        onNotesChange={vi.fn()}
+      />,
+    );
+    expect(html).toContain("Zahra Mum");
+    expect(html).toContain("Bilal Uncle");
+    expect(html).not.toContain("step6RowFather");
+  });
 });

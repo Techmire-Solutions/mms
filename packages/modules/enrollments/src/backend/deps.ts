@@ -48,6 +48,12 @@ export function createStudent(...args: any[]): Promise<any> {
 export function upsertContact(...args: any[]): Promise<any> {
   return requirePorts().upsertContact(...args);
 }
+export function findContactsMatchingUniqueValues(...args: any[]): Promise<any> {
+  return requirePorts().findContactsMatchingUniqueValues(...args);
+}
+export function loadContactRuntimeDefaults(): Promise<{ defaultPhoneCountryCode?: string }> {
+  return requirePorts().loadContactRuntimeDefaults();
+}
 export function settleEnrollmentWithdrawal(...args: any[]): Promise<any> {
   return requirePorts().settleEnrollmentWithdrawal(...args);
 }

@@ -6,7 +6,6 @@ import {
   OBSOLETE_STUDENT_GUARDIAN_FIELD_KEYS,
   STUDENT_DETAIL_HERO_FIELD_KEYS,
   formatDate,
-  formatDateTime,
 } from "@mms/contracts";
 import { DetailAttributeRow } from "@mms/fe-core/components/DetailAttributeRow";
 import { DetailSectionCard } from "@mms/fe-core/components/DetailSectionCard";
@@ -83,7 +82,7 @@ export function StudentDetailFieldsSection({
           variant="inset"
           icon={Clock}
           label={fieldLabel}
-          value={student.registeredDate ? formatDateTime(student.registeredDate, true) : emptyDash}
+          value={student.registeredDate ? formatDate(student.registeredDate, true) : emptyDash}
         />
       );
     }

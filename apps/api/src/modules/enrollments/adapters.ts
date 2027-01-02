@@ -11,7 +11,11 @@ import * as sessionsUseCases from "@mms/mod-sessions/backend/use-cases";
 import * as students from "@mms/mod-students/backend/repository";
 import * as billing from "@mms/mod-billing/backend/repository";
 import { createStudent } from "@mms/mod-students/backend/use-cases";
-import { upsertContact } from "@mms/mod-contacts/backend/use-cases";
+import {
+  findContactsMatchingUniqueValues,
+  loadContactRuntimeDefaults,
+  upsertContact,
+} from "@mms/mod-contacts/backend/use-cases";
 import { notificationsUseCases } from "@mms/mod-notifications/backend/use-cases";
 import {
   settleEnrollmentWithdrawal,
@@ -72,6 +76,8 @@ export function configureEnrollmentsAdapters(): void {
     findStudentsByIds: students.findStudentsByIds,
     createStudent,
     upsertContact,
+    findContactsMatchingUniqueValues,
+    loadContactRuntimeDefaults,
     notificationsUseCases,
     settleEnrollmentWithdrawal,
     maybeGenerateInvoiceForEnrollment,

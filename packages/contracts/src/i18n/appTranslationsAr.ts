@@ -3786,6 +3786,8 @@ export const APP_TRANSLATIONS_AR: Record<AppTranslationKey, string> = {
   "enrollments.wizard.step6RowEnds": "النهاية",
   "enrollments.wizard.step6RowFather": "الأب",
   "enrollments.wizard.step6RowGender": "الجنس",
+  "enrollments.wizard.step6RowGuardian": "ولي الأمر",
+  "enrollments.wizard.step6RowMother": "الأم",
   "enrollments.wizard.step6RowRoom": "الغرفة",
   "enrollments.wizard.step6RowStarts": "البداية",
   "enrollments.wizard.step6RowTeacher": "المعلم",

@@ -62,10 +62,24 @@ export function Step6Confirmation({
                 : t("enrollments.wizard.step6Unknown")
             }
           />
-          <Step6ConfirmationRow
-            label={t("enrollments.wizard.step6RowFather")}
-            value={student?.fatherName}
-          />
+          {student?.fatherName && (
+            <Step6ConfirmationRow
+              label={t("enrollments.wizard.step6RowFather")}
+              value={student.fatherName}
+            />
+          )}
+          {student?.motherName && (
+            <Step6ConfirmationRow
+              label={t("enrollments.wizard.step6RowMother")}
+              value={student.motherName}
+            />
+          )}
+          {student?.guardianName && (
+            <Step6ConfirmationRow
+              label={t("enrollments.wizard.step6RowGuardian")}
+              value={student.guardianName}
+            />
+          )}
         </Step6ConfirmationSection>
 
         <Step6ConfirmationSection

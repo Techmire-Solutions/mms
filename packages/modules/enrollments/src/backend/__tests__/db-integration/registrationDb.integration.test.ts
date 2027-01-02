@@ -4,7 +4,7 @@ import { SessionSchema, type User } from "@mms/contracts";
 import { closeDatabase } from "@mms/db/client";
 import { applyDrizzleMigrations } from "@mms/db/migrations";
 import { withTenant } from "@mms/db/context";
-import { enrollments, students, workspaces } from "@mms/db/schema";
+import { contactRelationships, contacts, enrollments, students, workspaces } from "@mms/db/schema";
 import { saveSession } from "../../deps.js";
 import { registrationLinkUseCases } from "../../deps.js";
 import { submitPublicRegistration, viewPublicRegistration } from "../../use-cases/index.js";
@@ -218,5 +218,45 @@ describe("public registration → admissions (real Postgres)", () => {
     expect(byReference.get(older.reference)?.waitlistPosition).toBe(1);
     expect(byReference.get(newer.reference)?.waitlistPosition).toBe(2);
     expect(items.every((item) => item.status === "waitlisted")).toBe(true);
+  });
+
+  it("approves two children of one family that applied with the same phone and email", async () => {
+    const shared = {
+      guardianName: "Waqar Ali",
+      phone: "+92 321 5550002",
+      email: "waqar@example.com",
+    };
+    for (const fullName of ["First Child", "Second Child"]) {
+      await submitPublicRegistration(TENANT, slug, applicant({ ...shared, fullName }), null);
+    }
+    const { items } = await admissionsUseCases.list(TENANT, { sessionId: "rg-ses", limit: 100 });
+    const ids = ["First Child", "Second Child"].map(
+      (name) => items.find((item) => item.fullName === name)!.id,
+    );
+
+    const outcome = await runWithTenant(TENANT, () =>
+      admissionsUseCases.review(TENANT, { ids, decision: "approve" }, ADMIN as User),
+    );
+
+    expect(outcome).toEqual({ updated: 2, failures: [] });
+    const guardians = await withTenant(TENANT, (tx) =>
+      tx
+        .select({ id: contacts.id })
+        .from(contacts)
+        .where(and(eq(contacts.workspaceSubdomain, TENANT), eq(contacts.name, "Waqar Ali"))),
+    );
+    expect(guardians).toHaveLength(1);
+    const linked = await withTenant(TENANT, (tx) =>
+      tx
+        .select({ child: contactRelationships.contactId })
+        .from(contactRelationships)
+        .where(
+          and(
+            eq(contactRelationships.workspaceSubdomain, TENANT),
+            eq(contactRelationships.relatedContactId, guardians[0]!.id),
+          ),
+        ),
+    );
+    expect(new Set(linked.map((row) => row.child)).size).toBe(2);
   });
 });

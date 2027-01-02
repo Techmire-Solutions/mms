@@ -3830,6 +3830,8 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "enrollments.wizard.step6RowEnds": "اختتام",
   "enrollments.wizard.step6RowFather": "والد",
   "enrollments.wizard.step6RowGender": "جنس",
+  "enrollments.wizard.step6RowGuardian": "سرپرست",
+  "enrollments.wizard.step6RowMother": "والدہ",
   "enrollments.wizard.step6RowRoom": "کمرہ",
   "enrollments.wizard.step6RowStarts": "شروع",
   "enrollments.wizard.step6RowTeacher": "استاد",

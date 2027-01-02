@@ -34,3 +34,12 @@ export async function loadStudentsWidgetAggregates(
   if (!tenant) return {};
   return repo.aggregateWidgetQueries(tenant, queries, options?.scopedSectionIds);
 }
+
+/** Session id → name for the current workspace (exports show names, students store ids). */
+export async function loadStudentSessionNames(
+  repo: StudentsRepository = studentsRepository,
+): Promise<ReadonlyMap<string, string>> {
+  const tenant = getRequestTenant();
+  if (!tenant || !repo.findSessionNames) return new Map();
+  return repo.findSessionNames(tenant);
+}

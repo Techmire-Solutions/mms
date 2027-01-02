@@ -7,12 +7,7 @@ import { FORM_INPUT, FORM_INPUT_ERROR } from "@mms/ui";
 import { LeadingIconInput } from "@mms/ui";
 import { SectionCard } from "@mms/ui";
 import { useTranslation } from "@mms/fe-core/i18n";
-import {
-  formatDateTime,
-  type FieldDefinition,
-  type Student,
-  type StudentStatus,
-} from "@mms/contracts";
+import { formatDate, type FieldDefinition, type Student, type StudentStatus } from "@mms/contracts";
 import {
   resolveStudentFieldLabel,
   type StudentFieldErrorGetter,
@@ -66,7 +61,7 @@ export function StudentRegistrationSection({
   }
 
   const registeredDateText = studentDraft.registeredDate
-    ? formatDateTime(studentDraft.registeredDate, true)
+    ? formatDate(studentDraft.registeredDate, true)
     : t("students.table.emptyDash");
 
   const grLabel = resolveStudentFieldLabel(

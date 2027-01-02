@@ -4,6 +4,7 @@ import type { User } from "@mms/contracts";
 const mocks = vi.hoisted(() => ({
   upsertContact: vi.fn(),
   createStudent: vi.fn(),
+  findOwners: vi.fn(),
   bulkEnroll: vi.fn(),
   repo: {
     findWorkspaceTimezone: vi.fn(async () => "Asia/Karachi"),
@@ -27,6 +28,8 @@ vi.mock("../deps.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../deps.js")>()),
   upsertContact: mocks.upsertContact,
   createStudent: mocks.createStudent,
+  findContactsMatchingUniqueValues: mocks.findOwners,
+  loadContactRuntimeDefaults: async () => ({ defaultPhoneCountryCode: "+92" }),
 }));
 vi.mock("../repository/admissionsRepositoryAdapter.js", () => ({
   admissionsRepository: mocks.repo,
@@ -54,6 +57,7 @@ describe("approveApplications", () => {
     vi.clearAllMocks();
     mocks.repo.findApplicationsByIdsTx.mockResolvedValue([application]);
     mocks.upsertContact.mockImplementation(async (contact: { id: string }) => ({ contact }));
+    mocks.findOwners.mockResolvedValue([]);
     mocks.createStudent.mockResolvedValue({ record: { id: "st-1" } });
     mocks.bulkEnroll.mockResolvedValue({ succeeded: 1 });
   });
@@ -67,5 +71,87 @@ describe("approveApplications", () => {
     for (const [, options] of mocks.upsertContact.mock.calls) {
       expect(options).toEqual({ user, allowMissingRequired: true });
     }
+  });
+
+  it("records the approval day as the registration date", async () => {
+    await approveApplications("demo", ["app-1"], { actorUserId: "u-1" });
+    const [student] = mocks.createStudent.mock.calls[0] as [Record<string, unknown>];
+    expect(student.registeredDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(student.registeredDate).toBe(student.enrollmentDate);
+  });
+
+  it("links the parent who applied with their own saved number instead of failing", async () => {
+    mocks.findOwners.mockResolvedValue([
+      { id: "dad", name: "rahman  KHAN", phones: [{ number: "+923001234567" }] },
+    ]);
+    const outcome = await approveApplications("demo", ["app-1"], { actorUserId: "u-1" });
+
+    expect(outcome).toEqual({ updated: 1, failures: [] });
+    expect(mocks.upsertContact).toHaveBeenCalledTimes(1);
+    const [contact] = mocks.upsertContact.mock.calls[0] as [Record<string, unknown>];
+    expect(contact).toMatchObject({
+      name: "Ali Khan",
+      phone: undefined,
+      notes: "Phone on the application: 03001234567 (saved for rahman  KHAN)",
+      relationshipContacts: [{ contactId: "dad", relationship: "guardian" }],
+    });
+    expect(mocks.createStudent.mock.calls[0]?.[0]).toMatchObject({ guardianContactId: "dad" });
+  });
+
+  it("gives a second child the first child's guardian when both share a phone and email", async () => {
+    mocks.repo.findApplicationsByIdsTx.mockResolvedValue([
+      { ...application, email: "Home@x.com", previousMadrasa: "Noor" },
+    ]);
+    mocks.findOwners.mockResolvedValue([
+      {
+        id: "first-child",
+        name: "Sara Khan",
+        phones: [{ number: "+923001234567" }],
+        relationshipContacts: [
+          { contactId: "other", name: "Rahman Khan", relationship: "child" },
+          { contactId: "dad", name: "Rahman Khan", relationship: "Guardian" },
+        ],
+      },
+    ]);
+    await approveApplications("demo", ["app-1"], { actorUserId: "u-1" });
+
+    expect(mocks.findOwners).toHaveBeenCalledWith({ emails: ["home@x.com"] });
+    expect(mocks.upsertContact).toHaveBeenCalledTimes(1);
+    expect(mocks.upsertContact.mock.calls[0]?.[0]).toMatchObject({
+      phone: undefined,
+      email: undefined,
+      relationshipContacts: [{ contactId: "dad" }],
+      notes: [
+        "Previous madrasa: Noor",
+        "Phone on the application: 03001234567 (saved for Sara Khan)",
+        "Email on the application: Home@x.com (saved for Sara Khan)",
+      ].join("\n"),
+    });
+  });
+
+  it("does not link a stranger who holds the number, and still creates the named guardian", async () => {
+    mocks.findOwners.mockResolvedValue([
+      { id: "x", name: "Someone Else", phones: [{ number: "+923001234567" }] },
+    ]);
+    await approveApplications("demo", ["app-1"], { actorUserId: "u-1" });
+    expect(mocks.upsertContact).toHaveBeenCalledTimes(2);
+    expect(mocks.upsertContact.mock.calls[0]?.[0]).toMatchObject({ name: "Rahman Khan" });
+    expect(mocks.upsertContact.mock.calls[1]?.[0]).toMatchObject({ phone: undefined });
+  });
+
+  it("keeps the number when its owner has the applicant's name, so Contacts refuses the duplicate", async () => {
+    mocks.findOwners.mockResolvedValue([
+      { id: "x", name: "Ali Khan", phones: [{ number: "+923001234567" }] },
+    ]);
+    await approveApplications("demo", ["app-1"], { actorUserId: "u-1" });
+    expect(mocks.upsertContact.mock.calls[1]?.[0]).toMatchObject({ phone: "03001234567" });
+  });
+
+  it("ignores a near match whose number is different", async () => {
+    mocks.findOwners.mockResolvedValue([
+      { id: "x", name: "Rahman Khan", phones: [{ number: "+443001234567" }] },
+    ]);
+    await approveApplications("demo", ["app-1"], { actorUserId: "u-1" });
+    expect(mocks.upsertContact.mock.calls[1]?.[0]).toMatchObject({ phone: "03001234567" });
   });
 });

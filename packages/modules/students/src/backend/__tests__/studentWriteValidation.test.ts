@@ -264,4 +264,33 @@ describe("validateStudentWrite", () => {
       expect(mockLoadContacts).not.toHaveBeenCalled();
     });
   });
+
+  it("answers in a sentence, not a translation key, when nobody is linked", async () => {
+    const settings = settingsWithFields(["grNumber"]);
+    const withRelationships = {
+      ...settings,
+      fields: {
+        ...settings.fields,
+        contact: [
+          { key: "contactRelationships", label: "Relationships", enabled: true, required: true },
+        ],
+      },
+    };
+    mockLoadSettings.mockResolvedValue(withRelationships);
+    mockLoadContacts.mockResolvedValue([{ id: "c-1", name: "Nadir" }]);
+
+    await expect(validateStudentWrite(fakeRequest(), { contactId: "c-1" })).rejects.toMatchObject({
+      validationErrors: [
+        {
+          field: "contactRelationships",
+          message: expect.stringMatching(/^Link at least one father, mother or guardian/),
+        },
+      ],
+    });
+    await expect(
+      validateStudentWrite(fakeRequest("ur"), { contactId: "c-1" }),
+    ).rejects.toMatchObject({
+      validationErrors: [{ message: expect.not.stringContaining("students.form") }],
+    });
+  });
 });

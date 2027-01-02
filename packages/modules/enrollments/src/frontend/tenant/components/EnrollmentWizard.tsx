@@ -118,7 +118,7 @@ export const EnrollmentWizard = function EnrollmentWizard({
   const suggested = student && session ? suggestClass(student, session) : null;
   // Eligibility is deterministic per student/session; compute it once per change.
   const eligibilityChecks = useMemo(
-    () => (student && session ? runFullEligibility(student, session, suggested, []) : []),
+    () => (student && session ? runFullEligibility(student, session, suggested, null) : []),
     [student, session, suggested],
   );
   const canNext = (): boolean =>

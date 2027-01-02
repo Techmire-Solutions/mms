@@ -3854,6 +3854,8 @@ export const APP_TRANSLATIONS_EN = {
   "enrollments.wizard.step6RowEnds": "Ends",
   "enrollments.wizard.step6RowFather": "Father",
   "enrollments.wizard.step6RowGender": "Gender",
+  "enrollments.wizard.step6RowGuardian": "Guardian",
+  "enrollments.wizard.step6RowMother": "Mother",
   "enrollments.wizard.step6RowRoom": "Room",
   "enrollments.wizard.step6RowStarts": "Starts",
   "enrollments.wizard.step6RowTeacher": "Teacher",

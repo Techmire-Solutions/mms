@@ -1,4 +1,5 @@
 import {
+  deriveSiblingLinks,
   mergeStoredAndDerivedSiblingLinks,
   STUDENT_GUARDIAN_RELATIONSHIP_LABEL,
   STUDENT_PARENT_RELATIONSHIP_LABEL,
@@ -25,6 +26,18 @@ export interface StudentRelationshipInput {
   };
   t: TranslationFunction;
   emptyDash: string;
+}
+
+/** Siblings known only through a shared parent, whose own contact is not loaded yet. */
+export function collectUnloadedSiblingIds(
+  studentContact: Contact | null | undefined,
+  contactList: Contact[],
+): string[] {
+  if (!studentContact) return [];
+  const loaded = new Set(contactList.map((contact) => String(contact.id)));
+  return deriveSiblingLinks(studentContact, contactList)
+    .map((link) => link.contactId)
+    .filter((id) => !loaded.has(id));
 }
 
 /**
@@ -127,6 +140,14 @@ export function buildStudentRelationships({
   }
 
   for (const link of mergedLinks) {
+    // A sibling found through a shared parent has no stored name: wait for its contact to load
+    // instead of listing an unnamed person.
+    if (
+      link.derivedSibling &&
+      !link.name &&
+      !contactList.some((c) => String(c.id) === link.contactId)
+    )
+      continue;
     addRelationshipItem(
       link.contactId ? String(link.contactId) : undefined,
       link.name,
