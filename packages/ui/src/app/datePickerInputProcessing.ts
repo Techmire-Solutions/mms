@@ -108,12 +108,13 @@ export function processDatePickerBlur({
 }: DatePickerBlurParams): DatePickerBlurResult {
   if (isYearMode) {
     if (!inputValue) {
-      clearValue();
+      if (selectedYear != null) clearValue();
       return "valid";
     }
     if (inputValue.length === 4) {
       const num = Number(inputValue);
       if (isYearWithinBounds(num, resolvedMinYear, resolvedMaxYear)) {
+        if (num === selectedYear) return "valid";
         const yearStr = String(num);
         lastParsedRef.current = yearStr;
         onChange?.(yearStr);
@@ -122,12 +123,12 @@ export function processDatePickerBlur({
       }
       return "out_of_range";
     }
-    void selectedYear;
     return "invalid";
   }
 
+  // Leaving the field is not an edit: only report a value that actually changed.
   if (!inputValue) {
-    clearValue();
+    if (rawIsoString) clearValue();
     return "valid";
   }
 
@@ -139,9 +140,10 @@ export function processDatePickerBlur({
   if (!isDateWithinIsoBounds(parsedDate, minIsoStr, maxIsoStr)) {
     return "out_of_range";
   }
-  void rawIsoString;
-  void formatIsoDateToDisplay;
-  void setInputValue;
+  if (parsed === rawIsoString) {
+    setInputValue(formatIsoDateToDisplay(parsed, dateFormat));
+    return "valid";
+  }
   commitIso(parsed, parsedDate);
   return "valid";
 }

@@ -186,7 +186,7 @@ describe("useStudentFormActionHandlers", () => {
     expect(props.updateContact.mutateAsync).not.toHaveBeenCalled();
   });
 
-  it("updates the contact dob, sets override, and clears dob validation errors", async () => {
+  it("keeps a typed dob on the draft and clears its error without writing the contact", () => {
     const setContactDobOverride = vi.fn();
     const setValidationErrors = vi.fn();
     const props = baseProps({
@@ -194,34 +194,37 @@ describe("useStudentFormActionHandlers", () => {
       setValidationErrors,
       validationErrors: [{ fieldId: "dob", message: "Date of birth is required" }],
     });
-    vi.mocked(props.updateContact.mutateAsync).mockResolvedValueOnce({ success: true });
     renderHook(props);
 
-    await act(async () => {
-      await actions.handleStudentDobChange("2014-06-20");
-    });
+    act(() => actions.handleStudentDobChange("2014-06-20"));
 
     expect(setContactDobOverride).toHaveBeenCalledWith("2014-06-20");
-    expect(props.updateContact.mutateAsync).toHaveBeenCalledWith({
-      id: "cnt-1",
-      contact: expect.objectContaining({ id: "cnt-1", dob: "2014-06-20" }),
-    });
     expect(setValidationErrors).toHaveBeenCalledWith([]);
+    expect(props.updateContact.mutateAsync).not.toHaveBeenCalled();
   });
 
-  it("reports error when dob update fails", async () => {
-    const props = baseProps();
-    vi.mocked(props.updateContact.mutateAsync).mockRejectedValueOnce(new Error("network error"));
-    renderHook(props);
+  it("keeps the typed dob when the contact popup saved something else", () => {
+    const setContactDobOverride = vi.fn();
+    const setValidationErrors = vi.fn();
+    const linkedContact = { id: "cnt-1", name: "Test Kid", firstName: "Test", dob: "" };
+    renderHook(baseProps({ linkedContact, setContactDobOverride }));
+    act(() => actions.handleStudentDobChange("2014-06-20"));
+    renderHook(
+      baseProps({
+        linkedContact,
+        setContactDobOverride,
+        setValidationErrors,
+        contactDobOverride: "2014-06-20",
+        validationErrors: [{ fieldId: "dob", message: "Date of birth is required" }],
+      }),
+    );
 
-    await act(async () => {
-      await actions.handleStudentDobChange("2014-06-20");
-    });
+    act(() => actions.handleLinkedContactSaved(linkedContact));
+    expect(setContactDobOverride).not.toHaveBeenCalledWith(null);
+    expect(setValidationErrors).toHaveBeenLastCalledWith([]);
 
-    expect(mocks.notifyError).toHaveBeenCalledWith("students.saveFailed", undefined);
-    expect(mocks.reportClientError).toHaveBeenCalledWith(expect.any(Error), {
-      scope: "students.dob_update",
-    });
+    act(() => actions.handleLinkedContactSaved({ ...linkedContact, dob: "2013-01-01" }));
+    expect(setContactDobOverride).toHaveBeenLastCalledWith(null);
   });
 
   it("resets contactDobOverride when a new contact is selected", () => {

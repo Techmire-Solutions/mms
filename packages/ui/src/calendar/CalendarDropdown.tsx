@@ -40,7 +40,11 @@ export function CalendarDropdown({
       >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="max-h-56 rounded-xl surface-overlay p-1" position="popper">
+      <SelectContent
+        className="max-h-56 rounded-xl surface-overlay p-1"
+        position="popper"
+        scrollButtons={false}
+      >
         {options?.map((option) => (
           <SelectItem
             key={option.value}

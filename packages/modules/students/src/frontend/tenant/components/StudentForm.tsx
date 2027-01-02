@@ -171,7 +171,7 @@ export const StudentForm = function StudentForm({
             onEditContact={canEditContact ? () => setContactEditTab("relationship") : undefined}
             onContactSelect={form.handleContactSelect}
             onStudentAvatarChange={(avatarUrl) => setPendingAvatarUrl(avatarUrl)}
-            onStudentDobChange={form.handleStudentDobChange}
+            onStudentDobChange={canEditContact ? form.handleStudentDobChange : undefined}
             onGrNumberChange={form.handleGrNumberChange}
             onDraftChange={form.updateDraft}
           />

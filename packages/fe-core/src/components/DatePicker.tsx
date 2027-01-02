@@ -54,6 +54,8 @@ export function DatePicker({
 }: DatePickerProps) {
   const { t } = useTranslation();
   const rootRef = React.useRef<HTMLDivElement>(null);
+  /** Set when the calendar opens from a click on a typeable input, which must keep focus. */
+  const keepInputFocusRef = React.useRef(false);
   const isCalendarOnly = (calendarOnly && !allowManualInput) || Boolean(readOnly);
   const state = useDatePickerState({
     value,
@@ -133,6 +135,13 @@ export function DatePicker({
             id={dialogId}
             className="w-auto p-0 surface-overlay rounded-2xl overflow-hidden"
             align="start"
+            onOpenAutoFocus={(e) => {
+              if (keepInputFocusRef.current) e.preventDefault();
+              keepInputFocusRef.current = false;
+            }}
+            onCloseAutoFocus={(e) => {
+              if (rootRef.current?.contains(document.activeElement)) e.preventDefault();
+            }}
             onInteractOutside={(e) => keepOpenForChrome(e, rootRef.current)}
             onFocusOutside={(e) => keepOpenForChrome(e, rootRef.current)}
           >
@@ -196,8 +205,12 @@ export function DatePicker({
           onChange={state.handleInputChange}
           onBlur={isCalendarOnly ? onBlur : state.handleBlur}
           onClick={() => {
-            if (!disabled) {
+            if (disabled) return;
+            if (isCalendarOnly) {
               state.setOpen((prev) => !prev);
+            } else if (!state.open) {
+              keepInputFocusRef.current = true;
+              state.setOpen(true);
             }
           }}
           autoComplete={autoComplete}

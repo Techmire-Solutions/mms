@@ -106,10 +106,11 @@ describe("useStudentFormState", () => {
     render();
 
     act(() => {
-      void state.handleStudentDobChange("2016-08-15");
+      state.handleStudentDobChange("2016-08-15");
     });
 
     expect(state.rawDob).toBe("2016-08-15");
     expect(state.linkedDob).toBe("15/08/2016");
+    expect(state.isDirty).toBe(true);
   });
 });

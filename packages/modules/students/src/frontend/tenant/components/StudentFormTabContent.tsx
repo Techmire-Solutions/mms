@@ -37,7 +37,7 @@ export interface StudentFormTabContentProps {
   onEditContact?: () => void;
   onContactSelect: (id: string | number | null) => void;
   onStudentAvatarChange: (avatarUrl: string) => void | Promise<void>;
-  onStudentDobChange?: (dob: string) => void | Promise<void>;
+  onStudentDobChange?: (dob: string) => void;
   onGrNumberChange: (value: string) => void;
   onDraftChange: (patch: Partial<Student>) => void;
 }

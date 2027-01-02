@@ -69,8 +69,15 @@ SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayNam
 
 export const SelectContent = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & {
+    /**
+     * Arrow strips that scroll the list while the pointer merely rests on them.
+     * Turn off for short lists, where they move the options under the pointer;
+     * the list then shows a normal scrollbar.
+     */
+    scrollButtons?: boolean;
+  }
+>(({ className, children, position = "popper", scrollButtons = true, ...props }, ref) => (
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       data-slot="select-content"
@@ -84,17 +91,19 @@ export const SelectContent = React.forwardRef<
       position={position}
       {...props}
     >
-      <SelectScrollUpButton />
+      {scrollButtons ? <SelectScrollUpButton /> : null}
       <SelectPrimitive.Viewport
         className={cn(
           "p-1",
+          // Radix hides the viewport scrollbar with an unlayered style.
+          !scrollButtons && "[scrollbar-width:thin]!",
           position === "popper" &&
             "h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width)",
         )}
       >
         {children}
       </SelectPrimitive.Viewport>
-      <SelectScrollDownButton />
+      {scrollButtons ? <SelectScrollDownButton /> : null}
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
 ));

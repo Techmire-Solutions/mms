@@ -9389,6 +9389,7 @@ export const APP_TRANSLATIONS_FA: Partial<Record<AppTranslationKey, string>> = {
   "students.form.contactAlreadyStudent": "این مخاطب قبلاً به عنوان دانش‌آموز ثبت‌نام شده است.",
   "students.form.contactFieldHint":
     "در مخاطب لینک شده ذخیره می‌شود — برای تغییر، اطلاعات را در بخش مخاطبین ویرایش کنید.",
+  "students.form.dobFieldHint": "با ذخیرهٔ این فرم، در مخاطب پیوندشده ذخیره می‌شود.",
   "students.form.contactHint": "نام، جنسیت و تاریخ تولد در مخاطبین مدیریت می‌شوند — نه در این فرم.",
   "students.form.contactLabel": "مخاطب دانش‌آموز",
   "students.form.contactRelationships": "روابط",
