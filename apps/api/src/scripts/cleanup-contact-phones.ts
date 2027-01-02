@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { planContactPhoneCleanup, type StoredContactPhoneRow } from "@mms/contracts";
 import { loadBackendEnv } from "../config/loadEnv.js";
 import { closeDatabase, initializeDatabaseConnection } from "@mms/db/client";
-import { withGlobalTenant } from "@mms/db/context";
+import { withGlobalTenant, withTenantRead } from "@mms/db/context";
 import { logger } from "../lib/logger.js";
 
 loadBackendEnv();
@@ -81,6 +81,7 @@ function groupByContact(rows: readonly PhoneRow[]): Map<string, PhoneRow[]> {
 
 type SharedValueRow = {
   workspace_subdomain: string;
+  active_contacts: number;
   shared_phones: number;
   shared_emails: number;
   shared_cnics: number;
@@ -90,36 +91,49 @@ type SharedValueRow = {
  * Report only: values held by more than one active contact. Phones are compared on their last 10
  * digits, so rows stored before numbers were normalized ("0300…", no country code), which the
  * unique index cannot see as equal, are counted too. Never repaired: a person must decide.
+ *
+ * Reads one workspace at a time: the row-level security policy on `contacts` has no cross-workspace
+ * bypass, so a global read sees no contacts and would report a false zero.
  */
 async function loadSharedValues(tenant: string): Promise<SharedValueRow[]> {
-  const tenantFilter = tenant ? sql`AND c.workspace_subdomain = ${tenant}` : sql``;
-  return withGlobalTenant(async (tx) => {
-    const result = await tx.execute<SharedValueRow>(sql`
-      WITH active AS (
-        SELECT c.workspace_subdomain, c.id, c.cnic FROM contacts c
-         WHERE c.deleted_at IS NULL ${tenantFilter}
-      ), held AS (
-        SELECT a.workspace_subdomain, a.id, 'phone' AS kind,
-               right(regexp_replace(p.number, '[^0-9]', '', 'g'), 10) AS value
-          FROM active a JOIN contact_phones p
-            ON p.workspace_subdomain = a.workspace_subdomain AND p.contact_id = a.id
-        UNION ALL
-        SELECT a.workspace_subdomain, a.id, 'email', lower(trim(e.address))
-          FROM active a JOIN contact_emails e
-            ON e.workspace_subdomain = a.workspace_subdomain AND e.contact_id = a.id
-        UNION ALL
-        SELECT workspace_subdomain, id, 'cnic', regexp_replace(cnic, '[^0-9]', '', 'g') FROM active
-      ), shared AS (
-        SELECT workspace_subdomain, kind, value FROM held
-         WHERE value <> ''
-         GROUP BY workspace_subdomain, kind, value HAVING count(DISTINCT id) > 1)
-      SELECT workspace_subdomain,
-             count(*) FILTER (WHERE kind = 'phone')::int AS shared_phones,
-             count(*) FILTER (WHERE kind = 'email')::int AS shared_emails,
-             count(*) FILTER (WHERE kind = 'cnic')::int AS shared_cnics
-        FROM shared GROUP BY workspace_subdomain ORDER BY workspace_subdomain`);
+  const workspaces = await withGlobalTenant(async (tx) => {
+    const filter = tenant ? sql`WHERE subdomain = ${tenant}` : sql``;
+    const result = await tx.execute<{ subdomain: string }>(
+      sql`SELECT subdomain FROM workspaces ${filter} ORDER BY subdomain`,
+    );
     return result.rows;
   });
+  const rows: SharedValueRow[] = [];
+  for (const { subdomain } of workspaces) {
+    const result = await withTenantRead(subdomain, (tx) =>
+      tx.execute<SharedValueRow>(sql`
+        WITH active AS (
+          SELECT id, cnic FROM contacts
+           WHERE workspace_subdomain = ${subdomain} AND deleted_at IS NULL
+        ), held AS (
+          SELECT p.contact_id AS id, 'phone' AS kind,
+                 right(regexp_replace(p.number, '[^0-9]', '', 'g'), 10) AS value
+            FROM contact_phones p JOIN active a ON a.id = p.contact_id
+           WHERE p.workspace_subdomain = ${subdomain}
+          UNION ALL
+          SELECT e.contact_id, 'email', lower(trim(e.address))
+            FROM contact_emails e JOIN active a ON a.id = e.contact_id
+           WHERE e.workspace_subdomain = ${subdomain}
+          UNION ALL
+          SELECT id, 'cnic', regexp_replace(cnic, '[^0-9]', '', 'g') FROM active
+        ), shared AS (
+          SELECT kind, value FROM held
+           WHERE value <> '' GROUP BY kind, value HAVING count(DISTINCT id) > 1)
+        SELECT ${subdomain}::text AS workspace_subdomain,
+               (SELECT count(*) FROM active)::int AS active_contacts,
+               count(*) FILTER (WHERE kind = 'phone')::int AS shared_phones,
+               count(*) FILTER (WHERE kind = 'email')::int AS shared_emails,
+               count(*) FILTER (WHERE kind = 'cnic')::int AS shared_cnics
+          FROM shared`),
+    );
+    rows.push(...result.rows);
+  }
+  return rows;
 }
 
 /** Locks, re-reads and repairs one contact; returns the number of rows deleted. */
@@ -188,7 +202,10 @@ async function main(): Promise<void> {
       `[cleanup:contact-phones] ${label}: ${tally.contacts} contact(s), ${tally.rows} duplicate phone row(s)`,
     );
   }
-  const sharedValues = await loadSharedValues(options.tenant);
+  const checked = await loadSharedValues(options.tenant);
+  const sharedValues = checked.filter(
+    (row) => row.shared_phones + row.shared_emails + row.shared_cnics > 0,
+  );
   for (const [index, row] of sharedValues.entries()) {
     const label = redact ? `shared-value workspace #${index + 1}` : row.workspace_subdomain;
     console.log(
@@ -197,6 +214,11 @@ async function main(): Promise<void> {
   }
   console.log(
     `[cleanup:contact-phones] ${sharedValues.length} workspace(s) have a phone, email or CNIC held by more than one contact (report only).`,
+  );
+  // Proof that contacts were readable: a zero above means nothing if this is zero too.
+  const contactCount = checked.reduce((total, row) => total + row.active_contacts, 0);
+  console.log(
+    `[cleanup:contact-phones] checked ${contactCount} active contact(s) in ${checked.length} workspace(s).`,
   );
   if (!options.apply) {
     console.log(
