@@ -55,6 +55,7 @@ describe("vendorChunks SSOT", () => {
   it("keeps shared Radix internals out of the lazily loaded form widgets", () => {
     for (const pkg of [
       "utils",
+      "primitive",
       "react-primitive",
       "react-context",
       "react-presence",
@@ -67,9 +68,67 @@ describe("vendorChunks SSOT", () => {
       const id = `/repo/node_modules/@radix-ui/${pkg}/dist/index.mjs`;
       expect(manualVendorChunk(id), id).toBe("vendor-ui-base");
     }
-    expect(manualVendorChunk("/repo/node_modules/@radix-ui/react-slider/dist/index.mjs")).toBe(
-      "vendor-ui-form",
+    for (const pkg of [
+      "react-checkbox",
+      "react-label",
+      "react-switch",
+      "react-slider",
+      "react-radio-group",
+      "react-select",
+    ]) {
+      const id = `/repo/node_modules/@radix-ui/${pkg}/dist/index.mjs`;
+      expect(manualVendorChunk(id), id).toBe("vendor-ui-form");
+    }
+    expect(
+      manualVendorChunk(
+        "/repo/node_modules/.pnpm/@radix-ui+react-select@2.5.2/node_modules/@radix-ui/react-select/dist/index.mjs",
+      ),
+    ).toBe("vendor-ui-form");
+    expect(
+      manualVendorChunk(
+        "C:\\repo\\node_modules\\.pnpm\\@radix-ui+react-select@2.5.2\\node_modules\\@radix-ui\\react-select\\dist\\index.mjs",
+      ),
+    ).toBe("vendor-ui-form");
+  });
+
+  it("keeps shell overlays and shared overlay internals in vendor-ui above lazy widget groups", () => {
+    const priorityOf = (name: string): number => {
+      const group = VENDOR_CHUNK_GROUPS.find((entry) => entry.name === name);
+      expect(group, name).toBeDefined();
+      return group?.priority ?? -1;
+    };
+    expect(priorityOf("vendor-ui-core")).toBeGreaterThan(priorityOf("vendor-ui-base"));
+    expect(priorityOf("vendor-ui-base")).toBeGreaterThan(priorityOf("vendor-ui"));
+    expect(priorityOf("vendor-ui")).toBeGreaterThan(priorityOf("vendor-ui-form"));
+    expect(priorityOf("vendor-ui")).toBeGreaterThan(priorityOf("vendor-ui-dialog"));
+
+    for (const id of [
+      "/repo/node_modules/@radix-ui/react-avatar/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-tooltip/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-popover/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-dropdown-menu/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-tabs/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-menu/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-popper/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-arrow/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-portal/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-focus-guards/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-focus-scope/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-roving-focus/dist/index.mjs",
+      "/repo/node_modules/@radix-ui/react-visually-hidden/dist/index.mjs",
+      "/repo/node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs",
+      "/repo/node_modules/react-remove-scroll/dist/es2015/index.js",
+      "/repo/node_modules/aria-hidden/dist/es2015/index.js",
+    ]) {
+      expect(manualVendorChunk(id), id).toBe("vendor-ui");
+    }
+    expect(manualVendorChunk("/repo/node_modules/@radix-ui/react-dialog/dist/index.mjs")).toBe(
+      "vendor-ui-dialog",
     );
+    expect(
+      manualVendorChunk("/repo/node_modules/@radix-ui/react-alert-dialog/dist/index.mjs"),
+    ).toBe("vendor-ui-dialog");
   });
 
   it("handles Windows path separators", () => {
