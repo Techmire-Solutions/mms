@@ -32,6 +32,8 @@ export interface ModuleImportReviewPanelProps<TRow> {
   setExistingPolicy?: (policy: ImportExistingPolicy) => void;
   disabled: boolean;
   onDownloadReport?: () => void;
+  /** The file repeats a row: the download then lists the repeats too. */
+  hasDuplicateRows?: boolean;
   /** Opt-in for blank cells to erase saved values (modules whose import supports it). */
   clearBlankCells?: ModuleImportClearBlankCells | undefined;
 }
@@ -52,6 +54,7 @@ export function ModuleImportReviewPanel<TRow>({
   setExistingPolicy,
   disabled,
   onDownloadReport,
+  hasDuplicateRows = false,
   clearBlankCells,
 }: ModuleImportReviewPanelProps<TRow>): React.JSX.Element {
   const { t } = useTranslation();
@@ -182,7 +185,7 @@ export function ModuleImportReviewPanel<TRow>({
         </Alert>
       ) : null}
 
-      {errorCount > 0 && onDownloadReport ? (
+      {(errorCount > 0 || existingCount > 0 || hasDuplicateRows) && onDownloadReport ? (
         <Button
           type="button"
           variant="outline"
@@ -191,7 +194,9 @@ export function ModuleImportReviewPanel<TRow>({
           className="gap-1.5 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" aria-hidden="true" />
-          {t("module.import.downloadErrorReport")}
+          {existingCount > 0 || hasDuplicateRows
+            ? t("module.import.downloadRowsToCheck")
+            : t("module.import.downloadErrorReport")}
         </Button>
       ) : null}
 

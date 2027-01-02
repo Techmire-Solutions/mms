@@ -200,6 +200,38 @@ describe("ModuleImportDialog", () => {
     expect(actions.retryPreflight).toHaveBeenCalledTimes(1);
   });
 
+  it("given rows that are already saved, should offer to download the rows to check", () => {
+    const actions = {
+      ...baseActions,
+      fileName: "contacts.xlsx",
+      parsedRows: [{ id: "1", name: "Ahmed" }],
+      existingMatches: [
+        { row: 2, existingId: "c1", existingLabel: "Ahmed", matchedOn: "Name with phone" },
+      ],
+      handleDownloadFailedRows: vi.fn(),
+    };
+
+    act(() => {
+      root.render(
+        <ModuleImportDialog
+          open={true}
+          onClose={vi.fn()}
+          title="Import Contacts"
+          canWrite={true}
+          actions={actions}
+        />,
+      );
+    });
+
+    const download = Array.from(document.body.querySelectorAll("button")).find(
+      (btn) => btn.textContent?.trim() === "Download rows to check",
+    );
+    act(() => {
+      download?.click();
+    });
+    expect(actions.handleDownloadFailedRows).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the duplicate-row policy when the shared import supports it", () => {
     const actions = {
       ...baseActions,

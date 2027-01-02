@@ -16,6 +16,7 @@ import {
   type ModuleImportTemplateFormat,
 } from "./moduleImportTemplateDownload";
 import { downloadImportErrorReport } from "./moduleCsvImportFailedRows";
+import { downloadImportReviewRows } from "./moduleImportReviewRows";
 import { submitModuleCsvImport } from "./moduleCsvImportRun";
 import type { UseModuleCsvImportActionsOptions } from "./moduleCsvImportTypes";
 import type { CsvImportAttempt } from "../lib/csvImportAttemptKey.js";
@@ -58,6 +59,7 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
   const [fileName, setFileName] = useState("");
   const [parsedRows, setParsedRows] = useState<TRow[]>([]);
   const [parsedRowNumbers, setParsedRowNumbers] = useState<number[]>([]);
+  const [sourceGrid, setSourceGrid] = useState<string[][]>([]);
   const [missingHeaders, setMissingHeaders] = useState<string[]>([]);
   const [headerErrors, setHeaderErrors] = useState<string[]>([]);
   const [unexpectedHeaders, setUnexpectedHeaders] = useState<string[]>([]);
@@ -83,6 +85,7 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
     setFileName("");
     setParsedRows([]);
     setParsedRowNumbers([]);
+    setSourceGrid([]);
     setMissingHeaders([]);
     setHeaderErrors([]);
     setUnexpectedHeaders([]);
@@ -111,6 +114,20 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
   );
 
   const handleDownloadFailedRows = useCallback(() => {
+    // Before the import: the file's own rows that are saved, repeated or failing, with why.
+    if (!completedJob && sourceGrid.length > 0) {
+      const duplicates =
+        supportsImportPolicy && duplicatePolicy !== "allow"
+          ? applyImportDuplicatePolicy({
+              rows: parsedRows,
+              rowNumbers: parsedRowNumbers,
+              policy: "skip",
+              duplicateKey: schema?.duplicateKey,
+            }).duplicates
+          : [];
+      const args = { fileErrors: rowErrors, preflightErrors, existingMatches, duplicates, t };
+      if (downloadImportReviewRows({ ...args, sourceGrid, filename: fileName })) return;
+    }
     downloadImportErrorReport({
       completedErrors: completedJob ? (completedJob.errors ?? []) : null,
       fileErrors: rowErrors,
@@ -123,6 +140,12 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
     });
   }, [
     completedJob,
+    duplicatePolicy,
+    existingMatches,
+    fileName,
+    sourceGrid,
+    supportsImportPolicy,
+    t,
     effectiveMappings,
     effectiveModuleId,
     parsedRowNumbers,
@@ -167,6 +190,7 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
         setHeaderErrors(data.headerErrors);
         setUnexpectedHeaders(data.unexpectedHeaders);
         setParsedRowNumbers(data.rowNumbers);
+        setSourceGrid(data.sourceGrid);
         setRowErrors(data.rowErrors);
         setParsedRows(data.rows);
         // A failed check keeps the file and blocks the import until a retry succeeds.

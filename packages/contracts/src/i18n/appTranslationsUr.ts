@@ -5941,6 +5941,7 @@ export const APP_TRANSLATIONS_UR: Record<AppTranslationKey, string> = {
   "module.import.existingPolicy": "وہ قطاریں جو محفوظ ریکارڈ سے ملتی ہیں",
   "module.import.duplicatesSkipped": "{count} ڈپلیکیٹ قطاریں چھوڑ دی گئیں (پہلے سے محفوظ)",
   "module.import.downloadErrorReport": "غلطیوں کی رپورٹ ڈاؤن لوڈ کریں",
+  "module.import.downloadRowsToCheck": "جانچ کے لیے قطاریں ڈاؤن لوڈ کریں",
   "module.import.downloadCsvTemplate": "CSV ٹیمپلیٹ",
   "module.import.downloadExcelTemplate": "Excel ٹیمپلیٹ",
   "module.import.rowsRead": "فائل سے {count} قطاریں پڑھی گئیں",
