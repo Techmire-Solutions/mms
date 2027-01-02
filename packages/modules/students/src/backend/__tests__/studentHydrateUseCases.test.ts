@@ -104,6 +104,27 @@ describe("hydrateStudentsFromContacts", () => {
     expect(calls).toEqual([["c-s1"], ["c-father", "c-guardian"]]);
   });
 
+  it.each([
+    ["a mother alone", ["c-mother"], undefined, "c-mother"],
+    ["a mother linked before the father", ["c-mother", "c-father"], "c-father", "c-mother"],
+  ])("places %s by the linked person's own gender", async (_label, ids, father, mother) => {
+    mockContactStore([
+      {
+        id: "c-s1",
+        name: "Ahmed Ali",
+        relationshipContacts: ids.map((contactId) => ({ contactId, relationship: "Parent" })),
+      },
+      { id: "c-father", name: "Ali Hassan", gender: "male" },
+      { id: "c-mother", name: "Zainab Noor", gender: "female" },
+    ]);
+
+    const [student] = await hydrateStudentsFromContacts("demo", [fakeStudent("s1")]);
+
+    expect(student?.fatherContactId).toBe(father);
+    expect(student?.motherContactId).toBe(mother);
+    expect(student?.motherName).toBe("Zainab Noor");
+  });
+
   it("keeps legacy guardian slots when the contact has no relationship links", async () => {
     mockContactStore([
       { id: "c-s1", name: "Ahmed Ali" },

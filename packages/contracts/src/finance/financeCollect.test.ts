@@ -55,11 +55,17 @@ describe("financeCollect", () => {
     expect(canCancelInvoice({ ...open, creditedAmt: 0 })).toBe(true);
   });
 
-  it("prefers guardian, then father, then the student contact", () => {
+  it("prefers guardian, then father, then mother, then the student contact", () => {
     expect(
       resolveFamilyContactId({ guardianContactId: "g1", fatherContactId: "f1", contactId: "s1" }),
     ).toBe("g1");
     expect(resolveFamilyContactId({ fatherContactId: "f1", contactId: "s1" })).toBe("f1");
+    expect(
+      resolveFamilyContactId({ fatherContactId: "f1", motherContactId: "m1", contactId: "s1" }),
+    ).toBe("f1");
+    expect(
+      resolveFamilyContactId({ guardianContactId: "", motherContactId: "m1", contactId: "s1" }),
+    ).toBe("m1");
     expect(resolveFamilyContactId({ contactId: "s1" })).toBe("s1");
     expect(resolveFamilyContactId(null)).toBeNull();
   });

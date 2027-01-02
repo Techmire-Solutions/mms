@@ -39,7 +39,7 @@ import {
 import { configureAccountingFinancePort } from "@mms/mod-accounting/backend/tenant";
 import { linkEnrollmentInvoiceIds } from "@mms/mod-enrollments/backend/repository";
 import { findEnrollmentById } from "@mms/mod-enrollments/backend/repository";
-import { findStudentsByIds } from "@mms/mod-students/backend/repository";
+import { findStudentsWithFamilyLinks } from "@mms/mod-students/backend/use-cases";
 import { loadSessionClassRefTx } from "@mms/mod-sessions/backend/repository";
 import { sessionHasEnrollments } from "@mms/mod-sessions/backend/repository";
 import { loadContactsSummaryByIdsForTenant } from "@mms/mod-contacts/backend/services";
@@ -88,7 +88,7 @@ export function configureBillingAdapters(): void {
     loadContactsSummaryByIdsForTenant,
     loadContactFieldConfig,
     findStudentsByNames,
-    findStudentsByIds,
+    findStudentsByIds: findStudentsWithFamilyLinks,
     enqueueCsvExportJob,
     normalizeExportQuery,
     enqueueBackgroundJob,

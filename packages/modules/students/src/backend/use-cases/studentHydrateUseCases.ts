@@ -12,9 +12,33 @@ type ContactWithRelationships = Contact & {
     contactId?: string | number;
     relationship?: string;
     name?: string;
+    gender?: string;
   }>;
-  relationships?: Array<{ contactId?: string | number; relationship?: string; name?: string }>;
+  relationships?: Array<{
+    contactId?: string | number;
+    relationship?: string;
+    name?: string;
+    gender?: string;
+  }>;
 };
+
+/** Copies each linked person's own gender onto the link, which decides father vs mother. */
+function withLinkedGenders(
+  contact: ContactWithRelationships,
+  contactById: Map<string, ContactWithRelationships>,
+): ContactWithRelationships {
+  const withGender = <T extends { contactId?: string | number }>(link: T): T => {
+    const gender = link.contactId
+      ? contactById.get(String(link.contactId))?.gender?.trim()
+      : undefined;
+    return gender ? { ...link, gender } : link;
+  };
+  return {
+    ...contact,
+    relationshipContacts: contact.relationshipContacts?.map((link) => withGender(link)),
+    relationships: contact.relationships?.map((link) => withGender(link)),
+  };
+}
 
 function fetchContacts(tenant: string, ids: string[]): Promise<Contact[]> {
   const fn =
@@ -26,7 +50,8 @@ function fetchContacts(tenant: string, ids: string[]): Promise<Contact[]> {
 
 /**
  * Two-pass hydrate: load primary (+ legacy parent) contacts, derive guardians from
- * Contact relationships, then load any newly discovered guardian contact ids.
+ * Contact relationships, then load any newly discovered guardian contact ids. Links saved by
+ * the contact form carry no gender, so father and mother are settled only after the second load.
  *
  * Uses lean summary hydration (phones, emails, addresses, relationships) to avoid
  * over-fetching heavy child subcollections (educations, skills, bank details).
@@ -85,6 +110,10 @@ export async function hydrateStudentsFromContacts(
     contacts = [...contacts, ...more];
   }
 
-  const contactMap = createContactLookupMap(contacts as never);
-  return withDerived.map((row) => hydrateStudentFromContacts(row, contactMap as never));
+  const loadedById = new Map(contacts.map((contact) => [String(contact.id), contact]));
+  const contactMap = createContactLookupMap(
+    contacts.map((contact) => withLinkedGenders(contact, loadedById)) as never,
+  );
+  // From the stored rows, not `withDerived`: its first guess must not survive as a fallback.
+  return rows.map((row) => hydrateStudentFromContacts(row, contactMap as never));
 }

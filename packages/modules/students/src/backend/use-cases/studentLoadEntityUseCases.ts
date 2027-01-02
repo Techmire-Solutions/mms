@@ -69,6 +69,18 @@ export async function loadStudentsByIds(
   );
 }
 
+/**
+ * Students by id with the parent/guardian links read from their contact. The student row does
+ * not store those links, so a plain repository read reports no parent for most students.
+ */
+export async function findStudentsWithFamilyLinks(
+  tenant: string,
+  ids: string[],
+  repo: StudentsRepository = studentsRepository,
+): Promise<Student[]> {
+  return hydrateStudentsFromContacts(tenant, await repo.findByIds(tenant, ids));
+}
+
 export async function loadStudentLinkedContactIds(
   excludeStudentId?: string,
   repo: StudentsRepository = studentsRepository,
