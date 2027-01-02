@@ -50,6 +50,14 @@ export const VENDOR_CHUNK_GROUPS: readonly VendorChunkGroup[] = [
     priority: 41,
   },
   {
+    // Radix internals shared by every widget group below. A chunk group also captures
+    // its modules' dependencies, so without this group they land in `vendor-ui-form`
+    // and the authenticated shell downloads slider/checkbox/switch just to reach them.
+    name: "vendor-ui-base",
+    test: /node_modules[\\/]@radix-ui[\\/](?:utils|number|react-(?:primitive|context|presence|id|direction|collection|use-[^\\/]+))[\\/]/,
+    priority: 40.5,
+  },
+  {
     name: "vendor-ui-form",
     test: /node_modules[\\/]@radix-ui[\\/]react-(?:checkbox|label|switch|slider|radio-group)[\\/]/,
     priority: 40,
