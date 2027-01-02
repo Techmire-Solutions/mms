@@ -5,11 +5,12 @@
 #                                    [--with-lighthouse] [--allow-node-mismatch] [--offline]
 #                                    [--skip-if-stamped]
 #
-#   (default, parity)  Full-scope mirrors CI: frozen install, shared build, every gate,
-#                      full typecheck/lint, full unit suites WITH coverage, production
-#                      build + bundle/PWA/deploy-artifact budgets, dependency audit.
-#   --fast             Iteration mode: affected typecheck, changed-file lint, changed
-#                      unit tests. NOT a pre-push substitute (no coverage/build).
+#   (default, parity)  Checks the change: shared build, every gate, affected typecheck,
+#                      changed-file lint, and the unit tests the change can reach, with
+#                      changed-file coverage. A dependency/config change, or one reaching
+#                      more than half the suites, runs everything plus the production build.
+#   --fast             Iteration mode: the same selection without the shared build,
+#                      install and coverage gate. NOT a pre-push substitute.
 #   --full             Parity + DB integration + RLS + Playwright + Lighthouse.
 #   --with-db          DB integration + RLS when the backend_db bucket changed.
 #   --with-e2e         Playwright when the e2e bucket changed.
@@ -45,7 +46,7 @@ for arg in "$@"; do
     --skip-if-stamped) SKIP_IF_STAMPED=1 ;;
     --) ;;
     -h|--help)
-      sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) echo "Unknown flag: $arg (try --help)" >&2; exit 2 ;;
@@ -120,6 +121,13 @@ echo "Diff base: $BASE ($CHANGED_COUNT paths)"
 EVENT="${MMS_CI_EVENT:-pull_request}"
 PLAN_LINE="$(printf '%s\n' "$CHANGED_TEXT" | node scripts/ci/ci-plan.mjs --event "$EVENT" --format lines)"
 read -r CI_SCOPE NEED_FE NEED_BE_UNIT NEED_BE_DB NEED_E2E <<< "$PLAN_LINE"
+if [[ "$EVENT" == "pull_request" && "$FULL" -ne 1 ]]; then
+  # Same selection as the workflow's `changes` job.
+  AFFECTED_LINE="$(node scripts/ci/affected-tests.mjs plan --base "$BASE" --scope "$CI_SCOPE" --format lines)"
+  read -r CI_SCOPE AFFECTS_DB _ AFFECTS_RUNTIME <<< "$AFFECTED_LINE"
+  [[ "$AFFECTS_DB" -eq 1 ]] || NEED_BE_DB=0
+  [[ "$AFFECTS_RUNTIME" -eq 1 ]] || NEED_E2E=0
+fi
 if [[ "$FULL" -eq 1 ]]; then
   CI_SCOPE=full
   NEED_FE=1
@@ -253,40 +261,18 @@ run_required "package-boundaries" pnpm run check:package-boundaries
 run_required "routes-inventory" pnpm run check:routes-inventory
 run_required "module-exports" pnpm run check:module-exports
 run_required "transfer-ssot" pnpm run check:transfer-ssot
-if [[ "$NEED_FE" -eq 1 || "$NEED_BE_UNIT" -eq 1 ]]; then
-  if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
-    run_required "modules-test" pnpm exec turbo run test --concurrency=4 --filter="./packages/modules/*"
-  else
-    run_required "modules-test" env TURBO_SCM_BASE="$BASE" \
-      pnpm exec turbo run test --concurrency=4 --filter="./packages/modules/*" --affected
-  fi
-fi
 
-# Usage: run_vitest <pnpm filter> <full-run trigger globs...>  (fast mode only)
-run_vitest() {
-  local filter="$1"; shift
-  if paths_match "$@" <<< "$CHANGED_TEXT"; then
-    pnpm --filter "$filter" exec vitest run
-  else
-    pnpm --filter "$filter" exec vitest run --changed "$BASE" --passWithNoTests
-  fi
+# Tests the change can reach, across packages (also how CI runs changed-scope PRs).
+run_affected() {
+  run_required "$1-affected-tests" \
+    node scripts/ci/affected-tests.mjs run --base "$BASE" --group "$1" --concurrency "${MMS_TEST_CONCURRENCY:-2}"
 }
 
-# Changed-file coverage mirrors the CI PR path: collect coverage for touched files,
-# then enforce the per-app floor (frontend 60, backend 55) on the delta.
-run_changed_coverage() {
-  local app="$1" filter="$2" min="$3" root="apps/$1/src"
-  rm -rf "apps/${app}/coverage-changed"
-  run_required "${app}-changed-coverage" \
-    pnpm --filter "$filter" exec vitest run \
-      --changed "$BASE" --passWithNoTests \
-      --coverage --coverage.reporter=json \
-      --coverage.reportsDirectory=coverage-changed \
-      --coverage.thresholds.lines=0 --coverage.thresholds.statements=0 \
-      --coverage.thresholds.functions=0 --coverage.thresholds.branches=0
-  run_required "${app}-changed-coverage-gate" \
+# Mirrors the CI PR path: per-app coverage floor (frontend 60, backend 55) on the delta.
+changed_coverage_gate() {
+  run_required "$1-changed-coverage-gate" \
     node scripts/ci/check-changed-coverage.mjs \
-      --coverage "apps/${app}/coverage-changed" --root "$root" --base "$BASE" --min "$min"
+      --coverage "apps/$1/coverage-changed" --root "apps/$1/src" --base "$BASE" --min "$2"
 }
 
 echo ""
@@ -297,6 +283,9 @@ if [[ "$PARITY" -eq 1 ]]; then
 fi
 
 if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
+  if [[ "$NEED_FE" -eq 1 || "$NEED_BE_UNIT" -eq 1 ]]; then
+    run_required "modules-test" pnpm exec turbo run test --concurrency=4 --filter="./packages/modules/*"
+  fi
   if [[ "$NEED_FE" -eq 1 ]]; then
     run_required "ui-fe-core-test" pnpm exec turbo run test --filter=@mms/ui --filter=@mms/fe-core
     # CI: test-frontend-coverage (thresholds from each app's vitest.config.ts).
@@ -313,63 +302,30 @@ if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
   else
     note_skip "backend-tests(bucket-unchanged)"
   fi
-elif [[ "$PARITY" -eq 1 ]]; then
+else
   if [[ "$NEED_FE" -eq 1 ]]; then
-    note_skip "ui+fe-core(full_tests-unchanged)"
-    if paths_match 'apps/tenant-web/**' 'packages/modules/**' <<< "$CHANGED_TEXT"; then
-      run_changed_coverage tenant-web mms-tenant-web 60
-    else
-      note_skip "tenant-web-changed-coverage(app-unchanged)"
-    fi
-    if paths_match 'apps/platform-web/**' 'packages/modules/**' <<< "$CHANGED_TEXT"; then
-      run_changed_coverage platform-web mms-platform-web 60
-    else
-      note_skip "platform-web-changed-coverage(app-unchanged)"
+    run_affected frontend
+    if [[ "$PARITY" -eq 1 ]]; then
+      changed_coverage_gate tenant-web 60
+      changed_coverage_gate platform-web 60
     fi
   else
     note_skip "frontend-tests(bucket-unchanged)"
   fi
   if [[ "$NEED_BE_UNIT" -eq 1 ]]; then
-    note_skip "db+be-core(full_tests-unchanged)"
-    rm -rf apps/api/coverage-changed
-    run_required "api-changed-coverage" \
-      pnpm --filter mms-api exec vitest run \
-        --changed "$BASE" --passWithNoTests \
-        --coverage --coverage.reporter=json \
-        --coverage.reportsDirectory=coverage-changed \
-        --coverage.thresholds.lines=0 --coverage.thresholds.statements=0 \
-        --coverage.thresholds.functions=0 --coverage.thresholds.branches=0
-    run_required "api-changed-coverage-gate" \
-      node scripts/ci/check-changed-coverage.mjs \
-        --coverage apps/api/coverage-changed --root apps/api/src --base "$BASE" --min 55
+    run_affected backend
+    if [[ "$PARITY" -eq 1 ]]; then
+      changed_coverage_gate api 55
+    fi
   else
     note_skip "backend-tests(bucket-unchanged)"
   fi
-else
-  # --fast: affected-only iteration path (not a pre-push substitute).
-  if [[ "$NEED_FE" -eq 1 ]]; then
-    run_vitest mms-tenant-web 'packages/contracts/*' 'apps/tenant-web/vite*.config.ts' 'apps/tenant-web/src/test/*'
-    note_ran "frontend-vitest"
-    run_vitest mms-platform-web 'packages/contracts/*' 'apps/platform-web/vite*.config.ts' 'apps/platform-web/src/test/*'
-    note_ran "platform-vitest"
-    run_required "ui-test" pnpm --filter @mms/ui test
-    run_required "fe-core-test" pnpm --filter @mms/fe-core test
-  else
-    note_skip "frontend-vitest"
-  fi
-  if [[ "$NEED_BE_UNIT" -eq 1 ]]; then
-    run_vitest @mms/contracts 'packages/contracts/vitest.config.ts'
-    note_ran "shared-test"
-    run_vitest mms-api 'packages/contracts/*' 'apps/api/vitest.config.ts'
-    note_ran "backend-vitest"
-    run_required "db-test" pnpm --filter @mms/db test
-    run_required "be-core-test" pnpm --filter @mms/be-core test
-  else
-    note_skip "shared+backend-unit"
+  if [[ "$NEED_FE" -eq 1 || "$NEED_BE_UNIT" -eq 1 ]]; then
+    run_affected modules
   fi
 fi
 
-if [[ "$PARITY" -eq 1 ]]; then
+if [[ "$PARITY" -eq 1 && "$CI_SCOPE" == "full" ]]; then
   echo ""
   echo "Phase D: production build & budgets (CI: build job)"
   run_required "build" pnpm build
@@ -381,14 +337,15 @@ if [[ "$PARITY" -eq 1 ]]; then
   note_skip "package-dist(main-only: scripts/ci/package-dist.sh)"
   note_skip "attest-release-provenance(cloud-only)"
 else
-  note_skip "build+bundle+pwa+deploy-artifact(pass-without--fast)"
+  # CI's required build job covers every PR, so a changed-scope run need not repeat it.
+  note_skip "build+bundle+pwa+deploy-artifact(ci-build-job; pass--full)"
 fi
 
 # Lighthouse CI (mobile + desktop) — runs with --full/--with-lighthouse (reusing its build).
 if [[ "$WITH_LIGHTHOUSE" -eq 1 ]]; then
   echo ""
   echo "Phase G: Lighthouse CI (mobile + desktop)"
-  if [[ "$PARITY" -ne 1 ]]; then
+  if [[ "$PARITY" -ne 1 || "$CI_SCOPE" != "full" ]]; then
     pnpm --filter mms-tenant-web build
   fi
   # Clean up stale results from a previous local run (the `mv` below would
@@ -440,6 +397,7 @@ if [[ "$WITH_DB" -eq 1 && "$NEED_BE_DB" -eq 1 ]]; then
     node scripts/ci/check-examinations-coverage.mjs --coverage apps/api/coverage-examinations-db
     node scripts/ci/check-db-test-hygiene.mjs
     node scripts/ci/check-db-test-manifest.mjs
+    # CI limits these repeats to changes that reach them; a local --with-db run keeps them all.
     pnpm --filter mms-api run test:db:concurrency
     pnpm --filter mms-api run test:db:coverage:finance
     node scripts/ci/check-finance-coverage.mjs --coverage apps/api/coverage-finance-db --coverage packages/modules/accounting/coverage-finance-db
@@ -509,7 +467,7 @@ echo "  ran:     ${RAN:-none}"
 echo "  skipped: ${SKIPPED:-none}"
 echo "=================================================="
 if [[ "$PARITY" -eq 0 ]]; then
-  echo "⚠ --fast skipped coverage, build and dependency audit — run 'pnpm ci:local' before pushing."
+  echo "⚠ --fast skipped the shared build, coverage gate and dependency audit — run 'pnpm ci:local' before pushing."
 fi
 if [[ "$PARITY" -eq 1 ]]; then
   printf '%s\n' "$CHANGED_TEXT" | node scripts/ci/local-ci-stamp.mjs write \

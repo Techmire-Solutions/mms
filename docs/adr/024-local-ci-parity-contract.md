@@ -39,6 +39,23 @@ and to whoever notices the red PR.
 7. **Portability is a local check:** `pnpm run check:path-case` resolves relative/`@/` imports and compares
    each path segment against `readdirSync`, catching the case-insensitive-macOS failure class.
 
+## Amendment (2027-01-02): check what the change can reach
+
+Three of every four PRs touched a shared package, and any shared edit forced `full` scope, so most PRs ran
+all ~2,870 unit test files twice: once locally and once on GitHub.
+
+- `scripts/ci/affected-tests.mjs` now selects tests by following imports from the diff. It maps package
+  exports from `dist/` back to `src/` and follows named imports through re-export barrels, which
+  `vitest --changed` cannot do. Tests that read the source tree from disk always run.
+- `full` scope remains for tooling, config, dependency and workflow changes, for a change that reaches more
+  than half the suites, and when a source import cannot be resolved.
+- `pnpm ci:local` in `changed` scope no longer repeats the production build; CI's required `build` job does it.
+- **Pushes to `main` always run everything**, and `deploy.yml` promotes only a green push run, so a test
+  the selection misses blocks the deploy instead of reaching production.
+- Known limit: a translation edit re-tests files that mention the key literally, not keys built at runtime.
+
+Decision items 2 and 3 above describe `full` scope; this section governs `changed` scope.
+
 ## Consequences
 
 - A green pre-push is a strong predictor of a green PR; the coverage and build classes that failed remotely

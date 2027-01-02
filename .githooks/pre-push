@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Git hook: guard pushes before they reach GitHub.
 # - Blocks direct pushes to `main` (use a PR instead).
-# - Runs `pnpm ci:local` (parity): install check, shared build, every gate, full
-#   typecheck/lint, unit suites WITH coverage, build + bundle/PWA/deploy-artifact
-#   budgets, dependency audit. Scope/buckets come from .github/workflows/ci.yml.
-#   Use `pnpm ci:fast` for the affected-only iteration path (not a pre-push substitute).
+# - Runs `pnpm ci:local`: every gate, plus typecheck, lint and the unit tests the change
+#   can reach. Dependency/config changes run the full suites and the production build.
+#   Scope comes from .github/workflows/ci.yml + scripts/ci/affected-tests.mjs.
 set -euo pipefail
 
 # Always block direct pushes to `main` first (never allow SKIP_LOCAL_CI or a stamp to bypass this).

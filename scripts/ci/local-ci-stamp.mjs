@@ -6,6 +6,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 /**
  * Compute a deterministic SHA-256 over the merge-base, CI scope/buckets, and
@@ -162,6 +163,6 @@ function main() {
   throw new Error(`Unknown action: ${opts.action}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main();
 }

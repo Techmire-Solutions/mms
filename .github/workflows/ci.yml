@@ -23,19 +23,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      backend_db: ${{ steps.filter.outputs.backend_db }}
+      # A path match only says the job is relevant; the affected-test plan then drops it
+      # when no DB test can reach the change (backend_db) or nothing that runs changed (e2e).
+      backend_db: ${{ steps.filter.outputs.backend_db == 'true' && steps.scope.outputs.db == 'true' }}
+      db_concurrency: ${{ steps.scope.outputs.db_concurrency }}
       frontend: ${{ steps.filter.outputs.frontend }}
       backend_unit: ${{ steps.filter.outputs.backend_unit }}
-      e2e: ${{ steps.filter.outputs.e2e }}
-      # `full` on every non-PR run (pushes to main feed deploy) and on PRs that
-      # touch shared code, dependencies, test/build config or CI; otherwise
-      # `changed`: unit tests run only for files related to the PR's diff.
+      e2e: ${{ steps.filter.outputs.e2e == 'true' && steps.scope.outputs.runtime == 'true' }}
+      # `full` on every non-PR run (pushes to main feed deploy), on PRs that touch
+      # dependencies, test/build config or CI, and when a change reaches more than half
+      # the suites; otherwise `changed`: only tests whose imports reach the PR's diff,
+      # across packages (scripts/ci/affected-tests.mjs).
       test_scope: ${{ steps.scope.outputs.test_scope }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Depth 2 gives the affected-test plan its diff base (HEAD^1).
+          fetch-depth: 2
 
       - name: Paths Filter
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -71,7 +77,8 @@ jobs:
               - 'tooling/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
-              - '.github/**'
+              - '.github/workflows/**'
+              - '.github/actions/**'
             frontend:
               # Target roots (migration plan P0/P8) — no-ops until the split.
               - 'apps/tenant-web/**'
@@ -86,7 +93,8 @@ jobs:
               - 'tooling/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
-              - '.github/**'
+              - '.github/workflows/**'
+              - '.github/actions/**'
             backend_unit:
               - 'apps/api/**'
               # Target root (migration plan P0/P7).
@@ -99,10 +107,13 @@ jobs:
               - 'tooling/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
-              - '.github/**'
+              - '.github/workflows/**'
+              - '.github/actions/**'
             e2e:
               - 'e2e/**'
-              - 'apps/**'
+              - 'apps/api/**'
+              - 'apps/tenant-web/**'
+              - 'apps/platform-web/**'
               - 'packages/modules/**'
               - 'packages/contracts/**'
               - 'packages/db/**'
@@ -113,13 +124,11 @@ jobs:
               - 'tooling/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
-              - '.github/**'
+              - '.github/workflows/**'
+              - '.github/actions/**'
+            # Shared source is not listed: the affected-test plan follows it into every
+            # package that uses it. These inputs change how all suites build or run.
             full_tests:
-              - 'packages/contracts/**'
-              - 'packages/db/**'
-              - 'packages/ui/**'
-              - 'packages/be-core/**'
-              - 'packages/fe-core/**'
               - 'tooling/**'
               - '**/package.json'
               - 'pnpm-lock.yaml'
@@ -130,7 +139,8 @@ jobs:
               - '**/vitest*.config.*'
               - 'apps/tenant-web/src/test/**'
               - 'apps/platform-web/src/test/**'
-              - '.github/**'
+              - '.github/workflows/**'
+              - '.github/actions/**'
 
       - name: Decide test scope
         id: scope
@@ -138,13 +148,13 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           FULL_TESTS: ${{ steps.filter.outputs.full_tests }}
         run: |
-          if [ "${EVENT_NAME}" = "pull_request" ] && [ "${FULL_TESTS}" != "true" ]; then
-            scope=changed
-          else
-            scope=full
+          if [ "${EVENT_NAME}" != "pull_request" ]; then
+            printf '%s\n' test_scope=full db=true db_concurrency=true runtime=true >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-          echo "test_scope=${scope}" >> "$GITHUB_OUTPUT"
-          echo "Unit test scope: ${scope}"
+          scope=changed
+          if [ "${FULL_TESTS}" = "true" ]; then scope=full; fi
+          node scripts/ci/affected-tests.mjs plan --base HEAD^1 --scope "${scope}" >> "$GITHUB_OUTPUT"
 
   # Blocks PRs that introduce a dependency with a high/critical advisory
   # (mms-dependencies §4). Diff-based, so it complements the full pnpm audit.
@@ -643,26 +653,16 @@ jobs:
 
       - name: Run UI & Fe-Core Package Tests
         if: needs.changes.outputs.test_scope == 'full'
-        run: pnpm --filter @mms/ui test && pnpm --filter @mms/fe-core test
+        env:
+          SHARD: ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        run: pnpm --filter @mms/ui --filter @mms/fe-core exec vitest run --shard="${SHARD}"
 
       # Changed-scope PRs skip the sharded coverage gate entirely, so a PR could
       # add untested source and merge green. Collect coverage for the files the
       # PR touched and enforce it with check-changed-coverage.mjs.
-      - name: Run Frontend Tests (changed files only, with coverage)
+      - name: Run Frontend Tests (affected files only, with coverage)
         if: needs.changes.outputs.test_scope == 'changed'
-        run: |
-          pnpm --filter mms-tenant-web --filter mms-platform-web exec vitest run \
-            --changed HEAD^1 \
-            --passWithNoTests \
-            --coverage \
-            --coverage.reporter=json \
-            --coverage.reportsDirectory=coverage-changed \
-            --coverage.thresholds.lines=0 \
-            --coverage.thresholds.statements=0 \
-            --coverage.thresholds.functions=0 \
-            --coverage.thresholds.branches=0 \
-            --reporter=default \
-            --reporter=github-actions
+        run: node scripts/ci/affected-tests.mjs run --group frontend --base HEAD^1
 
       - name: Changed-file coverage (frontend)
         if: needs.changes.outputs.test_scope == 'changed'
@@ -798,24 +798,14 @@ jobs:
         if: matrix.shardIndex == 1 && needs.changes.outputs.test_scope == 'full'
         run: pnpm --filter @mms/db test
 
-      # Any packages/contracts change forces full scope, so changed scope skips it.
       - name: Run Shared Package Tests & Coverage
         if: matrix.shardIndex == 1 && needs.changes.outputs.test_scope == 'full'
         run: pnpm --filter @mms/contracts test:coverage
 
-      - name: Run Backend Unit Tests (changed files only, with coverage)
+      # Includes @mms/contracts, @mms/db and @mms/be-core tests the change can reach.
+      - name: Run Backend Unit Tests (affected files only, with coverage)
         if: needs.changes.outputs.test_scope == 'changed'
-        run: |
-          pnpm --filter mms-api exec vitest run \
-            --changed HEAD^1 \
-            --passWithNoTests \
-            --coverage \
-            --coverage.reporter=json \
-            --coverage.reportsDirectory=coverage-changed \
-            --coverage.thresholds.lines=0 \
-            --coverage.thresholds.statements=0 \
-            --coverage.thresholds.functions=0 \
-            --coverage.thresholds.branches=0
+        run: node scripts/ci/affected-tests.mjs run --group backend --base HEAD^1
 
       - name: Changed-file coverage (backend)
         if: needs.changes.outputs.test_scope == 'changed'
@@ -863,9 +853,9 @@ jobs:
     name: Module Package Tests
     needs: [changes]
     # Module suites (backend + frontend unit, in-memory) are not covered by the
-    # app-level matrices; gate them on the same paths that feed backend_unit so a
-    # module change cannot merge with its own tests skipped.
-    if: ${{ needs.changes.outputs.backend_unit == 'true' || github.event_name != 'pull_request' }}
+    # app-level matrices; gate them on every path that feeds either unit matrix so a
+    # module or shared UI change cannot merge with module tests skipped.
+    if: ${{ needs.changes.outputs.backend_unit == 'true' || needs.changes.outputs.frontend == 'true' || github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -887,7 +877,7 @@ jobs:
 
       - name: Run Module Unit Tests (changed scope)
         if: needs.changes.outputs.test_scope == 'changed'
-        run: TURBO_SCM_BASE=HEAD^1 pnpm turbo run test --concurrency=2 --filter="./packages/modules/*" --affected
+        run: node scripts/ci/affected-tests.mjs run --group modules --base HEAD^1
 
       - name: Run Module Unit Tests (sharded full scope)
         if: needs.changes.outputs.test_scope == 'full'
@@ -1044,8 +1034,9 @@ jobs:
           node scripts/ci/check-db-test-hygiene.mjs
           node scripts/ci/check-db-test-manifest.mjs
 
+      # Five repeats take ~5 minutes, so PRs run them only when a raced path is affected.
       - name: Repeat concurrency suites (enrollments, attendance, finance)
-        if: matrix.shard == 'core-concurrency'
+        if: matrix.shard == 'core-concurrency' && needs.changes.outputs.db_concurrency == 'true'
         run: pnpm --filter mms-api run test:db:concurrency
 
       - name: Finance/accounting DB coverage
@@ -1324,7 +1315,7 @@ jobs:
           FRONTEND_RESULT: ${{ needs.test-frontend.result }}
           BACKEND_MATCHED: ${{ needs.changes.outputs.backend_unit }}
           BACKEND_RESULT: ${{ needs.test-backend-unit.result }}
-          MODULES_MATCHED: ${{ needs.changes.outputs.backend_unit }}
+          MODULES_MATCHED: ${{ needs.changes.outputs.backend_unit == 'true' || needs.changes.outputs.frontend == 'true' }}
           MODULES_RESULT: ${{ needs.test-modules.result }}
         run: |
           echo "==================== CI Gate Summary ===================="

@@ -74,7 +74,7 @@ Separate demonstrated controls from capability gaps and framework-dependent poli
 
 ## Review order
 
-1. Automated gates (`pnpm ci:local`: parity gates + full unit suites with coverage)
+1. Automated gates (`pnpm ci:local`: every gate + the unit tests the change can reach, with coverage)
 2. Security, tenant isolation & module access gates (`authenticateTenant`, `registerModuleAccess`, `TENANT_APP_ROUTE_ACCESS`, RBAC)
 3. Data layer (Query vs legacy, bulk upsert, RLS, zero wildcard projections, soft-delete)
 4. Contract parity (write DTO accepts the read mapper's shape), server-owned fields, OCC 409 path
@@ -119,7 +119,7 @@ E2E when touching auth/routing/onboard: `pnpm test:e2e` (critical path: `e2e/tes
 
 ## Scripts
 
-Prefer **`pnpm ci:local`** (`scripts/ci/local-ci.sh`) before push/PR: it is a parity run — frozen install, shared build, every gate, full typecheck/lint, full unit suites WITH the CI coverage thresholds, production build + bundle/PWA/deploy-artifact budgets, and the dependency audit. Scope and path buckets are parsed from `.github/workflows/ci.yml` by `scripts/ci/ci-plan.mjs`, so a CI filter change cannot silently desynchronise local scope. `pnpm ci:fast` is the affected-only iteration path. `.githooks/pre-push` invokes `ci:local` automatically after blocking direct pushes to `main`; `.githooks/pre-commit` only checks secrets and lints staged files.
+Prefer **`pnpm ci:local`** (`scripts/ci/local-ci.sh`) before push/PR: it runs what CI runs for the same change — shared build, every gate, affected typecheck/lint, and the unit tests whose imports reach the diff (`scripts/ci/affected-tests.mjs`) with changed-file coverage. Config and dependency changes run the full suites, the production build budgets and the dependency audit. Scope and path buckets are parsed from `.github/workflows/ci.yml` by `scripts/ci/ci-plan.mjs`, so a CI filter change cannot silently desynchronise local scope. `pnpm ci:fast` drops the shared build and coverage gate for iteration. `.githooks/pre-push` invokes `ci:local` automatically after blocking direct pushes to `main`; `.githooks/pre-commit` only checks secrets and lints staged files.
 
 Gates-only (no tests):
 
@@ -127,7 +127,7 @@ Gates-only (no tests):
 bash .agent/skills/mms-code-review/scripts/pre-pr-review.sh
 ```
 
-`pre-pr-review.sh` runs the standards verifier, migration-index and DB-projection ratchets, code-norms and work-directory ratchets, `pnpm typecheck`, and `pnpm lint`. `ci:local` also mirrors the CI coverage gates (global thresholds in full scope, changed-file floors in PR scope) and the build budgets. It still cannot run Postgres, Playwright browsers or gitleaks full-history scans: use `--with-db` / `--with-e2e` / `ci:local:full`, and treat the secret scan as cloud-only.
+`pre-pr-review.sh` runs the standards verifier, migration-index and DB-projection ratchets, code-norms and work-directory ratchets, `pnpm typecheck`, and `pnpm lint`. `ci:local` also mirrors the CI coverage gates (global thresholds in full scope, changed-file floors in PR scope) and, in full scope, the build budgets. It still cannot run Postgres, Playwright browsers or gitleaks full-history scans: use `--with-db` / `--with-e2e` / `ci:local:full`, and treat the secret scan as cloud-only.
 
 - Rules: `mms-api-interface.mdc`, `mms-data-layer.mdc`, `mms-hooks.mdc`, `mms-ui-ux-design.mdc`, `mms-auth-security.mdc`, `mms-form-architecture.mdc`, `mms-messaging.mdc`, `mms-migration-status.mdc`, `mms-performance.mdc`
 
