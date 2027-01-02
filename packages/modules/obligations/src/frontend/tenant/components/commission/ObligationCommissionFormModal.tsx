@@ -29,6 +29,8 @@ interface CommissionDraft {
   account_id: string;
 }
 
+const PERCENTAGE_TEXT_RE = /^\d{1,3}(\.\d{1,2})?$/;
+
 /** Validates the draft; the server re-validates with the shared Zod schema. */
 export function validateCommissionDraft(
   draft: CommissionDraft,
@@ -39,9 +41,11 @@ export function validateCommissionDraft(
   else if (configuredContactIds.has(draft.contact_id)) {
     errors.contact_id = "obligations.commission.contactAlreadyConfigured";
   }
-  const percentage = Number(draft.percentage);
+  const percentageText = draft.percentage.trim();
+  const percentage = Number(percentageText);
   if (
-    !draft.percentage.trim() ||
+    !percentageText ||
+    !PERCENTAGE_TEXT_RE.test(percentageText) ||
     !Number.isFinite(percentage) ||
     percentage <= 0 ||
     percentage > 100
@@ -125,23 +129,20 @@ export function ObligationCommissionFormModal({
           if (!saving && !inFlightRef.current) void handleSave();
         }}
       >
-        <Field
+        <ContactPicker
           id="obligation-commission-contact"
           label={t("obligations.commission.contact")}
           required
-          error={fieldError("contact_id")}
-        >
-          <ContactPicker
-            label={t("obligations.commission.contact")}
-            value={draft.contact_id || null}
-            onChange={(contactId: string | number | null) =>
-              setDraft({ ...draft, contact_id: contactId != null ? String(contactId) : "" })
-            }
-            allowCreate={false}
-            disabled={saving || Boolean(initial)}
-            searchPlaceholder={t("contacts.picker.searchPlaceholder")}
-          />
-        </Field>
+          error={Boolean(errors.contact_id)}
+          errorMessage={fieldError("contact_id")}
+          value={draft.contact_id || null}
+          onChange={(contactId: string | number | null) =>
+            setDraft({ ...draft, contact_id: contactId != null ? String(contactId) : "" })
+          }
+          allowCreate={false}
+          disabled={saving || Boolean(initial)}
+          searchPlaceholder={t("contacts.picker.searchPlaceholder")}
+        />
         <Field
           id="obligation-commission-percentage"
           label={t("obligations.commission.percentage")}

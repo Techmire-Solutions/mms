@@ -37,10 +37,11 @@ export function ObligationsCommissionManager(): React.JSX.Element {
   const rows = useMemo<CommissionRow[]>(() => {
     const nameById = new Map(contacts.map((contact) => [String(contact.id), contact.name]));
     const accountById = new Map(accountOptions.map((option) => [option.value, option.label]));
+    const accountsLoaded = accountOptions.some((option) => option.value !== "");
     return commissions.map((row) => ({
       ...row,
       contactName: nameById.get(row.contact_id) ?? row.contact_id,
-      accountLabel: accountById.get(row.account_id) ?? row.account_id,
+      accountLabel: accountById.get(row.account_id) ?? (accountsLoaded ? row.account_id : "—"),
     }));
   }, [commissions, contacts, accountOptions]);
 
@@ -119,13 +120,13 @@ export function ObligationsCommissionManager(): React.JSX.Element {
               actions={[
                 {
                   id: "edit",
-                  label: `${t("common.edit")} ${row.contactName}`,
+                  label: t("common.edit"),
                   icon: Pencil,
                   onClick: () => setModal({ row }),
                 },
                 {
                   id: "delete",
-                  label: `${t("common.delete")} ${row.contactName}`,
+                  label: t("common.delete"),
                   icon: Trash2,
                   tone: "destructive",
                   onClick: () => setDeleteTarget(row),
