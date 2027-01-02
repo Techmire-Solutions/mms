@@ -170,6 +170,36 @@ describe("ModuleImportDialog", () => {
     });
     expect(actions.handleStartImport).toHaveBeenCalledTimes(1);
   });
+  it("given a failed server check, should offer Retry instead of importing every row as new", () => {
+    const actions = {
+      ...baseActions,
+      fileName: "contacts.xlsx",
+      parsedRows: [{ id: "1", name: "Ahmed" }],
+      preflightUnavailable: "Could not validate the file. Try again.",
+      retryPreflight: vi.fn(),
+    };
+
+    act(() => {
+      root.render(
+        <ModuleImportDialog
+          open={true}
+          onClose={vi.fn()}
+          title="Import Contacts"
+          canWrite={true}
+          actions={actions}
+        />,
+      );
+    });
+
+    const buttons = Array.from(document.body.querySelectorAll("button"));
+    expect(buttons.some((btn) => btn.textContent?.includes("Import 1 record(s)"))).toBe(false);
+    expect(document.body.textContent).not.toContain("New records");
+    act(() => {
+      buttons.find((btn) => btn.textContent?.trim() === "Retry")?.click();
+    });
+    expect(actions.retryPreflight).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the duplicate-row policy when the shared import supports it", () => {
     const actions = {
       ...baseActions,

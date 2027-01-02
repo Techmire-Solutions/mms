@@ -46,7 +46,6 @@ const ACCEPTED_NOT_COPIED = new Set<string>([
   "socials_platform",
   "socials_url",
   "relationship_contactId",
-  "relationship_inferred",
   "activity_type",
   "activity_content",
   "activity_date",
@@ -134,9 +133,11 @@ export function takeContactsExtraImportColumns(row: Record<string, unknown>): {
   }
   if (has("relationship_contact", "relationship_type")) {
     // Related-contact ids belong to the exporting workspace: link by name and phone instead.
+    // Inferred links are derived by the server from the typed ones: importing them would turn
+    // each into a typed link (named by the related id the export wrote) on every re-import.
     const relationships = buildRelationships(ctx)
-      .filter((item) => hasText([item.name, item.phone]))
-      .map(({ contactId: _contactId, ...item }) => item);
+      .filter((item) => item.inferred !== true && hasText([item.name, item.phone]))
+      .map(({ contactId: _contactId, inferred: _inferred, ...item }) => item);
     if (relationships.length > 0) fields.relationshipContacts = relationships;
   }
   if (has("bank_name", "bank_accountTitle", "bank_accountNumber")) {

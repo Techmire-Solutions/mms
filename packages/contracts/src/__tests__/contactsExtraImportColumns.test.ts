@@ -96,6 +96,28 @@ describe("Contacts CSV import reads the full Contacts export", () => {
     ]);
   });
 
+  it("given relationships the server inferred, should import only the typed ones", () => {
+    // Arrange: the export writes a nameless link by its id and flags derived links "Yes".
+    const { rows } = contactsTransferSchema.mapGrid([
+      EXPORT_HEADERS,
+      exportRow({
+        name: "Abas Raza",
+        relationship_contact: "01a240b6-7b3e; Raza Khan; 01a25427-8d97",
+        relationship_type: "Child; Father; Dependent",
+        relationship_contactId: "01a240b6-7b3e; ; 01a25427-8d97",
+        relationship_inferred: "Yes; No; Yes",
+      }),
+    ]);
+
+    // Act
+    const { fields } = takeContactsExtraImportColumns(rows[0] as Record<string, unknown>);
+
+    // Assert
+    expect(fields.relationshipContacts).toEqual([
+      expect.objectContaining({ name: "Raza Khan", relationship: "Father" }),
+    ]);
+  });
+
   it("leaves out lists whose columns are empty", () => {
     const { fields } = takeContactsExtraImportColumns({ name: "Ali" });
     expect(fields).toEqual({});

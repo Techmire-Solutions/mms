@@ -367,6 +367,44 @@ describe("useModuleCsvImportActions", () => {
     ]);
   });
 
+  it("given a failed preflight, should block the import until a retry succeeds", async () => {
+    const { startServerModuleCsvImport } = await import("./startServerModuleCsvImport");
+    mockApiJson.mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce({
+      errors: [],
+      existingMatches: [{ row: 2, existingId: "c1", existingLabel: "Sara", matchedOn: "Name" }],
+    });
+    function PreflightHookTester() {
+      hookResult = useModuleCsvImportActions({
+        ...options,
+        preflightPath: "/api/test/import/preflight",
+      });
+      return null;
+    }
+    act(() => {
+      root.render(<PreflightHookTester />);
+    });
+    const file = new File(['Name,Age\n"Sara",22'], "preflight.csv", { type: "text/csv" });
+    await act(async () => {
+      await hookResult.handleFileSelect(file);
+    });
+
+    expect(hookResult.preflightUnavailable).toBeTruthy();
+    await act(async () => {
+      await hookResult.handleStartImport();
+    });
+    expect(startServerModuleCsvImport).not.toHaveBeenCalled();
+
+    await act(async () => {
+      hookResult.retryPreflight();
+      await Promise.resolve();
+    });
+    expect(hookResult.preflightUnavailable).toBeNull();
+    expect(hookResult.existingMatches).toEqual([
+      expect.objectContaining({ row: 2, existingId: "c1" }),
+    ]);
+    expect(hookResult.parsedRows).toHaveLength(1);
+  });
+
   it("surfaces duplicate and unexpected header diagnostics", async () => {
     act(() => {
       root.render(<HookTester />);

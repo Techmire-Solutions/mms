@@ -6,12 +6,11 @@ import {
   localizeTemplateColumns,
   type BackgroundJobRecord,
   type ImportDuplicatePolicy,
-  type ImportExistingMatch,
   type ImportExistingPolicy,
 } from "@mms/contracts";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { parseModuleCsvImportFile } from "./moduleCsvImportFileParser";
-import { runModuleImportPreflight } from "./moduleCsvImportPreflight";
+import { useModuleImportPreflight } from "./useModuleImportPreflight";
 import {
   downloadModuleImportTemplate,
   type ModuleImportTemplateFormat,
@@ -53,7 +52,6 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
   const [existingPolicy, setExistingPolicy] = useState<ImportExistingPolicy | undefined>(
     defaultExistingPolicy,
   );
-  const [existingMatches, setExistingMatches] = useState<ImportExistingMatch[]>([]);
   const [duplicatePolicy, setDuplicatePolicy] = useState<ImportDuplicatePolicy>(
     schema?.duplicatePolicy ?? DEFAULT_IMPORT_DUPLICATE_POLICY,
   );
@@ -68,11 +66,13 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
   const [isImporting, setIsImporting] = useState(false);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   const [completedJob, setCompletedJob] = useState<BackgroundJobRecord | null>(null);
-  const [preflightErrors, setPreflightErrors] = useState<Array<{ row: number; reason: string }>>(
-    [],
-  );
-  const [isPreflighting, setIsPreflighting] = useState(false);
-  const [preflightUnavailable, setPreflightUnavailable] = useState<string | null>(null);
+  const preflight = useModuleImportPreflight<TRow>({
+    ...(preflightPath ? { path: preflightPath } : {}),
+    ...(preflightBody ? { buildBody: preflightBody } : {}),
+    failedMessage: t("module.import.preflightFailed"),
+  });
+  const { errors: preflightErrors, existingMatches, isPreflighting } = preflight;
+  const { unavailable: preflightUnavailable, reset: resetPreflight, run: runPreflight } = preflight;
   // Monotonic selection token: reading/preflight are async, so a slow read of a previously
   // selected file must not overwrite the rows of a newer selection that resolved first.
   const selectionTokenRef = useRef(0);
@@ -91,15 +91,12 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
     setIsImporting(false);
     setProgress(null);
     setCompletedJob(null);
-    setPreflightErrors([]);
-    setExistingMatches([]);
-    setPreflightUnavailable(null);
-    setIsPreflighting(false);
+    resetPreflight();
     setDuplicatePolicy(schema?.duplicatePolicy ?? DEFAULT_IMPORT_DUPLICATE_POLICY);
     setExistingPolicy(defaultExistingPolicy);
     fileMetaRef.current = null;
     attemptRef.current = null;
-  }, [defaultExistingPolicy, schema?.duplicatePolicy]);
+  }, [defaultExistingPolicy, resetPreflight, schema?.duplicatePolicy]);
 
   const handleDownloadTemplate = useCallback(
     (format: ModuleImportTemplateFormat = "xlsx") => {
@@ -172,38 +169,22 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
         setParsedRowNumbers(data.rowNumbers);
         setRowErrors(data.rowErrors);
         setParsedRows(data.rows);
-        if (preflightPath && data.rows.length > 0) {
-          setIsPreflighting(true);
-          try {
-            const preflight = await runModuleImportPreflight({
-              path: preflightPath,
-              rows: data.rows,
-              rowNumbers: data.rowNumbers,
-              ...(preflightBody ? { buildBody: preflightBody } : {}),
-            });
-            if (!isCurrentSelection()) return;
-            setPreflightErrors(preflight.errors);
-            setExistingMatches(preflight.existingMatches);
-          } catch {
-            if (!isCurrentSelection()) return;
-            // A preflight outage must not lose the parsed file: the job still validates rows.
-            setPreflightUnavailable(t("module.import.preflightFailed"));
-          } finally {
-            if (isCurrentSelection()) setIsPreflighting(false);
-          }
-        }
+        // A failed check keeps the file and blocks the import until a retry succeeds.
+        await runPreflight({ rows: data.rows, rowNumbers: data.rowNumbers });
       } catch (err) {
         if (!isCurrentSelection()) return;
         const msg = err instanceof Error ? err.message : String(err);
         setRowErrors([{ row: 0, error: `${t("module.import.failed")}: ${msg}` }]);
       }
     },
-    [effectiveMappings, maxRows, preflightBody, preflightPath, resetState, schema, submitRows, t],
+    [effectiveMappings, maxRows, resetState, runPreflight, schema, submitRows, t],
   );
 
   const handleStartImport = useCallback(async () => {
-    // Rows the preflight rejected do not block the rest: the job reports them as failed.
+    // Rows the preflight rejected do not block the rest: the job reports them as failed. An
+    // unchecked file does: every saved row would be counted and written as new.
     if (parsedRows.length === 0 || isImporting || headerErrors.length > 0) return;
+    if (isPreflighting || preflightUnavailable) return;
     setIsImporting(true);
     setProgress({ current: 0, total: parsedRows.length });
     try {
@@ -233,6 +214,8 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
     effectiveModuleId,
     headerErrors.length,
     isImporting,
+    isPreflighting,
+    preflightUnavailable,
     onSuccess,
     parsedRowNumbers,
     parsedRows,
@@ -271,6 +254,7 @@ export function useModuleCsvImportActions<TRow = Record<string, unknown>>(
     setExistingPolicy: defaultExistingPolicy ? setExistingPolicy : undefined,
     previewColumns: effectiveMappings.map((m) => ({ key: String(m.key), header: m.header })),
     preflightUnavailable,
+    retryPreflight: preflight.retry,
     isPreflighting,
     rowErrors,
     isImporting,

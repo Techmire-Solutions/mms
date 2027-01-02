@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Download, FileSpreadsheet, Upload, X } from "lucide-react";
+import { Download, FileSpreadsheet, RotateCcw, Upload, X } from "lucide-react";
 import type {
   BackgroundJobRecord,
   ImportDuplicatePolicy,
@@ -11,6 +11,7 @@ import { Modal } from "./Modal";
 import { ModuleImportFileDiagnostics } from "./ModuleImportFileDiagnostics.js";
 import { ModuleImportCompletedPanel } from "./ModuleImportCompletedPanel.js";
 import { ModuleImportDuplicatePolicySelect } from "./ModuleImportDuplicatePolicySelect.js";
+import { ModuleImportProgress } from "./ModuleImportProgress.js";
 import { ModuleImportReviewPanel } from "./ModuleImportReviewPanel.js";
 import type { ModuleImportClearBlankCells } from "./ModuleImportChangesPanel.js";
 import {
@@ -49,6 +50,8 @@ export interface ModuleImportDialogProps<TRow = Record<string, unknown>> {
     parsedRowNumbers?: number[];
     previewColumns?: Array<{ key: string; header: string }>;
     preflightUnavailable: string | null;
+    /** Re-runs a failed server check; the import stays blocked until one succeeds. */
+    retryPreflight?: () => void;
     isPreflighting: boolean;
     isImporting: boolean;
     progress: { current: number; total: number } | null;
@@ -93,6 +96,7 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
     parsedRowNumbers = [],
     previewColumns = [],
     preflightUnavailable,
+    retryPreflight,
     isPreflighting,
     isImporting,
     progress,
@@ -216,7 +220,8 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
             {preflightUnavailable ? (
               <Alert tone="warning" role="status" description={preflightUnavailable} />
             ) : null}
-            {!isPreflighting ? (
+            {/* Without the check every row would read "New": show nothing until a retry works. */}
+            {!isPreflighting && !preflightUnavailable ? (
               <ModuleImportReviewPanel
                 parsedRows={parsedRows}
                 parsedRowNumbers={parsedRowNumbers}
@@ -232,48 +237,40 @@ export function ModuleImportDialog<TRow = Record<string, unknown>>({
               />
             ) : null}
             {isImporting ? (
-              <div className="space-y-2">
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{t("module.import.importing")}</span>
-                  {progress && (
-                    <span>
-                      {progress.current} / {progress.total}
-                    </span>
-                  )}
-                </div>
-                <div className="w-full bg-muted rounded-md h-2 overflow-hidden">
-                  <div
-                    className="bg-primary h-2 transition-all duration-300"
-                    style={{
-                      width:
-                        progress && progress.total > 0
-                          ? `${Math.min(100, Math.round((progress.current / progress.total) * 100))}%`
-                          : "100%",
-                    }}
-                  />
-                </div>
-              </div>
+              <ModuleImportProgress progress={progress} />
             ) : (
               <div className="flex justify-end gap-2 pt-2">
                 <Button variant="ghost" size="sm" onClick={handleReset} className="cursor-pointer">
                   {t("module.import.changeFile")}
                 </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => void handleStartImport()}
-                  disabled={
-                    missingHeaders.length > 0 ||
-                    headerErrors.length > 0 ||
-                    // Nothing would be created or updated (all rows fail or are skipped).
-                    !moduleImportPlanWrites(importPlan) ||
-                    isPreflighting
-                  }
-                  className="gap-1.5 cursor-pointer disabled:cursor-not-allowed"
-                >
-                  <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                  {describeModuleImportPlan(importPlan, t)}
-                </Button>
+                {preflightUnavailable ? (
+                  <Button
+                    size="sm"
+                    onClick={retryPreflight}
+                    disabled={!retryPreflight}
+                    className="gap-1.5 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    {t("common.retry")}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={() => void handleStartImport()}
+                    disabled={
+                      missingHeaders.length > 0 ||
+                      headerErrors.length > 0 ||
+                      // Nothing would be created or updated (all rows fail or are skipped).
+                      !moduleImportPlanWrites(importPlan) ||
+                      isPreflighting
+                    }
+                    className="gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                    {describeModuleImportPlan(importPlan, t)}
+                  </Button>
+                )}
               </div>
             )}
           </div>
