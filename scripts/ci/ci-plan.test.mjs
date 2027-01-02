@@ -90,13 +90,35 @@ test("a push runs every bucket at full scope", () => {
   assert.equal(testScope, "full");
 });
 
-test("the real workflow maps a UI change to full scope (the 2026-12-06 regression)", () => {
-  const { buckets, testScope } = plan({
-    files: ["packages/ui/src/app/PageHeader.tsx"],
+test("the real workflow leaves shared source to the affected-test plan", () => {
+  for (const pkg of ["contracts", "db", "ui", "be-core", "fe-core"]) {
+    const { testScope } = plan({ files: [`packages/${pkg}/src/index.ts`], event: "pull_request" });
+    assert.equal(
+      testScope,
+      "changed",
+      `${WORKFLOW_PATH}: packages/${pkg} source must not force full`,
+    );
+  }
+});
+
+test("the real workflow keeps full scope for inputs that change every suite", () => {
+  for (const file of [
+    "pnpm-lock.yaml",
+    "packages/ui/package.json",
+    "tooling/eslint-config/index.js",
+    "apps/api/vitest.config.ts",
+    ".github/workflows/ci.yml",
+  ]) {
+    assert.equal(plan({ files: [file], event: "pull_request" }).testScope, "full", file);
+  }
+});
+
+test("the real workflow runs no suite for the mobile apps or Copilot guidance", () => {
+  const { buckets } = plan({
+    files: ["apps/mobile/lib/main.dart", ".github/instructions/mms-core.instructions.md"],
     event: "pull_request",
   });
-  assert.equal(buckets.frontend, true);
-  assert.equal(testScope, "full", `${WORKFLOW_PATH} must treat packages/ui as full_tests`);
+  assert.deepEqual(Object.values(buckets), [false, false, false, false]);
 });
 
 test("the real workflow maps an API leaf change to backend jobs with changed scope", () => {

@@ -145,6 +145,7 @@ Update this table in the same change that adds or removes a check.
 | Workspace `exports` contract — every target resolves, dist targets carry `types`, wildcards are extension-complete, source packages are `sideEffects: false`, dead keys only shrink via the register | `pnpm run check:module-exports` (CI + pre-PR gate) | ratchet |
 | File-structure rule roots equal the topology gate's declared roots (`structure-roots` block) | `scripts/ci/structure-contract.test.mjs` (`pnpm run test:scripts`) | test |
 | Local CI scope/buckets equal the workflow's `changes` filters (no duplicated globs) | `scripts/ci/ci-plan.mjs` + `pnpm run test:scripts` | test |
+| PR test selection follows imports across packages (dist exports, barrels, setup files, edited translation keys) and falls back to full scope on an unresolvable import | `scripts/ci/affected-tests.mjs` + `scripts/ci/affected-tests.test.mjs` (`pnpm run test:scripts`) | test |
 | Every CI validation step is reproducible locally or explicitly cloud-only | `scripts/ci/ci-parity.test.mjs` (`pnpm run test:scripts`) | test |
 | Import path case matches the on-disk path (Linux portability) | `pnpm run check:path-case` (CI `ratchets` + pre-PR gate) | ratchet |
 | Canonical date/month schemas have a single definition (`isoDateSchema` / `monthKeySchema` / `billingPeriodSchema`; no re-declared canonical schema) | SSOT idiom guard inside `.agent/skills/mms-shared-package/scripts/check-shared-exports.sh`, via `pnpm run check:shared-purity` | ratchet |

@@ -11,7 +11,7 @@ bash .agent/skills/mms-dev-setup/scripts/verify-env.sh   # env + services check
 node scripts/verify-rules-integrity.mjs                  # rules/skills gate
 pnpm run check:forms                                     # form contract / lifecycle ratchet
 pnpm run forms:inventory                                 # regenerate docs/forms-inventory.md
-pnpm ci:local                                            # parity before push: gates + full typecheck/lint + tests WITH coverage + build budgets
+pnpm ci:local                                            # before push: gates + typecheck/lint/tests for what the change can reach (full on config/deps)
 pnpm ci:fast                                             # affected-only iteration (no coverage/build) — not a pre-push substitute
 pnpm ci:local:full                                       # parity + DB/RLS + e2e + Lighthouse
 pnpm ci:explain                                          # map a red GitHub run to its local reproduction command
