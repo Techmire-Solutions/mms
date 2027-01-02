@@ -8,6 +8,13 @@ describe("toContactImportRow", () => {
     expect(row).toMatchObject({ name: "Zayd ibn Ali", firstName: "Zayd", lastName: "ibn Ali" });
   });
 
+  it("given a First Name and a blank Last Name, should not guess a surname", () => {
+    // An export of a record saved with the whole name in First Name.
+    const row = toContactImportRow({ name: "Saeed Mehdi", firstName: "Saeed Mehdi" } as Contact);
+    expect(row.firstName).toBe("Saeed Mehdi");
+    expect(row.lastName).toBeUndefined();
+  });
+
   it("keeps single phone/email cells as scalars", () => {
     const row = toContactImportRow({
       name: "A",

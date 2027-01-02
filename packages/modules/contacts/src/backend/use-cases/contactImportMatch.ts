@@ -97,6 +97,17 @@ function emailsOf(contact: Partial<Contact>): string[] {
     .filter(Boolean);
 }
 
+/** Typed (not inferred) relationships, by name/linked id and type: tells identical twins apart. */
+function relationshipPrint(contact: Partial<Contact>): string {
+  return (contact.relationshipContacts ?? [])
+    .filter((item) => item.inferred !== true)
+    .map((item) =>
+      [item.name || item.contactId || "", item.relationship ?? ""].join(":").trim().toLowerCase(),
+    )
+    .sort()
+    .join("|");
+}
+
 /** Everything an export row says about who the person is, in a comparable form. */
 function identityPrint(
   name: string,
@@ -199,10 +210,14 @@ export async function matchImportRowsToExistingContacts(
       const name = nameOf(row);
       if (!key || !name || exact[index]) return;
       const print = identityPrint(name, key.dob, key.cnic, key.phones, key.emails);
-      const hit = indexed.find(
+      const hits = indexed.filter(
         (entry, entryIndex) =>
           entryPrints[entryIndex] === print && !claimed.has(String(entry.contact.id)),
       );
+      // Twins share every identity field: prefer the one whose relationships the row repeats.
+      const relationships = relationshipPrint(row);
+      const hit =
+        hits.find((entry) => relationshipPrint(entry.contact) === relationships) ?? hits[0];
       if (!hit) return;
       claimed.add(String(hit.contact.id));
       exact[index] = String(hit.contact.id);

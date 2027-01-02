@@ -103,8 +103,13 @@ function buildSocials(row: Contact): ContactSocialRow[] | undefined {
 export function toContactImportRow(row: Contact): Contact {
   const name = row.name?.trim() || [row.firstName, row.lastName].filter(Boolean).join(" ").trim();
   const [derivedFirstName = "", ...derivedLastNameParts] = name.split(/\s+/).filter(Boolean);
-  const firstName = row.firstName?.trim() || derivedFirstName;
-  const lastName = row.lastName?.trim() || derivedLastNameParts.join(" ");
+  // Split the full name only when the file gave neither part: a blank Last Name next to a
+  // filled First Name is how the record is saved, not a surname to guess.
+  const typedFirst = row.firstName?.trim() ?? "";
+  const typedLast = row.lastName?.trim() ?? "";
+  const splitName = !typedFirst && !typedLast;
+  const firstName = typedFirst || derivedFirstName;
+  const lastName = typedLast || (splitName ? derivedLastNameParts.join(" ") : "");
 
   const extra = takeContactsExtraImportColumns(row);
   const { detail } = extra;
