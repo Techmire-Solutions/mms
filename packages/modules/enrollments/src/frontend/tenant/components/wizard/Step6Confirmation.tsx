@@ -4,7 +4,7 @@ import { formatDate, sessionTypeI18nKey } from "@mms/contracts";
 import { calcAge } from "../../host/studentsData";
 import type { Student } from "@mms/contracts";
 import type { Session, Class } from "@mms/contracts";
-import { type CalculatedFee } from "../../lib/enrollmentData";
+import { classAgeBounds, type CalculatedFee } from "../../lib/enrollmentData";
 import { useFinanceCurrency } from "../../host/useCurrency";
 import { useTranslation } from "@mms/fe-core/i18n";
 import { genderLabel } from "@mms/ui/app/genderUi";
@@ -35,6 +35,7 @@ export function Step6Confirmation({
   notesError,
 }: Step6ConfirmationProps): React.JSX.Element {
   const { t } = useTranslation();
+  const ages = classAgeBounds(classInfo ?? null);
   const age = student ? calcAge(student.dob) : null;
   const { formatCurrency } = useFinanceCurrency();
 
@@ -120,10 +121,10 @@ export function Step6Confirmation({
           <Step6ConfirmationRow
             label={t("enrollments.wizard.step6RowAgeRange")}
             value={
-              classInfo
+              ages.minAge > 0 || ages.maxAge > 0
                 ? t("enrollments.wizard.step6AgeRangeValue", {
-                    min: classInfo.minAge ?? (classInfo as Class & { ageMin?: number }).ageMin ?? 0,
-                    max: classInfo.maxAge ?? (classInfo as Class & { ageMax?: number }).ageMax ?? 0,
+                    min: ages.minAge,
+                    max: ages.maxAge || "∞",
                   })
                 : "—"
             }
