@@ -26,10 +26,19 @@ export async function previewContactImportChanges(
       viewerRole,
       context.fieldConfig,
     );
-    const next = await prepareContactRecord(mergeContactPatch(saved, patch), saved.id, context, {
-      allowLegacyPhones: true,
-    });
-    return diffContactImportFields(saved, next);
+    const options = { allowLegacyPhones: true };
+    const next = await prepareContactRecord(
+      mergeContactPatch(saved, patch),
+      saved.id,
+      context,
+      options,
+    );
+    // Compare against the saved record as the same preparation would write it: legacy rows (a
+    // reserved tag typed by hand, a surname never split off) are not changes the file makes.
+    const baseline = await prepareContactRecord(saved, saved.id, context, options).catch(
+      () => saved,
+    );
+    return diffContactImportFields({ ...baseline, systemTags: saved.systemTags }, next);
   } catch {
     return undefined;
   }
